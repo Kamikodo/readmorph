@@ -48,20 +48,21 @@ function unifiedContrastView(api) {
 function unifiedColumn(api,kind,content) {
   const {h}=api,d=api[kind],saved=kind==='saved',label=saved?unifiedCopy(api,'Saved look','Kayıtlı görünüm'):unifiedCopy(api,'Draft','Taslak');
   const mode=saved?d.mode:api.mode??d.mode,side=mode==='system'?api.appearance?.resolvedMode:mode,original=d.family==='Current';
-  const q=!original&&unifiedPalette(d,side),missing=()=>h('section',{key:kind},h('h3',{},label),uiText('Original palette unavailable for this mode.'));
+  const heading=saved?unifiedCopy(api,'Saved','Kayıtlı'):label;
+  const q=!original&&unifiedPalette(d,side),missing=()=>h('section',{key:kind,'aria-label':label},h('h3',{},heading),uiText('Original palette unavailable for this mode.'));
   if(!['dark','light'].includes(side)||(!original&&!q))return missing();
   const type=d.readingLayout,layout=normalizeLayout(saved?api.appliedLayout:api.layoutDraft),scale=(saved?api.scale:api.percent)??d.scale;
   const {style,chatStyle:body,tokens}=nativePreviewModel(d,mode,scale,{nativeMode:side,resolvedMode:side,tokensFor:api.tokensFor,inheritedLine:api.inheritedLine});if(original&&!tokens)return missing();
   const paint={...style,...(q?{'--text':q.body,'--links':q.link,'--tablerows':q.stripe,'--sidebar':q.sidebar,'--selection':q.selection}:{}),colorScheme:side,
     '--rt-selection-ink':q?.selectionInk??tokens?.midgroundForeground,'--rt-header':q?.header??'var(--card)','--rt-header-ink':q?.headerInk??'var(--headings)',
     '--rt-code-card':q?.card??'var(--card)','--ink':'var(--text)','--muted':'var(--secondary)','--panel':'var(--card)','--line':'var(--tablelines)',
-    color:'var(--text)',height:'auto',minHeight:0,maxHeight:'none'};
+    color:'var(--text)'};
   const flags=Object.keys(layout).filter(key=>layout[key]).join(' '), chat={className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:body};
   // This HTML branch accepts ONLY the shipped bilingual fixture. Real text is always a React child.
   const article=content.sample?h('div',{...chat,onClick:api.sampleClick,dangerouslySetInnerHTML:{__html:v9Sample(api.t?.('sampleLocale')==='tr',api.short?.enabled).replace(/id="rt-v9-([\w]+)"/g,'data-rt-example="$1"')}}):
     h('div',chat,content.text.split(/(?<=\n\n)/).map((s,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},s)));
   const scrollMode=d.unified?.scrollVisibility==='scroll';let detach;
-  return h('section',{key:kind,'aria-label':label},h('h3',{},saved?unifiedCopy(api,'Saved','Kayıtlı'):label),
+  return h('section',{key:kind,'aria-label':label},h('h3',{},heading),
     h('div',{className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rm-colors':d.unified?.systemColors?'':undefined,'data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
     ref:scrollMode?node=>{detach?.();if(node)detach=unifiedGeometry.apply(node,d.unified,type.spacing);}:undefined},
     !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),article));
@@ -106,20 +107,5 @@ function UnifiedCompareContent(api) {
     api.ui.select({label:unifiedCopy(api,'Content source','İçerik kaynağı'),value:content?source:'unavailable',options,onChange:v=>{if(v!=='unavailable')setChoice({...choice,source:v});}}),
     !live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
     !content&&live&&h('p',{role:'status'},unifiedCopy(api,'Selected content is no longer available.','Seçilen içerik artık kullanılamıyor.')),
-    content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>unifiedColumn(api,k,content))),
-    h('style',{},`@scope (.rt-panel) { .rt-dialog:has(.rt-compare-content){width:min(96vw,64rem)} }
-      @scope (.rt-compare-content) {
-        .rt-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:8px;margin-top:12px}
-        .rt-compare-grid>section{min-width:0}.rt-compare-grid>section>h3{color:var(--ink);font-size:12px;font-weight:600;margin:0 0 6px}
-      }
-      @scope (.rt-compare-paper) {
-        :scope{--rt-painted-bg:var(--bg);--rt-body-fill:currentColor;--rt-row-ink:var(--text);padding:12px;border:1px solid var(--tablelines);background-color:var(--rt-painted-bg)}
-        :scope .chat {max-width:var(--rt-preview-measure)!important;max-height:55vh;overflow:auto}
-        :scope .chat table{min-width:0;overflow-wrap:anywhere}
-        :scope .chat th{background:var(--rt-header);color:var(--rt-header-ink)} :scope .chat pre{background:var(--rt-code-card);white-space:pre-wrap;overflow-wrap:anywhere}
-        :scope .chat .examples span:nth-child(2){color:var(--rt-selection-ink)} :scope .chat button {background:var(--card);color:var(--text)}
-        :scope:not([data-layout-flags~=tableCopy]) [data-rt-example=copyTable]{display:none}
-        :where(:scope[data-rt-codex]) .chat :is(pre,.question){border-radius:.75rem} :where(:scope[data-rt-codex]) .tablewrap{border-radius:.5rem}
-        :where(:scope[data-rt-codex]) .tablewrap :is(th,td){padding:.7em 1em} :where(:scope[data-rt-codex]) .composer{border-radius:1.25rem}
-      }`));
+    content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>unifiedColumn(api,k,content))));
 }

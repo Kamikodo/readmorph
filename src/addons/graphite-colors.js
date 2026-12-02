@@ -15,7 +15,7 @@ function chat(root, side, heading, line, stripe) {
   const out = [
     // [5] bubble fill, [8] selection: 22% of the palette's blue instead of a solid accent.
     `${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] { --dt-user-bubble: color-mix(in srgb, ${bubble[side]} var(--user-bubble-keep, 100%), transparent); }`,
-    `${root} ::selection { background: color-mix(in srgb, ${blue[side]} 22%, transparent); }`,
+    `${root} [data-chat-surface] ::selection { background: color-mix(in srgb, ${blue[side]} 22%, transparent); }`,
     // A paragraph that opens with a bold label ("Note: ...") shows the label in the heading color.
     `${MD} p > :is(${BOLD}).rt-bold-label { color: ${heading} !important; }`,
   ];

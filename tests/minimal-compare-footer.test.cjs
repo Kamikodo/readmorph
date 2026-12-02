@@ -1,0 +1,30 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const desktop=require('node:module').createRequire(path.join(process.env.QA_DESKTOP||path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop'),'package.json'));
+const React=desktop('react'),{createRoot}=desktop('react-dom/client'),{JSDOM}=desktop('jsdom');
+const src=f=>fs.readFileSync(path.join(__dirname,'../src',f),'utf8');
+// Run the working source, never a previously bundled panel or a real settings store.
+const entry=src('entry.mjs').replace(/^\/\/ @part (.+)$/gm,(_,f)=>src(f)).replace(/^import .*$/gm,'').replace('export default {','globalThis.plugin={');
+for(const lang of ['en','tr'])test(`Compare and footer in the registered source page (${lang})`,async t=>{
+  const tr=lang==='tr',w=new JSDOM(`<html lang="${lang}"><body><main></main></body></html>`,{url:'https://fixture.invalid',runScripts:'outside-only',pretendToBeVisual:true}).window,d=w.document;
+  global.window=w;global.document=d;global.IS_REACT_ACT_ENVIRONMENT=true;
+  const root=createRoot(d.querySelector('main')),stops=[],raw=new Map([['kayitlar',[]]]);let page;
+  t.after(async()=>{await React.act(()=>root.unmount());for(const stop of stops)stop();w.close();delete global.window;delete global.document;delete global.IS_REACT_ACT_ENVIRONMENT;});
+  w.CSS??={};w.CSS.escape=v=>v;w.navigator.locks={request:async(k,f)=>f()};
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  const theme={themeName:'Native',mode:'light',resolvedMode:'light',theme:{colors:{background:'#fff',foreground:'#222',card:'#eee'}},availableThemes:[{name:'Native'}],setTheme:n=>n==='Native'};
+  Object.assign(w,{h:React.createElement,useState:React.useState,useEffect:React.useEffect,useTheme:()=>theme,THEMES_AREA:'themes',requestTheme:theme.setTheme,host:{settings:{get:()=>100,set(){},subscribe:()=>()=>{}}}});
+  w.eval(entry);w.plugin.register({storage:{get:(k,f)=>raw.has(k)?raw.get(k):f,set:(k,v)=>raw.set(k,v),remove:k=>raw.delete(k)},register:()=>()=>{},registerSettingsPage:p=>page=p,onDispose:f=>stops.push(f),rest:async()=>({enabled:false})});
+  await React.act(async()=>root.render(page.render()));
+  const el=s=>{const node=d.querySelector(s);assert.ok(node,s);return node;},click=async s=>{const node=el(s);assert.ok(!node.disabled,s);await React.act(async()=>node.click());};
+  const save=el('.rt-foot .primary'),discard=el('.rt-discard'),status=el('.rt-foot [role=status]');
+  assert.equal(save.textContent,tr?'Kaydet':'Save');assert.equal(discard.textContent,tr?'Vazgeç':'Discard');assert.ok(save.disabled&&discard.disabled);
+  assert.equal(el('.rt-byline>span').textContent,'Designed by Kamikodo');assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
+  await click('[aria-label="Beacon"]');assert.equal(status.textContent,tr?'Kaydedilmemiş değişiklikler':'Unsaved changes');
+  await click('#compare');const dialog=el('dialog[open]');assert.equal(dialog.closest('[data-okuma-preview]'),null);
+  assert.equal(el('dialog select').getAttribute('aria-label'),tr?'İçerik kaynağı':'Content source');
+  assert.deepEqual([...dialog.querySelectorAll('.rt-compare-grid h3')].map(h=>h.textContent),tr?['Kayıtlı','Taslak']:['Saved','Draft']);
+  const papers=dialog.querySelectorAll('.rt-compare-paper>.rt-chat');assert.equal(papers.length,2);assert.ok(papers[0].textContent);assert.equal(papers[0].textContent,papers[1].textContent);
+  await click('dialog .rt-dialog-head button');assert.equal(d.activeElement,el('#compare'));await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);
+  await click('[aria-label="Beacon"]');await click('.rt-foot .primary');assert.equal(status.textContent,tr?'Kaydedilmedi':'Not saved');assert.ok(status.hasAttribute('data-save-error'));
+});

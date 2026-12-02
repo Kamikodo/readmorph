@@ -20,7 +20,7 @@ function NativeSelect({kit,label,value,options,choose,disabled,plain}){
   const [node,ref]=useState(null);
   // SDK portals know SDK dialogs, not the browser's top layer. Never portal out of a native dialog.
   return h('span',{ref},node&&!node.closest('dialog')?h(kit.Select,{value:String(value),disabled,onValueChange:choose},
-    h(kit.SelectTrigger,{'aria-label':uiText(label)},h(kit.SelectValue)),h(kit.SelectContent,{},options.map(o=>h(kit.SelectItem,{key:o.value,value:String(o.value)},uiText(o.label))))):plain);
+    h(kit.SelectTrigger,{'aria-label':uiText(label)},h(kit.SelectValue)),h(kit.SelectContent,{className:'rt-select-layer'},options.map(o=>h(kit.SelectItem,{key:o.value,value:String(o.value)},uiText(o.label))))):plain);
 }
 function colorWithAlpha(color,alpha){return rgbaHex([...rgbChannels(color),alpha]);}
 // Same HSV pointer capture, two-axis keyboard editing and achromatic hue memory for both editors.

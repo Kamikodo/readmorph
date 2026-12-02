@@ -33,7 +33,7 @@
           !info&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,disabled:!editableAlpha,onChange:e=>changeOpacity(e.target.value)})),
             h('input',{type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':opacityDraft!==null&&!validOpacity(opacityDraft),min:0,max:100,step:'any',value:opacityDraft??opacity,disabled:!editableAlpha,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
           !info&&!editableAlpha&&h('p',{className:'hint'},uiText('This role requires an opaque color.')),
-          h('div',{className:'hexrow'},swatch('previousSwatch','Previous color',previousColor),swatch('currentSwatch','Current color',stored),
+          h('div',{className:'hexrow',role:'group','aria-labelledby':'roleName'},swatch('previousSwatch','Previous color',previousColor),swatch('currentSwatch','Current color',stored),
             h('select',{'aria-label':uiText('Color format'),value:colorFormat,disabled:!rgbaColor(stored)&&info,onChange:e=>{setColorFormat(e.target.value);setHexDraft(null);}},['HEX','RGB','HSL'].map(f=>h('option',{key:f,value:f},f))),
             h('input',{'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
             colorDrop(alpha,update,say,info),

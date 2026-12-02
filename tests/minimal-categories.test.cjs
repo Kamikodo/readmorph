@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+const src=name=>fs.readFileSync(path.join(__dirname,'../src/panel',name+'.js'),'utf8');
+const h=(type,props,...children)=>({type,props,children:children.flat(Infinity)});
+const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
+for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected check and native action',()=>{
+  const Button=Symbol('Button'),name='Dark',draft={family:'Current'},row={id:'fixture-1',name,draft},calls=[];
+  const tree=nodes(panel(lang,{sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
+  const original=tree.find(n=>n.type===Button);assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
+  const tile=tree.find(n=>n.props['aria-label']===name);assert.ok(tile.props['aria-pressed']);assert.ok(nodes(tile).some(n=>n.props.className==='check'));
+  tile.props.onClick();assert.deepEqual(calls,[row.id]);assert.ok(tree.some(n=>n.props.id==='saveLook'));assert.ok(tree.some(n=>n.props.id==='savedList'));
+});
+for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens the unchanged role key',()=>{
+  const opened=[];const tree=nodes(panel(lang,{roleGroups:[['Text',0,1]],allRoles:[['label','Bold']],hardToRead:[],roleColor:()=>'#0080ff',openColor:k=>opened.push(k)}).colorsView());
+  const group=tree.find(n=>n.type==='section');assert.ok(group,'named color section');const heading=nodes(group).find(n=>n.props.id===group.props['aria-labelledby']);assert.deepEqual(heading.children,[lang==='tr'?'Metin':'Text']);
+  const role=tree.find(n=>n.props['data-role']==='label');assert.ok(role.children.includes(lang==='tr'?'Kalın metin':'Bold'));role.props.onClick();assert.deepEqual(opened,['label']);
+});
+for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences folded without hiding confirmation',()=>{
+  const pending={row:{name:'Dark'},diff:[{field:'draft.scale',before:100,after:105}],conflict:false};let i=0;
+  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}]};
+  const transfer=vm.runInNewContext(src('messages')+src('unified-transfer')+'\nunifiedTransferControls',env);
+  const ui={group:({id,label,open,children})=>h('details',{id,open},h('summary',{},label),children),button:({label})=>h('button',{},label)};
+  const tree=nodes(transfer({h,ui,store:{snapshot:{raw:[]}}})),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
+  assert.ok(nodes(detail).some(n=>n.children.includes((lang==='tr'?'Fark: ':'Differences: ')+'1')));assert.ok(nodes(detail).some(n=>n.children.includes('draft.scale: 100 → 105')));
+  const confirm=tree.find(n=>n.type==='button'&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));assert.ok(confirm&&!nodes(detail).includes(confirm));
+});
+for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboard editing and Escape on a named role',()=>{
+  const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));
+  const changes=[],events=[];
+  const setup=`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=preset(family),colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
+  const view=vm.runInNewContext([prefix,'{',setup,src('views'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang}},setColor:(...a)=>changes.push(a),closeColor:()=>events.push('close')});
+  const tree=nodes(view),fields=tree.find(n=>n.props.className==='hexrow');assert.equal(fields.props['aria-labelledby'],'roleName');
+  assert.ok(tree.find(n=>n.props.id==='closePicker').props.autoFocus);assert.ok(tree.find(n=>n.props.id==='roleName').children.includes(lang==='tr'?'Tablo satırları':'Table rows'));
+  const alpha=tree.find(n=>n.props['aria-label']===(lang==='tr'?'Opaklık':'Opacity'));assert.equal(alpha.props.value,50);alpha.props.onChange({target:{value:'100'}});assert.deepEqual(changes.pop(),['tableStripe','#224466']);
+  const plane=tree.find(n=>n.props.className==='spectrum');plane.props.onKeyDown({key:'ArrowUp',preventDefault(){}});assert.match(changes.pop()[1],/^#[0-9A-F]{6}80$/);
+  assert.deepEqual(nodes(fields).filter(n=>n.type==='option').map(n=>n.children[0]),['HEX','RGB','HSL']);view.props.onKeyDown({key:'Escape',preventDefault:()=>events.push('prevent'),stopPropagation:()=>events.push('stop')});assert.deepEqual(events,['prevent','stop','close']);
+});
+function panel(lang,extra={}) {
+  const env={h,document:{documentElement:{lang}},naming:null,armed:null,DAMAGED:'damaged',store:{rows:[],conflicts:[]},hermesBase:null,look:null,current:true,
+    tab:'Typography',folds:{},layout:{bodyFont:'keep',codeFont:'keep',lineHeight:1.5,paragraphEm:.75,codeSize:100,lineWidthCh:65,ligatures:'off'},line:1.5,percent:100,scales:[100,105],bodyFonts:[['keep','Default']],codeFonts:[['keep','Default']],lineWidths:[[55,'55ch'],[65,'65ch'],[75,'75ch']],fontEdit:null,...extra};
+  return vm.runInNewContext([src('messages'),src('native-controls'),src('views'),src('color-picker'),'const api={ui:nativeControls({h,range,toggle,setting,seg,group})};({themes,typography,colorsView,pickerView})'].join('\n'),env);
+}
+for(const lang of ['en','tr'])test(lang+': Typography uses the shared switch and preserves the numeric editor and reading widths',()=>{
+  const changes=[],changeLayout=(...a)=>changes.push(a),sdk={Switch:Symbol('Switch')};
+  const tree=nodes(panel(lang,{sdk,changeLayout}).typography());
+  const sw=tree.find(n=>n.type===sdk.Switch);assert.ok(sw,'SDK Switch');assert.equal(sw.props['aria-label'],lang==='tr'?'Bitişik harfler':'Ligatures');
+  sw.props.onCheckedChange(true);assert.deepEqual(changes.pop(),['ligatures','on']);
+  const fallback=nodes(panel(lang,{changeLayout}).typography()).find(n=>n.props.role==='switch');fallback.props.onClick();assert.deepEqual(changes.pop(),['ligatures','on']);
+  const gap=tree.find(n=>n.props.type==='range'&&n.props['aria-label']===(lang==='tr'?'Paragraf aralığı':'Paragraph gap'));
+  assert.equal(gap.props['aria-valuetext'],(lang==='tr'?'0,75':'0.75')+'em');gap.props.onChange({target:{value:'0.8'}});assert.deepEqual(changes.pop(),['paragraphEm',.8]);
+  const num=tree.find(n=>n.props.type==='number'&&n.props.defaultValue===.75);num.props.onBlur({target:{valueAsNumber:9}});assert.deepEqual(changes.pop(),['paragraphEm',1.5]);
+  const empty={valueAsNumber:NaN,value:''};num.props.onBlur({target:empty});assert.equal(empty.value,.75);
+  for(const width of [55,65,75]){const b=tree.find(n=>n.children.includes(width+'ch'));b.props.onClick();assert.deepEqual(changes.pop(),['lineWidthCh',width]);}
+});

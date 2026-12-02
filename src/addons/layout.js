@@ -218,7 +218,7 @@ const rules = {
     rule(["[data-slot='aui_assistant-message-content'] > .aui-md:last-child > div > :last-child"], 'margin-bottom: 0 !important;'),
   ],
   roundedRoomy: ({ rule, fg, dark }) => [
-    rule(["[data-slot='code-card']", "[data-slot='aui_user-fence']", "[data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block']"], 'border-radius: 0.75rem;'),
+    rule([CARD, "[data-slot='aui_user-fence']", "[data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block']"], 'border-radius: 0.75rem;'),
     // A hairline frame, as Graphite has, so a card whose fill sits near the page still reads as a box (Graphite keeps its own !important frame).
     // Drawn inside the box: Hermes' reply container cuts what lies outside it, which took the left line and the bottom line of a reply's last card.
     rule(["[data-chat-surface] [data-slot='code-card']"], `outline: 1px solid color-mix(in srgb, ${fg} 12%, transparent); outline-offset: -1px;`),

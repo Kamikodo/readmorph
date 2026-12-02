@@ -23,9 +23,10 @@ const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.pros
 // The layout groups (ten, plus Chat scrollbar) are one setting for every theme, not part of a look.
 const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
 const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
-// :where() adds no weight, so the rules rank exactly as they did in the separate layout plugin; the draft preview is kept out.
+// SDK Select and Popover content can be portalled past the panel. Exclude their owned roots too.
+const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-layer`;
 const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
-@scope (:root) to (${previewRoot}) {
+@scope (:root) to (${panelBoundaries}) {
 ${groupsCSS(':where(:scope)', value)}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
@@ -145,7 +146,7 @@ const calmReadingCSS = d => `
 }
 ${['light','dark'].filter(side=>d[side].text===themePart('Calm',side).text).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} :where([data-slot="aui_assistant-message-content"]) p {color:var(--rt-ink)!important}`).join('\n')}
 ${['light','dark'].filter(side=>!d[side].tableStripe).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} [data-slot="aui_assistant-message-content"] tbody tr:nth-child(even) {background-color:var(--rt-band)!important}`).join('\n')}
-span.truncate > span[class~="text-muted-foreground/80"] {color:var(--rt-note)!important}
+:where([data-chat-surface]) span.truncate > span[class~="text-muted-foreground/80"] {color:var(--rt-note)!important}
 [role="dialog"]:has(.touch-none img[src^="data:image/svg+xml"][src*="--pele-bg"]) {width:98vw!important;max-width:98vw!important;height:96dvh!important;max-height:96dvh!important;
   & .touch-none .absolute.inset-0 {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   & .origin-center img {width:98vw!important;height:auto!important;max-width:none!important;max-height:none!important}
@@ -154,6 +155,6 @@ function makeTheme(d, name, lenient=false) {
   return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
     description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${previewRoot}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n}` };
 }
 

@@ -4,6 +4,7 @@ function unifiedReadingText(en,tr) {
 }
 function createUnifiedReading(root,initial,{rows,text,live,valid,busy}) {
   const doc=root.ownerDocument, T=unifiedReadingText;
+  const previewChat=root.matches('.rt-panel [data-okuma-preview]') && root.querySelector(':scope > .rt-chat');
   const make=(tag,str)=>{const el=doc.createElement(tag);if(str)el.textContent=str;return el;};
   const btn=(label,fn)=>{const b=make('button',label);b.type='button';b.addEventListener('click',()=>{if(active())fn();});return b;};
   const owned=(tag,attr)=>{const el=make(tag);el.setAttribute('data-rm-reading','');if(attr)el.setAttribute(attr,'');return el;};
@@ -67,7 +68,7 @@ ${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contras
   function render(){
     const next=JSON.stringify(entries.map(d=>[d.key,d.label,d.ambiguous]));if(next===signature)return;signature=next;
     const groups=Array.from(list.querySelectorAll('details[data-branch]'));
-    const collapsed=new Set(groups.filter(el=>!el.open).map(el=>el.dataset.branch));
+    const defaultOpen=!previewChat, toggled=new Set(groups.filter(el=>el.open!==defaultOpen).map(el=>el.dataset.branch));
     const focused=list.contains(doc.activeElement)?doc.activeElement:null,selected=focused?.dataset.rmAction;
     const branch=focused?.matches('details[data-branch] > summary')?focused.parentElement.dataset.branch:null;
     const restore=branch && groups.filter(el=>el.dataset.branch===branch).length===1;
@@ -77,7 +78,7 @@ ${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contras
     for(const d of entries){
       if(lastId!==d.id){stack=[];lastId=d.id;sourceNeeded=true;}
       const level=/^h[1-6]$/.test(d.tag)?Number(d.tag[1]):0;
-      if(level){while(stack.length && stack.at(-1).level>=level)stack.pop();const group=make('details');group.dataset.branch=d.key;group.open=!collapsed.has(d.key);group.append(make('summary',d.label));(stack.at(-1)?.el||list).append(group);stack.push({level,el:group});action(group,d,d.label,()=>go(d));sourceNeeded=true;continue;}
+      if(level){while(stack.length && stack.at(-1).level>=level)stack.pop();const group=make('details');group.dataset.branch=d.key;group.open=toggled.has(d.key)?!defaultOpen:defaultOpen;group.append(make('summary',d.label));(stack.at(-1)?.el||list).append(group);stack.push({level,el:group});action(group,d,d.label,()=>go(d));sourceNeeded=true;continue;}
       const parent=stack.at(-1)?.el||list;
       if(d.tag==='pre'||d.tag==='table'){const code=d.tag==='pre';action(parent,d,T(code?'Go to code':'Go to table',code?'Koda git':'Tabloya git'),()=>go(d));action(parent,d,T(code?'Code reader':'Table reader',code?'Kod okuyucu':'Tablo okuyucu'),()=>openReader(d));}
       else if(d.tag==='blockquote'||sourceNeeded){action(parent,d,T('Source passage','Kaynak pasajı'),()=>go(d));sourceNeeded=false;}
@@ -125,7 +126,7 @@ ${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contras
   function configure(next){
     prefs=next;root.setAttribute('data-rm-scope','');for(const [key,attr] of [['systemColors','colors'],['highContrast','contrast'],['reduceMotion','motion']])root.toggleAttribute('data-rm-'+attr,!!prefs[key]);
     if(!style.isConnected)root.append(style);
-    if(prefs.nav){if(!map.isConnected)root.prepend(map);}else{closeReader(false);map.remove();history=[];}
+    if(prefs.nav){if(!map.isConnected){if(previewChat)previewChat.before(map);else root.prepend(map);}}else{closeReader(false);map.remove();history=[];}
     if(prefs.nav || prefs.focus){if(!root.hasAttribute('tabindex')){root.tabIndex=0;rootTab=true;}}else if(rootTab && root.tabIndex===0){root.removeAttribute('tabindex');rootTab=false;}
     if(!prefs.focus)clearFocus();
     if(prefs.focus && prefs.ruler){ruler.style.top=(prefs.rulerPos??50)+'%';if(!ruler.isConnected)root.append(ruler);}else ruler.remove();

@@ -33,7 +33,7 @@ function nativePane(api,tab){
     case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
     case 'Typography': return api.typography();
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
-    case 'Layout': return [api.layoutView(),h(unifiedLayoutControls,{...api,key:'geometry'})];
+    case 'Layout': return [api.layoutView('Conversation'),h(unifiedLayoutControls,{...api,key:'geometry'}),api.layoutView('Behavior'),api.layoutView('actions')];
     default: return h(NativeReadingPane,{...api,tab});
   }
 }

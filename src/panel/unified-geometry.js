@@ -1,5 +1,5 @@
 // Top-level @part, after addons/unified-geometry.js. No draft writes on mount.
-function unifiedLayoutControls({h,t,ui,draft,change}) {
+function unifiedLayoutControls({h,t,ui,draft,change,layoutView}) {
   const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
   const text=(en,turkish)=>tr?turkish:en;
   const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
@@ -27,7 +27,7 @@ function unifiedLayoutControls({h,t,ui,draft,change}) {
   const presets=(name,label,value,rows,onChange)=>h('div',{className:'rt-'+name+'-presets'},ui.segment({label,value,options:options(rows),onChange}));
   const spacing=[[6,12,'Compact','Sıkı'],[12,20,'Default','Varsayılan'],[16,26,'Comfortable','Rahat'],[20,32,'Spacious','Ferah']];
   const vis=text('Visibility','Görünürlük'), track=text('Show track','Rayı göster'), advanced=has(g.scrollKeys);
-  return h('div',{className:'rt-layout'},
+  const controls=h('div',{className:'rt-layout'},
     group('radius',text('Corner Radius','Köşe yarıçapı'),
       presets('geometry',text('Corner radius presets','Köşe yarıçapı seçenekleri'),has(geometry)?v.radius:'original',
         [['original','Original','Özgün'],[0,'Square','Kare'],[6,'Soft','Yumuşak'],[14,'Rounded','Yuvarlak']],n=>n==='original'?update({},geometry):set('radius',n)),
@@ -46,4 +46,5 @@ function unifiedLayoutControls({h,t,ui,draft,change}) {
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))));
+  return layoutView?layoutView('Appearance',controls):controls;
 }

@@ -47,17 +47,16 @@
       const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview',ref:setPreviewNode,'data-okuma-preview':'','data-layout-flags':flags,style:pv.style},
 
         glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),
-        h('div',{className:'preview-label'},h('span',{className:'dot'}),uiText('Live preview'),h('span',{className:'modebadge'},!readingEnabled?uiText('Theme disabled'):''),
-          // This component owns the launcher, modal state and content lifetime; never wrap it in a second dialog.
-          h(unifiedCompareView,{...api,modelFor})),
+        h('div',{className:'preview-label'},uiText('Live preview'),!readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled'))),
         // v9Sample only returns shipped markup. Never interpolate session or imported text here.
         h('div',{'data-message-id':'readmorph-sample',className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(pvLayout.messageBubble?' round-bubbles':'')+(pvLayout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle,onClick:sampleClick,dangerouslySetInnerHTML:{__html:nativeMissing?uiText('Original palette unavailable for this mode.'):v9Sample(t('sampleLocale')==='tr',short.enabled)}}),
         h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6'))));
       const header=h('header',{},h('h1',{},'Readmorph'),h('button',{className:'switch',role:'switch','aria-label':uiText('Enable Readmorph'),'aria-checked':readingEnabled,onClick:toggleReading}),h('span',{className:'spacer'}),
+        h(unifiedCompareView,api),
         h('button',{type:'button','aria-haspopup':'dialog','aria-label':uiText('Search settings'),title:uiText('Search settings'),onClick:e=>setSearch(e.currentTarget)},icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')),
         h('button',{type:'button','aria-label':uiText('Open command menu'),className:'quiet rt-command',disabled:typeof ctx.runAction!=='function',onClick:()=>{const result=ctx.runAction?.('nav.commandPalette');if(!result?.ok)say('Command palette unavailable');}},'⌘K'),
         h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW)));
-      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:'quiet','aria-live':'polite'},statusText)),
+      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:'quiet',role:'status','aria-live':'polite','aria-atomic':true,'data-save-error':saveError||undefined},statusText)),
         h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo'),button('Discard',discard,!dirty,'rt-discard'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning,'primary')));
       const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},

@@ -58,7 +58,7 @@ function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mo
     button(label('Import look (JSON)','Görünümü içe aktar (JSON)'),()=>job.input?.click(),!store.snapshot),
     json&&h('a',{download:'readmorph-look.json',style:{display:'block'},href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)},label('Export selected look','Seçili görünümü dışa aktar')),
     pending&&h('div',{},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
-      h('p',{},label('Differences: ','Fark: ')+pending.diff.length),h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`))),
+      pending.diff.length?ui.group({id:'theme-file-differences',label:label('Differences: ','Fark: ')+pending.diff.length,children:h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`)))}):h('p',{className:'rt-hint'},label('Differences: 0','Fark: 0')),
       pending.conflict?button(label('Keep both','İkisini koru'),()=>confirm('copy')):button(label('Import','İçe aktar'),()=>confirm('add')),
       pending.conflict&&button(label('Replace','Yenile'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);})),
     message&&h('p',{role:'status'},message))]});
