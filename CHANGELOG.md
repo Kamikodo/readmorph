@@ -2,6 +2,8 @@
 
 ## Readmorph 1.1.3
 
+This release targets the Classic Interface. Redesigned Interface compatibility has not been verified and is deferred to 1.1.4.
+
 | Area | Fix |
 | --- | --- |
 | `RM-LAYOUT-01` | Chat now measures reading width in the paragraph font, matching Compare when space permits. A narrow window still constrains the column. |
