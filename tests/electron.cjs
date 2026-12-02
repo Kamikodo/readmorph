@@ -4,6 +4,7 @@ const fs=require('node:fs'), path=require('node:path'), http=require('node:http'
 const {fixture,listen,dir}=require('./electron-host.cjs');
 process.umask(0o077);
 const question='Readmorph QA note?', first='Synthetic reading sample.', model='qa-local-chat';
+const turns=[], rule=fs.readFileSync(path.join(__dirname,'../sabit-kural.txt'),'utf8');
 const server=http.createServer(async(req,res)=>{
   try {
     if(req.socket.remoteAddress!=='127.0.0.1')return res.writeHead(403).end();
@@ -13,7 +14,9 @@ const server=http.createServer(async(req,res)=>{
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
     const body=JSON.parse(Buffer.concat(chunks)), text=m=>typeof m.content==='string'?m.content:m.content.map(x=>x.text).join('');
     A.equal(body.model,model);
-    const content=text(body.messages[0]).startsWith('You name chat sessions.')?'{"title":"QA"}':(A.equal(text(body.messages.at(-1)).trim(),question),first+'\n\nSecond paragraph.\n\n| Label | Value |\n| --- | --- |\n| First | One |\n| Second | Two |');
+    const title=text(body.messages[0]).includes('You name chat sessions');
+    if(!title){A(text(body.messages.at(-1)).includes(question));turns.push(body.messages.some(m=>['system','developer'].includes(m.role)&&text(m).includes(rule.trim())));}
+    const content=title?'{"title":"QA"}':first+' '+('Reading width sample. '.repeat(24))+'\n\nSecond paragraph.\n\n| Label | Value |\n| --- | --- |\n| First | One |\n| Second | Two |\n\n```js\nconst example = '+JSON.stringify('long code '.repeat(24))+';\n```';
     const base={id:'qa-note',model,created:Math.floor(Date.now()/1000)};
     if(!body.stream)return json({...base,object:'chat.completion',choices:[{index:0,message:{role:'assistant',content},finish_reason:'stop'}]});
     res.writeHead(200,{'Content-Type':'text/event-stream'});
@@ -66,5 +69,5 @@ async function run(){let c;try{
   await p.reload();await chat.waitFor({timeout:30000});await live();console.log(`PASS Save + reload: ${expected.color}, Arial ${expected.px}px (120%), letter/word/gap ${expected.letter}/${expected.word}/${expected.gap}em`);
   await open();await btn('+ New theme').click();const name=panel.locator('.look-name input');await name.fill('QA Amber');await name.press('Enter');await btn('QA Amber').waitFor();await close();await p.reload();await open();await btn('Velvet').click();A.notEqual((await preview.evaluate(metrics)).color,expected.color);await btn('QA Amber').click();A.deepEqual(await preview.evaluate(metrics),expected);console.log('PASS named look after reload: exact edited draft');
 }finally{try{if(c?.app)await c.close();}finally{server.closeAllConnections();server.close();}}}
-module.exports={server,question,first};
+module.exports={server,question,first,turns};
 if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1});

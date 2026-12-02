@@ -332,9 +332,9 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .chat-scrollbar .chat{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
   .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
   #undo{position:fixed;bottom:24px;left:50%;transform:translateX(100px);z-index:100;background:#33363c;color:#fff;padding:8px 14px;border-radius:5px}
-  #quickDialog,#commandDialog{width:300px} .command-row{display:block;text-align:left;padding:10px 0;width:100%;border-bottom:1px solid var(--line)}
+  #commandDialog{width:300px} .command-row{display:block;text-align:left;padding:10px 0;width:100%;border-bottom:1px solid var(--line)}
   .preview-label .modebadge:empty{display:none}
-  #quick,#commands{padding:5px 7px} .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important} 
+  #commands{padding:5px 7px} .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important}
 /* V8 — native controls, fewer boundaries */
 header{height:60px;padding:0 32px}
   .work{padding-top:18px;gap:32px}
@@ -428,9 +428,7 @@ header{height:60px;padding:0 32px}
 
 :scope{container:rt-panel / inline-size;width:100%;min-width:0}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .rt-quick{margin:0;padding:0;border:0;z-index:4}
-  .rt-quick .rt-hm-box{left:auto!important;right:0}
-  .rt-quick:disabled{pointer-events:none;opacity:.4}
+
   .foot>span:first-child{flex:1}
   .pane.active{display:block}
   .seg button[aria-pressed=true]{background:#383b42;color:var(--ink)}

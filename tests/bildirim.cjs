@@ -8,6 +8,7 @@ for(const lang of ['en','tr'])for(const enabled of [true,false]){
    setTimeout:fn=>timers.push(fn),clearTimeout(){},host:{settings:{get:()=>110,set(){},subscribe(){}},notify:n=>notes.push(n)},
    requestTheme:name=>{root.dataset.hermesTheme=name;return true},useTheme:()=>({themeName:'nous',mode:'system'}),useState:v=>[v,()=>{}],useEffect(){},h:(type,props)=>typeof type==='function'?type(props||{}):null});
  plugin.register({register:x=>{entries.set(x.id,x);return ()=>entries.delete(x.id)},storage:{get:(k,d)=>store.has(k)?store.get(k):d,set:(k,v)=>store.set(k,v),remove:k=>store.delete(k)}});
- if(enabled){for(const fn of timers)fn()}else{entries.get('hizli-menu').render();entries.get('palette-next').data.run()}
- A.equal(notes.length,1);A.equal(notes[0].title,'Readmorph');const want=enabled?(lang==='tr'?'Calm teması uygulandı. Geri almak için Ayarlar ▸ Eklentiler ▸ Readmorph bölümünde Varsayılanları geri yükle’ye basın.':'Calm theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.'):(lang==='tr'?'Readmorph kapalı. Ayarlar ▸ Eklentiler ▸ Readmorph bölümünden açın.':'Readmorph is off. Turn it on in Settings ▸ Plugins ▸ Readmorph.');A.equal(notes[0].message,want);
-}console.log('PASS SDK bildirim metinleri: ilk uygulama ve kapalı komut, TR/EN');
+ for(const id of ['hizli-menu','palette-next','palette-wide'])A(!entries.has(id),id);
+ for(const fn of timers)fn();
+ A.equal(notes.length,enabled?1:0);if(enabled){A.equal(notes[0].title,'Readmorph');A.equal(notes[0].message,lang==='tr'?'Calm teması uygulandı. Geri almak için Ayarlar ▸ Eklentiler ▸ Readmorph bölümünde Varsayılanları geri yükle’ye basın.':'Calm theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.');}
+}console.log('PASS SDK: ilk uygulama TR/EN, kapalıyken bildirim yok, eski hızlı görünüm komutları yok');

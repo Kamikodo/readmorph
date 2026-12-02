@@ -1,5 +1,7 @@
 # Isolated QA
 
+**1.1.4 two-shell candidate:** In the private audit checkout, run `bash ../audits/v1.1.4/kabul/run.sh --check` from the source root for syntax only. After the release build, set `QA_CANDIDATE` to the absolute root of the verified, extracted 1.1.4 package and use `--accept` instead. This is a renderer + fixture-host test, not packaged Desktop acceptance. It uses one fresh profile and one loopback renderer origin across the 1.1.3 seed, candidate upgrade, Classic / Portal / Classic and process restart. Do not substitute `kabul.sh` or the rollback rehearsal: those are separate historical suites and may create a backup. The private runner's README lists the prerequisites and evidence.
+
 **Source ZIP, Node.js only:** From the source root, run `node tests/alpha-electron.cjs --check-fixture`. It reads the archived `tests/fixtures/contrast-reference-srgb.csv` and checks ten sRGB vectors. It does not need Git history, Docker, Desktop or a QA directory in the parent folder. This is not a UI acceptance test.
 
 **Full 1.1.2 acceptance on macOS:** `bash tests/kabul.sh` requires a clone containing both baseline Git objects, Node.js, Docker and a local image matching the digest in `tests/kontrol.sh`. Set `QA_DESKTOP` to a built `apps/desktop` in the Hermes source tree (including Electron and Playwright) and `QA_PYTHON` to a local backend Python executable compatible with that build. A plain ZIP cannot run historical acceptance even with both paths set: the test does not substitute newer files from the archive for the original bytes.

@@ -1,8 +1,7 @@
       const t=useShortText('okuma-temasi');
       const [short,showShortState]=useState({enabled:null,busy:true,error:null});
       useEffect(()=>{shortListeners.add(showShortState);if(shortState.busy)showShortState(shortState);else void syncShort();return ()=>shortListeners.delete(showShortState);},[]);
-      const appearance = useTheme();useLive(appearance);
-      useEffect(()=>{pageOpen++;return ()=>{pageOpen--;};},[]);
+      const appearance = useTheme();observeNative(appearance);lastMode=appearance.mode;
       const [,setScale] = useState(readScale);
       const scale=readScale();
       const [editedScale,setEditedScale]=useState(null);
@@ -34,14 +33,13 @@
         return {ledger,curr,target:{...curr,...restorable(curr,ledger,names)},missing:!!ledger&&ledger.last?.theme===curr.theme&&!names.includes(ledger.before?.theme)};}
       const {ledger,target}=restoreState();
       const baseline=appearance.availableThemes.find(t=>t.name===target.theme);
-      function restoreOwned(state,keepScale=false,report=reportFailure){
-        const {ledger,curr,target,missing}=state,goal=keepScale?{...target,scale:curr.scale}:target;
+      function restoreOwned({ledger,curr,target,missing}){
         if(!transaction((store,step)=>{
           if(ledger)store('geri',undefined);
-          if(!keepScale&&currentType)store('current-type',undefined);
-          changeHost(store,step,appearance,curr,goal);
-          if(!keepScale&&currentType)changeType(step,null);
-        },report))return false;
+          if(currentType)store('current-type',undefined);
+          changeHost(store,step,appearance,curr,target);
+          if(currentType)changeType(step,null);
+        },reportFailure))return false;
         setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
       }
       // On/Off acts at once, apart from the draft and Save. Off: Hermes gets its own theme, mode and size back and every page rule goes; nothing stored is deleted.

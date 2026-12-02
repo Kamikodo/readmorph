@@ -23,11 +23,9 @@
   .wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
-  .rt-quick .quiet,header .rt-command{padding:5px 7px}
+  header .rt-command{padding:5px 7px}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch;max-width:var(--rt-preview-measure,none)!important}
-  .rt-quick dialog{inset:0;margin:auto;color-scheme:light;--panel:var(--theme-background-seed,Canvas);--ink:var(--theme-foreground,CanvasText);--muted:var(--theme-muted-foreground,var(--ink));--line:var(--theme-border,currentColor)}
-  .rt-quick dialog .setting{color:var(--ink)}
-  .rt-quick dialog .hint{color:var(--muted)}
+
   .rt-restore{margin-left:10px}
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
   .preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}
@@ -56,4 +54,3 @@
   .foot .primary{background:var(--ink);color:var(--panel)!important}
   .foot .primary:disabled{background:var(--well);color:var(--muted)!important}
 }
-:root.dark .rt-panel .rt-quick dialog{color-scheme:dark}

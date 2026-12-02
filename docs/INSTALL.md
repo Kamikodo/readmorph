@@ -1,6 +1,6 @@
-# Install Readmorph 1.1.3
+# Install Readmorph 1.1.4 (candidate)
 
-Use `Readmorph-1.1.3.zip` and `SHA256SUMS` from the same 1.1.3 distribution. Do not substitute either file from the [previous release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2). If you build from source, use `DEVELOPMENT.md` in the matching source archive, not the [historical build guide](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/DEVELOPMENT.md).
+These instructions apply when a matching candidate ZIP and checksum are available; they do not announce a release. Use `Readmorph-1.1.4.zip` and `SHA256SUMS` from the same build. Never substitute an older package or checksum. Do not test the candidate on a live installation.
 
 Use the install ZIP, not the source archive. Start with a disposable profile. Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
 
@@ -18,18 +18,18 @@ For a named profile, replace `default` with that exact profile name. The command
 
 Before copying files, [find the plugin folder for your active profile](#find-the-profile-folder).
 
-1. On macOS, run `shasum -a 256 Readmorph-1.1.3.zip` and compare the result with that filename’s entry in `SHA256SUMS`. Stop on a mismatch. Extract the verified ZIP to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
+1. On macOS, run `shasum -a 256 Readmorph-1.1.4.zip` and compare the result with that filename’s entry in `SHA256SUMS`. Stop on a mismatch. Extract the verified ZIP to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
 2. Fully quit Desktop and stop the host using the target profile. If Readmorph is already installed or a former `reading-theme` copy is present, use the **upgrade** section instead.
 3. Put the whole package in the profile folder identified above. The final path must end in `plugins/okuma-temasi/plugin.yaml`, with `dashboard/` and `desktop/` beside the manifest. Do not copy only `plugin.js` or install a second Desktop mirror.
 4. Reopen the same profile. In **Capabilities → Plugins**, enable the agent and Desktop components as needed. Open **Settings → Plugins → Readmorph**. One panel and one set of actions should appear; try Beacon in Live Preview before saving a change.
 
 ## Upgrade an existing installation
 
-Use the same procedure for **1.1.1 → 1.1.3** and **1.1.2 → 1.1.3**. There is no need to install an intermediate version. With Desktop and the host stopped, back up Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep the backups with the previous package for rollback.
+**1.1.3 → 1.1.4** is a candidate test path, not a verified migration. Use a disposable profile. For any later real upgrade, preserve Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep those records with the previous package for rollback.
 
 1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
 2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
-3. Place the verified complete 1.1.3 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. After a restart, check that your looks and Short Answers state are preserved and no duplicate actions appear.
+3. Place the verified complete 1.1.4 candidate in the empty test destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
 
 ## Undo an installation or upgrade
 

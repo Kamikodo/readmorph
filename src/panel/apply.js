@@ -60,7 +60,7 @@
 
     // Hermes' storage drops a failed write without an error, so Save reads each write back.
     let lostWrite=false;const write=(k,v)=>{ctx.storage.set(k,v);if(JSON.stringify(ctx.storage.get(k,null))!==JSON.stringify(v))lostWrite=true;};
-    // Shared by the panel's Save, the ⌘K rows and the "Aa" menu, so a look is applied and stored one way only.
+
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
     function baseDraft(theme,mode){const d=preset('Current',readScale(),mode);
       if(currentType?.theme===theme){d.readingLayout=okumaDuzeni.normalize(currentType.layout);if(currentType.explicit)d.typeLayout=currentType.explicit;else delete d.typeLayout;for(const s of ['light','dark'])if(hex(currentType.bold?.[s]))d[s]={textRoles:{label:currentType.bold[s]}};}return d;}
@@ -95,37 +95,7 @@
       if(goal.scale!==curr.scale)changeScale(store,step,goal.scale);
       if(goal.mode!==curr.mode)step('mode',()=>ui.setMode(goal.mode),()=>ui.setMode(curr.mode));
     }
-    // ⌘K and "Aa" save at once, with no draft: a new built-in family, or layout keys of the look on screen (Reading Theme or Hermes' own).
-    function quickApply(ui,{family,layout={}},report){
-      if(!supported||!readingOn){report([]);return false;}
-      const curr={theme:ui.themeName,mode:ui.mode,scale:readScale()},ours=!!applied&&curr.theme===nameOf(applied.slot);
-      let d=ours?{...applied.draft}:baseDraft(curr.theme,curr.mode);
-      if(family){const {typeLayout,...rest}=d,p=readPaletteBank()[family]??preset(family);d={...rest,family,light:p.light,dark:p.dark};}
-      d={...d,readingLayout:{...d.readingLayout,...layout},mode:curr.mode,scale:curr.scale};
-      if(d.family==='Current')return transaction((store,step)=>{
-        for(const k of Object.keys(layout))if(layoutFlags[k])d.typeLayout={...d.typeLayout,[layoutFlags[k]]:true};
-        const bold=Object.fromEntries(['light','dark'].filter(s=>d[s]).map(s=>[s,d[s].textRoles?.label]));
-        const type=okumaDuzeni.css(':scope',d.readingLayout,d.typeLayout||true)||Object.keys(bold).length?{theme:curr.theme,layout:d.readingLayout,bold,...(d.typeLayout?{explicit:d.typeLayout}:{})}:null;
-        if(type&&!globalThis.document?.head)throw Error('current-type');store('current-type',type??undefined);changeType(step,type);
-      },report);
-      if(shapeProblem(d)||applyProblem(d)){report([]);return false;}
-      const ledger=priorValue('geri',null),target={...curr,...restorable(curr,ledger,ui.availableThemes.map(t=>t.name))};
-      const slot=applied?.slot==='a'?'b':'a',goal={...curr,theme:nameOf(slot)},inheritedType=ui.availableThemes.find(t=>t.name===target.theme)?.typography??(ours?applied.inheritedType:undefined);
-      const entry={slot,draft:d,inheritedType,native:nativeFor(target.theme),builtIn:family?samePalette(d,preset(family)):applied.builtIn};let remove;
-      const ok=transaction((store,step)=>{store('geri',{before:{...curr,...restorable(curr,ledger)},last:goal});store('uygulanan',entry);
-        if(currentType)store('current-type',undefined);
-        if(ctx.storage.get('saved-look',null))store('saved-look',undefined);
-        step('theme registration',()=>{remove=publish(slot,d,inheritedType);},()=>remove?.());changeHost(store,step,ui,curr,goal);
-        if(currentType)changeType(step,null);
-        if(removeApplied)step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(applied.slot,applied.draft,applied.inheritedType);});
-      },report);
-      if(ok){applied=entry;removeApplied=remove;}return ok;
-    }
-    // The last Hermes appearance a mounted "Aa" menu or panel saw; ⌘K rows have no component to read it from.
-    // shortcut: while neither is mounted (another overlay is open) the mode is the last one seen; use a host store if Hermes exports one.
-    let live=null,mounted=0,pageOpen=0,panelQuick=null;
-    const useLive=ui=>{live=ui;observeNative(ui);useEffect(()=>{mounted++;return ()=>{mounted--;};},[]);};
-    const liveUi=()=>live&&{...live,themeName:mounted?live.themeName:globalThis.document?.documentElement?.dataset?.hermesTheme??live.themeName,setTheme:n=>typeof requestTheme==='function'?requestTheme(n):live.setTheme(n)};
+    let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(ctx.storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)doc.head.appendChild(sheet);}
@@ -150,7 +120,7 @@
       let refusals=0;
       const start=()=>{if(firstStopped||!readingOn||applied)return;
         const family=firstFamily(),theme=themeNow();if(!family)return;if(!theme){waitChange(start);return;}
-        const size=readScale(),scale=scales.includes(size)?size:100,mode=live?.mode??'system',before={theme,mode,scale},last={...before,theme:nameOf('a')};
+        const size=readScale(),scale=scales.includes(size)?size:100,mode=lastMode,before={theme,mode,scale},last={...before,theme:nameOf('a')};
         const entry={slot:'a',draft:preset(family,scale,mode),builtIn:true,native:nativeFor(theme)},ledger={before,last};
         // Only a fresh store reaches this point. Verify both records before requesting a visible change.
         const matches=(key,value)=>JSON.stringify(ctx.storage.get(key,null))===JSON.stringify(value);

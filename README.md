@@ -4,13 +4,13 @@
 
 Give long replies in Hermes Desktop a typeface, palette and reading width that work for you.
 
-**Readmorph 1.1.3** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md) · [Previous release: 1.1.2](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2)
+**Readmorph 1.1.4 candidate** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
 
 Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English and Turkish.
 
 In 1.1.3, Chat and Compare measure paragraph width in the selected font and narrow it to fit the window. If Desktop cannot read your Saved Looks list, new looks are saved separately without overwriting it. This protects the original data; it does not repair damaged looks.
 
-The screenshots below illustrate the controls and themes in 1.1.2; they do not show the corrected widths or Quick Settings position in 1.1.3.
+In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. The screenshots below illustrate 1.1.2, not evidence from candidate acceptance.
 
 ![Beacon selected among eight theme cards, with a live reply preview and Compare on the left](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/03-themes.png)
 
@@ -28,7 +28,7 @@ The screenshots below illustrate the controls and themes in 1.1.2; they do not s
 
 ## Tune the details
 
-**Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply. Keep the combination in Saved Looks, or change width from Quick Settings.
+**Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply in the panel. Keep the combination in Saved Looks.
 
 **Colors.** Pick a shade in Spectrum or enter HEX, RGB or HSL. Check the contrast; adjust opacity for highlights, table rows and table lines. Other color roles stay opaque.
 
@@ -46,11 +46,9 @@ The screenshots below illustrate the controls and themes in 1.1.2; they do not s
 </details>
 
 <details>
-<summary>Saved Looks and Quick Settings</summary>
+<summary>Saved Looks</summary>
 
 ![Paper study selected under My themes](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/07-saved-looks.png)
-
-![Quick Settings popover with controls for font, text size, reply width and theme](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/08-quick-settings.png)
 
 </details>
 
@@ -74,6 +72,6 @@ The screenshots below illustrate the controls and themes in 1.1.2; they do not s
 
 New to Readmorph? [Find your profile folder and install](docs/INSTALL.md#first-installation). Already using it? [Back up your looks before upgrading](docs/INSTALL.md#upgrade-an-existing-installation). [Uninstall or roll back](docs/INSTALL.md#undo-an-installation-or-upgrade).
 
-Readmorph 1.1.3 supports the **Classic Interface**. All 11 feature checks passed in an isolated Apple silicon Classic test environment: Quick Settings, plugin navigation, themes, typography, colors, chat width, composer, tables, code blocks, Saved Looks and Compare. This was not an end-to-end test of the packaged Hermes app. **Redesigned Interface support is not verified** and is outside the scope of 1.1.3; compatibility work is deferred to 1.1.4. No minimum host version or cross-platform range is established. Readmorph also uses internal selectors, private React state and a non-SDK text-attachment bridge. See [security and data access](SECURITY.md) before enabling it.
+**Compatibility:** Classic and Redesigned (Portal) are candidate test targets, not verified 1.1.4 support claims. The 1.1.3 Classic fixture results do not establish compatibility for this build or the packaged Desktop app. No minimum host version or cross-platform range is established. Readmorph uses internal selectors, private React state and a non-SDK text-attachment bridge. See [security and data access](SECURITY.md) before enabling it.
 
 [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/Kamikodo/readmorph/issues/new/choose) · [Earlier MIT license](LICENSE-Reading-Theme-MIT) · [Third-party notices](THIRD_PARTY_NOTICES) · [Media](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/docs/MEDIA.md) · [Trademarks](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/TRADEMARKS.md)

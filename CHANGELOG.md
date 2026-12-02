@@ -1,5 +1,11 @@
 # Changelog
 
+## Readmorph 1.1.4 candidate (unreleased)
+
+Appearance settings move exclusively to **Settings → Plugins → Readmorph**. The chat Aa menu and the panel's Quick Settings dialog are not part of the candidate interface. Use Typography for font, size and width, and Themes for presets and appearance mode. Save applies the draft; Short Answers remains a separate, immediate preference.
+
+Classic → Redesigned → Classic, upgrade persistence and restart are pending acceptance on the final build. Older screenshots and the 1.1.3 Classic checks are not candidate results.
+
 ## Readmorph 1.1.3
 
 This release targets the Classic Interface. Redesigned Interface compatibility has not been verified and is deferred to 1.1.4.

@@ -25,7 +25,7 @@ const allRoles=[...colorRoles.slice(0,2),['sidebar','Sidebar'],['tableLine','Tab
 const roleGroups=[['Surfaces',0,5],['Text',5,11],['Accents',11,15]];
 const liveToken={bg:'background',surface:'card',sidebar:'sidebarBackground',tableLine:'border',tableStripe:'card',text:'foreground',muted:'mutedForeground',accent:'primary',heading:'foreground',label:'foreground',link:'primary',inlineCode:'foreground',highlight:'midground',selection:'midground',focus:'ring',error:'destructive'};
 const isTextRole=k=>Object.hasOwn(yaziRenkleri.fields,k);
-const bodyFonts=[['keep','Default'],['arial','Arial','Arial, system-ui, sans-serif'],['georgia','Georgia','Georgia, system-ui, sans-serif'],['custom','Other…']];
+const bodyFonts=[['keep','Default'],['arial','Arial'],['georgia','Georgia'],['custom:Inter','Inter'],['serif','System Serif'],['system','System Sans']];
 // Saved as custom:<name>, so a version without the bundled files still reads the record.
 const codeFonts=[['keep','Default'],['custom:Fira Code','Fira Code'],['custom','Other…']];
 // JetBrains Mono (the same face as Default, saved as custom:JetBrains Mono), Menlo and Courier left the list; a saved one stays exactly as saved and shows on Custom under its font name.

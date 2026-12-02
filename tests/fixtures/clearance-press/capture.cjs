@@ -7,7 +7,7 @@ const bytes = fs.readFileSync(path.join(__dirname, 'conversation.json'));
 const hash = b => createHash('sha256').update(b).digest('hex');
 A.equal(hash(bytes), '507be42f5be3404a82ff7ee3a587db73905166770de19bd9ad6650eb31de214d');
 const {title, question, reply} = JSON.parse(bytes), model = 'qa-local-chat';
-const names = ['01-light-mode','02-dark-mode','06-before-hermes-original','06-after-readmorph','06-before-after','07-velvet-quick-settings'];
+const names = ['01-light-mode','02-dark-mode','06-before-hermes-original','06-after-readmorph','06-before-after','07-velvet-panel'];
 const inputs = ['desktop/plugin.js','plugin.yaml','__init__.py','sabit-kural.txt','dashboard/api.py','dashboard/manifest.json'];
 const server = http.createServer(async (req,res) => {
   const json = data => res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(data));
@@ -83,7 +83,7 @@ async function run() {
         const png=Buffer.from(data,'base64'); A.equal(png.readUInt32BE(16),2880); A.equal(png.readUInt32BE(20),1376);
         fs.writeFileSync(path.join(out,names[index]+'.png'),png,{flag:'wx'});return data;
       }
-      await view.evaluate(e=>e.scrollTo({top:0,behavior:'instant'})); await ex.poll(()=>view.evaluate(e=>e.scrollTop)).toBe(0);
+      A(full); // Full frame: the plugin panel is open, not the chat viewport.
       await p.mouse.move(0,0); await p.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getComputedTiming().endTime<2500).map(a=>a.finished));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
       const data=await win.evaluate(async(w,full)=>{const img=await w.webContents.capturePage(); const target=full?img:img.crop({x:116,y:136,width:2880,height:1376}); return [target.getSize(),target.toPNG().toString('base64')];},full);
       A.deepEqual(data[0],full?{width:3200,height:1850}:{width:2880,height:1376}); fs.writeFileSync(path.join(out,names[index]+'.png'),Buffer.from(data[1],'base64'),{flag:'wx'}); return data[1];
@@ -100,8 +100,8 @@ async function run() {
     fs.writeFileSync(path.join(out,names[4]+'.png'),Buffer.from(pair,'base64'),{flag:'wx'});
     await theme('Midnight'); await snap(1); if(!reuse){await theme('Velvet'); await size(3200,1850,2.5);
     if(await button(p,'Show sidebar').isVisible()) await button(p,'Show sidebar').click();
-    await p.locator('.rt-hm summary:visible').first().click(); const quick=p.getByRole('group',{name:'Readmorph quick settings'}); await ex(quick.locator('select[aria-label="Theme"] option:checked')).toHaveText('Velvet'); await snap(5,true);
-    await p.locator('.rt-hm summary:visible').first().click(); if(await button(p,'Hide sidebar').isVisible())await button(p,'Hide sidebar').click();
+    await open(); await ex(button(panel,'Velvet')).toHaveAttribute('aria-pressed','true'); await ex(p.locator('.rt-quick,.rt-hm')).toHaveCount(0); await snap(5,true);
+    await button(p,'Close settings').click(); if(await button(p,'Hide sidebar').isVisible())await button(p,'Hide sidebar').click();
     await c.app.evaluate(({nativeTheme})=>{nativeTheme.themeSource='light'}); await p.emulateMedia({colorScheme:'light'}); await ex.poll(()=>p.locator('html').evaluate(e=>e.classList.contains('dark'))).toBe(false);
     await theme('Ember'); await size(3040,2048,4); await snap(0);}
     const frames=Object.fromEntries(names.map(n=>[n+'.png',hash(fs.readFileSync(path.join(out,n+'.png')))]));

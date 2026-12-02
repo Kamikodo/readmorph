@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.1.3
+// Version: 1.1.4
 // @part addons/text-colors.js
 // @part addons/reading-layout.js
 // @part addons/codex-style.js
@@ -11,7 +11,7 @@
 // @part addons/color-extras.js
 // @part addons/table-code.js
 // @part addons/graphite-colors.js
-// @part addons/quick-menu.js
+
 // @part model.js
 // @part theme-css.js
 // @part picker.js
@@ -33,7 +33,7 @@ export default {
   id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
   register(ctx) {
     // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
-    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,TITLEBAR_AREAS}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
+    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
     // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
     // Added here, not at module load, so cleanup can take it out and the next register adds it again.
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
