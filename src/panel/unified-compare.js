@@ -116,7 +116,7 @@ function UnifiedCompareContent(api) {
         :scope{--rt-painted-bg:var(--bg);--rt-body-fill:currentColor;--rt-row-ink:var(--text);padding:12px;border:1px solid var(--tablelines);background-color:var(--rt-painted-bg)}
         :scope .chat {max-width:var(--rt-preview-measure)!important;max-height:55vh;overflow:auto}
         :scope .chat table{min-width:0;overflow-wrap:anywhere}
-        :scope .chat th{background:var(--rt-header);color:var(--rt-header-ink)} :scope .chat pre{background:var(--rt-code-card)}
+        :scope .chat th{background:var(--rt-header);color:var(--rt-header-ink)} :scope .chat pre{background:var(--rt-code-card);white-space:pre-wrap;overflow-wrap:anywhere}
         :scope .chat .examples span:nth-child(2){color:var(--rt-selection-ink)} :scope .chat button {background:var(--card);color:var(--text)}
         :scope:not([data-layout-flags~=tableCopy]) [data-rt-example=copyTable]{display:none}
         :where(:scope[data-rt-codex]) .chat :is(pre,.question){border-radius:.75rem} :where(:scope[data-rt-codex]) .tablewrap{border-radius:.5rem}
