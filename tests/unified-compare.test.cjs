@@ -50,22 +50,30 @@ function mount() {
   const {compare,preset}=subject(hooks);
   const first='first\n\n<img src=x onerror=bad()>', second='different response';
   let snap={sessionKey:'A',responses:[{id:'1',text:first},{id:'2',text:second}],selection:'<img src=x onerror=bad()>'};
-  const api={h, saved:preset('Beacon',100,'dark'),draft:preset('Calm',125,'light'),unifiedChat:{snapshot:()=>snap},appearance:{resolvedMode:'light'},appliedLayout:{wrapCode:false},layoutDraft:{wrapCode:true}};
+  const api={h,ui:{select:props=>h('native-select',props,props.options.map(o=>o.label))}, saved:preset('Beacon',100,'dark'),draft:preset('Calm',125,'light'),unifiedChat:{snapshot:()=>snap},appearance:{resolvedMode:'light'},appliedLayout:{wrapCode:false},layoutDraft:{wrapCode:true}};
   api.saved.unified={radius:2};api.draft.unified={radius:16}; api.draft.readingLayout.bodyFont='georgia';
   api.tokensFor=()=>null;api.inheritedLine=1.5;
   const trigger={isConnected:true};function launcher(){index=0;return compare(api);}
   const launch=nodes(launcher()).find(n=>n.type==='button'&&n.props['aria-haspopup']==='dialog');assert.ok(launch,'a single Compare launcher, not inline conversation text');
   launch.props.onClick({currentTarget:trigger});
   function render(){const wrapper=nodes(launcher()).find(n=>n.type.name==='NativeDialog');assert.equal(wrapper.props.trigger,trigger);const child=wrapper.children[0];return child.type(child.props);}
-  const select=v=>nodes(render()).find(n=>n.type==='select').props.onChange({target:{value:v}});
+  const source=()=>nodes(render()).find(n=>n.type==='native-select').props;
+  const select=v=>source().onChange(v);
   const columns=()=>nodes(render()).filter(n=>Object.hasOwn(n.props,'data-okuma-preview'));
-  return {snap,replace:v=>snap=v,api,first,second,render,select,columns};
+  return {snap,replace:v=>snap=v,api,first,second,render,source,select,columns};
 }
+test('native content selector and plain Saved / Draft headings follow the panel language',()=>{
+  const ui=mount();
+  for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';
+    assert.equal(ui.source().label,tr?'İçerik kaynağı':'Content source');assert.equal(ui.source().value,'selection');
+    assert.deepEqual(nodes(ui.render()).filter(n=>n.type==='h3').map(text),tr?['Kayıtlı','Taslak']:['Saved','Draft']);
+  }
+});
 test('one verified passage or chosen response goes to both panes as literal text; session/id loss never substitutes another response',()=>{
   const ui=mount();const assertBoth=value=>{const cols=ui.columns(); assert.equal(cols.length,2);for(const c of cols){assert.ok(text(c).includes(value));assert.equal(nodes(c).some(n=>n.props.dangerouslySetInnerHTML),false);}};
   assertBoth(ui.snap.selection);assert.ok(!text(ui.render()).includes('first\n'));
-  const options=nodes(ui.render()).filter(n=>n.type==='option');ui.select(options.find(n=>text(n)==='Response 1').props.value);assertBoth(ui.first);
-  ui.select(options.find(n=>text(n)==='Response 2').props.value);assertBoth(ui.second);
+  const {options}=ui.source();ui.select(options.find(n=>n.label==='Response 1').value);assertBoth(ui.first);
+  ui.select(options.find(n=>n.label==='Response 2').value);assertBoth(ui.second);
   ui.replace({...ui.snap,responses:[ui.snap.responses[0]]});assert.equal(ui.columns().length,0);
   ui.replace({...ui.snap,sessionKey:'B'});assert.equal(ui.columns().length,0);assert.ok(!text(ui.render()).includes(ui.second));
 });

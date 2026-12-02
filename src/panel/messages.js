@@ -36,8 +36,8 @@ const panelTR = {
   '{0} theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.':'{0} teması uygulandı. Geri almak için Ayarlar ▸ Eklentiler ▸ Readmorph bölümünde Varsayılanları geri yükle’ye basın.',
   'Text size (%): choose {0}.':'Metin boyutu (%): şu değerlerden birini seçin: {0}.', 'Invalid chat scale or appearance mode.':'Sohbet ölçeği veya görünüm modu geçersiz.', 'Invalid family.':'Tema ailesi geçersiz.', 'Line spacing':'Satır aralığı', 'Spacing':'Aralık', 'Focus':'Odak', 'Success':'Başarı', 'enter an opaque #RRGGBB color.':'opak bir #RRGGBB rengi girin.', 'enter a #RRGGBB color.':'#RRGGBB biçiminde bir renk girin.', 'enter a valid value.':'geçerli bir değer girin.'
 };
+const panelLocale=()=>/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en')?'tr':'en';
 function uiText(source,...values){
-  const tr=/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en');
-  const text=tr && Object.hasOwn(panelTR,source)?panelTR[source]:source;
+  const text=panelLocale()==='tr' && Object.hasOwn(panelTR,source)?panelTR[source]:source;
   return values.length?text.replace(/\{(\d+)\}/g,(_,i)=>values[i]):text;
 }

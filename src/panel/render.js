@@ -43,7 +43,7 @@
       useEffect(()=>bindSampleReading(previewNode,displayed.unified),[previewNode,displayed.unified,short.enabled,nativeMissing,t('sampleLocale')]);
       const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,refreshLooks:async()=>setStore(showRecords(await lookStore.read())),showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,previewNode,
-        themes,typography,layoutView,colorsView,pickerView,colorKey};
+        themes,typography,layoutView,colorsView,pickerView,colorKey,ui:nativeControls({h,t,range,toggle,setting,seg,group})};
       const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview',ref:setPreviewNode,'data-okuma-preview':'','data-layout-flags':flags,style:pv.style},
 
         glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),

@@ -61,9 +61,10 @@ function unifiedColumn(api,kind,content) {
   const article=content.sample?h('div',{...chat,onClick:api.sampleClick,dangerouslySetInnerHTML:{__html:v9Sample(api.t?.('sampleLocale')==='tr',api.short?.enabled).replace(/id="rt-v9-([\w]+)"/g,'data-rt-example="$1"')}}):
     h('div',chat,content.text.split(/(?<=\n\n)/).map((s,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},s)));
   const scrollMode=d.unified?.scrollVisibility==='scroll';let detach;
-  return h('section',{key:kind,'aria-label':label,className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
+  return h('section',{key:kind,'aria-label':label},h('h3',{},saved?unifiedCopy(api,'Saved','Kayıtlı'):label),
+    h('div',{className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
     ref:scrollMode?node=>{detach?.();if(node)detach=unifiedGeometry.apply(node,d.unified,type.spacing);}:undefined},
-    !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),h('h3',{style:{color:'var(--text)'}},label+' · '+uiText(side==='dark'?'Dark':'Light')),article,h('div',{className:'composer'},uiText('Reply to Hermes ')));
+    !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),article));
 }
 
 // No history reads: an invalid/ambiguous identity is not a request to display another response.
@@ -98,15 +99,23 @@ function UnifiedCompareContent(api) {
   const passage=live&&choice.passage&&(live.selection===choice.passage||live.responses.some(r=>r.id===choice.owner&&r.text.includes(choice.passage)));
   const source=choice?.source,sample=source==='sample',value=source==='selection'?(passage?choice.passage:null):live?.responses.find(r=>'r:'+r.id===source)?.text;
   const content=sample?{sample:true}:typeof value==='string'?{text:value}:null;
-  const options=[['sample',unifiedCopy(api,'Built-in sample','Yerleşik örnek')],...(passage?[['selection',unifiedCopy(api,'Selected passage','Seçili pasaj')]]:[]),...(live?.responses??[]).map((r,i)=>['r:'+r.id,unifiedCopy(api,'Response','Yanıt')+' '+(i+1)])];
+  const options=[...(!content?[{value:'unavailable',label:unifiedCopy(api,'Unavailable','Kullanılamıyor')}]:[]),
+    {value:'sample',label:unifiedCopy(api,'Built-in sample','Yerleşik örnek')},...(passage?[{value:'selection',label:unifiedCopy(api,'Selected passage','Seçili pasaj')}]:[]),
+    ...(live?.responses??[]).map((r,i)=>({value:'r:'+r.id,label:unifiedCopy(api,'Response','Yanıt')+' '+(i+1)}))];
   return h('div',{className:'rt-compare-content'},
-    h('label',{},unifiedCopy(api,'Content source','İçerik kaynağı'),h('select',{value:content?source:'',onChange:e=>setChoice({...choice,source:e.target.value})},!content&&h('option',{value:'',disabled:true},unifiedCopy(api,'Unavailable','Kullanılamıyor')),options.map(([v,n])=>h('option',{key:v,value:v},n)))),
+    api.ui.select({label:unifiedCopy(api,'Content source','İçerik kaynağı'),value:content?source:'unavailable',options,onChange:v=>{if(v!=='unavailable')setChoice({...choice,source:v});}}),
     !live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
     !content&&live&&h('p',{role:'status'},unifiedCopy(api,'Selected content is no longer available.','Seçilen içerik artık kullanılamıyor.')),
-    content&&h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,20rem),1fr))',gap:'1rem'}},['saved','draft'].map(k=>unifiedColumn(api,k,content))),
+    content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>unifiedColumn(api,k,content))),
     h('style',{},`@scope (.rt-panel) { .rt-dialog:has(.rt-compare-content){width:min(96vw,64rem)} }
+      @scope (.rt-compare-content) {
+        .rt-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:8px;margin-top:12px}
+        .rt-compare-grid>section{min-width:0}.rt-compare-grid>section>h3{color:var(--ink);font-size:12px;font-weight:600;margin:0 0 6px}
+      }
       @scope (.rt-compare-paper) {
+        :scope{--rt-painted-bg:var(--bg);--rt-body-fill:currentColor;--rt-row-ink:var(--text);padding:12px;border:1px solid var(--tablelines);background-color:var(--rt-painted-bg)}
         :scope .chat {max-width:var(--rt-preview-measure)!important;max-height:55vh;overflow:auto}
+        :scope .chat table{min-width:0;overflow-wrap:anywhere}
         :scope .chat th{background:var(--rt-header);color:var(--rt-header-ink)} :scope .chat pre{background:var(--rt-code-card)}
         :scope .chat .examples span:nth-child(2){color:var(--rt-selection-ink)} :scope .chat button {background:var(--card);color:var(--text)}
         :scope:not([data-layout-flags~=tableCopy]) [data-rt-example=copyTable]{display:none}

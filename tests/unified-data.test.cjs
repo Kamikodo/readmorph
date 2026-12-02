@@ -67,6 +67,7 @@ test('mounted transfer controls: download bytes, choose File, no write before co
  const {preset,createLookStore,unifiedTransferControls:component}=Function('useState','useEffect','uiText','globalThis',model+'\n'+src('panel/unified-transfer')+'\nreturn {preset,createLookStore,unifiedTransferControls}')(useState,()=>{},s=>s,{crypto:globalThis.crypto,navigator:{locks:{request:async(k,fn)=>fn()}}});
  const row={id:'old',name:'İnci',draft:preset('Current',175)},f=storageFixture({kayitlar:JSON.stringify([row])}),lookStore=createLookStore({storage:f.sdk});
  const props={look:row,draft:row.draft,lookStore,store:{snapshot:await lookStore.read()},h:(type,props,...children)=>({type,props,children}),setStore(s){props.store=s;}};
+ props.ui={group:({children})=>props.h('details',{},children),button:({label,onClick,disabled})=>props.h('button',{onClick,disabled},label)};
  function nodes(){i=0;const list=[];function visit(n){if(Array.isArray(n))n.forEach(visit);else if(n?.type){list.push(n);n.children.forEach(visit);}}visit(component(props));return list;}
  const byType=t=>nodes().find(n=>n.type===t),button=text=>nodes().find(n=>n.type==='button'&&n.children.includes(text));
  const a=byType('a');A.match(a.props.download,/\.json$/);const json=decodeURIComponent(a.props.href.split(',')[1]);A.equal(JSON.parse(json).name,'İnci');

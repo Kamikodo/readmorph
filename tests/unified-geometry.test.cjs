@@ -22,22 +22,32 @@ test('five localized groups edit a flat draft, pair density presets, reset only 
   const controls=Function(source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return unifiedLayoutControls')();
   const draft={unified:{nav:true}}, writes=[];
   const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(Infinity)});
-  function nodes(lang='en') {const list=[];function visit(n){if(n && typeof n==='object'){list.push(n);n.children.forEach(visit)}}visit(controls({h,t:()=>lang,draft,change:(key,v)=>{assert.equal(key,'unified');writes.push(v);draft.unified=v}}));return list;}
-  const button=name=>nodes().find(n=>n.tag==='button' && n.children.includes(name)).props.onClick();
-  const input=name=>nodes().find(n=>n.props['aria-label']===name && ['input','select'].includes(n.tag));
-  assert.deepEqual(nodes().filter(n=>n.tag==='summary').flatMap(n=>n.children),['Corner Radius','Border Control','Shadow Control','Interface Density','Advanced Scrollbar']);assert.equal(writes.length,0);
-  assert.ok(nodes('tr').some(n=>n.tag==='summary'&&n.children.includes('Köşe yarıçapı')));
-  for(const [name,inner,outer] of [['Compact',6,12],['Default',12,20],['Comfortable',16,26],['Spacious',20,32]]) {button(name);assert.deepEqual(draft.unified,{nav:true,inner,outer});}
-  for(const [name,radius] of [['Square',0],['Soft',6],['Rounded',14]]){button(name);assert.equal(draft.unified.radius,radius);}
-  const edit=(name,value)=>input(name).props.onChange({target:{value}});
+  // Test the panel/kit boundary without reimplementing the shared widgets in this fixture.
+  const ui=Object.fromEntries(['button','range','select','switch','color','group','segment'].map(tag=>[tag,props=>h(tag,props,props.children)]));
+  function nodes(lang='en') {const list=[];function visit(n){if(n && typeof n==='object'){list.push(n);n.children.forEach(visit)}}visit(controls({h,ui,t:()=>lang,draft,change:(key,v)=>{assert.equal(key,'unified');writes.push(v);draft.unified=v}}));return list;}
+  const field=(tag,name)=>nodes().find(n=>n.tag===tag && n.props.label===name)?.props;
+  const button=name=>{const b=field('button',name);assert.ok(!b.disabled,name);b.onClick()};
+  function preset(group,name){const s=field('segment',group),val=s.options.find(o=>o.label===name).value;s.onChange(val);assert.equal(field('segment',group).value,val);}
+  assert.deepEqual(nodes().filter(n=>n.tag==='group').map(n=>n.props.label),['Corner Radius','Border Control','Shadow Control','Interface Density','Advanced Scrollbar']);
+  assert.deepEqual(nodes().map(n=>n.props['data-rt-geometry-group']).filter(Boolean),['radius','border','shadow','density','scrollbar']);assert.equal(writes.length,0);
+  assert.ok(nodes('tr').some(n=>n.tag==='group'&&n.props.label==='Köşe yarıçapı'));
+  for(const [name,inner,outer] of [['Compact',6,12],['Default',12,20],['Comfortable',16,26],['Spacious',20,32]]) {preset('Interface density presets',name);assert.deepEqual(draft.unified,{nav:true,inner,outer});}
+  for(const [name,radius] of [['Square',0],['Soft',6],['Rounded',14]]){preset('Corner radius presets',name);assert.equal(draft.unified.radius,radius);}
+  function edit(name,value,key){const spec=engine().ranges[key],p=field(spec?'range':key==='scrollVisibility'?'select':'color',name);
+    if(spec)assert.deepEqual([p.min,p.max,p.step,p.unit],[...spec.slice(0,3),key.endsWith('Opacity')?'%':'px']);
+    if(key==='scrollVisibility')assert.deepEqual(p.options.map(o=>o.value),['always','hover','scroll']);p.onChange(value);}
   const controlsAndValues=[['Corner radius',27,'radius'],['Border width',4,'borderWidth'],['Border color','#010203','borderColor'],['Border opacity',0,'borderOpacity'],['Shadow blur',22,'shadowBlur'],['Shadow distance',0,'shadowDistance'],['Shadow opacity',45,'shadowOpacity'],['Padding',29,'inner'],['Outer spacing',38,'outer']];
-  for(const [name,value,key] of controlsAndValues){edit(name,String(value));assert.equal(draft.unified[key],value);}
-  edit('Corner radius','32');assert.equal(draft.unified.radius,27);
-  button('Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
-  input('Customize scrollbar').props.onChange({target:{checked:true}});
-  for(const [name,value,key] of [['Scrollbar width',11,'scrollWidth'],['Thumb color','#223344','scrollThumb'],['Thumb radius',12,'scrollRadius'],['Thumb opacity',25,'scrollOpacity'],['Visibility','scroll','scrollVisibility']]) {edit(name,String(value));assert.equal(draft.unified[key],value);}
-  assert.equal(input('Track color'),undefined);input('Show track').props.onChange({target:{checked:true}});edit('Track color','#445566');assert.equal(draft.unified.scrollTrack,'#445566');
-  input('Customize scrollbar').props.onChange({target:{checked:false}});assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});button('Reset spacing');assert.deepEqual(draft.unified,{nav:true});
+  for(const [name,value,key] of controlsAndValues){edit(name,value,key);assert.equal(draft.unified[key],value);}
+  edit('Corner radius',32,'radius');assert.equal(draft.unified.radius,27);
+  button('Reset: Border color');assert.ok(!Object.hasOwn(draft.unified,'borderColor'));assert.equal(draft.unified.borderOpacity,0);
+  button('Reset border');assert.ok(!Object.hasOwn(draft.unified,'borderOpacity'));assert.equal(draft.unified.shadowBlur,22);
+  button('Reset shadow');assert.ok(!Object.hasOwn(draft.unified,'shadowBlur'));assert.equal(draft.unified.radius,27);
+  edit('Border width',2,'borderWidth');edit('Shadow opacity',0,'shadowOpacity');preset('Corner radius presets','Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
+  field('switch','Customize scrollbar').onChange(true);
+  for(const [name,value,key] of [['Scrollbar width',11,'scrollWidth'],['Thumb color','#223344','scrollThumb'],['Thumb radius',12,'scrollRadius'],['Thumb opacity',25,'scrollOpacity'],['Visibility','scroll','scrollVisibility']]) {edit(name,value,key);assert.equal(draft.unified[key],value);}
+  assert.equal(field('color','Track color'),undefined);field('switch','Show track').onChange(true);edit('Track color','#445566','scrollTrack');assert.equal(draft.unified.scrollTrack,'#445566');
+  button('Reset: Thumb opacity');assert.ok(!Object.hasOwn(draft.unified,'scrollOpacity'));assert.equal(draft.unified.scrollThumb,'#223344');
+  field('switch','Customize scrollbar').onChange(false);assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});button('Reset spacing');assert.deepEqual(draft.unified,{nav:true});
 });
 
 const chrome = [process.env.CHROME_BIN,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>p && fs.existsSync(p));

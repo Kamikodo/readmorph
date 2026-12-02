@@ -60,6 +60,8 @@ function searchableSettings(root){
     const controls='summary,button:not(:disabled),input:not(:disabled),select:not(:disabled),a[download]';
     for(const node of pane.querySelectorAll(controls+',section[aria-label],[role="group"][aria-label]')){
       const hidden=node.closest('[hidden]');if(hidden&&hidden!==pane)continue;
+      // The numeric editor and slider in a range change the same setting.
+      if(node.type==='number'&&node.matches('.range .numeric > input')&&node.closest('.range').querySelector(':scope > input[type=range]:enabled'))continue;
       const target=node.matches(controls)?node:node.querySelector(controls);
       if(!target)continue;
       const label=(node.getAttribute('aria-label')||node.labels?.[0]?.textContent||node.title||node.textContent||'').trim();
@@ -72,13 +74,15 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
   const [node,setNode]=useState(null);
   useEffect(()=>{if(!node)return;node.showModal();if(initialFocus)node.querySelector(initialFocus)?.focus();return ()=>{node.close();if(trigger?.isConnected)trigger.focus({preventScroll:true});};},[node,trigger,initialFocus]);
   function wrapTab(e){
+    // Redesigned handles Escape on window and prevents the browser's native dialog cancel.
+    if(e.key==='Escape'){e.stopPropagation();return;}
     if(e.key!=='Tab'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
     const stops=Array.from(node.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')).filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
     const first=stops[0],last=stops.at(-1),edge=e.shiftKey?first:last;
     if(edge&&node.ownerDocument.activeElement===edge){e.preventDefault();(e.shiftKey?last:first).focus();}
   }
   return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
-    h('div',{className:'rt-dialog-head'},h('h2',{},uiText(title)),button('Close',onDismiss)),children);
+    h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),button('Close',onDismiss)),children);
 }
 function NativeSettingsSearch({root,pick}){
   const [query,setQuery]=useState(''),[rows,setRows]=useState([]);

@@ -34,7 +34,7 @@ const fontOptions={bodyFont:bodyFonts,codeFont:codeFonts};
 const customShown=(key,value)=>fontOptions[key].some(o=>o[0]===value)?undefined:okumaDuzeni.customFontName(value)??(key==='codeFont'?retiredCodeFonts[value]:undefined);
 const spacings=[['normal','Normal'],['wide','Wide']],ligatureModes=[['on','On'],['off','Off']],codeColorModes=[['theme','From theme'],['hermes','Hermes']];
 
-const lineWidths=[[55,'55',,'Narrow, 55 characters'],[65,'65',,'Medium, 65 characters'],[75,'75',,'Wide, 75 characters'],['max','Max',,'Max, full chat width']];
+const lineWidths=[[55,'55ch',,'Narrow, 55 characters'],[65,'65ch',,'Medium, 65 characters'],[75,'75ch',,'Wide, 75 characters'],['max','Max',,'Max, full chat width']];
 const modePaths = {system:['M3 5h18v12H3z','M8 21h8','M12 17v4'],light:['M12 3v2','M12 19v2','M3 12h2','M19 12h2','m5.6 5.6 1.4 1.4','m17 17 1.4 1.4','m5.6 18.4 1.4-1.4','m17 7 1.4-1.4','M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'],dark:['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z']};
 const layoutFlags={lineWidthCh:'lineWidth',paragraphEm:'paragraph'};
 const samePalette=(a,b)=>paletteKey(a)===paletteKey(b);

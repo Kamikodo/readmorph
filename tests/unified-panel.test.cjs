@@ -24,6 +24,14 @@ test('search indexes Padding and the Scrollbar group even on an inactive layout 
  pane.querySelectorAll=()=>[padding,group,scrollbar];const env=fixture({root:{querySelectorAll:()=>[pane]}}),results=run(env,'searchableSettings(root)');
  A.deepEqual(Array.from(results,r=>r.label),['Padding','Interface Density','Advanced Scrollbar']);A.equal(results[1].node,padding);A.equal(results[2].node,scrollbar);A.equal(results[0].tab,'Layout');
 });
+test('search indexes each composite range once without merging independent settings',()=>{
+ const desktop=require('node:module').createRequire(path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop/package.json'));
+ const {JSDOM}=desktop('jsdom');
+ const range=name=>`<div class="range"><div class="labels"><label class="numeric"><input type="number" aria-label="${name} value"></label></div><input type="range" aria-label="${name}"></div>`;
+ const root=new JSDOM(`<main data-rt-category="Layout" hidden>${range('Padding')}${range('Outer spacing')}<input type="number" aria-label="Column count"></main><main data-rt-category="Reading">${range('Padding')}</main>`).window.document;
+ const rows=run(fixture({root}),'searchableSettings(root)');
+ A.deepEqual(Array.from(rows,r=>[r.tab,r.label,r.node.type]),[['Layout','Padding','range'],['Layout','Outer spacing','range'],['Layout','Column count','number'],['Reading','Padding','range']]);
+});
 test('native category routes keep old settings and mount the feature views',()=>{
  const part=()=>'', fn=n=>()=>n, api={tab:'Themes',themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:fn('legacy layout')};
  const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part,unifiedReadingControls:part});run(env,'0');

@@ -1,5 +1,5 @@
 // Top-level @part, after addons/unified-geometry.js. No draft writes on mount.
-function unifiedLayoutControls({h,t,draft,change}) {
+function unifiedLayoutControls({h,t,ui,draft,change}) {
   const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
   const text=(en,turkish)=>tr?turkish:en;
   const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
@@ -12,38 +12,38 @@ function unifiedLayoutControls({h,t,draft,change}) {
     change('unified',next);
   }
   const set=(key,value)=>update({[key]:value});
-  const button=(label,onClick,pressed,disabled)=>h('button',{key:label,type:'button',onClick,'aria-pressed':pressed,disabled,className:pressed?'active':undefined},label);
-  const reset=(keys,en,turkish)=>button(text(en,turkish),()=>update({},keys),undefined,!has(keys));
-  const group=(id,title,...children)=>h('details',{className:'rt-v9-fold','data-rt-geometry-group':id},h('summary',{},title),...children);
-  const row=(label,input,after)=>h('label',{className:'rt-row'},h('span',{},label),input,after);
+  const reset=(keys,label)=>ui.button({label,className:'rt-geometry-reset',disabled:!has(keys),onClick:()=>update({},keys)});
+  const group=(id,label,...children)=>h('div',{'data-rt-geometry-group':id},ui.group({id:'geometry-'+id,label,children,open:false}));
+  const field=(key,label,control)=>h('div',{className:'rt-geometry-field'},control,
+    reset([key],text('Reset: ','Sıfırla: ')+label));
   function range(key,en,turkish) {
     const [min,max,step,initial]=g.ranges[key], value=v[key]??initial, label=text(en,turkish);
-    const units=key.endsWith('Opacity')?'%':'px', display=`${value} ${units}`;
-    return row(label,h('input',{type:'range',min,max,step,value,'aria-label':label,'aria-valuetext':display,
-      onChange:e=>set(key,Number(e.target.value))}),h('output',{},display));
+    return field(key,label,ui.range({label,value,min,max,step,unit:key.endsWith('Opacity')?'%':'px',onChange:n=>set(key,n)}));
   }
   function color(key,en,turkish) {
-    const label=text(en,turkish);return row(label,h('input',{type:'color','aria-label':label,value:v[key]??g.colors[key],onChange:e=>set(key,e.target.value)}));
+    const label=text(en,turkish);return field(key,label,ui.color({label,value:v[key]??g.colors[key],onChange:hex=>set(key,hex)}));
   }
-  const check=(label,checked,setChecked)=>row(label,h('input',{type:'checkbox','aria-label':label,checked,onChange:e=>setChecked(e.target.checked)}));
-  const vis=text('Visibility','Görünürlük'), advanced=has(g.scrollKeys);
+  const options=rows=>rows.map(([value,en,turkish])=>({value,label:text(en,turkish)}));
+  const presets=(name,label,value,rows,onChange)=>h('div',{className:'rt-'+name+'-presets'},ui.segment({label,value,options:options(rows),onChange}));
+  const spacing=[[6,12,'Compact','Sıkı'],[12,20,'Default','Varsayılan'],[16,26,'Comfortable','Rahat'],[20,32,'Spacious','Ferah']];
+  const vis=text('Visibility','Görünürlük'), track=text('Show track','Rayı göster'), advanced=has(g.scrollKeys);
   return h('div',{className:'rt-layout'},
     group('radius',text('Corner Radius','Köşe yarıçapı'),
-      h('div',{className:'seg'},button(text('Original','Özgün'),()=>update({},geometry),!has(geometry)),
-        [[0,'Square','Kare'],[6,'Soft','Yumuşak'],[14,'Rounded','Yuvarlak']].map(([n,en,turkish])=>button(text(en,turkish),()=>set('radius',n),v.radius===n))),
+      presets('geometry',text('Corner radius presets','Köşe yarıçapı seçenekleri'),has(geometry)?v.radius:'original',
+        [['original','Original','Özgün'],[0,'Square','Kare'],[6,'Soft','Yumuşak'],[14,'Rounded','Yuvarlak']],n=>n==='original'?update({},geometry):set('radius',n)),
       range('radius','Corner radius','Köşe yarıçapı')),
-    group('border',text('Border Control','Kenarlık ayarları'),range('borderWidth','Border width','Kenarlık kalınlığı'),color('borderColor','Border color','Kenarlık rengi'),range('borderOpacity','Border opacity','Kenarlık opaklığı'),reset(border,'Reset border','Kenarlığı sıfırla')),
-    group('shadow',text('Shadow Control','Gölge ayarları'),range('shadowBlur','Shadow blur','Gölge bulanıklığı'),range('shadowDistance','Shadow distance','Gölge mesafesi'),range('shadowOpacity','Shadow opacity','Gölge opaklığı'),reset(shadow,'Reset shadow','Gölgeyi sıfırla')),
+    group('border',text('Border Control','Kenarlık ayarları'),range('borderWidth','Border width','Kenarlık kalınlığı'),color('borderColor','Border color','Kenarlık rengi'),range('borderOpacity','Border opacity','Kenarlık opaklığı'),reset(border,text('Reset border','Kenarlığı sıfırla'))),
+    group('shadow',text('Shadow Control','Gölge ayarları'),range('shadowBlur','Shadow blur','Gölge bulanıklığı'),range('shadowDistance','Shadow distance','Gölge mesafesi'),range('shadowOpacity','Shadow opacity','Gölge opaklığı'),reset(shadow,text('Reset shadow','Gölgeyi sıfırla'))),
     group('density',text('Interface Density','Arayüz yoğunluğu'),
-      h('div',{className:'seg'},[[6,12,'Compact','Sıkı'],[12,20,'Default','Varsayılan'],[16,26,'Comfortable','Rahat'],[20,32,'Spacious','Ferah']].map(([inner,outer,en,turkish])=>
-        button(text(en,turkish),()=>update({inner,outer}),v.inner===inner && v.outer===outer))),
-      range('inner','Padding','İç boşluk'),range('outer','Outer spacing','Dış boşluk'),reset(density,'Reset spacing','Aralığı sıfırla')),
+      presets('density',text('Interface density presets','Arayüz yoğunluğu seçenekleri'),spacing.find(([i,o])=>v.inner===i&&v.outer===o)?.[0],
+        spacing.map(([i,,en,turkish])=>[i,en,turkish]),inner=>{const pair=spacing.find(([i])=>inner===i);if(pair)update({inner,outer:pair[1]});}),
+      range('inner','Padding','İç boşluk'),range('outer','Outer spacing','Dış boşluk'),reset(density,text('Reset spacing','Aralığı sıfırla'))),
     group('scrollbar',text('Advanced Scrollbar','Gelişmiş kaydırma çubuğu'),
-      check(text('Customize scrollbar','Kaydırma çubuğunu özelleştir'),advanced,on=>on?set('scrollVisibility','hover'):update({},g.scrollKeys)),
+      ui.switch({label:text('Customize scrollbar','Kaydırma çubuğunu özelleştir'),checked:advanced,onChange:on=>on?set('scrollVisibility','hover'):update({},g.scrollKeys)}),
       advanced && range('scrollWidth','Scrollbar width','Çubuk genişliği'),advanced && color('scrollThumb','Thumb color','Tutamak rengi'),
       advanced && range('scrollRadius','Thumb radius','Tutamak yarıçapı'),advanced && range('scrollOpacity','Thumb opacity','Tutamak opaklığı'),
-      advanced && check(text('Show track','Rayı göster'),v.trackVisible===true,on=>set('trackVisible',on)),
+      advanced && field('trackVisible',track,ui.switch({label:track,checked:v.trackVisible===true,onChange:on=>set('trackVisible',on)})),
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
-      advanced && row(vis,h('select',{'aria-label':vis,value:v.scrollVisibility??'hover',onChange:e=>set('scrollVisibility',e.target.value)},
-        [['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']].map(([k,en,turkish])=>h('option',{key:k,value:k},text(en,turkish)))))));
+      advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
+        options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))));
 }

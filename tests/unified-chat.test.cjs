@@ -53,9 +53,14 @@ test('nav-only click remembers the original passage without taking focus; Back r
 test('panel uses draft-only changes, scoped resets, bilingual keyboard help and labelled controls',t=>{
  const {w,d}=setup(t),controls=w.eval(source('addons/unified-chat-reading.js')+'\n'+source('panel/unified-reading.js')+'\nunifiedReadingControls');
  const h=(tag,props,...children)=>{const el=d.createElement(tag);for(const [k,v] of Object.entries(props||{})){if(k.startsWith('on'))el.addEventListener(k.slice(2).toLowerCase(),v);else if(k==='className')el.className=v;else if(k!=='key' && v!==false)el.setAttribute(k,String(v));}el.append(...children.flat(Infinity).filter(v=>v!=null && v!==false));return el;};
- let result;const api={h,draft:{unified:{radius:12,focus:true,ruler:true,announce:true}},change:(...args)=>result=args};const panel=controls(api,'Reading');
+ // Unit boundary: dispatch the adapter callbacks; polish-responsive exercises its real DOM.
+ const ui={switch:({label,checked,onChange})=>h('button',{role:'switch','aria-label':label,onClick:()=>onChange(!checked)},label),
+  range:({label,max})=>h('input',{type:'range','aria-label':label,max}),group:({label,children})=>h('section',{'aria-label':label},children),
+  button:({label,onClick})=>h('button',{onClick},label)};
+ let result;const api={h,ui,draft:{unified:{radius:12,focus:true,ruler:true,announce:true}},change:(...args)=>result=args};const panel=controls(api,'Reading');
  assert.ok(panel.textContent.includes('Alt'));assert.equal(panel.querySelector('input[type=range]').getAttribute('max'),'95');panel.querySelector('[role=switch]').click();assert.equal(result[0],'unified');assert.equal(result[1].nav,true);assert.equal(result[1].radius,12);
  button(panel,'Reset reading').click();assert.deepEqual({...result[1]},{radius:12,announce:true});d.documentElement.lang='tr';const access=controls(api,'Accessibility');assert.ok(access.textContent.includes('Sistem renkleri'));assert.equal(access.querySelectorAll('[role=switch]').length,4);assert.equal(controls(api,'Themes'),null);
+ button(access,'Erişilebilirliği sıfırla').click();assert.deepEqual({...result[1]},{radius:12,focus:true,ruler:true});
 });
 const button=(el,label)=>Array.from(el.querySelectorAll('button')).find(b=>b.textContent===label);
 test('real headings, stable branches, source/back, code/table readers restore exact target; stale action refused',async t=>{

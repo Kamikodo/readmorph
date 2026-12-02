@@ -37,7 +37,7 @@ function importLookRows(raw,row,action){
   for(let i=2;lookMatches(raw,name).length;i++){const suffix=` (${i})`;name=row.name.slice(0,40-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;}
   return [...raw,{...row,name,id:globalThis.crypto.randomUUID()}];
 }
-function unifiedTransferControls({h,store,lookStore,setStore,draft,percent,mode,layoutDraft,look}){
+function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mode,layoutDraft,look}){
   const [pending,preview]=useState(null),[message,tell]=useState(''),[busy,setBusy]=useState(false),[job]=useState(()=>({generation:0}));
   useEffect(()=>()=>{job.generation++;},[job]);
   const tr=uiText('Themes')==='Temalar',label=(en,turkish)=>tr?turkish:en;
@@ -52,13 +52,14 @@ function unifiedTransferControls({h,store,lookStore,setStore,draft,percent,mode,
       if(generation===job.generation){setStore(showLookSnapshot(result));tell(label('Look imported.','Görünüm içe aktarıldı.'));}}
     catch{if(generation===job.generation)tell(label('Import not confirmed. Reopen settings before retrying.','İçe aktarım doğrulanamadı. Yeniden denemeden önce ayarları yeniden açın.'));}
     finally{if(generation===job.generation){preview(null);setBusy(false);}}}
-  const button=(text,fn,disabled=false)=>h('button',{type:'button',disabled:busy||disabled,onClick:fn},text);
-  return h('section',{'aria-label':label('Theme files','Tema dosyaları')},
-    json?h('a',{download:'readmorph-look.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)},label('Export selected look','Seçili görünümü dışa aktar')):h('small',{},label('Select a saved look to export.','Dışa aktarmak için kayıtlı bir görünüm seçin.')),
-    h('label',{},label('Import look (JSON)','Görünümü içe aktar (JSON)'),h('input',{type:'file',accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose})),
+  const button=(label,onClick,disabled=false)=>ui.button({label,disabled:busy||disabled,onClick});
+  return ui.group({id:'theme-files',label:label('Theme files','Tema dosyaları'),open:false,children:[h('div',{key:'actions',style:{overflowWrap:'anywhere'}},
+    h('input',{type:'file',hidden:true,ref:node=>{job.input=node;},accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose}),
+    button(label('Import look (JSON)','Görünümü içe aktar (JSON)'),()=>job.input?.click(),!store.snapshot),
+    json&&h('a',{download:'readmorph-look.json',style:{display:'block'},href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)},label('Export selected look','Seçili görünümü dışa aktar')),
     pending&&h('div',{},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
       h('p',{},label('Differences: ','Fark: ')+pending.diff.length),h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`))),
       pending.conflict?button(label('Keep both','İkisini koru'),()=>confirm('copy')):button(label('Import','İçe aktar'),()=>confirm('add')),
       pending.conflict&&button(label('Replace','Yenile'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);})),
-    message&&h('p',{role:'status'},message));
+    message&&h('p',{role:'status'},message))]});
 }

@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),A=require('node:assert/strict');
 const {createHash}=require('node:crypto'),{spawnSync}=require('node:child_process'),{createRequire}=require('node:module');
 const fixture=require('./unified-browser-host.cjs'),cases=require('./unified-browser-cases.cjs');
-const root=path.resolve(__dirname,'..'),out=path.resolve(root,'../Unified-kabul-qZs0Cu/browser'),desktop=path.join(os.homedir(),'.hermes/hermes-agent/apps/desktop'),req=createRequire(desktop+'/package.json');
+const root=path.resolve(__dirname,'..'),out=path.resolve(process.env.READMORPH_BROWSER_OUT||os.tmpdir()),desktop=path.join(os.homedir(),'.hermes/hermes-agent/apps/desktop'),req=createRequire(desktop+'/package.json');
 const read=p=>fs.readFileSync(p,'utf8'),sha=x=>createHash('sha256').update(x).digest('hex'),origin='https://readmorph.invalid';
 const dist=path.resolve(root,'../audits/v1.1.3/compat/aa-fix/volume/Hermes Agent Canary.app/Contents/Resources/app.asar.unpacked/dist');
 async function main(){
@@ -20,7 +20,7 @@ async function main(){
   const assets={'/runtime.js':runtime,'/react.js':`import {React} from './runtime.js';export const {createElement,useEffect,useState,useRef,useMemo,useCallback,useLayoutEffect}=React; export default React;`,'/sdk.js':`export const {host,THEMES_AREA,PALETTE_AREA,useTheme,requestTheme}=window.qa.sdk;`,'/plugin.js':bundle};
   const html=`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><script type=importmap>{"imports":{"react":"/react.js","@hermes/plugin-sdk":"/sdk.js"}}</script><body></body>`;
   const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',chromiumSandbox:true,headless:true,args:['--disable-extensions','--disable-sync','--disable-component-update','--disable-background-networking','--disable-breakpad','--no-proxy-server','--password-store=basic','--host-resolver-rules=MAP * ~NOTFOUND']});
-  let pass=0,fail=0;const runDir=fs.mkdtempSync(out+'/run-');console.log('CHROME '+browser.version()+' PIPE offline; PNG='+runDir);
+  fs.mkdirSync(out,{recursive:true});let pass=0,fail=0;const runDir=fs.mkdtempSync(out+'/run-');console.log('CHROME '+browser.version()+' PIPE offline; PNG='+runDir);
   const names=process.argv.slice(2),selected=names.length?cases.filter(([name])=>names.includes(name)):cases;A(selected.length&&names.every(n=>selected.some(([name])=>name===n)),'Unknown case');
   try{for(const [name,opts,probe] of selected){let p,ctx;const errors=[],blocked=[];
     try{const options={shell:'Classic',scheme:'light',lang:'en',width:1440,...opts};ctx=await browser.newContext({offline:true,serviceWorkers:'block',locale:options.lang,colorScheme:options.scheme,viewport:{width:options.width,height:options.width<400?780:900}});
