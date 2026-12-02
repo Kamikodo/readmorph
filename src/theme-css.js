@@ -1,0 +1,158 @@
+// A task item shows its checkbox, not a bullet; the list keeps its indent so mixed lists stay aligned.
+const kbdTaskCSS = root => `${root} [data-chat-surface] .aui-md kbd:not(pre *) {color:inherit;background:color-mix(in srgb, currentColor 10%, transparent);border:.07em solid color-mix(in srgb, currentColor 65%, transparent);border-bottom-width:.14em;border-radius:.3em;box-shadow:none;padding:.05em .4em}
+${root} [data-chat-surface] .aui-md li.task-list-item {list-style:none}\n`;
+// The former Codex theme's fixed colors belong to the untouched Graphite palette only; each mode is judged on its own.
+const fixedGraphite = (d, side) => { const p = d[side], g = d.family === 'Graphite Gray' && themePart('Graphite Gray', side);
+  return !!g && [...roles,'error'].every(k => p[k] === g[k]) && Object.keys(g.textRoles).every(k => p.textRoles?.[k] === g.textRoles[k]) && !['highlight','selection','focus'].some(k => k in p); };
+// side: 'light' or 'dark' when that mode shows the fixed Graphite colors; their selection tone replaces the solid one and dark keeps its own table colors.
+const textCSS = (root, p, side) => yaziRenkleri.css(textScope(root), p.textRoles)+'\n'+renkEkleri.css(root, p, textScope(root))+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
+  // A stripe on an alert box's left in the color Hermes gives that alert's title (each kind has its own light and dark tint).
+  +`${root} [data-chat-surface] [data-slot="aui_markdown-alert"] {position:relative;overflow:hidden;padding-inline-start:calc(0.75rem + 0.3em)}\n${root} [data-chat-surface] [data-slot="aui_markdown-alert"] > :first-child::before {content:"";position:absolute;inset-block:0;inset-inline-start:0;width:0.3em;background:currentColor}\n`
+  // The user's bubble is the chat ground with a share of the text color, so it stands apart on every palette (Hermes' own mix lands on the ground on some). Fixed Graphite's rule below comes later and wins.
+  +`${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] {--dt-user-bubble: color-mix(in srgb, color-mix(in srgb, ${p.text} ${isDark(p.bg)?10:8}%, var(--ui-chat-surface-background)) var(--user-bubble-keep, 100%), transparent)}\n`
+  +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} [data-chat-surface] ::selection {background:${p.selection??p.accent};color:${legibleInk(p.selection??p.accent)}}`);
+const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGraphite(d, side) && side;
+  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
+  // The table and pinned cell share an opaque underlay; the chosen stripe paints once on each.
+  if(p.tableStripe?.length===9){const {ground,rowInk}=palettePaint(p,d.family,side),table=`${root} [data-chat-surface] .aui-md-table`;
+    css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
+  return css;
+};
+const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout) + '\n' + codexBicimi.css(root, d.codexStyle);
+const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.prose :is(strong, b, span[data-streamdown="strong"]):not(pre *) {color:${color} !important}`:'';
+// The layout groups (ten, plus Chat scrollbar) are one setting for every theme, not part of a look.
+const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
+const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
+// :where() adds no weight, so the rules rank exactly as they did in the separate layout plugin; the draft preview is kept out.
+const appLayoutCSS = value => `@scope (:root) to (${previewRoot}) {
+${groupsCSS(':where(:scope)', value)}
+/* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
+[data-slot='thread-timeline'] {pointer-events:none !important}
+.thread-timeline-tick {left:auto;right:.25rem;width:max-content;padding-inline:2px;pointer-events:auto}
+[data-delegate-card] > div {border-radius:1rem !important}
+/* Desktop puts the model and final duration in one text node. Let a long model wrap rather than ellipsizing the seconds. */
+[data-delegate-card] [data-conversation-scaffold] > button ~ span {color:var(--theme-foreground)}
+[data-delegate-card] [data-conversation-scaffold] > button + span:not(.ml-auto) {min-inline-size:0;max-inline-size:60%;overflow-wrap:anywhere;text-wrap:pretty;text-align:end}
+[data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) {margin-inline-start:auto}
+[data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) + :last-child {margin-inline-start:0}
+}`;
+const previewCSS = (d, side) => d.family === 'Current' ? okumaDuzeni.css(previewRoot,d.readingLayout,d.typeLayout||true)+'\n'+boldCSS(previewRoot,d[side]?.textRoles?.label) : sideCSS(previewRoot, d, side) + '\n' + layoutCSS(previewRoot, d);
+// The draft's layout groups, with the previewed palette where a rule needs an ink.
+// With Reply footer on, the sample's time takes the color of the duration beside it, as the two are one color in the chat (there both variables hold one value; the palette's muted ink is another gray).
+const previewLayoutCSS = (d, side, layout) => groupsCSS(previewRoot, layout, d.family === 'Current' ? undefined : {text:d[side].text, muted:d[side].muted})
+  // The sticky overlay follows the viewport horizontally and the real header height vertically.
+  + `\n${previewRoot} [data-chat-surface] .aui-md-table {
+    width:100%; animation:none; scroll-snap-type:x mandatory;
+    & > table:not(.table-fixed) {width:${layout?.wideTables?'200%':'100%'} !important;table-layout:fixed}
+    & :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-inline:.5em}
+    & > [data-rt-table-tools] button {margin-top:calc(var(--rt-head-height) / 2);translate:0 -50%}
+    & th:last-child ${layout?.wideTables?', & th:nth-child(3)':''} {padding-inline-end:calc(.5em + 30px)}
+    ${layout?.wideTables?`& th:first-child {width:11%;scroll-snap-align:start}
+    & th:nth-child(2) {width:28%} & th:nth-child(3) {width:11%}
+    & th:nth-child(4) {scroll-snap-align:start}
+    & > table > :is(thead,tbody) > tr > :first-child {position:static !important}`:`& th:first-child {width:12.3%} & th:nth-child(2) {width:36%} & th:nth-child(3) {width:10.5%} & th:nth-child(4) {width:21.2%}`}
+  }`
+  // The preview cells have their own bottom border, independent of the row's top border.
+  + (layout?.tableLines === false ? `\n${previewRoot} .aui-md-table > table > tbody > tr > td { border-bottom-width: 0 !important; }` : '')
+  + (duzen.normalize(layout).replyFooter ? `\n${previewRoot} [data-slot='aui_msg-actions'] time { color: var(--ui-text-tertiary) !important; }` : '');
+// A fresh install starts on Calm; any earlier state of this plugin means the user already has a look to keep.
+const firstRunFamily = get => ['uygulanan','kayitlar','geri','current-type','custom-colors','duzen','etkin'].some(k => get(k) != null) ? null : themeNames[0];
+const mixHex=(a,b,t)=>'#'+rgbChannels(a).map((v,i)=>Math.round(v+(rgbChannels(b)[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase();
+// The same limits problem() enforces, per role, so the UI can name and fix each one.
+// Reference patch: a plain assistant message, not a mark nested inside an arbitrary image or card.
+function palettePaint(p,family,side){
+  if(family==='Calm')return side==='dark'?{ground:'#202224',rowInk:'#E3E4E4'}:{ground:'#F8F8F8',rowInk:'#2D3032'};
+  if(side==='dark'&&fixedGraphite({family,[side]:p},side))return {ground:'#181818',rowInk:'#E6EAF0'};
+  return {ground:chatGround(p),rowInk:p.text};
+}
+function readabilityIssues(p,family,side){
+  const {errors}=yaziRenkleri.validate(p);if(errors.some(e=>e.kind==='format'))return [];
+  const bad=new Set(errors.map(e=>e.field));
+  if(textLow(p)||rowLow(p))bad.add('text');
+  const paint=palettePaint(p,family,side);
+  for(const k of ['highlight','sidebar','tableStripe'])if(groundLow(p,k,paint.ground,k==='tableStripe'?paint.rowInk:p.text))bad.add(k);
+  return [...bad];
+}
+const inkTarget=surfaces=>{const worst=c=>Math.min(...surfaces.map(s=>contrast(c,s)));return worst('#FFFFFF')>=worst('#000000')?'#FFFFFF':'#000000';};
+function fixInkOn(color,surfaces){
+  if(!surfaces.length)return color;
+  const ink=inkTarget(surfaces);
+  for(let t=0;t<1;t+=.05){const c=mixHex(color,ink,t);if(surfaces.every(s=>contrast(c,s)>=4.5))return c;}
+  return ink;
+}
+// Moves each failing color only as far as needed; surfaces move only when no ink can pass.
+function fixPalette(palette,only,family,side){
+  const q={...palette,textRoles:{...palette.textRoles}};
+  const inText=k=>Object.hasOwn(q.textRoles,k),get=k=>inText(k)?q.textRoles[k]:q[k],put=(k,v)=>{if(inText(k))q.textRoles[k]=v;else q[k]=v;};
+  for(let round=0;round<80;round++){
+    const bad=readabilityIssues(q,family,side).filter(k=>!only||k===only);if(!bad.length)break;
+    const ink=inkTarget([q.bg,q.surface]);let stuck=false;
+    for(const k of bad){
+      const start=get(k),transparent=alphaRole(k)&&alphaByte(start)!==255,paint=palettePaint(q,family,side);
+      const target=transparent?legibleInk(k==='tableStripe'?paint.rowInk:q.text):['highlight','sidebar','tableStripe'].includes(k)?q.bg:ink;let done=false;
+      for(let t=.05;t<=1.001&&!done;t+=.05){const mix=mixHex(start,target,Math.min(t,1));put(k,transparent?mix+start.slice(7):mix);done=!readabilityIssues(q,family,side).includes(k);}
+      if(!done&&transparent){put(k,start);continue;} // Changing opacity or the page behind the user's overlay is not a color fix.
+      if(!done)stuck=true;
+    }
+    if(stuck){only=undefined;const away=ink==='#FFFFFF'?'#000000':'#FFFFFF';q.surface=mixHex(mixHex(q.surface,q.bg,.25),away,.08);q.bg=mixHex(q.bg,away,.08);}
+    else if(bad.every(k=>alphaRole(k)&&get(k)===palette[k]))break;
+  }
+  return q;
+}
+// Hermes paints a theme through these mixes (applyTheme + styles.css); the preview needs the same result.
+const chromePaint=bg=>isDark(bg)?`color-mix(in srgb, ${bg} 74%, #0d0d0e)`:`color-mix(in srgb, ${bg} 92%, #f3f3f3)`;
+function hostPaint(p){
+  const dark=isDark(p.bg);
+  const [card,bubble,neutralCard,code]=dark?[38,46,'#161618','#ffffff']:[22,0,'#fcfcfc','#141414'];
+  const bg=chromePaint(p.bg),editor=`color-mix(in srgb, ${p.surface} ${card}%, ${neutralCard})`,userBubble=`color-mix(in srgb, ${p.surface} ${bubble}%, ${neutralCard})`;
+  const foreground=`color-mix(in srgb, ${p.text} 94%, transparent)`,c=colors(p);
+  return {'--ui-base':p.text,'--ui-bg-chrome':bg,'--ui-chat-surface-background':bg,'--dt-background':bg,'--ui-bg-editor':editor,'--dt-card':editor,
+    '--ui-chat-bubble-background':userBubble,'--dt-user-bubble':userBubble,'--ui-text-primary':foreground,'--dt-foreground':foreground,
+    '--ui-text-tertiary':`color-mix(in srgb, ${p.text} 54%, transparent)`,'--dt-muted-foreground':`color-mix(in srgb, ${p.text} 54%, transparent)`,
+    '--dt-border':c.border,'--dt-user-bubble-border':c.userBubbleBorder,'--dt-input':c.input,'--dt-ring':c.ring,'--dt-primary':c.primary,'--dt-primary-foreground':c.primaryForeground,
+    '--dt-destructive':c.destructive,'--ui-inline-code-background':`color-mix(in srgb, ${code} ${dark?7:5}%, transparent)`,'--ui-inline-code-foreground':`color-mix(in srgb, ${code} 88%, transparent)`};
+}
+// Hermes' theme list names an untouched built-in theme by its card name; edited colors (a chosen Sidebar included) read as Custom.
+const untouched = d => themes[d.family] && ['light','dark'].every(s => stableJSON(d[s]) === stableJSON(themePart(d.family, s)));
+const readingThemeLabel = (d, name) => 'Readmorph · ' + (name.endsWith('grafit') ? 'Graphite' : untouched(d) ? themeLabel(d.family) : 'Custom');
+// Hermes paints its whole interface with these colors: below 3:1 the settings screen itself becomes unreadable.
+// Judged on the seed and on the chat background Hermes actually paints from it (textGrounds' third ground, hostPaint's --ui-bg-chrome).
+const applyProblem=d=>shapeProblem(d)||(d.family!=='Current'&&['light','dark'].some(s=>![d[s].bg,chatGround(d[s])].every(bg=>contrast(d[s].text,bg)>=3))?'Main text and background are below 3:1.':'');
+// Hermes' highlighter colors comments #768390 (github-dark-dimmed) / #57606A (github-light-default). On some palettes'
+// painted code card (same mix as hostPaint's --ui-bg-editor) that is just under 4.5:1: lift only that ink, only as far as needed.
+const codeComment={dark:'#768390',light:'#57606A'};
+const codeCardBg=p=>isDark(p.bg)?mixHex('#161618',p.surface,.38):mixHex('#FCFCFC',p.surface,.22);
+const commentCSS=(root,p,side,bg=codeCardBg(p))=>{const c=codeComment[side];if(contrast(c,bg)>=4.5)return '';
+  return `${root} [data-chat-surface] [data-slot="code-card"] pre span:is([style*="${c}" i],[style*="rgb(${rgbChannels(c).join(', ')})"]) {color:${fixInkOn(c,[bg])} !important}`;};
+// Hermes' Glass mode (its default) makes the sidebar transparent over the chat field; this keeps the sidebar painted with its own seed.
+const sidebarCSS=':scope [data-tour="sessions-sidebar"] {--ui-sidebar-surface-background: var(--ui-bg-sidebar)}';
+const calmReadingCSS = d => `
+:scope {--rt-chart-colors:#F8F8F8 #2D3032 #595D60 #496775 #ECEEEF;--rt-paper:#F8F8F8;--rt-ink:#2D3032;--rt-note:#595D60;--rt-link:#395B70;--rt-band:#ECEEEF}
+:scope.dark {--rt-chart-colors:#202224 #E3E4E4 #BBC0C2 #A4C1CE #2B2E30;--rt-paper:#202224;--rt-ink:#E3E4E4;--rt-note:#BBC0C2;--rt-link:#A9C7D6;--rt-band:#2B2E30}
+[data-slot="aui_thread-viewport"], [data-slot="aui_assistant-message-content"], img[src^="data:image/svg+xml"][src*="--pele-bg"] {background-color:var(--rt-paper)!important}
+[data-slot="aui_assistant-message-content"] {color:var(--rt-ink)!important;
+  & :is(li,td,th,strong), & table * {color:var(--rt-ink)!important}
+  & :is(th,thead) {background-color:var(--rt-band)!important}
+  & a, & a * {color:var(--rt-link)!important;text-decoration-line:underline!important}
+  ${d.readingLayout.paragraphEm===okumaDuzeni.defaults.paragraphEm?`& .aui-md p {margin-block:.25em!important}
+  & .aui-md p:has(>strong:only-child) {margin-block:.75em .28em!important}`:''}
+  & .aui-md ol {margin-block:.25em .6em!important}
+  & .aui-md li + li {margin-block-start:.25em!important}
+  & .aui-md .aui-md-table :is(td,th) {padding:.35em .5em!important;vertical-align:top;font-variant-numeric:tabular-nums}
+  & button[aria-label="Open diagram"] > div {padding-block-start:0!important}
+  & button[aria-label="Open diagram"] img {margin-block:0!important}
+}
+${['light','dark'].filter(side=>d[side].text===themePart('Calm',side).text).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} :where([data-slot="aui_assistant-message-content"]) p {color:var(--rt-ink)!important}`).join('\n')}
+${['light','dark'].filter(side=>!d[side].tableStripe).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} [data-slot="aui_assistant-message-content"] tbody tr:nth-child(even) {background-color:var(--rt-band)!important}`).join('\n')}
+span.truncate > span[class~="text-muted-foreground/80"] {color:var(--rt-note)!important}
+[role="dialog"]:has(.touch-none img[src^="data:image/svg+xml"][src*="--pele-bg"]) {width:98vw!important;max-width:98vw!important;height:96dvh!important;max-height:96dvh!important;
+  & .touch-none .absolute.inset-0 {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  & .origin-center img {width:98vw!important;height:auto!important;max-width:none!important;max-height:none!important}
+}`;
+function makeTheme(d, name, lenient=false) {
+  return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
+    description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
+    // Keep the applied theme out of the draft preview.
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${previewRoot}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n}` };
+}
+

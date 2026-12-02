@@ -1,0 +1,100 @@
+Readmorph 1.1.2 — third-party notices
+
+Kamikodo’s own Readmorph code is GPL-3.0-only (LICENSE). This does not replace
+the terms below or revoke earlier MIT grants (LICENSE-Reading-Theme-MIT).
+Keep the applicable notices and texts with copies of the package.
+
+Font embedded in desktop/plugin.js
+----------------------------------
+Fira Code 6.2 Regular is the unmodified woff2/FiraCode-Regular.woff2 from
+https://github.com/tonsky/FiraCode/releases/download/6.2/Fira_Code_v6.2.zip
+SHA-256: a6ce59520b90e15d7062ffef214f94c8add5a4085c0bbb1683602ef227a4d1fe
+Font name-table notice: Copyright 2014-2021 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)
+The LICENSE at the upstream 6.2 tag separately begins “Copyright (c) 2014,
+The Fira Code Project Authors”. Both notices are preserved; the font remains
+under SIL Open Font License 1.1, not the project GPL license.
+Text: licenses/Fira-Code-OFL-1.1.txt
+Source: https://raw.githubusercontent.com/tonsky/FiraCode/eee6db993696aba61ff4eef03698e2987d79910c/LICENSE
+System font names in the settings panel do not distribute those other fonts.
+
+Icon paths
+----------
+Tabler Icons: the Copy, Check and Pencil outlines in src/addons/layout.js
+are rendered as inline SVG paths, not bundled React components.
+Matching host package: @tabler/icons-react 3.49.0, MIT.
+Copyright (c) 2020-2026 Paweł Kuna
+Text: licenses/Tabler-Icons-MIT.txt
+Source: https://raw.githubusercontent.com/tabler/tabler-icons/v3.49.0/LICENSE
+
+Lucide: the simulated reply toolbar in src/panel/controls.js adapts
+Git Fork, Copy, Audio Lines and Refresh CW as inline path arrays. Circles
+and a rounded rectangle are expressed as paths in the preview.
+Matching host package: lucide-react 0.577.0. Lucide's ISC license and the
+Feather-derived portions' MIT license are both reproduced, including the
+copyright notices for Lucide Contributors and Cole Bemis.
+The sample message and its code/table buttons use Copy; the sample and both
+settings reset buttons use Rotate CCW. Their geometry comes from these SVGs;
+display size and stroke styling are set by Readmorph:
+https://github.com/lucide-icons/lucide/blob/0.577.0/icons/copy.svg
+https://github.com/lucide-icons/lucide/blob/0.577.0/icons/rotate-ccw.svg
+Text: licenses/Lucide-ISC-Feather-MIT.txt
+Source: https://raw.githubusercontent.com/lucide-icons/lucide/0.577.0/LICENSE
+
+Palettes
+--------
+Readmorph assigns selected colors to its own conversation roles and
+adjusts values for its light and dark variants. The upstream revisions
+below identify the notice copies consulted; they are not claimed to be
+the historical import revisions. No complete editor themes are included.
+
+Slate — One Dark
+  MIT.
+  Text: licenses/One-Dark-MIT.txt
+  Source: https://raw.githubusercontent.com/atom/one-dark-syntax/9c96f4454362267ac45322063e193ccf9d2debb1/LICENSE.md
+
+Pastel (saved-look compatibility) — Catppuccin
+  MIT.
+  Text: licenses/Catppuccin-MIT.txt
+  Source: https://raw.githubusercontent.com/catppuccin/catppuccin/d09787dd98ca6fba08af5ef2ae94a7e09f17daca/LICENSE
+
+Midnight dark — Tokyo Night by Enkia
+  MIT.
+  Text: licenses/Tokyo-Night-MIT.txt
+  Source: https://raw.githubusercontent.com/enkia/tokyo-night-vscode-theme/7c0f11eaef322f293621ca7befe462214b7ea468/LICENSE.txt
+
+Ember — gruvbox by morhetz
+  MIT/X11 (README); MIT (package.json, author Pavel Pertsev). No standalone
+  LICENSE at the reviewed revision. Ember uses selected and adjusted values.
+  Upstream declaration: licenses/Gruvbox-license-excerpt.txt
+  Standard MIT permission and warranty terms: licenses/Gruvbox-MIT.txt
+  Source: https://raw.githubusercontent.com/morhetz/gruvbox/ef8864bb42bf244f0295d1c5a403b27e3d139695/README.md
+
+Moss (saved-look compatibility) — Everforest
+  MIT.
+  Text: licenses/Everforest-MIT.txt
+  Source: https://raw.githubusercontent.com/sainnhe/everforest/85a86eb62409e3ec88713bff3d1b9d7374e112e4/LICENSE
+
+Velvet — Dracula
+  MIT.
+  Text: licenses/Dracula-MIT.txt
+  Source: https://raw.githubusercontent.com/dracula/dracula-theme/8d33e5492b56740c4857c5ebe7c5d5ab4040caf1/LICENSE
+
+Beacon — GitHub Primer
+  MIT.
+  Text: licenses/Primer-MIT.txt
+  Source: https://raw.githubusercontent.com/primer/primitives/47736486bf67b2a14ba1ada61fa0f57af29bb875/LICENSE
+
+Midnight light — TokyoNight Day by folke
+  Apache-2.0. Modified: the Day palette is remapped to Readmorph
+  roles with adjusted light-mode colors. No upstream Lua is bundled.
+  Text: licenses/TokyoNight-nvim-Apache-2.0.txt
+  Source: https://raw.githubusercontent.com/folke/tokyonight.nvim/d8e9ca64c0b8e574051f14bf1486ecd12b81de89/LICENSE
+
+Host integration
+----------------
+Hermes Desktop and its SDK, React, FastAPI and Pydantic are host-supplied;
+their runtime packages are not included. The plugin refers to Hermes UI
+structures and shows a simulated toolbar. The host notice is retained as
+a precaution for host-derived visual material, not as a license for all
+plugin code or a grant to use any brand: licenses/Hermes-MIT.txt.
+Source: https://github.com/NousResearch/hermes-agent/blob/a428f5344f777ccafe389c79d5b09384abef1437/LICENSE

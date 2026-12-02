@@ -1,0 +1,2789 @@
+// Readmorph — Kamikodo (kamikodo/readmorph)
+// Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
+// SPDX-License-Identifier: GPL-3.0-only
+// Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
+// Version: 1.1.2
+const yaziRenkleri = (() => {
+const fields = Object.freeze({
+  heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
+});
+const roleKeys = Object.keys(fields);
+
+function guideMode(base, textRoles, error) {
+  return Object.freeze({ ...base, textRoles: Object.freeze(textRoles),
+    accent: textRoles.heading, focus: textRoles.heading, error, success: textRoles.inlineCode });
+}
+const guide = Object.freeze({
+  family: 'Reading Guide',
+  light: guideMode({ bg: '#F7F6F2', surface: '#EEEDE8', text: '#24272B', muted: '#484D54' },
+    { heading: '#124D72', label: '#704000', link: '#76225F', inlineCode: '#185837' }, '#892927'),
+  dark: guideMode({ bg: '#181818', surface: '#2A2A2A', text: '#E6EAF0', muted: '#B7BBC2' },
+    { heading: '#88D8FF', label: '#FFCA80', link: '#FFB8F2', inlineCode: '#A0EBB4' }, '#FF9B96'),
+});
+
+function luminance(hex) {
+  const channel = offset => {
+    const s = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+const names = { bg: 'Background', surface: 'Card', text: 'Text', muted: 'Secondary', accent: 'Accent',
+  ...fields, focus: 'Focus', error: 'Errors', success: 'Success' };
+const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const formatMessage = k => `${names[k]}: enter an opaque #RRGGBB color.`;
+
+// Do not report a contrast ratio for an invalid color or surface.
+function validate(palette) {
+  const sides = ['bg', 'surface'];
+  const inks = ['text', 'muted', 'accent', ...roleKeys,
+    ...['focus', 'error', 'success'].filter(k => Object.hasOwn(palette ?? {}, k))];
+  const light = {}, ratios = {}, errors = [];
+  for (const field of [...sides, ...inks]) {
+    const color = Object.hasOwn(fields, field) ? palette?.textRoles?.[field] : palette?.[field];
+    if (isHex(color)) light[field] = luminance(color);
+    else errors.push({ kind: 'format', field, message: formatMessage(field) });
+  }
+  const canSave = errors.length === 0;
+  for (const field of inks) {
+    const a = light[field];
+    if (a === undefined) continue;
+    ratios[field] = {};
+    for (const surface of sides) {
+      const b = light[surface];
+      if (b === undefined) continue;
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      ratios[field][surface] = ratio;
+      if (ratio < 4.5) errors.push({ kind: 'contrast', field, surface, ratio,
+        message: `${names[field]} / ${names[surface]}: contrast is below 4.5:1. Change the color or surface before applying.` });
+    }
+  }
+  return { canSave, canApply: errors.length === 0, errors, ratios };
+}
+
+// Original swatches: 75% guide ink and 25% family accent, adjusted toward
+// the body color until contrast reaches 7:1 on both surfaces. Codex is the exception:
+// it keeps the Codex app's own inks, which clear 4.5:1 but not 7:1 (dark link 6.52:1).
+const legacyRoles = {
+  Codex: { light:'#175076 #292929 #175076 #242424', dark:'#A9D4FA #ECECEC #C9A8EF #B6DDC7' },
+  Graphite: { light: '#175076 #5D4722 #623069 #1C5548', dark: '#8BD2F9 #E5C79A #E5BAF0 #9DE0C1' },
+  Ink: { light: '#164F78 #5C4522 #612F69 #1A554A', dark: '#89D2FB #E2C89C #E2BAF1 #9BE1C3' },
+  Sand: { light: '#2C4B5B #6D3F08 #772B4D #30522F', dark: '#A0D0DD #F9C67E #F9B8D4 #B2DFA5' },
+  Sage: { light: '#155266 #5A4A13 #60335A #1A5539', dark: '#89D7EA #E2CC8B #E2BFE1 #9BE5B2' },
+  Lilac: { light: '#284C76 #6A4122 #732C68 #2C5149', dark: '#97CCF9 #F1C29A #F1B4EF #A9DBC1' },
+  'High Contrast': { light: '#0E4A72 #54401C #592963 #125245', dark: '#8EDBFA #E7D09B #E7C3F0 #A0E9C2' },
+};
+
+function defaults(family, mode) {
+  if (mode !== 'light' && mode !== 'dark') throw new RangeError('Choose light or dark mode.');
+  if (family === guide.family) return { ...guide[mode].textRoles };
+  if (!Object.hasOwn(legacyRoles, family)) throw new RangeError('Unknown preset family.');
+  const row = legacyRoles[family][mode].split(' ');
+  return Object.fromEntries(roleKeys.map((field, i) => [field, row[i]]));
+}
+
+// Both modes must pass validation before these styles can be applied to the desktop.
+function css(scope, value) {
+  const colors = {};
+  for (const field of roleKeys) {
+    const color = value?.[field];
+    if (!isHex(color)) throw new TypeError(formatMessage(field));
+    colors[field] = color;
+  }
+  const s = `:is(${scope})`, headings = 'h1, h2, h3, h4, h5, h6', bold = 'strong, b, span[data-streamdown="strong"]';
+  return `@layer okuma-yazi-renkleri {
+${s} :is(${headings}):not(pre *),
+${s} li:not(pre *)::marker { color: ${colors.heading} !important; }
+${s} :is(${bold}):not(pre *) { color: ${colors.label} !important; font-weight: 700 !important; }
+${s} code:not(pre *) { color: ${colors.inlineCode} !important; }
+${s} a:any-link:not(pre *),
+${s} a:any-link :is(${headings}, ${bold}, code):not(pre *) { color: ${colors.link} !important; text-decoration: underline !important; }
+}`;
+}
+
+const yaziRenkleri = Object.freeze({ fields, guide, defaults, validate, css });
+
+return yaziRenkleri;
+})();
+const okumaDuzeni = (() => {
+// Storage, migration and applying the draft belong to the caller.
+const bodyFamilies = {
+  serif:'serif',
+  system: 'system-ui, sans-serif',
+  arial: 'Arial, system-ui, sans-serif',
+  georgia: 'Georgia, system-ui, sans-serif',
+};
+const codeFamilies = {
+  'menlo-system': 'Menlo, ui-monospace, monospace',
+  courier: '"Courier New", Courier, monospace',
+  system: 'ui-monospace, monospace',
+};
+
+// Quoted into CSS, so only characters that cannot end the string or the declaration are allowed.
+const customFont = /^custom:([\p{L}\p{N}][\p{L}\p{N} ._-]{0,39})$/u;
+const customFontName = value => typeof value === 'string' ? customFont.exec(value)?.[1] : undefined;
+const familyOf = (table, value, fallback) => table[value] ?? (customFontName(value) && `"${customFontName(value)}", ${fallback}`);
+const bodyStack = value => familyOf(bodyFamilies, value, 'var(--dt-font-sans, system-ui), sans-serif');
+const codeStack = value => familyOf(codeFamilies, value, 'var(--dt-font-mono, ui-monospace), monospace');
+// Character-based width changes with each font's digit; this one depends only on the text size.
+// 'max' has no em width: the text fills the chat column.
+const lineWidthEm = ch => ch === 'max' ? null : Number((ch * 0.6).toFixed(3));
+
+const number = (label, initial, limits) =>
+  Object.freeze({ label, type: 'number', default: initial, ...limits });
+const select = (label, initial, options) =>
+  Object.freeze({ label, type: 'select', default: initial, options: Object.freeze(options) });
+
+const controls = Object.freeze({
+  bodyPx: number('Body text size', '', { min: 16, max: 24 }),
+  // Wide caps above the panel range: only hand-edited extremes reset, older stored values survive.
+  lineHeight: number('Line height', '', { minExclusive: 0, max: 3 }),
+  lineWidthCh: number('Target line length', 75, { min: 55, max: 75 }),
+  paragraphEm: number('Space after paragraphs', 0.75, { min: 0, max: 3 }),
+  textAlign: select('Text alignment', 'left', ['left']),
+  bodyFont: select('Body font', 'keep', ['keep', ...Object.keys(bodyFamilies)]),
+  codeFont: select('Code font', 'keep', ['keep', ...Object.keys(codeFamilies)]),
+  // Added later: each default is the look from before the field existed (Hermes' spacing, code at its own size, ligatures as the font draws them).
+  spacing: select('Letter and word spacing', 'normal', ['normal', 'wide']),
+  codeSize: number('Code block text size', 100, { min: 70, max: 125 }),
+  ligatures: select('Code ligatures', 'on', ['on', 'off']),
+});
+const defaults = Object.freeze(Object.fromEntries(Object.entries(controls).map(([k, f]) => [k, f.default])));
+
+/** Fill missing or invalid fields independently. */
+function normalize(value) {
+  const input = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return Object.fromEntries(Object.entries(controls).map(([key, field]) => {
+    const v = Object.hasOwn(input, key) ? input[key] : undefined;
+    const valid = field.type === 'select' ? field.options.includes(v) || (['bodyFont', 'codeFont'].includes(key) && !!customFontName(v)) :
+      (key === 'lineWidthCh' && v === 'max') || Number.isFinite(v) && v >= (field.min ?? -Infinity) && v <= (field.max ?? Infinity) &&
+      v > (field.minExclusive ?? -Infinity);
+    return [key, valid ? v : field.default];
+  }));
+}
+
+const prose = '[data-slot="aui_assistant-message-content"] > .aui-md.prose';
+const userText = '[data-slot="aui_user-message-text"] [data-slot="aui_user-inline-text"]';
+const codeBlocks = ['pre', '[data-slot="code-card"]', '[data-streamdown="code-block"]'];
+const structures = ['pre', 'table', ...codeBlocks.slice(1)];
+// Hermes draws a mermaid fence as an svg data picture inside its click-to-zoom box.
+const diagram = 'div[class*="group/zoomable"]:has(> button img[src^="data:image/svg+xml"])';
+const outsideOf = blocks => `:not(${blocks.map(s => `${s} *`).join(', ')})`;
+const proseText = `${prose} :is(p, li)${outsideOf(structures)}`;
+const proseHeadings = `${prose} :is(h1, h2, h3, h4, h5, h6)${outsideOf(structures)}`;
+const headingScale = [1.5, 1.3, 1.15, 1], h1to4 = ':is(h1, h2, h3, h4)';
+
+/** The caller supplies the scope surrounding the chat surface. typeOnly may be {lineWidth,paragraph} to opt those rules in. */
+function css(scope, value, typeOnly=false) {
+  if (typeof scope !== 'string' || !scope.trim()) throw new TypeError('A theme or preview scope is required.');
+  const { bodyPx, lineHeight, lineWidthCh, paragraphEm, textAlign, bodyFont, codeFont, spacing, codeSize, ligatures } = normalize(value);
+  const chat = `:is(${scope}) [data-chat-surface]`;
+  // The prose's own text size (a code card has a smaller one, so its em would end short): ours when a size is saved, else Hermes'.
+  const textSize = bodyPx ? 'var(--okuma-duzeni-body-size)' : 'var(--conversation-text-font-size, 13px)';
+  // One heading scale (h1 1.5, h2 1.3, h3 1.15, h4 1 × the prose size) and a top gap in em, so both follow Size.
+  // Hermes' own themes without a saved size keep Hermes' headings.
+  const headings = (bodyPx || !typeOnly) && [...headingScale.map((k, i) =>
+    `${chat} ${prose} h${i + 1}${outsideOf(structures)} { font-size: calc(${textSize} * ${k}); }`),
+    `${chat} ${prose} ${h1to4}${outsideOf(structures)} { margin-block: 0 0.35em; }`,
+    // The first line of a reply stays flush; a heading right under another one keeps only a small gap.
+    `${chat} ${prose} :not(${h1to4}) + ${h1to4}${outsideOf(structures)} { margin-top: 1.4em; }`].join('\n');
+
+  // An absent declaration leaves the host cascade (including heading and code sizes) intact.
+  const body = [bodyPx && `--okuma-duzeni-body-size: calc(${bodyPx}px * var(--chat-text-scale, 1)); font-size: var(--okuma-duzeni-body-size);`,
+    bodyStack(bodyFont) && `font-family: ${bodyStack(bodyFont)};`, lineHeight && `line-height: ${lineHeight};`,
+    !typeOnly && `text-align: ${textAlign};`,
+    // Wide: the WCAG 1.4.12 text spacing values.
+    spacing === 'wide' && 'letter-spacing: 0.12em; word-spacing: 0.16em;'].filter(Boolean).join(' ');
+  const codeText = `${chat} :is(${prose}, ${userText}) :is(pre, code)`;
+  const code = [codeStack(codeFont) && `font-family: ${codeStack(codeFont)};`,
+    bodyPx && 'font-size: max(1em, var(--okuma-duzeni-body-size));'].filter(Boolean).join(' ');
+  return [body && `${chat} :is(${prose}, ${proseText}, ${userText}) { ${body} }`,
+    code && `${chat} :is(${prose} code${outsideOf(codeBlocks)}, ${userText} code) { ${code} }`,
+    codeStack(codeFont) && `${chat} ${prose} pre code { font-family: ${codeStack(codeFont)}; }`,
+    // Code keeps its own spacing: wider letters would push lines sideways and turn ligatures off.
+    spacing === 'wide' && `${codeText} { letter-spacing: normal; word-spacing: normal; }`,
+    ligatures === 'off' && `${codeText} { font-variant-ligatures: none; }`,
+    // A share of the size the code block has today; the card's width stays tied to the prose size (rule below).
+    codeSize !== 100 && `${chat} ${prose} pre code { font-size: ${codeSize / 100}em; }`,
+    (!typeOnly || typeOnly.lineWidth) && `${chat} :is(${proseText}:not(:has(${structures.join(', ')})), ${proseHeadings}) {
+  max-width: ${lineWidthCh === 'max' ? '100%' : `min(100%, ${lineWidthEm(lineWidthCh)}em)`};
+  min-width: 0;
+  overflow-wrap: anywhere;
+}`,
+    // No percentage here: a fit-content box ignores a child's percentage cap when it sizes itself and would span the column.
+    // The box's own max-width: 100% keeps the text inside narrow areas.
+    (!typeOnly || typeOnly.lineWidth) && `${chat} ${userText} {
+  max-width: ${lineWidthCh === 'max' ? '100%' : `${lineWidthEm(lineWidthCh)}em`};
+  min-width: 0;
+  overflow-wrap: anywhere;
+}`,
+    // The user's box hugs its text whatever Message bubble says, so a limited line width leaves no empty half (Hermes' box is w-full).
+    (!typeOnly || typeOnly.lineWidth) && `${chat} :where([data-slot="aui_user-bubble-actions"] .composer-human-message) { width: fit-content; max-width: 100%; }`,
+    // Code cards end where the text ends; wide tables keep the full column (two right edges). The em is taken at the prose's text size.
+    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} [data-slot="code-card"] { max-width: min(100%, calc(${lineWidthEm(lineWidthCh)} * ${textSize})) !important;
+  min-width: min(var(--rt-code-width, 0px), 100%, calc(${lineWidthEm(lineWidthCh)} * ${textSize})) !important; }`,
+    // An alert box (> [!NOTE]) ends where the text ends, like a code card (its stripe is a color, so it lives in the theme's CSS).
+    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} [data-slot="aui_markdown-alert"] { max-width: min(100%, ${lineWidthEm(lineWidthCh)}em); }`,
+    // A mermaid diagram (an svg picture) has no 33dvh height cap and starts on the text's left edge; a wide one may run past the text up to the full column, as wide tables do.
+    (!typeOnly || typeOnly.lineWidth) && `${chat} ${prose} ${diagram} > button > div { padding-inline: 0; }
+${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
+    (!typeOnly || typeOnly.paragraph) && `${chat} ${prose} p${outsideOf(structures)} { margin-block: 0 ${paragraphEm}em; }`,
+    // Only the space between list items (Hermes' prose gives 0.5em); a list's top and bottom and the paragraph gap stay.
+    !typeOnly && `${chat} ${prose} li + li${outsideOf(structures)} { margin-top: 0.75em; }`,
+    headings].filter(Boolean).join('\n');
+}
+
+const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName, lineWidthEm });
+
+return okumaDuzeni;
+})();
+const codexBicimi = (() => {
+const codexBicimi = Object.freeze({
+  defaultValue: false,
+  description: 'This option depends on Hermes internals and may stop taking effect after an update. If it does, nothing breaks.',
+  // Keep bubble and composer rules scoped when the caller supplies several roots.
+  css(scope, value) {
+    if (value !== true || typeof scope !== 'string' || !scope.trim()) return '';
+    if (scope.includes(',')) scope = `:is(${scope})`;
+
+    const user = `${scope} [data-slot="aui_user-message-root"]`;
+    const reply = `${scope} [data-slot="aui_assistant-message-content"]`;
+    const bubble = `${user} [data-slot="aui_user-bubble-actions"] [data-context-menu-skip] > .composer-human-message`;
+    // The action row has no slot: match its position, sibling and contents together.
+    const row = 'div.absolute.right-2.bottom-2';
+    const control = ':is(time[datetime], button[type="button"][aria-label])';
+    const code = `${reply} [data-slot="code-card"]`;
+    const fence = `${user} [data-slot="aui_user-message-text"] > [data-slot="aui_user-fence"]`;
+    const table = `${reply} .aui-md-table`;
+    const composer = `${scope} [data-slot="composer-root"] [data-slot="composer-surface"]`;
+    const unfocused = [bubble, code, fence, table, composer].map(s => `${s}:not(:focus-within)`).join(',\n');
+
+    return `${bubble} {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 78%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  border-radius: 0.75rem;
+}
+${bubble}:has(~ ${row} ${control}) { padding-right: 0.75rem; }
+${bubble} ~ ${row}:has(${control}) {
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline-start: auto;
+  margin-top: 0.25rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+${code},
+${fence} { border-radius: 0.75rem; }
+${table} { border-radius: 0.5rem; }
+${table} > table :is(th, td) { padding: 0.7em 1em; overflow-wrap: break-word; }
+${composer} { border-radius: 1.25rem; }
+${composer} > [data-slot="composer-fade"] { padding: 0.5rem 0.75rem; }
+${unfocused} { border: 1px solid var(--dt-border, currentColor); box-shadow: none; }`;
+  },
+});
+
+return codexBicimi;
+})();
+// No SDK row lifecycle: inspect added subtrees for a new chat, never cache a session's DOM.
+const rtSurface = '[data-chat-surface]';
+function rtSweeps(doc, skip, sweep) {
+  const win = doc.defaultView, pending = new Set();
+  const user = "[data-slot='aui_user-message-root']";
+  let frame = 0;
+  const flush = () => {
+    frame = 0;
+    for (const root of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root);
+    pending.clear();
+  };
+  const add = root => {
+    pending.add(root);
+    if (!frame) frame = win.requestAnimationFrame(flush);
+  };
+  const all = () => doc.querySelectorAll(rtSurface).forEach(add);
+  const change = r => {
+    const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+    if (!el || el.closest(skip)) return;
+    const surface = el.closest(rtSurface);
+    if (!surface) {
+      for (const node of r.addedNodes) if (node.nodeType === 1) {
+        if (node.matches(rtSurface)) add(node); else node.querySelectorAll(rtSurface).forEach(add);
+      }
+      return;
+    }
+    const row = el.closest(`.aui-md, ${user}`);
+    add(row || surface);
+    // Auto-prompt visibility depends on the image in either neighbouring user row.
+    if (row?.matches(user)) for (const n of [row.previousElementSibling,row.nextElementSibling]) if (n?.matches(user)) add(n);
+  };
+  return {all, change, stop(){ if (frame) win.cancelAnimationFrame(frame); pending.clear(); }};
+}
+const duzen = (() => {
+// The layout features of an earlier private plugin, grouped behind ten switches, Row lines and Striped rows, plus Chat scrollbar, which only keeps one rule of Sidebar and edges away. A switched-off group emits nothing,
+// so Hermes' own look stays. Storage, the settings panel and the <style> element belong to the caller.
+const groups = [
+  ['messageBubble','Chat','Round message bubbles','Balonları yuvarla','Places action icons under the rounded bubble.','İşlem simgelerini yuvarlak balonun altına alır.'],
+  ['composer','Chat','Round the composer','Mesaj kutusunu yuvarla','Rounds the message box and adds a shadow.','Mesaj kutusuna yuvarlak köşeler ve gölge ekler.'],
+  ['smallImages','Chat','Shrink message images','Mesaj resimlerini küçült','Shows images in messages as small squares.','Mesajlardaki resimleri küçük kareler olarak gösterir.'],
+  ['replyFooter','Chat','Left-align reply details','Yanıt ayrıntılarını sola hizala','Aligns the time and action icons under each reply.','Her yanıtın altındaki saati ve işlem simgelerini hizalar.'],
+  ['roundedRoomy','Code and tables','Round code cards','Kod kartlarını yuvarla','Adds rounded corners and more space inside code cards.','Kod kartlarına yuvarlak köşeler ve iç boşluk ekler.'],
+  ['wrapCode','Code and tables','Wrap code','Kod satırlarını kaydır','Wraps long lines instead of scrolling sideways.','Uzun satırları yatay kaydırmak yerine alt satıra geçirir.'],
+  ['tableCopy','Code and tables','Copy tables','Tabloları kopyala','Adds a copy button to each table.','Her tabloya kopyalama düğmesi ekler.'],
+  ['wideTables','Code and tables','Scroll wide tables','Geniş tabloları kaydır','Lets wide tables scroll sideways.','Geniş tabloların yatay kaydırılmasını sağlar.'],
+  ['tableLines','Code and tables','Separate table rows','Tablo satırlarını ayır','Draws a thin line under each row.','Her satırın altına ince bir çizgi ekler.'],
+  ['stripedRows','Code and tables','Stripe table rows','Satırları dönüşümlü renklendir','Gives every other table row a soft tint.','Tablo satırlarını birer atlayarak hafifçe renklendirir.'],
+  ['sidebarEdges','App','Soften sidebar edges','Kenar çubuğunu yumuşat','Softens sidebar rows and adds a divider beside the chat.','Kenar çubuğu satırlarını yumuşatır ve sohbetin yanına çizgi ekler.'],
+  ['chatScrollbar','App','Show chat scrollbar','Kaydırma çubuğunu göster','Keeps the thin Hermes scrollbar beside the chat.','Sohbetin yanında Hermes’in ince kaydırma çubuğunu korur.'],
+  ['menusDialogs','App','Round menus and dialogs','Menü ve iletişim kutularını yuvarla','Rounds menus and dialogs and adds a thin border.','Menü ve iletişim kutularına yuvarlak köşeler ve ince çerçeve ekler.'],
+].map(([key, section, label, trLabel, hint, trHint]) => Object.freeze({key, section, label, trLabel, hint, trHint}));
+
+// Chat scrollbar starts off: a record saved before it existed keeps the chat scrollbar hidden under Sidebar and edges, as it was.
+const defaults = Object.freeze(Object.fromEntries(groups.map(g => [g.key, g.key !== 'wrapCode' && g.key !== 'chatScrollbar'])));
+
+const normalize = value => {
+  const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return Object.fromEntries(groups.map(({ key }) => [key, typeof v[key] === 'boolean' ? v[key] : defaults[key]]));
+};
+
+// Caller colours go straight into declarations: only a hex colour or an rgb()/hsl() of plain numbers is taken.
+const colour = (colours, name, fallback) => {
+  const v = typeof colours?.[name] === 'string' ? colours[name].trim() : '';
+  return /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([\d.%\s,/]+\))$/i.test(v) ? v : fallback;
+};
+
+// The row under the user's own bubble (Hermes: the time and the stop/restore button).
+const ROW = "[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > div[class*='bottom-2']:last-child";
+const TOOLS = 'data-rt-bubble-tools';
+// Tabler outlines, the ones Hermes draws under a reply.
+const ICONS = {
+  copy: ['M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666', 'M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1'],
+  check: ['M5 12l5 5l10 -10'],
+  edit: ['M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4', 'M13.5 6.5l4 4'],
+};
+// In row order, after the time: copy, then edit; Hermes' own restore button stays last.
+const bubbleTools = [{ tool: 'copy', label: 'Copy message', paths: ICONS.copy }, { tool: 'edit', label: 'Edit message', paths: ICONS.edit }];
+// The bubble while its message is edited (Hermes: user-edit-composer.tsx): no bubble-actions wrapper there, so the bubble rules above do not reach it.
+const EDIT = "[data-slot='aui_edit-composer-root'] .composer-human-message-container";
+const svg = paths => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`;
+
+// wrapCode, tableCopy, wideTables and tableLines are built elsewhere.
+const rules = {
+  messageBubble: ({ rule, muted, fgStrong }) => [
+    rule([".composer-human-message"], `border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  box-shadow: none;
+  line-height: var(--dt-line-height);`),
+    rule(["[data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions']"], `width: fit-content;
+  max-width: 78%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;`),
+    rule(["[data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] .composer-human-message"], `border: none;
+  width: fit-content;
+  margin-inline-start: auto;
+  --human-msg-line-height: var(--dt-line-height);`),
+    // A clamped bubble (Hermes: .sticky-human-clamp) would take its width from the hidden lines; attach measures the lines in view.
+    rule(["[data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] .composer-human-message[style*='--rt-clamp-width']:has(.sticky-human-clamp[data-clamped='true'])"],
+      'width: min(var(--rt-clamp-width), 100%);'),
+    // The clamp is four lines tall whatever they hold; attach takes off the empty lines at its end (a paragraph break under the last line in view).
+    rule([".composer-human-message[style*='--rt-clamp-height'] .sticky-human-clamp[data-clamped='true']"], 'max-height: var(--rt-clamp-height);'),
+    rule(["[data-slot='aui_user-message-root']"], 'position: static !important; top: auto !important; padding-bottom: 0 !important;'),
+    // 12px from the bubble to the 14px icon boxes: 9px here, and the 20px row centers them 3px lower.
+    rule([ROW], `position: static !important;
+  display: flex !important;
+  width: max-content !important;
+  margin-inline-start: auto !important;
+  margin-top: 0.5625rem !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 0.375rem !important;
+  padding-left: 0 !important;
+  background: transparent !important;`),
+    rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > .composer-human-message"], 'padding-right: 0.875rem !important;'),
+    // 0.75 (was 0.5): the dimmed icons keep 3:1 or more on every built-in palette; 0.5 gave 2.0 to 3.3.
+    rule([`${ROW} button:has(> .codicon)`], `color: ${muted} !important;
+  opacity: 0.75;
+  background: transparent !important;`),
+    rule([`${ROW} button:has(> .codicon):hover`,
+      `${ROW} button:has(> .codicon):focus-visible`], `color: ${fgStrong} !important;
+  opacity: 1;`),
+    // Spaced as Hermes spaces the icons under a reply (assistant-message.tsx: gap-1.5, a button as large as its 14px icon, the time with mr-1 px-0.5).
+    rule([`${ROW} button`], 'height: 0.875rem !important; width: 0.875rem !important;'),
+    // Each icon gets a 22px press area (icon stays 14px; negative margins keep the row's spacing) and a soft chip under the pointer.
+    rule([`${ROW} :is(button, [data-rt-bubble-tool])`], `box-sizing: content-box !important; padding: 0.25rem !important; margin: -0.25rem !important; border-radius: 0.375rem !important;`),
+    rule([`${ROW} :is(button, [data-rt-bubble-tool]):hover`], `background: color-mix(in srgb, ${fgStrong} 10%, transparent) !important;`),
+    rule([`${ROW} > time`], 'margin: 0 0.25rem 0 0 !important; padding: 0 0.125rem !important;'),
+    // The plugin's own icons in that row (attach adds them hidden, right after the time): same look as the row's other icons.
+    rule([`${ROW} > [${TOOLS}]`], 'display: contents !important;'),
+    rule([`${ROW} [data-rt-bubble-tool]`], `display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  color: ${muted} !important;
+  opacity: 0.75;
+  background: transparent !important;
+  cursor: pointer;
+  pointer-events: auto;`),
+    rule([`${ROW} [data-rt-bubble-tool]:hover`, `${ROW} [data-rt-bubble-tool]:focus-visible`], `color: ${fgStrong} !important;
+  opacity: 1;`),
+    // Hermes opens the edit only from a bubble with an aria-label (a read-only window has none): no pencil without it.
+    rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip]:not(:has(> button.composer-human-message[aria-label])) [data-rt-bubble-tool='edit']"], 'display: none !important;'),
+    // While edited the bubble stays where it was: on the right, as wide as its text, and grows only downwards. Its 1px frame comes off the padding.
+    // shortcut: a clamped bubble whose hidden lines are longer than the ones in view gets wider here (CSS cannot know the old width); carry the width over in attach if that shows.
+    // The text inside keeps the resting bubble's line height: Hermes' own 1.3 here made the box 1.45px lower at its default 110% chat text.
+    rule([EDIT], `width: fit-content !important;
+  max-width: 78%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  --human-msg-line-height: var(--dt-line-height);`),
+    // An empty edit box (Hermes opens a message that was only an attachment with no text) keeps Hermes' own full width: text-wide it is 56px and cuts the "Edit message" hint.
+    rule([`${EDIT}:has([role='textbox'][data-empty])`], `width: 100% !important;
+  max-width: none;`),
+    // The edit is a form whose only box is the full-width message row, and a press anywhere in that form puts the caret back in the text (ComposerPrimitive.Root),
+    // so the edit never loses focus and stays open. The row beside the bubble lets presses through: they land outside the form and Hermes closes the edit as for any other press outside.
+    rule(["[data-slot='aui_edit-composer-root'] > [data-slot='aui_user-message-root']"], 'pointer-events: none;'),
+    rule([EDIT], 'pointer-events: auto;'),
+    rule([`${EDIT} > .composer-human-message`], 'padding: calc(0.625rem - 1px) calc(0.875rem - 1px) !important;'),
+    // The send arrow sits on the right of the last line again (Hermes' own pr-7 column), so a short message's box is only as tall as its text.
+    // Hermes drops the time row while editing: its room (0.5625rem gap + 1.25rem row) stays under the box, outside it, so the chat below does not jump up.
+    rule(["[data-slot='aui_edit-composer-root'] > [data-slot='aui_user-message-root']"], 'padding-bottom: calc(0.5625rem + 1.25rem) !important;'),
+  ],
+  composer: ({ rule, dark, fg }) => [
+    rule([''], `--composer-surface-pad-x: 0.75rem;
+  --composer-surface-pad-y: 0.5rem;
+  --cs-shadow-composer: 0 1px 2px 0 rgb(0 0 0 / 0.04), 0 6px 16px -4px rgb(0 0 0 / 0.08);
+  --cs-shadow-composer-focus: 0 2px 4px 0 rgb(0 0 0 / 0.06), 0 10px 24px -6px rgb(0 0 0 / 0.12);`),
+    `${dark} {
+  --cs-shadow-composer: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 6px 16px -4px rgb(0 0 0 / 0.45);
+  --cs-shadow-composer-focus: 0 2px 4px 0 rgb(0 0 0 / 0.5), 0 10px 24px -6px rgb(0 0 0 / 0.55);
+}`,
+    // An opaque ground the chat's own colour (--dt-background, as the status row below uses), so chat text scrolled behind the composer does not show through it.
+    rule(["[data-slot='composer-surface']"], `border-radius: 1.25rem;
+  background-color: var(--dt-background);
+  border: 1px solid var(--cs-composer-border, var(--ui-stroke-secondary)) !important;
+  box-shadow: var(--cs-shadow-composer);
+  transition: border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease-out;`),
+    rule(["[data-slot='composer-surface']:hover"], `border-color: color-mix(in srgb, ${fg} 16%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;`),
+    rule(["[data-slot='composer-surface']:focus-within"], `border-color: color-mix(in srgb, ${fg} 28%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;
+  box-shadow: var(--cs-shadow-composer-focus);`),
+    rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
+    // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
+    // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.
+    rule(["[data-slot='composer-completion-drawer']"], `border-radius: 1.25rem;
+  padding: 0.375rem;
+  border-color: var(--cs-composer-border, var(--ui-stroke-secondary));
+  background-color: var(--composer-fill, color-mix(in srgb, var(--dt-card) 72%, transparent));
+  box-shadow: var(--cs-shadow-composer);`),
+    // Row corner: concentric with the list's would be 13px (20 - 1 border - 6 padding); one less, as in the menus.
+    rule(["[data-slot='composer-completion-drawer'] button"], 'border-radius: 0.75rem;'),
+    // The status card above the composer (Hermes: app/chat/composer/status-stack/index.tsx): no card, whatever rows it holds (queue, subagents,
+    // goal, the usage-stats question), so they stay plain rows on the chat's own ground and the composer keeps its four round corners.
+    // The ground is opaque and square so chat text scrolling behind the row ends at a straight line instead of showing through the label.
+    // --dt-background is the colour Hermes paints the chat side of <body> with; --ui-chat-surface-background is transparent in Hermes' themes.
+    // The subagent row (subagent-section.tsx) also loses its agent glyph: only the caret, the label and the spinner stay.
+    rule(["[data-slot='composer-status-stack'] > div"], `background: var(--dt-background) !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;`),
+    rule(["[data-slot='composer-status-stack'] [data-slot='composer-subagents'] .status-section-icon"], 'display: none !important;'),
+    // Hermes lifts every trailing button of a status row by 0.125rem (status-stack.css) to line an icon button up with the first text line; a micro
+    // text button already has the label's 1rem line, so the lift put "Share with Nous / No thanks / Details" (and the free-tier strip's buttons) above the label.
+    rule(["[data-slot='composer-status-stack'] .status-row-actions > button[data-size='micro']"], 'margin-top: 0;'),
+  ],
+  smallImages: ({ rule }) => [
+    // Attach marks the automatic question bubble and its root
+    rule(['[data-cs-auto-prompt]'], 'display: none !important; margin-bottom: 0 !important;'),
+    rule(['[data-cs-auto-root]'], 'padding-bottom: 0.125rem !important;'),
+    rule(["[data-slot='aui_directive-image'] img", "[data-slot='aui_embedded-image'] img"], `display: block;
+  width: 64px !important;
+  height: 64px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  border-radius: 12px !important;`),
+    // Attach marks the holder of an image that failed to load
+    rule(['[data-cs-broken-image]'], 'display: none !important;'),
+    rule(["span[class~='group/image'] > button.absolute", "[data-slot='dialog-content'][data-variant='media-lightbox'] .fixed.bottom-4"], 'display: none !important;'),
+    rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > .composer-human-message:empty"], 'display: none !important;'),
+    rule(["[data-slot='aui_user-message-root'] + div.mb-2.flex-wrap"], `justify-content: flex-end;
+  order: -1;
+  margin-bottom: 0.25rem !important;`),
+    // With the automatic question hidden, the time/icon row sits under the picture as under a bubble: 12px to the 14px icons
+    // (3px here + Hermes' 6px flex gap + the 20px row's 3px centering); the bubble's 9px row margin and the root's 4px top padding go.
+    rule(['[data-cs-auto-root]'], 'padding-top: 0 !important;'),
+    rule([`[data-cs-auto-root] ${ROW}`], 'margin-top: 0 !important;'),
+    rule(['[data-cs-auto-root] + div.mb-2.flex-wrap'], 'margin-bottom: 0.1875rem !important;'),
+  ],
+  replyFooter: ({ rule, fg, muted }) => [
+    rule([''], `--conversation-scaffold-text: color-mix(in srgb, ${fg} 74%, transparent);
+  --conversation-scaffold-meta: color-mix(in srgb, ${fg} 52%, transparent);`),
+    rule(['[data-conversation-scaffold]'], `font-family: var(--dt-font-sans);
+  color: color-mix(in srgb, ${fg} 78%, transparent);`),
+    rule(['[data-conversation-scaffold] code', "[data-conversation-scaffold] [data-slot='aui_turn-duration']"], 'font-family: var(--dt-font-mono);'),
+    rule(['[data-conversation-scaffold] code'], `background: color-mix(in srgb, ${fg} 6%, transparent);
+  padding: 0.05em 0.35em;
+  border-radius: 0.25rem;`),
+    rule(["[data-slot='aui_turn-duration']"], `font-size: var(--conversation-caption-font-size);
+  color: var(--ui-text-tertiary);
+  margin-right: 0 !important;`),
+    rule(["[data-slot='aui_msg-actions']", "[data-slot='aui_msg-actions'] .aui-message-actions-desktop"], 'justify-content: flex-start !important;'),
+    rule(["[data-slot='aui_msg-actions']:last-child", "[data-slot='aui_msg-actions'] ~ :last-child"], 'margin-right: auto !important;'),
+    rule(["[data-slot='aui_msg-actions'] time"], `color: ${muted} !important; opacity: 1 !important;`),
+    // 12px from the reply's last element to the 14px icon boxes, as under the user's bubble: 9px here, and the 20px row centers them 3px lower.
+    // The last element's own space below it (Space after paragraphs) would come on top of that.
+    rule(["[data-slot='aui_msg-actions']"], 'padding-top: 0.5625rem !important;'),
+    rule(["[data-slot='aui_assistant-message-content'] > .aui-md:last-child > div > :last-child"], 'margin-bottom: 0 !important;'),
+  ],
+  roundedRoomy: ({ rule, fg, dark }) => [
+    rule(["[data-slot='code-card']", "[data-slot='aui_user-fence']", "[data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block']"], 'border-radius: 0.75rem;'),
+    // A hairline frame, as Graphite has, so a card whose fill sits near the page still reads as a box (Graphite keeps its own !important frame).
+    // Drawn inside the box: Hermes' reply container cuts what lies outside it, which took the left line and the bottom line of a reply's last card.
+    rule(["[data-chat-surface] [data-slot='code-card']"], `outline: 1px solid color-mix(in srgb, ${fg} 12%, transparent); outline-offset: -1px;`),
+    // Dark: 18%. The line now lies on the card's own fill; where that is darker than the page (Slate, Ember) 12% reads weaker than the outside line did.
+    `${dark} [data-chat-surface] [data-slot='code-card'] {\n  outline-color: color-mix(in srgb, ${fg} 18%, transparent);\n}`,
+    rule(["[data-slot='aui_assistant-message-content'] .aui-md :where(:not(pre) > code)", "[data-slot='aui_user-inline-code']"], `border-radius: 0.25rem;
+  padding: 0.08em 0.3em;
+  font-size: 0.88em;
+  border: none;
+  background: color-mix(in srgb, ${fg} 5%, transparent);`),
+
+    // Attach marks the scroller of a closed code card
+    rule(["[data-chat-surface] [data-slot='code-card'] [class*='pointer-events-none'][class*='bottom-0']"], 'background-image: none !important;'),
+    // A closed card shows 15 lines (Hermes: 7.5rem, about 5); lh is the code's own line height, 1.25rem the code's padding above and below.
+    // A card that fits has nothing hidden: attach marks its arrow and the arrow's bar goes. The fade covers the last 2.5 lines, not 30% of 15.
+    rule([`${CARD} [class*='max-h-[7.5rem]']`], 'max-height: calc(15lh + 1.25rem) !important;'),
+    rule([`${CARD} div:has(> button[data-cs-code-fits][aria-expanded='false'])`], 'display: none;'),
+    rule(["[data-chat-surface] [data-slot='code-card'] [data-cs-code-fade]"], `-webkit-mask-image: linear-gradient(to bottom, black max(70%, 100% - 2.5lh), transparent);
+  mask-image: linear-gradient(to bottom, black max(70%, 100% - 2.5lh), transparent);`),
+    // A closed card that holds more than it shows has no text and no arrow; a click anywhere on its code opens it (attach).
+    // The hand and a stronger frame on hover say so. The arrow stays in the page for the keyboard and shows while it has focus;
+    // an open card keeps Hermes' arrow, which closes it.
+    rule([`${CARD} [data-cs-code-fade]`, `${CARD} [data-cs-code-fade] *`], 'cursor: pointer;'),
+    rule([`${CARD}:has([data-cs-code-fade]:hover, [data-cs-code-fade] ~ div > button[aria-expanded='false']:hover)`], `outline-color: color-mix(in srgb, ${fg} 40%, transparent) !important;`),
+    rule([`${CARD} [data-cs-code-fade] ~ div > button[aria-expanded='false']:not(:focus-visible)`], 'opacity: 0;'),
+    rule(['[data-chat-surface] .aui-md .aui-md-table'], 'border-radius: 8px;'),
+    rule(['[data-chat-surface] .aui-md table'], 'border-collapse: collapse;'),
+    // A saved Body text size (Reading layout's --okuma-duzeni-body-size) is followed by table text too; otherwise Hermes' 13px scale.
+    // Roomier cells (about 9/13 px at 13px text) and digits of one width, so the figures of a column line up.
+    rule(['[data-chat-surface] .aui-md :is(th, td)'], `font-size: var(--okuma-duzeni-body-size, calc(13px * var(--conversation-text-scale, 1)));
+  line-height: calc(var(--okuma-duzeni-body-size, calc(13px * var(--conversation-text-scale, 1))) * 19 / 13);
+  padding: 0.7em 1em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;`),
+    rule(['[data-chat-surface] .aui-md th'], 'text-align: start; font-weight: 600;'),
+    rule(["[data-slot='aui_markdown-alert'] > :first-child + p > br:first-child"], 'display: none;'),
+    rule(["[data-chat-surface] [data-slot='code-card'] [class*='max-h-[40dvh]']"], 'max-height: none !important;'),
+    rule(["[data-chat-surface] [data-slot='code-card'] [data-slot='code-card-body'] pre"], 'padding-right: 2rem !important;'),
+    // A reply's code card is as wide as its longest line; Hermes' max-width: 100% still caps it. The longest line now always ends beside the
+    // copy button (20px wide, 16px from the edge), so the room for it grows from 2rem to 2.5rem.
+    rule(["[data-chat-surface] .aui-md [data-slot='code-card']"], 'width: fit-content; max-width: 100%;'),
+    rule(["[data-chat-surface] .aui-md [data-slot='code-card'] [data-slot='code-card-body'] pre:not(pre pre)"], 'padding-right: 2.5rem !important;'),
+    // The cards of one reply share the width of its widest card (attach measures it), so their right edges line up; a single card keeps its own width.
+    rule(["[data-chat-surface] .aui-md[style*='--rt-code-width'] [data-slot='code-card']"], 'min-width: min(var(--rt-code-width), 100%);'),
+    // Marks that have a text form and a color emoji form (the "ℹ" of a test log) are drawn as text, in the code's own color. An emoji with no text form stays in color.
+    rule(["[data-chat-surface] [data-slot='code-card'] pre"], 'font-variant-emoji: text;'),
+  ],
+  sidebarEdges: ({ rule, fg, v }) => [
+    rule(["[data-tour='sessions-sidebar'] :is([class*='ui-row-active-background'], [class*='ui-row-open-background'])",
+      "[data-tour='sessions-sidebar'] button:not([data-row-actions] button)",
+      "[data-tour='sessions-sidebar'] [data-working='true']", '.arc-border.arc-row'], 'border-radius: 0.5rem;'),
+    rule([''], `--ui-row-active-background: color-mix(in srgb, ${fg} 7%, transparent);
+  --ui-row-open-background: color-mix(in srgb, ${fg} 4%, transparent);`),
+    // Red reads as an error, so working and stalled keep Hermes' own accent. The other dots are drawn from the theme's
+    // text color (--ui-base): mixed with it, amber and Hermes' success green reach 3:1 on light and dark sidebars alike,
+    // and the outline of a running background job is a step darker than a draft's. Idle (the project color) is left alone.
+    rule(['.size-1\\.5.rounded-full.bg-amber-500'], 'background-color: color-mix(in oklab, var(--color-amber-500) 45%, var(--ui-base, currentColor)) !important;'),
+    rule(['.size-1\\.5.rounded-full.bg-\\(--ui-success\\)'], 'background-color: color-mix(in oklab, var(--ui-success) 50%, var(--ui-base, currentColor)) !important;'),
+    rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-tertiary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 85%, transparent) !important;'),
+    rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-quaternary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 62%, transparent) !important;'),
+    rule(['.thread-timeline-ticks'], 'width: 1.25rem !important;'),
+    // With Chat scrollbar on these two are left out, so Hermes' own thin scrollbar shows again under the pointer.
+    ...(v.chatScrollbar ? [] : [rule(["[data-slot='aui_thread-viewport']"], 'scrollbar-width: none;'),
+      rule(["[data-slot='aui_thread-viewport']::-webkit-scrollbar"], 'display: none;')]),
+    rule(['[data-chat-surface]'], `border-inline-start: 1px solid color-mix(in srgb, ${fg} 12%, transparent) !important;`),
+    rule(["[data-slot='tooltip-content'][style*='text-align: right']"], 'text-align: left !important;'),
+  ],
+  // Menus follow the Mac's own: a 1rem corner and one faint hairline (a second 1px ring in the shadow, both in the full border color, read as a thick bright frame).
+  menusDialogs: ({ rule, dark, fg }) => [
+    rule([''], `--cs-shadow-menu: 0 2px 4px -1px rgb(0 0 0 / 0.08);
+  --cs-shadow-dialog: 0 8px 16px 0 rgb(0 0 0 / 0.07), 0 2px 6px 0 rgb(0 0 0 / 0.05), 0 0 0 1px var(--dt-border);
+  --cs-row-mix: 30%;`),
+    `${dark} {
+  --cs-row-mix: 23.5%;
+  --cs-shadow-menu: 0 2px 4px -1px rgb(0 0 0 / 0.2);
+  --cs-shadow-dialog: 0 8px 16px 0 rgb(0 0 0 / 0.35), 0 2px 8px 0 rgb(0 0 0 / 0.2), 0 0 0 1px var(--dt-border);
+}`,
+    rule(["[data-slot='dialog-overlay']"], 'background: rgb(0 0 0 / 0.3);'),
+    `${dark} [data-slot='dialog-overlay'] { background: rgb(0 0 0 / 0.5); }`,
+    rule(["[data-slot='dialog-content']"], `border-radius: 0.75rem;
+  border: 1px solid var(--dt-border);
+  box-shadow: var(--cs-shadow-dialog);`),
+    rule(["[data-slot='dropdown-menu-content']", "[data-slot='dropdown-menu-sub-content']", "[data-slot='context-menu-content']",
+      "[data-slot='context-menu-sub-content']", "[data-slot='select-content']", "[data-slot='popover-content']", "[data-slot='command']"], `border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, ${fg} 14%, transparent);
+  box-shadow: var(--cs-shadow-menu);`),
+    // The ⌘K window and the session picker draw their own box around the list: that box takes the corner and hairline, the list inside has none (two frames, the square one showing past the round one).
+    rule(["[role='dialog']:not([data-slot]):has(> [data-slot='command'])"], `border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, ${fg} 14%, transparent);`),
+    rule(["[role='dialog']:not([data-slot]) > [data-slot='command']"], 'border-radius: 0; border: 0; box-shadow: none;'),
+    // Row corner: concentric with the menu's would be 11px (16 - 1 border - 4 padding); one less, so a 24px row is not a pill.
+    rule(["[data-slot='dropdown-menu-item']", "[data-slot='dropdown-menu-checkbox-item']", "[data-slot='dropdown-menu-radio-item']", "[data-slot='dropdown-menu-sub-trigger']",
+      "[data-slot='context-menu-item']", "[data-slot='context-menu-checkbox-item']", "[data-slot='context-menu-sub-trigger']", "[data-slot='select-item']", "[data-slot='command-item']"], 'border-radius: 0.625rem;'),
+    // The row under the pointer or keys: Hermes' fill (a faint step, ~1.02-1.3:1 from its neighbour) is lifted to the match color (--ui-accent) at 23.5% dark / 30% light over the list,
+    // ≥1.4:1 from the neighbour row with the text still ≥4.5:1 (Slate dark caps the dark step); the match letters on that row move 75% to the text color so they still read on their own tint
+    // (Slate dark: 30% gave 4.48:1, 25% gives 4.50:1; Hermes' medium weight still sets them apart).
+    rule([":is([data-slot='command-item'][data-selected='true'], :is([data-slot^='dropdown-menu-'], [data-slot^='context-menu-'], [data-slot='select-item']):not([data-variant='destructive']):is([data-highlighted], [data-state='open'][data-slot$='sub-trigger']))"],
+      'background-color: color-mix(in srgb, var(--ui-accent) var(--cs-row-mix), transparent);'),
+    rule([":is([data-slot='command-item'][data-selected='true'], [data-highlighted]) mark"], `color: color-mix(in srgb, var(--ui-accent) 25%, ${fg});`),
+    rule(["[data-slot='tooltip-content']"], 'border-radius: 0.5rem;'),
+    // The bubble of a message line keeps its text on one line, cut with an ellipsis at Hermes' own width (Hermes wraps it to two lines there), so it covers less of the chat.
+    // It lives with the bubble's other rule, not in Sidebar and edges: with that switch off the bubble was back on two lines.
+    rule(["[data-slot='tooltip-content'][style*='text-align: right'] [data-slot='tooltip-label']"], 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis;'),
+    // The Settings window (and Command Center, the other window with a left list) follows the menus: frame as a dialog, rows of the left list as the sidebar's, controls a step less.
+    // Reading Theme's own page keeps its corners.
+    rule(["[data-glass-raised]:has([data-tour='overlay-nav'])"], 'border-radius: 0.75rem;'),
+    rule(["[data-tour='overlay-nav'] button.row-hover"], 'border-radius: 0.5rem;'),
+    rule(["[data-glass-raised]:has([data-tour='overlay-nav']) :is([data-slot='select-trigger'], [data-slot='input'], [data-slot='textarea'], [data-slot='button']):not(.rt-panel *)"], 'border-radius: 0.375rem;'),
+  ],
+};
+
+const css = (scope, value, colours) => {
+  if (typeof scope !== 'string' || !scope.trim()) return '';
+  const S = scope.includes(',') ? `:is(${scope})` : scope;
+  const v = normalize(value);
+  const ctx = {
+    // '' targets the scope root itself (where the earlier plugin used :root).
+    rule: (selectors, body) => `${selectors.map(s => s ? `${S} ${s}` : S).join(',\n')} {\n  ${body}\n}`,
+    dark: `:is(:is(${scope}).dark, .dark :is(${scope}))`,
+    fg: colour(colours, 'text', 'var(--theme-foreground, currentColor)'),
+    fgStrong: colour(colours, 'text', 'var(--color-foreground)'),
+    muted: colour(colours, 'muted', 'var(--color-muted-foreground)'),
+    v,
+  };
+  return groups.filter(g => v[g.key] && rules[g.key]).map(g => rules[g.key](ctx).join('\n')).join('\n');
+};
+
+// Features 13, 15, 18 and 5a need the DOM. Only neutral data-cs-* markers are set here; css() decides
+// whether they change anything, so a switched-off group returns to Hermes' look without re-attaching.
+const MARKERS = ['data-cs-auto-prompt', 'data-cs-auto-root', 'data-cs-broken-image', 'data-cs-code-fade', 'data-cs-code-fits'];
+const FITS = 'data-cs-code-fits';
+const AUTO = 'What do you see in this image?';
+const THUMB = "span[class~='group/image'] > button > img";
+const CARD_SLOT = "[data-slot='code-card']", CARD = `[data-chat-surface] ${CARD_SLOT}`;
+const CLOSED = ":scope > div > button[aria-expanded='false']";
+const CLAMP = '--rt-clamp-width', CLAMP_H = '--rt-clamp-height', CODE_W = '--rt-code-width';
+// Typing must not trigger a sweep on every key.
+// Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
+
+const attach = (doc, insert) => {
+  const win = doc?.defaultView;
+  if (!win?.MutationObserver || !doc.body) return () => {};
+  const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
+  const sweep = scope => {
+    scope.querySelectorAll('.composer-human-message').forEach(el => {
+      // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
+      const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
+      const auto = (el.textContent || '').trim() === AUTO && (image(root?.previousElementSibling) || image(root?.nextElementSibling));
+      el.toggleAttribute('data-cs-auto-prompt', auto);
+      root?.toggleAttribute('data-cs-auto-root', auto && image(root.nextElementSibling));
+    });
+    scope.querySelectorAll(CARD).forEach(card => card.querySelectorAll("[class*='overflow-y-auto']").forEach(scroller => {
+      const closed = scroller.parentElement?.querySelector(CLOSED);
+      // Hermes shows its arrow past 121px; a closed card whose code all shows (Rounded and roomy's 15 lines) gets no fade and no arrow.
+      const fits = Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1;
+      if (closed && closed.hasAttribute(FITS) !== fits) closed.toggleAttribute(FITS, fits);
+      scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
+    }));
+    // Hidden until the Message bubble rules show them, like the table's copy button.
+    scope.querySelectorAll(ROW).forEach(row => {
+      const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
+      // A time drawn after the tools were placed: the tools move behind it. In place already, nothing is touched (a move would wake the observer again).
+      if (old) { if (time && time.nextElementSibling !== old) time.after(old); return; }
+      const box = doc.createElement('span');
+      box.setAttribute(TOOLS, ''); box.setAttribute('style', 'display:none');
+      // Static markup: labels and icon paths are constants of this module.
+      box.innerHTML = bubbleTools.map(b => `<button type="button" data-rt-bubble-tool="${b.tool}" aria-label="${uiText(b.label)}" title="${uiText(b.label)}">${svg(b.paths)}</button>`).join('');
+      if (time) time.after(box); else row.prepend(box);
+    });
+    // --rt-clamp-width: the widest line in view of a clamped bubble plus the bubble's own padding. Measured once per text, column width and font.
+    // shortcut: a bubble with a code fence is left alone (the fence is a full-width block); measure it too if such bubbles look too wide.
+    scope.querySelectorAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
+      const bubble = clamp.closest('.composer-human-message'), root = bubble.closest("[data-slot='aui_user-message-root']") || bubble;
+      const cs = win.getComputedStyle(bubble), key = [clamp.textContent, root.clientWidth, cs.fontSize, cs.fontFamily].join('|');
+      if (clampKeys.get(bubble) === key) return;
+      clampKeys.set(bubble, key);
+      bubble.style.removeProperty(CLAMP); bubble.style.removeProperty(CLAMP_H);
+      if (clamp.querySelector("[data-slot='aui_user-fence']")) return;
+      const box = clamp.getBoundingClientRect(), range = doc.createRange(), walker = doc.createTreeWalker(clamp, 4);
+      let left = Infinity, right = -Infinity, bottom = -Infinity;
+      while (walker.nextNode()) {
+        range.selectNodeContents(walker.currentNode);
+        // Only lines wholly in view: the sliver of the next line is not read.
+        for (const r of range.getClientRects()) {
+          if (!r.width || r.bottom > box.bottom + 1) continue;
+          left = Math.min(left, r.left); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
+        }
+      }
+      if (right > left) bubble.style.setProperty(CLAMP, Math.ceil(right - left + bubble.getBoundingClientRect().width - box.width) + 'px');
+      // Whole empty lines below the last line that is wholly in view come off the clamp's height (Hermes' clamp ends a sliver into the next line).
+      const line = parseFloat(win.getComputedStyle(clamp).lineHeight);
+      const empty = Math.floor((box.bottom - bottom) / line), kept = box.height - empty * line;
+      if (empty >= 1 && kept >= line) bubble.style.setProperty(CLAMP_H, kept.toFixed(2) + 'px');
+    });
+    // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width and font.
+    // shortcut: while a reply streams, its cards are measured again on every change; measure only finished replies if that ever shows as lag.
+    const replies = new Map();
+    if (scope.matches('.aui-md')) replies.set(scope, []);
+    scope.querySelectorAll(`[data-chat-surface] .aui-md ${CARD_SLOT}`).forEach(card => {
+      const md = card.closest('.aui-md');
+      if (!replies.has(md)) replies.set(md, []);
+      replies.get(md).push(card);
+    });
+    replies.forEach((cards, md) => {
+      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|');
+      if (codeKeys.get(md) === key) return;
+      codeKeys.set(md, key);
+      md.style.removeProperty(CODE_W);
+      if (key) md.style.setProperty(CODE_W, Math.ceil(Math.max(...cards.map(c => c.getBoundingClientRect().width))) + 'px');
+    });
+  };
+  const clampKeys = new WeakMap(), codeKeys = new WeakMap();
+  const scans = rtSweeps(doc, SKIP, sweep);
+  const mo = new win.MutationObserver(records => { for (const r of records) {
+    if (r.target === doc.documentElement) scans.all(); else scans.change(r);
+  }});
+  // error does not bubble; listen in the capture phase.
+  const onError = e => { const t = e.target; if (t instanceof win.HTMLImageElement && t.closest(rtSurface) && t.matches(THUMB)) hideHolder(t); };
+  doc.addEventListener('error', onError, true);
+  // The whole message as Hermes holds it (the text prop of the React node that drew it); failing that, the text as drawn, which also has a clamped bubble's hidden lines.
+  const bubbleText = bubble => {
+    const el = bubble.querySelector("[data-slot='aui_user-message-text']") || bubble, key = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
+    for (let f = key && el[key], i = 0; f && i < 4; f = f.return, i++) if (typeof f.memoizedProps?.text === 'string' && f.memoizedProps.text) return f.memoizedProps.text;
+    return el.innerText ?? el.textContent ?? '';
+  };
+  const copyBubble = (button, bubble) => {
+    const text = bubbleText(bubble), clipboard = win.navigator?.clipboard;
+    if (!text || !clipboard) return;
+    const show = (name, copied) => { button.innerHTML = svg(ICONS[name]); button.toggleAttribute('data-copied', copied); };
+    // A refused clipboard leaves the button as it was.
+    Promise.resolve(clipboard.writeText(text)).then(() => { show('check', true); win.setTimeout(() => show('copy', false), 1500); }, () => {});
+  };
+  // Hermes opens a message that was only a pasted-text chip for edit with an empty box (its edit draws typed text only). The box is filled here with the pasted text,
+  // read from the file the chip names. The chips are read at the press: the bubble is gone once the edit is open.
+  // Without the whole text (no way to read or to insert, a refused, empty or cut read) nothing is added and nothing is reported: the box opens as Hermes opens it.
+  const PASTE = /(?:^|[\\/])pasted_content_[\w-]+\.txt$/; // Hermes: large-paste.ts
+  let fillRun = 0;
+  const fillEdit = bubble => {
+    const surface = bubble.closest(rtSurface);
+    const run = ++fillRun, ids = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")].map(c => c.getAttribute('data-directive-id'));
+    const read = win.hermesDesktop?.readFileText;
+    if (typeof insert !== 'function' || typeof read !== 'function' || !ids.length || !ids.every(id => PASTE.test(id))) return;
+    // The chip's path is relative to the chat's folder. Hermes keeps its pastes below the home folder, so a relative path is read from there.
+    // shortcut: a chat whose folder is another parent of the paste folder gets an empty box, as in Hermes; resolve against the chat's folder if the SDK ever gives it.
+    const text = Promise.all(ids.map(async id => read(/^([\\/~]|\w:)/.test(id) ? id : '~/' + id)))
+      .then(files => files.every(f => typeof f?.text === 'string' && f.text.trim() && !f.truncated) ? files.map(f => f.text).join('\n\n') : '', () => '');
+    let tries = 60;
+    const step = () => {
+      if (run !== fillRun) return;
+      const box = surface?.isConnected && surface.querySelector("[data-slot='aui_edit-composer-root'] [role='textbox']");
+      // Inserted text goes to the composer Hermes last focused: wait until that is the edit box, or the text would land in the main one.
+      if (!box || doc.activeElement !== box) { if (tries--) win.requestAnimationFrame(step); return; }
+      text.then(value => { if (value && run === fillRun && doc.activeElement === box && !box.textContent) return insert(value); }).catch(() => {});
+    };
+    win.requestAnimationFrame(step);
+  };
+  const onClick = e => {
+    if (!e.target.closest?.(rtSurface)) return;
+    const t = e.target, tool = t?.closest?.(`[${TOOLS}] [data-rt-bubble-tool]`);
+    if (tool) {
+      e.preventDefault(); e.stopPropagation();
+      const bubble = tool.closest('[data-context-menu-skip]')?.querySelector('.composer-human-message');
+      const kind = tool.getAttribute('data-rt-bubble-tool');
+      if (bubble && kind === 'copy') copyBubble(tool, bubble);
+      // Hermes' own edit, opened the way a press on the bubble opens it (pointerdown tells the thread, click opens; a selection would cancel it).
+      // pointerType mouse: any other press starts the long-press timer of Hermes' context menu, which opens 700 ms later and closes the edit.
+      if (bubble && kind === 'edit') {
+        win.getSelection?.()?.removeAllRanges?.();
+        bubble.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
+        bubble.click();
+      }
+      return;
+    }
+    // Every way into Hermes' edit is a click on the bubble (the press, Enter on it, the pencil above).
+    const pressed = t?.closest?.('button.composer-human-message');
+    if (pressed) fillEdit(pressed);
+    // A click anywhere on the code of a closed card opens it, as its arrow does. Not while text is selected (a drag that ends there),
+    // not on a button or a link. The fade is drawn only with Rounded and roomy on, so the computed mask says whether the switch is on.
+    const scroller = t?.closest?.('[data-cs-code-fade]');
+    if (!scroller || e.button || t.closest('button, a') || win.getSelection?.()?.isCollapsed === false) return;
+    const cs = win.getComputedStyle(scroller);
+    if ((cs.maskImage || cs.webkitMaskImage || 'none') === 'none') return;
+    scroller.parentElement?.querySelector(CLOSED)?.click();
+  };
+  doc.addEventListener('click', onClick, true);
+  // Images that broke before the plugin loaded.
+  doc.querySelectorAll(`${rtSurface} ${THUMB}`).forEach(img => { if (img.getAttribute('src') && img.complete && img.naturalWidth === 0) hideHolder(img); });
+  doc.querySelectorAll(rtSurface).forEach(sweep);
+  mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
+  // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
+  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['style'] });
+  win.addEventListener?.('resize', scans.all);
+  return () => {
+    mo.disconnect();
+    win.removeEventListener?.('resize', scans.all);
+    doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); });
+    doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => el.style.removeProperty(CODE_W));
+    doc.removeEventListener('error', onError, true);
+    doc.removeEventListener('click', onClick, true);
+    doc.querySelectorAll(`${rtSurface} [${TOOLS}]`).forEach(el => el.remove());
+    scans.stop();
+    for (const name of MARKERS) doc.querySelectorAll(`${rtSurface} [${name}]`).forEach(el => el.removeAttribute(name));
+  };
+};
+
+const duzen = Object.freeze({ groups: Object.freeze(groups), defaults, normalize, css, attach });
+
+return duzen;
+})();
+const renkEkleri = (() => {
+// Color extras that used to work only under an earlier private plugin's own theme: table header fill, JSON tokens and
+// one-line bold headings. css() paints them with the palette it is given; attach() only marks the DOM.
+const BOLD = 'strong, b, span[data-streamdown="strong"]';
+const MD = '[data-chat-surface] .aui-md';
+const CODE = "[data-slot='code-card'] code";
+// Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
+const tokens = { key: 'label', bool: 'label', string: 'inlineCode', number: 'link' };
+// A 2px line under the header row in its own (heading) color, so the header reads as one band; graphite-colors.mjs writes the same rule for its fixed dark side.
+const HEAD_LINE = '.aui-md-table thead th { border-bottom: 2px solid color-mix(in srgb, currentColor 60%, transparent) !important; }';
+// Hermes paints every other language with fixed Shiki colors (github-dark-dimmed / github-light-default, inline
+// "color:light-dark(light, dark)"). Each of those colors is given a theme color; plain CSS, so long and streaming blocks cost no script.
+// shortcut: keyed on Hermes' hex codes (written without '#'); if Hermes changes its Shiki themes the code quietly keeps Hermes' colors.
+const shiki = [
+  ['label', 'F47067 CF222E 8DDB8C 116329'], // keyword, storage, tag
+  ['heading', 'DCBDFB 8250DF 316DCA'], // function and class names, markup heading
+  ['inlineCode', '96D0FF 0A3069'], // string, regexp
+  ['link', '6CB6FF 0550AE F69D50 953800'], // constant, number, property; variable and parameter
+  ['muted', '768390 6E7781 57606A', ' font-style: italic;'], // comment (light comments come recolored to 57606A), italic like JSON comments
+  ['muted', 'ADBAC7 1F2328 24292F'], // plain code text (mostly punctuation): muted like JSON punctuation
+];
+const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
+  const sel = hexes.split(' ').map(h => `span[style*="${h}" i]`).join(', ');
+  return `${root} [data-chat-surface] [data-slot='code-card'] pre code :is(${sel}) { color: ${p.textRoles[role] ?? p[role]} !important;${extra} }`;
+}).join('\n');
+
+// root is the theme scope (":scope.dark", "[data-okuma-preview]"); text is the selector the text-role rules use,
+// so the bold-line rule outranks the Bold color inside the same layer.
+function css(root, p, text = `${root} ${MD}`) {
+  const r = p.textRoles;
+  return `@layer okuma-yazi-renkleri {
+:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${r.heading} !important; }
+:is(${text}) th { background: ${p.surface} !important; }
+:is(${text}) [data-rt-table-tools] button { background: ${p.surface} !important; }
+}
+${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
+${root} [data-chat-surface] .rt-j-punct { color: ${p.muted} !important; }
+${root} [data-chat-surface] .rt-j-comment { color: ${p.muted} !important; font-style: italic; }${p.codeColors === false ? '' : '\n' + code(root, p)}`;
+}
+
+// Tables in any theme: header text in the heading color, hairlines in a pale tone of the text color, 5% of the text color
+// on every second row (a soft stripe the user chose over the former 2%). Hermes draws no line between rows, so each body row gets one above it; the frame, the header and the preview's cells take the same tone.
+function tables(root, p) {
+  // 30% lines (about 1.7 to 2.7:1 on the page in the built-in palettes; 14% was 1.25 to 1.55).
+  // A chosen Table lines color replaces it; --rt-line hands it to the edge of the column Wide tables pins (table-code).
+  const T = `${root} ${MD}`, line = p.tableLine ?? `color-mix(in srgb, ${p.text} 30%, transparent)`, stripe = p.tableStripe ?? `color-mix(in srgb, ${p.text} 5%, transparent)`;
+  // --rt-stripe: the same stripe for the first column that Wide tables scroll pins (table-code fills those cells solid).
+  // Table rows: a chosen color paints the row solid. The variable is not !important, so Layout's Striped rows off (table-code) can clear it.
+  return `${T} th { color: ${p.textRoles.heading} !important; }${p.tableLine ? `\n${T} .aui-md-table { --rt-line: ${line}; }` : ''}
+${T} :is(.aui-md-table, thead, th, td) { border-color: ${line} !important; }
+${T} ${HEAD_LINE}
+${T} tbody tr { border-top: var(--rt-row-line, 1px) solid ${line} !important; }
+${T} tbody tr:nth-child(even) { --rt-stripe: ${stripe}; background: var(--rt-stripe) !important; }`;
+}
+
+// Longest code block tried as JSON; a longer one keeps Hermes' own colors. Each new text is parsed up to three times
+// (plain, line by line, without comments); 200 000 characters take a few ms (addons/test/table-code.test.mjs measures it).
+const MAX_JSON = 200000;
+// The end of the string that opens at i (past its closing quote).
+const stringEnd = (text, i) => {
+  let j = i + 1;
+  while (j < text.length) { if (text[j] === '\\') { j += 2; continue; } if (text[j++] === '"') break; }
+  return j;
+};
+const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
+// JSON with // and /* */ comments and trailing commas, rewritten as plain JSON; null if it has none of them (or a comment never ends).
+function loose(text) {
+  const out = [];
+  let changed = false, comma = -1;
+  for (let i = 0; i < text.length;) {
+    const ch = text[i], next = text[i + 1];
+    if (ch === '"') { const j = stringEnd(text, i); out.push(text.slice(i, j)); comma = -1; i = j; continue; }
+    if (ch === '/' && (next === '/' || next === '*')) {
+      const end = next === '/' ? text.indexOf('\n', i) : text.indexOf('*/', i + 2);
+      if (end < 0 && next === '*') return null;
+      i = end < 0 ? text.length : end + (next === '*' ? 2 : 0); out.push(' '); changed = true; continue;
+    }
+    if ((ch === '}' || ch === ']') && comma >= 0) { out[comma] = ' '; changed = true; }
+    if (ch === ',') comma = out.length; else if (!/\s/.test(ch)) comma = -1;
+    out.push(ch); i += 1;
+  }
+  return changed ? out.join('') : null;
+}
+// JSON, JSON Lines (two or more lines, each a JSON object or array) or JSON with comments and trailing commas.
+function isJson(text) {
+  if (parses(text)) return true;
+  const lines = text.split('\n').filter(l => l.trim());
+  // The last line first: while a reply streams it is the one still arriving, so a failing step costs one line, not the block.
+  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && parses(lines[lines.length - 1]) && lines.every(parses)) return true;
+  if (!/\/[/*]|,\s*[}\]]/.test(text)) return false;
+  const plain = loose(text);
+  return plain !== null && parses(plain);
+}
+
+// [kind, text] pairs for a JSON document (kind '' is plain text), or null when the text is not JSON.
+function jsonTokens(text) {
+  if (text.length > MAX_JSON || !/^\s*[{[]/.test(text) || !isJson(text)) return null;
+  const out = [];
+  for (let i = 0; i < text.length;) {
+    const ch = text[i], rest = text.slice(i);
+    if (ch === '"') {
+      const j = stringEnd(text, i);
+      out.push([/^\s*:/.test(text.slice(j)) ? 'key' : 'string', text.slice(i, j)]); i = j; continue;
+    }
+    if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
+      // isJson saw every block comment end; a line comment runs to the line break or the end.
+      let j = text[i + 1] === '/' ? text.indexOf('\n', i) : text.indexOf('*/', i + 2) + 2;
+      if (j < 0) j = text.length;
+      out.push(['comment', text.slice(i, j)]); i = j; continue;
+    }
+    const word = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(rest) ?? /^(true|false|null)/.exec(rest);
+    if (word) { out.push([/^[tfn]/.test(word[0]) ? 'bool' : 'number', word[0]]); i += word[0].length; continue; }
+    const kind = '{}[],:'.includes(ch) ? 'punct' : '', last = out.at(-1);
+    // Indentation and line breaks: one plain text node per run, not one per character.
+    if (!kind && last && !last[0]) last[1] += ch; else out.push([kind, ch]);
+    i += 1;
+  }
+  return out;
+}
+
+// A paragraph that is one bold element (a trailing colon aside) is used as a heading. CSS cannot see text nodes.
+function isBoldHead(p) {
+  const only = p.children.length === 1 && p.firstElementChild.matches(BOLD) ? p.firstElementChild : null;
+  return Boolean(only) && /^[:：]?$/.test(p.textContent.trim().replace(only.textContent.trim(), ''));
+}
+
+// A paragraph outside lists that opens with a bold label ("Note: text", "Why? text"): that label element, else null.
+function boldLabel(p) {
+  if (isBoldHead(p) || p.closest('li')) return null;
+  const nodes = [...p.childNodes], i = nodes.findIndex(n => n.nodeType !== 3 || n.textContent.trim()), lead = nodes[i];
+  if (!lead || lead.nodeType !== 1 || !lead.matches(BOLD)) return null;
+  return /[:：?？]$/.test(lead.textContent.trim()) || /^[:：?？]/.test(nodes[i + 1]?.textContent || '') ? lead : null;
+}
+
+// themed(): true while a Reading Theme palette is applied; JSON keeps Hermes' own highlighting otherwise.
+function attach(doc, themed = () => true) {
+  const win = doc?.defaultView;
+  if (!win?.MutationObserver || !doc.body) return () => {};
+  const originals = new WeakMap(), ours = code => code.querySelector(':scope > [class^="rt-j-"]');
+  // Only these inline plots change geometry. Zoom always uses the original source.
+  function compactPlot(svg) {
+    if (!svg.matches('.pele-xychart')) return;
+    const titles = svg.querySelector('.pele-axis-titles'), vertical = titles?.querySelector('g[transform]');
+    const horizontal = titles?.querySelector(':scope > text');
+    const sales = vertical?.textContent.trim() === 'Satış sayısı' && svg.querySelector('.pele-bars rect') && !svg.querySelector('.pele-series:not(.pele-bars)');
+    const orders = vertical?.textContent.trim() === 'Sipariş' && horizontal?.textContent.trim() === 'Hafta' && svg.querySelector('.pele-series.pele-line') && !svg.querySelector('.pele-series:not(.pele-line)');
+    if (!sales && !orders) return;
+    const axis = svg.querySelector('.pele-axis'), bounds = /^M[\d.-]+,([\d.-]+)V([\d.-]+)/.exec(axis?.getAttribute('d'));
+    if (!bounds) return;
+    const top = Number(bounds[1]), bottom = Number(bounds[2]), span = bottom - top, cut = span - 260;
+    if (!(cut > 0)) return;
+    const y = v => top + (v - top) * 260 / span;
+    // Pele emits absolute M/L point pairs and V for the axis; relative h/v are fixed-length ticks.
+    for (const path of svg.querySelectorAll('.pele-grid, .pele-axis, .pele-line path')) {
+      path.setAttribute('d', path.getAttribute('d').replace(/([ML][\d.-]+,)([\d.-]+)|(?:V)([\d.-]+)/g,
+        (_, x, py, vy) => x ? x + y(Number(py)) : 'V' + y(Number(vy))));
+    }
+    for (const dot of svg.querySelectorAll('.pele-line circle')) dot.setAttribute('cy', y(Number(dot.getAttribute('cy'))));
+    for (const bar of svg.querySelectorAll('.pele-bars rect')) {
+      bar.setAttribute('y', y(Number(bar.getAttribute('y'))));
+      bar.setAttribute('height', Number(bar.getAttribute('height')) * 260 / span);
+    }
+    const labels = svg.querySelectorAll('.pele-axis-labels text'), firstTick = svg.querySelector('.pele-axis-labels text[text-anchor="end"]');
+    const baseline = Number(firstTick?.getAttribute('y')) - bottom;
+    for (const label of labels) {
+      const py = Number(label.getAttribute('y'));
+      label.setAttribute('y', label.getAttribute('text-anchor') === 'end' ? y(py - baseline) + baseline : py - cut);
+    }
+    vertical.setAttribute('transform', `translate(0,${-cut / 2}) ` + vertical.getAttribute('transform'));
+    if (horizontal) horizontal.setAttribute('y', Number(horizontal.getAttribute('y')) - cut);
+    const box = svg.viewBox.baseVal;
+    box.height -= cut;
+    svg.setAttribute('height', box.height);
+  }
+  const diagrams = new WeakMap();
+  const chartSelector = ':is(button[aria-label="Open diagram"], [role="dialog"] .touch-none) img[src^="data:image/svg+xml;charset=utf-8,"][src*="--pele-bg"]';
+  function paintDiagram(img, palette) {
+    const prev = diagrams.get(img), source = img.src === prev?.painted ? prev.source : img.src;
+    if (!palette) { if (img.src !== source) img.src = source; diagrams.delete(img); return; }
+    if (prev?.painted === img.src && prev.palette === palette) return;
+    const comma = source.indexOf(',');
+    let xml;
+    try { xml = new win.DOMParser().parseFromString(decodeURIComponent(source.slice(comma+1)), 'image/svg+xml'); } catch { return; }
+    if (xml.documentElement.localName !== 'svg') return;
+    const keys = ['bg','fg','muted','series-1','surface-alt'];
+    palette.split(/\s+/).forEach((value,i) => xml.documentElement.style.setProperty('--pele-'+keys[i],value));
+    xml.documentElement.style.setProperty('--pele-line',xml.documentElement.style.getPropertyValue('--pele-muted'));
+    if (img.closest('button[aria-label="Open diagram"]')) compactPlot(xml.documentElement);
+    const painted = source.slice(0,comma+1)+encodeURIComponent(new win.XMLSerializer().serializeToString(xml));
+    diagrams.set(img,{source,painted,palette}); img.src = painted;
+  }
+  // The text each block last failed to parse with: the same text is not parsed again on the next sweep.
+  const failed = new WeakMap();
+  const recolor = code => {
+    // The mark alone is not enough: the renderer may have redrawn the block since.
+    if (code.closest('[data-okuma-preview]')) return;
+    const text = code.textContent || '';
+    if (code.dataset.rtJson === '1' && ours(code)) {
+      if (originals.get(code)?.text === text) return;
+      // A recycled row changed our spans in place. Never restore the previous message.
+      restore(code);
+    }
+    if (failed.get(code) === text) return;
+    const parts = jsonTokens(text);
+    if (!parts) { failed.set(code, text); return; }
+    originals.set(code, {text, nodes:[...code.childNodes]});
+    code.dataset.rtJson = '1';
+    // Text nodes only: chat content never becomes markup.
+    code.replaceChildren(...parts.map(([kind, raw]) => {
+      if (!kind) return doc.createTextNode(raw);
+      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; return s;
+    }));
+  };
+
+  // Leaving the Reading themes gives the block back as Hermes drew it.
+  const restore = code => {
+    if (code.dataset.rtJson !== '1') return;
+    delete code.dataset.rtJson;
+    if (ours(code)) {
+      const old = originals.get(code), text = code.textContent;
+      if (old?.text === text) code.replaceChildren(...old.nodes); else code.textContent = text;
+    }
+    originals.delete(code);
+  };
+  const sweep = root => {
+    root.querySelectorAll(CODE).forEach(themed() ? recolor : restore);
+    const images = root.querySelectorAll(chartSelector);
+    if (images.length) { const palette = win.getComputedStyle(doc.documentElement).getPropertyValue('--rt-chart-colors').trim(); images.forEach(img=>paintDiagram(img,palette)); }
+    root.querySelectorAll(`${MD} p`).forEach(p => {
+      p.classList.toggle('rt-bold-head', isBoldHead(p));
+      const label = boldLabel(p);
+      p.querySelectorAll(':scope > .rt-bold-label').forEach(el => { if (el !== label) el.classList.remove('rt-bold-label'); });
+      label?.classList.add('rt-bold-label');
+    });
+  };
+  const scans = rtSweeps(doc, SKIP, sweep);
+  const mo = new win.MutationObserver(records => records.forEach(scans.change));
+  mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
+  // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
+  const themeWatch = new win.MutationObserver(scans.all);
+  themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
+  scans.all();
+  return () => {
+    mo.disconnect(); themeWatch.disconnect(); scans.stop();
+    doc.querySelectorAll(`${rtSurface} ${CODE}`).forEach(restore);
+    doc.querySelectorAll(`${rtSurface} ${chartSelector}`).forEach(img=>paintDiagram(img,''));
+    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => el.classList.remove('rt-bold-label'));
+    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => p.classList.remove('rt-bold-head'));
+  };
+}
+
+const renkEkleri = Object.freeze({ css, tables, attach, jsonTokens, isBoldHead, boldLabel });
+
+return renkEkleri;
+})();
+const tabloKod = (() => {
+// Three layout features of the merged plugin: wrap long code lines, a copy button on tables, wide tables that
+// scroll sideways. Same keys as the layout groups; a switched-off key emits nothing.
+// attach() only adds a neutral, hidden button; css() decides whether it shows.
+const TABLE = '[data-chat-surface] .aui-md-table';
+// The composer, as color-extras names it, and Hermes' dock around it: a key there also changes the dock's strips and its hidden
+// textarea. Typing adds no table and must not trigger a sweep. The dock holds no chat message.
+// shortcut: a table that appears inside the dock gets its button only at the next change outside it; sweep the dock too if Hermes ever shows tables there.
+// Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
+const icons = { copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'], check: ['M5 12l5 5l10 -10'] };
+// The preview renders the same button itself, so both places stay in step.
+const buttons = Object.freeze([Object.freeze({ tool: 'copy', label: 'Copy table', paths: icons.copy })]);
+const svg = paths => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`;
+
+function css(scope, value) {
+  if (typeof scope !== 'string' || !scope.trim() || !value) return '';
+  const S = scope.includes(',') ? `:is(${scope})` : scope, out = [], tools = `${S} [data-rt-table-tools]`;
+  if (value.wrapCode === true) out.push(`${S} [data-chat-surface] [data-slot='code-card'] :is(pre, pre code) {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}`);
+  // Striped rows off: the theme sets --rt-stripe without !important, so this plain-row value wins on the row and on the pinned first column.
+  if (value.stripedRows === false) out.push(`${S} .aui-md tbody tr:nth-child(even) { --rt-stripe: transparent !important; }`);
+  // The button floats over the table's top right corner and takes no room: no cell, column or row of its own, so the table
+  // is laid out the same with the switch on and off. It is filled like the header and stays at the right edge of a table
+  // that scrolls sideways, so header text never shows through it. It shows only while the pointer is on the table, the
+  // keyboard focus is on it or its "copied" mark lasts; hidden, it covers no header text and takes no click (Tab still reaches it).
+  // A screen with no hover (a phone or tablet on Hermes' web app) shows it all the time; the last header cell then keeps room for it at its end,
+  // so the button does not cover that header's last words. shortcut: mid-scroll it still covers whichever header is at the right edge; move it out of the header row if that bothers.
+  // z-index 2: above the fixed first column of Wide tables scroll.
+  if (value.tableCopy === true) out.push(`${tools} {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+}
+${tools} button {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--dt-card, Canvas);
+  color: var(--dt-muted-foreground, GrayText);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+${S} .aui-md-table:hover > [data-rt-table-tools] button, ${tools} button:is(:focus-visible, [data-copied]) { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  ${tools} button { opacity: 1; pointer-events: auto; }
+  ${S} .aui-md-table:has(> [data-rt-table-tools]) > table > thead > tr > th:last-child { padding-inline-end: calc(1em + 32px); }
+}
+${tools} button:is(:hover, :focus-visible, [data-copied]) { color: var(--dt-foreground, CanvasText); }
+${tools} button > svg + svg, ${tools} button[data-copied] > svg:first-child { display: none; }
+${tools} button[data-copied] > svg + svg { display: block; }
+${tools} [data-rt-tool='copy'] { display: inline-flex !important; }`);
+  // Hermes gives every scrollbar half a rem of room, which left an empty strip under a table that scrolls. The bar is
+  // hidden; a thin thumb over the table's bottom edge shows under the pointer instead, and only while the table overflows
+  // (the keyframes that show and move it need an active scroll timeline).
+  // shortcut: the thumb cannot be dragged and has a fixed length; make it a real element with pointer handling if dragging is asked for.
+  // The edge fade masks the whole box, Copy table included: a second, opaque layer over the button (30x26, 2px down, inside the 1px border) keeps the top right corner whole.
+  // Only the right edge fades: the first column stays at the left edge while the rest scrolls under it, and a left fade would fade that column.
+  // Instead, once the table is scrolled, a hairline on the column's right edge shows that text runs under it.
+  // Its cells are filled solid in every theme: the chat ground (Hermes' --ui-bg-chrome stays opaque even under glass; the preview sets it too), with
+  // the row stripe (color-extras's --rt-stripe) on top. A Reading theme's header fill (color-extras, layered !important) wins on the header cell.
+  // Only a box that attach marked data-rt-pin (room enough for the rest, see PIN_BOX) pins its first column; elsewhere it scrolls with the others.
+  // Row lines off: no line between body rows. The theme's line takes its width from --rt-row-line (color-extras, graphite-colors),
+  // Hermes' own (a 1px bottom border on every row) is zeroed. The header line and the frame stay. As with Striped rows, off is what emits.
+  if (value.tableLines === false) out.push(`${S} ${TABLE} { --rt-row-line: 0px; }
+${S} ${TABLE} > table > tbody > tr { border-bottom-width: 0 !important; }`);
+  // Every reply table, Wide tables on or off: as wide as its content and on the left, at most the message column, and a
+  // wider one scrolls inside its own box (Hermes' box has overflow-x: auto). Hermes' w-full and 18rem floor would stretch a short one.
+  // Hand-sized columns (table-fixed, percentages of the box) keep the full-width box. Not tied to a key: always emitted.
+  out.push(`${S} ${TABLE}:not(:has(> table.table-fixed)) { width: fit-content; max-width: 100%; }
+${S} ${TABLE} > table:not(.table-fixed) { width: auto !important; min-width: 0 !important; }`);
+  const corner = value.tableCopy === true ? ', linear-gradient(black, black)' : '';
+  if (value.wideTables === true) out.push(`${S} ${TABLE} { overflow-x: auto !important; max-width: 100%; }
+${S} ${TABLE}::-webkit-scrollbar { display: none; }
+${S} ${TABLE}[data-rt-pin] > table > :is(thead, tbody, tfoot) > tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--rt-stripe-ground, var(--ui-bg-chrome, var(--dt-background, Canvas)));
+  background-image: linear-gradient(var(--rt-stripe, transparent), var(--rt-stripe, transparent));
+  animation: rt-table-pin linear both;
+  animation-timeline: scroll(nearest inline);
+}
+@keyframes rt-table-pin { from { box-shadow: none; } 1%, to { box-shadow: inset -1px 0 0 var(--rt-line, color-mix(in srgb, currentColor 22%, transparent)); } }
+${S} ${TABLE}::after {
+  content: '';
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: block;
+  height: 3px;
+  margin-top: -3px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(currentColor, currentColor) 0 0 / 30% 100% no-repeat;
+  transition: opacity 0.15s;
+  animation: rt-table-thumb linear both;
+  animation-timeline: scroll(nearest inline);
+}
+${S} ${TABLE}:hover::after { opacity: 0.4; }
+@keyframes rt-table-thumb { from { visibility: visible; background-position-x: 0%; } to { visibility: visible; background-position-x: 100%; } }
+${S} ${TABLE} { animation: rt-table-fade linear both; animation-timeline: scroll(self inline);${corner ? ` -webkit-mask-size: 100% 100%, 32px 30px; mask-size: 100% 100%, 32px 30px; -webkit-mask-position: 0 0, right top; mask-position: 0 0, right top; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;` : ''} }
+@keyframes rt-table-fade {
+  0%, 99% { -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent)${corner}; mask-image: linear-gradient(to right, black calc(100% - 28px), transparent)${corner}; }
+  100% { -webkit-mask-image: linear-gradient(black, black)${corner}; mask-image: linear-gradient(black, black)${corner}; }
+}
+${S} ${TABLE} > table:not(.table-fixed) {
+  width: max-content !important;
+  max-width: none !important;
+}
+${S} ${TABLE} > table:not(.table-fixed) :is(th, td) { max-width: 24rem; }
+${S} ${TABLE} > table.table-fixed {
+  width: max(100%, calc(var(--rt-cols, 1) * 9rem), var(--rt-fixed-min, 0px)) !important;
+  max-width: none !important;
+}`);
+  return out.join('\n');
+}
+
+// Rows as lines, cells separated by tabs: pastes into a sheet or a text file.
+// A cell a sheet would run as a formula (=, @, or + / - not starting a number) gets a leading apostrophe, so it pastes as text.
+const cellText = c => { const t = (c.textContent || '').replace(/\s+/g, ' ').trim(); return /^(?:[=@]|[+-](?![\d.]|$))/.test(t) ? "'" + t : t; };
+const tableText = wrap => [...wrap.querySelectorAll('tr')].map(tr => [...tr.children].map(cellText).join('\t')).join('\n');
+// The same rows as a bare HTML table. Cell text is escaped, so chat content never becomes markup; no formula apostrophe here.
+const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const tableHtml = wrap => '<table>' + [...wrap.querySelectorAll('tr')].map(tr => '<tr>' + [...tr.children].map(c => {
+  const tag = c.tagName === 'TH' ? 'th' : 'td';
+  return `<${tag}>${esc((c.textContent || '').replace(/\s+/g, ' ').trim())}</${tag}>`;
+}).join('') + '</tr>').join('') + '</table>';
+
+// The pending "copied" timer of each button: a second press starts the 1200 ms again.
+const copiedTimers = new WeakMap();
+function copyTable(button, wrap, win) {
+  const done = () => {
+    button.setAttribute('data-copied', ''); button.title = uiText('Copied'); button.setAttribute('aria-label', button.title);
+    if (copiedTimers.has(button)) win.clearTimeout(copiedTimers.get(button));
+    copiedTimers.set(button, win.setTimeout(() => { copiedTimers.delete(button); button.removeAttribute('data-copied'); button.title = uiText('Copy table'); button.setAttribute('aria-label', button.title); }, 1200));
+  };
+  // Both forms in one item where the clipboard takes them (a word processor or a mail pastes a table), else the plain text alone.
+  // A missing or refused clipboard leaves the button as it was.
+  const clip = win.navigator.clipboard, Item = win.ClipboardItem;
+  if (!clip?.write && !clip?.writeText) return Promise.resolve();
+  const text = tableText(wrap);
+  const plain = () => clip.writeText(text);
+  const rich = () => clip.write([new Item({
+    'text/plain': new win.Blob([text], { type: 'text/plain' }),
+    'text/html': new win.Blob([tableHtml(wrap)], { type: 'text/html' }),
+  })]);
+  return Promise.resolve().then(Item && clip.write ? () => Promise.resolve().then(rich).catch(plain) : plain).then(done, () => {});
+}
+
+// The table width at which every hand-sized column (Hermes keeps them as percentages) is at least Hermes' own drag floor
+// (MIN_COLUMN_PX, 48px, in markdown-table.tsx) and as wide as its header text, so the wide-table rule never cuts a header.
+// shortcut: a long header on a column dragged very narrow widens the table (it scrolls); cap it if such tables get too wide.
+// Only the header's text runs are measured: the cell's or a wrapper's box grows with the table this width sets.
+const textWidth = (th, doc) => {
+  const walk = doc.createTreeWalker(th, 4 /* NodeFilter.SHOW_TEXT */), range = doc.createRange();
+  let width = 0;
+  while (walk.nextNode()) { range.selectNodeContents(walk.currentNode); for (const r of range.getClientRects()) width += r.width; }
+  return width;
+};
+const fixedMin = (table, win) => {
+  const heads = table.querySelectorAll(':scope > thead > tr:first-child > th');
+  let min = 0;
+  table.querySelectorAll(':scope > colgroup > col').forEach((col, i) => {
+    const width = col.style.width, share = parseFloat(width) / 100, th = heads[i];
+    if (!width.endsWith('%') || !(share > 0)) return;
+    const cs = th && win.getComputedStyle(th);
+    min = Math.max(min, Math.max(48, th ? textWidth(th, win.document) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0) / share);
+  });
+  return Math.ceil(min);
+};
+
+// Wide tables scroll pins the first column only where the box leaves room for the rest: a box of 560 px or more, and 280 px
+// past the first column (in a 377 px box a pinned 239 px first column covered what scrolls; at 609 px the same table reads well).
+// Measured, not a container query: the box is as wide as its content, and inline-size containment would collapse a short table.
+const PIN_BOX = 560, PIN_REST = 280;
+const pin = wrap => {
+  const area = wrap.clientWidth, first = wrap.querySelector(':scope > table > :is(thead, tbody) > tr > :first-child');
+  wrap.toggleAttribute('data-rt-pin', area >= PIN_BOX && area - (first?.offsetWidth || 0) >= PIN_REST);
+};
+
+function attach(doc) {
+  const win = doc?.defaultView;
+  if (!win?.MutationObserver || !doc.body) return () => {};
+  // A window resize, or rows that widen the first column, change the room without a new table.
+  const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected ? pin(target) : ro.unobserve(target))) : null;
+  const make = () => {
+    const box = doc.createElement('span');
+    box.setAttribute('data-rt-table-tools', '');
+    // Static markup: labels and icon paths are constants of this module.
+    box.innerHTML = buttons.map(b => `<button type="button" data-rt-tool="${b.tool}" aria-label="${uiText(b.label)}" title="${uiText(b.label)}" style="display:none">${svg(b.paths)}${svg(icons.check)}</button>`).join('');
+    return box;
+  };
+  const sweep = root => {
+    root.querySelectorAll(TABLE).forEach(wrap => {
+      const table = wrap.querySelector(':scope > table'), cols = table?.querySelectorAll(':scope > colgroup > col').length;
+      // Hand-sized columns use a fixed layout: the rule needs their count to know when the table stops fitting,
+      // and the width below which a column would fall under Hermes' own floor or cut its header.
+      if (cols) { wrap.style.setProperty('--rt-cols', cols); wrap.style.setProperty('--rt-fixed-min', fixedMin(table, win) + 'px'); }
+      else if (wrap.style.getPropertyValue('--rt-cols')) { wrap.style.removeProperty('--rt-cols'); wrap.style.removeProperty('--rt-fixed-min'); }
+      pin(wrap); ro?.observe(wrap);
+      if (wrap.closest('[data-okuma-preview]') || wrap.querySelector(':scope > [data-rt-table-tools]')) return;
+      wrap.prepend(make());
+    });
+  };
+  const scans = rtSweeps(doc, SKIP, sweep);
+  // Child lists, and the style of a <col> (a drag in Hermes rewrites only its width).
+  const mo = new win.MutationObserver(records => { for (const r of records) if (r.type === 'childList' || r.target.nodeName === 'COL') scans.change(r); });
+  // One listener serves the chat's button and the preview's.
+  const onClick = e => {
+    const button = e.target.closest?.('[data-rt-table-tools] [data-rt-tool]'), wrap = button?.closest('.aui-md-table');
+    if (!wrap?.closest(`${rtSurface}, [data-okuma-preview]`)) return;
+    e.preventDefault(); e.stopPropagation();
+    copyTable(button, wrap, win);
+  };
+  doc.addEventListener('click', onClick, true);
+  mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  scans.all();
+  return () => {
+    mo.disconnect(); ro?.disconnect(); doc.removeEventListener('click', onClick, true); scans.stop();
+    doc.querySelectorAll(TABLE).forEach(el => { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); el.removeAttribute('data-rt-pin'); });
+    doc.querySelectorAll(`${TABLE} > [data-rt-table-tools]:not([data-okuma-preview] *)`).forEach(el => el.remove());
+  };
+}
+
+const tabloKod = Object.freeze({ buttons, css, attach, tableText, tableHtml });
+
+return tabloKod;
+})();
+const graphiteRenkleri = (() => {
+// The fixed colors an earlier private plugin's theme painted over its gray palette.
+// Only the untouched Graphite palette uses them; every other theme keeps its own colors.
+const BOLD = 'strong, b, span[data-streamdown="strong"]';
+const blue = { dark: '#339CFF', light: '#0285FF' }, bubble = { dark: '#202020', light: '#F3F3F3' }, hairline = { dark: '#2A2A2A', light: '#E7E7E7' };
+// Dark code card fill; the model judges code comment contrast on this same color.
+const codeCard = '#242424';
+
+// Inside the chat column; the settings preview shows these too. One rule per line.
+// line: a chosen Table lines color; without one the lines stay 30% of each cell's own color.
+// stripe: a chosen Table rows color; without one the fixed 5% white stripe.
+function chat(root, side, heading, line, stripe) {
+  const ln = line ?? 'color-mix(in srgb, currentColor 30%, transparent)';
+  const MD = `${root} [data-chat-surface] .aui-md`, CARD = `${root} [data-chat-surface] [data-slot='code-card']`;
+  const out = [
+    // [5] bubble fill, [8] selection: 22% of the palette's blue instead of a solid accent.
+    `${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] { --dt-user-bubble: color-mix(in srgb, ${bubble[side]} var(--user-bubble-keep, 100%), transparent); }`,
+    `${root} ::selection { background: color-mix(in srgb, ${blue[side]} 22%, transparent); }`,
+    // A paragraph that opens with a bold label ("Note: ...") shows the label in the heading color.
+    `${MD} p > :is(${BOLD}).rt-bold-label { color: ${heading} !important; }`,
+  ];
+  // The chat colors are dark tones: on the light palette they would fall below 4.5:1, so light keeps the theme's own.
+  if (side === 'dark') out.push(
+    `${MD} { color: #E6EAF0; }`,
+    `${MD} th { color: #88D8FF !important; }`,
+    // The navy band behind quotes is Graphite's own look, kept on purpose (a user decision); no other theme has it.
+    `${MD} blockquote { background: #1B2A3A !important; color: #E6EAF0 !important; }`,
+    `${MD} blockquote::before { background: #58A6FF !important; }`,
+    `${MD} :is(table, th, td) { border-color: ${ln} !important; }`,
+    ...(line ? [`${MD} .aui-md-table { border-color: ${line} !important; --rt-line: ${line}; }`] : []),
+    // The header line of every other theme (color-extras.mjs), in the header's own color.
+    `${MD} .aui-md-table thead th { border-bottom: 2px solid color-mix(in srgb, currentColor 60%, transparent) !important; }`,
+    // Hermes draws no line between rows; the general table rule that adds one is not used on this side. Lines from the text color, as in every other theme (was #30363D, 1.5:1).
+    `${MD} tbody tr { border-top: var(--rt-row-line, 1px) solid ${ln} !important; }`,
+    // Table rows: a chosen color replaces the fixed stripe (5% white, as 5% of the text elsewhere); --rt-stripe also fills the column Wide tables scroll pins.
+    `${MD} tbody tr:nth-child(even) { --rt-stripe: ${stripe ?? 'rgba(255, 255, 255, 0.05)'}; background: var(--rt-stripe) !important; }`,
+    `${MD} :not(pre) > code { background: ${codeCard} !important; }`,
+    // The frame is drawn inside the card (offset -1px): Hermes' reply container cuts what lies outside it.
+    `${CARD} { background-color: ${codeCard} !important; outline: 1px solid #3A3A3A !important; outline-offset: -1px !important; --expandable-fade-from: ${codeCard} !important; }`,
+    `${CARD} :is(pre, code) { color: #E6EAF0 !important; }`,
+    `${MD} ins { color: #3FB950 !important; }`,
+    `${MD} del { color: #F85149 !important; }`,
+    // [34] the user's own bubble, measured on the old Mac.
+    `${root} [data-slot='aui_user-message-root'] .composer-human-message { background-color: #2A2A2A !important; }`,
+  );
+  return out.join('\n');
+}
+
+// Around the chat: composer hairline [9], working dot [24] and, dark only, the measured Mac backgrounds [34] and the divider [30].
+// sidebar: a chosen Sidebar color takes the sidebar's share of the fixed #181818; without one the rules are the same as before.
+function app(root, side, sidebar) {
+  const sb = sidebar ?? '#181818';
+  const out = [
+    `${root} { --cs-composer-border: ${hairline[side]}; }`,
+  ];
+  if (side === 'dark') out.push(
+    `${root}, ${root} body { ${['--ui-bg-sidebar', '--ui-sidebar-surface-background', '--dt-sidebar-bg', '--theme-sidebar-seed', '--theme-neutral-sidebar', '--ui-chat-surface-background', '--ui-editor-surface-background', '--ui-terminal-surface-background'].map(v => `${v}: ${v.includes('sidebar') ? sb : '#181818'} !important;`).join(' ')} }`,
+    `${root} body, ${root} [data-chat-surface], ${root} [data-slot='aui_thread-viewport'] { background-color: #181818 !important; }`,
+    sidebar ? `${root} [class*='ui-sidebar-surface-background'] { background-color: ${sb} !important; }\n${root} [class*='ui-editor-surface-background'] { background-color: #181818 !important; }`
+      : `${root} :is([class*='ui-sidebar-surface-background'], [class*='ui-editor-surface-background']) { background-color: #181818 !important; }`,
+    `${root} [data-tree-group]:has([data-terminal-slot]) [data-panel-header], ${root} [data-tree-group]:has([data-terminal-slot]) [data-zone-tabstrip] { background-color: #151515 !important; --pane-tab-active-bg: #151515 !important; }`,
+    `${root} [data-slot='composer-root'] { --composer-fill: #1a1a1c !important; }`,
+    // Sidebar and chat share one background here, so the divider belongs to the theme and stays when "Sidebar and edges" is off.
+    `${root} [data-chat-surface] { border-inline-start: 1px solid rgba(255, 255, 255, 0.18) !important; }`,
+    // Divider at 0.18 (was 0.10), the only separation while sidebar and chat share #181818.
+  );
+  return out.join('\n');
+}
+
+const graphiteRenkleri = Object.freeze({ chat, app, codeCard });
+
+return graphiteRenkleri;
+})();
+const hizliMenu = (() => {
+// The "Aa" quick menu: Size, Font, Line width and Theme in a small box under a titlebar button.
+// No state of its own: every value comes from get(key) on each render and every change goes to set(key, value),
+// so the Settings page and this box always show the same saved values. The caller re-renders after a change.
+// Option lists come from the caller in the panel's own shape: [value, text, font?, aria?].
+// Keys passed to get/set: 'size', 'font', 'lineWidth', 'theme'.
+// The box opens to the right: the button sits in Hermes' left titlebar cluster (titleBar.center).
+const hizliMenu = Object.freeze({
+  // shortcut: <details> opens and closes without React state, but Escape and an outside click do not close it; add a useState toggle if users ask.
+  render(h, opts) {
+    const label=opts.text?.('Readmorph quick settings')??'Readmorph quick settings';
+    return h('details', { className: 'rt-hm', style: { position: 'relative' } },
+      h('summary', { 'aria-label': label, title: label, style: { listStyle: 'none', cursor: 'default', width: 24, height: 24, display: 'grid', placeItems: 'center', borderRadius: 4, fontSize: 12, fontWeight: 600 } }, 'Aa'),
+      hizliMenu.box(h, opts));
+  },
+  box(h, { text=s=>s, get, set, error, sizes, fonts, lineWidths, themes }) {
+    const row = (label, control) => h('div', { key: label, className: 'rt-hm-row', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } }, h('span', {}, text(label)), control);
+    // A select keeps the option's own value type (55 stays a number); a saved value missing from the list is shown, not replaced.
+    const select = (key, label, options) => {
+      const value = get(key), list = options.some(o => o[0] === value) || value == null ? options : [[value, String(value)], ...options];
+      return h('select', { 'aria-label': text(label), value: value == null ? '' : String(value), onChange: e => { const o = list.find(o => String(o[0]) === e.target.value); if (o) set(key, o[0]); } },
+        value == null && h('option', { value: '', disabled: true }, '—'),
+        list.map(([v, name]) => h('option', { key: String(v), value: String(v) }, key==='font'&&v==='keep'?text(name):name)));
+    };
+    const size = get('size');
+    // Steps are found from the saved value, so a size Settings set between steps still moves to its neighbour.
+    const down = [...sizes].reverse().find(s => s < size), up = sizes.find(s => s > size);
+    const step = (caption, aria, to) => h('button', { type: 'button', 'aria-label': text(aria), disabled: to === undefined, onClick: () => set('size', to) }, caption);
+    const width = get('lineWidth');
+    return h('div', { className: 'rt-hm-box', role: 'group', 'aria-label': text('Readmorph quick settings'), style: { position: 'absolute', top: '100%', left: 0, zIndex: 80, minWidth: 240, display: 'grid', gap: 8, padding: 10, borderRadius: 8, border: '1px solid var(--dt-border, currentColor)', background: 'var(--dt-popover, var(--dt-card, Canvas))', color: 'var(--dt-foreground, CanvasText)', fontSize: 13 } },
+      row('Size', h('span', { style: { display: 'flex', alignItems: 'center', gap: 6 } }, step('A−', 'Smaller text', down), h('output', { 'aria-live': 'polite' }, size + '%'), step('A+', 'Larger text', up))),
+      row('Font', select('font', 'Font', fonts)),
+      row('Line width', h('div', { role: 'group', 'aria-label': text('Line width'), style: { display: 'flex', gap: 2 } },
+        lineWidths.map(([v, caption, , aria]) => h('button', { key: String(v), type: 'button', 'aria-pressed': v === width, 'aria-label': text(aria), title: text(aria), onClick: () => set('lineWidth', v) }, text(caption))))),
+      row('Theme', select('theme', 'Theme', themes)),error && h('span',{role:'alert'},error));
+  },
+});
+
+return hizliMenu;
+})();
+
+const scales = [...Array.from({length:15},(_,i)=>80+i*5),175];
+const roles = ['bg', 'surface', 'text', 'muted', 'accent'];
+const families = {
+  "Graphite": "F5F5F3 E9E9E6 232426 4F5358 245B88 181818 2A2A2A E6E6E6 B5B5B5 95BFE8",
+  "Ink": "F1F5F9 E3EAF1 1C2939 495968 205488 17212B 23313E E0EAF2 B1C0CE 8BC1EF",
+  "Sand": "FAF3E5 EEE5D3 332C24 5F5446 794516 231E19 342C25 EFE5D4 C6B6A1 E8B978",
+  "Sage": "EFF5EF E0EAE1 203228 485B50 1D664B 17231E 24342C DFEBE1 AFBFB3 8BD2AC",
+  "Lilac": "F5F1F8 EBE3F0 312638 60526A 684A83 251F2B 332B3C ECE3F1 C1B2CB C5A9E6",
+  "High Contrast": "F8FAFC EDF2F6 12181E 364047 003F70 101418 1B2229 F2F6F9 C8D5DD 9FE3EB"
+};
+// Current built-in themes, colors inspired by MIT- and Apache-2.0-licensed editor palettes (see README).
+// Order per mode: background, card, text, secondary, heading, bold, link, inline code, accent; then the palette's red for errors.
+const themes = {
+  // Calm: headings and bold stay the text color; only links and code carry color (blue and amber stay apart under color blindness).
+  Calm: { dark: '1B1C1F 25262A E3E3E3 A1A1AA E3E3E3 E3E3E3 8AB4F8 D9B77E 8AB4F8 F28B82', light: 'FAF9F6 F1EFEA 262626 5F5F5F 262626 262626 0B57D0 8A5A00 0B57D0 B3261E' },
+  Slate: { dark: '282C34 21252B ABB2BF 959CA9 56B6C2 E5C07B C678DD 98C379 61AFEF E06C75', light: 'FAFAFA EFEFF1 383A42 62656F 016A97 855A00 A626A4 2B732A 2D62D7 CA1243' },
+  Pastel: { dark: '24273A 1E2030 CAD3F5 A5ADCB ED8796 F5A97F B7BDF8 8BD5CA 8AADF4 ED8796', light: 'EFF1F5 E6E9EF 4C4F69 5C5F77 C00D34 A84200 4453CF 0B6A70 1C5EE2 D20F39' },
+  // Bold takes the palette's orange, so it no longer matches the error red.
+  Midnight: { dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 FF9E64 73DACA E0AF68 BB9AF7 F7768E', light: 'E1E2E7 D0D5E3 343B58 4E5578 1F4FAF 8F4700 0A6050 6B5020 6E41AE B00F3C' },
+  Ember: { dark: '282828 1D2021 EBDBB2 A89984 FE8019 FABD2F 83A598 8EC07C FE8019 FB4934', light: 'FBF1C7 F2E5BC 3C3836 665C54 AF3A03 845508 076678 346648 AF3A03 9D0006' },
+  Moss: { dark: '2D353B 232A2E D3C6AA 9DA9A0 A7C080 E69875 7FBBB3 D699B6 83C092 E67E80', light: 'FDF6E3 F4F0D9 4A555C 5C6A72 4B6600 A04600 1F6A91 A33C84 2D785A F85552' },
+  Velvet: { dark: '282A36 21222C F8F8F2 9EA8C7 BD93F9 FFB86C FF79C6 50FA7B BD93F9 FF5555', light: 'F8F8F2 EEEDE5 282A36 5A5F7D 6B3AC4 9A4A00 B0246F 18712F 6B3AC4 D52753' },
+  Beacon: { dark: '0D1117 161B22 F0F6FC B1BAC4 F2CC60 FFFFFF 79C0FF 7EE787 58A6FF FF7B72', light: 'FFFFFF F6F8FA 0D1117 454C55 704A00 A40E26 0550AE 0F5A24 0969DA CF222E' },
+  // The gray palette of the former layout plugin, listed as "Graphite". Its key differs from the earlier 'Graphite' family below,
+  // which saved looks and Custom still use. Light accent and link use that palette's focus blue: its button blue reads at 3.6:1 on white.
+  'Graphite Gray': { dark: '181818 212121 F5F5F5 9B9B9B 88D8FF FFCA80 FFB8F2 A0EBB4 339CFF E5484D', light: 'FFFFFF F7F7F7 1A1A1A 6F6F6F 124D72 704000 76225F 185837 0169CC C93A36' },
+  // Contrast: every text color reads above 7:1 on its grounds. Dark starts at #101010, not black, so a darker sidebar tone or a dark Card still stands apart from the chat.
+  Contrast: { dark: '101010 121212 FFFFFF D0D0D0 FFFFFF FFFFFF 9CDCFE FFD479 6CB6FF FF8A80', light: 'FFFFFF F2F2F2 000000 3A3A3A 000000 000000 0A3D91 5C3A00 0A3D91 8E0000' },
+};
+// The listed themes, in card order. Pastel and Moss left the list; their palettes stay above, so applied and saved themes that use them keep loading.
+const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Contrast'];
+const retiredThemes = ['Pastel','Moss'];
+const themeLabel = family => family === 'Graphite Gray' ? 'Graphite' : family;
+const paletteOf = codes => {
+  const [bg,surface,text,muted,heading,label,link,inlineCode,accent,red] = codes.split(' ').map(c=>'#'+c);
+  // Highlight, selection and focus derive from the accent; errors use the palette's red, moved only as far as 4.5:1 needs.
+  return {bg,surface,text,muted,accent,textRoles:{heading,label,link,inlineCode},error:fixInkOn(red,[bg,surface])};
+};
+function themePart(family, side) { return paletteOf(themes[family][side]); }
+// Colors a built-in theme shipped with earlier. When a theme's colors change, its old line goes here with both sides written out
+// (the unchanged side as it was that day), so a later change to that side does not stop old records from being recognized.
+// applied records from before the `builtIn` mark hold a copy of the palette and are recognized by it.
+const formerThemes = { Midnight: [{ dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 F7768E 73DACA E0AF68 BB9AF7 F7768E', light: 'E1E2E7 D0D5E3 343B58 4E5578 1F4FAF B00F3C 0A6050 6B5020 6E41AE B00F3C' }], Beacon: [{ dark: '0D1117 161B22 F0F6FC B1BAC4 F2CC60 FF8E85 79C0FF 7EE787 58A6FF FF7B72', light: 'FFFFFF F6F8FA 0D1117 454C55 704A00 A40E26 0550AE 0F5A24 0969DA CF222E' }] };
+// The draft of the applied record. A built-in theme the user did not edit follows the theme to its current colors. Records say so with `builtIn`;
+// a record from before that mark counts only while it holds a former palette exactly and no saved theme has those colors. Any other record keeps its colors.
+// JSON with object keys sorted: two values that differ only in key order give the same text.
+const stableJSON=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+function appliedDraft(record, savedRows = []) {
+  const d = readDraft(record?.draft), t = themes[d?.family];
+  if (!t) return d;
+  const same = (a, b) => stableJSON(a) === stableJSON(b);
+  const former = () => (formerThemes[d.family] ?? []).some(f => ['light','dark'].every(s => same(d[s], paletteOf(f[s] ?? t[s]))))
+    && !savedRows.some(r => r.draft.family === d.family && same([r.draft.light,r.draft.dark], [d.light,d.dark]));
+  return (Object.hasOwn(record,'builtIn') ? record.builtIn === true : former()) ? {...d, light:themePart(d.family,'light'), dark:themePart(d.family,'dark')} : d;
+}
+const codexSwatches = 'F7F7F7 EAEAEA 222224 545456 225EA0 19191A 302F35 E5E5E9 A1A1A8 8CD2F2';
+// Earlier families stay valid so saved and applied looks keep loading with their own colors.
+const familyNames = [...themeNames, ...retiredThemes, ...Object.keys(families), yaziRenkleri.guide.family,'Codex'];
+const presetNames = ['Current', ...familyNames];
+function preset(family, scale=110, mode='system') {
+  const common = {family,scale,mode,
+    readingLayout:okumaDuzeni.normalize(),codexStyle:codexBicimi.defaultValue};
+  // Hermes' own theme starts at the Wide line width too, applied as a type-only rule.
+  if (family === 'Current') return {...common,typeLayout:{lineWidth:true}};
+  if (themes[family]) return {...common,light:themePart(family,'light'),dark:themePart(family,'dark')};
+  const codes = (family==='Codex'?codexSwatches:families[family])?.split(' ');
+  const part = (side, offset) => {
+    const base = family === yaziRenkleri.guide.family ? yaziRenkleri.guide[side] :
+      Object.fromEntries(roles.map((r,i)=>[r,'#'+codes[offset+i]]));
+    const p={...base, textRoles:yaziRenkleri.defaults(family, side)};
+    if(family==='Codex' && side==='dark')return {...p,highlight:'#29394D',selection:'#385A85',focus:'#6EA9E7',error:'#F19A8E'};
+    return p;
+  };
+  return {...common,light:part('light',0),dark:part('dark',5)};
+}
+
+// Read old family keys without writing to storage or translating custom record names.
+const oldFamilies = new Map(Object.entries({Grafit:'Graphite', Mürekkep:'Ink', Kum:'Sand', Adaçayı:'Sage',
+  Leylak:'Lilac', 'Yüksek ayrım':'High Contrast', 'Okuma Rehberi':'Reading Guide'}));
+function readDraft(d) {
+  const family = oldFamilies.get(d?.family) ?? d?.family ?? 'Graphite';
+  // Hermes' own theme has no palette to repair, but its reading layout is filled in like every other family's.
+  if (d && family === 'Current') return {...d, readingLayout:okumaDuzeni.normalize(d.readingLayout ?? {lineWidthCh:65})};
+  if (!d || !familyNames.includes(family)) return d;
+  const part = side => {
+    const p = d[side];
+    // A current theme's record without the error role takes the theme's red (moved only if its own surfaces need it), so it reads like one saved today.
+    if (p && themes[family]) return p.error ? p : {...p, error:fixInkOn(themePart(family,side).error,[p.bg,p.surface].filter(hex))};
+    // Only the earlier families ever stored palettes without text roles.
+    if (!p || Object.hasOwn(p,'textRoles')) return p;
+    const textRoles = yaziRenkleri.defaults(family, side);
+    for (const e of yaziRenkleri.validate({...p,textRoles}).errors) {
+      if (e.kind === 'contrast' && Object.hasOwn(textRoles,e.field)) textRoles[e.field] = e.field === 'link' ? p.accent : p.text;
+    }
+    return {...p,textRoles};
+  };
+  return {...d, family, light:part('light'), dark:part('dark'),
+    // Records from before reading layout existed were migrated at 65ch; keep them there.
+    readingLayout:okumaDuzeni.normalize(d.readingLayout ?? {lineWidthCh:65}), codexStyle:d.codexStyle === true};
+}
+const graphite = (scale=110, mode='system')=>preset('Graphite',scale,mode);
+const hex = v => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
+const rgbaColor=v=>hex(v)||(typeof v==='string'&&/^#[\da-f]{8}$/i.test(v));
+// Only CSS overlays, never theme seeds or derived inks, accept transparency.
+const alphaRole=k=>['highlight','tableStripe','tableLine'].includes(k);
+const roleHex=(k,v)=>alphaRole(k)?rgbaColor(v):hex(v);
+const alphaByte=c=>c.length===9?parseInt(c.slice(7),16):255;
+const rgbaHex=([r,g,b,a=255])=>'#'+(a===255?[r,g,b]:[r,g,b,a]).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+function contrast(a, b) {
+  if(!(hex(b)||Array.isArray(b))||!(rgbaColor(a)||Array.isArray(a)))return NaN;
+  if(typeof a==='string'&&a.length===9)a=blend(a,b,alphaByte(a)/255).map(Math.round);
+  const luminance = color => (Array.isArray(color)?color:rgbChannels(color)).reduce((sum, byte, i) => {
+    const s = byte / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+const rgbChannels=c=>Array.isArray(c)?c:c.slice(1,7).match(/../g).map(v=>parseInt(v,16));
+const blend=(fg,bg,a)=>{const base=rgbChannels(bg);return rgbChannels(fg).map((v,i)=>a*v+(1-a)*base[i]);};
+// Is this ground on the dark side? One formula for every place that decides it.
+const isDark=c=>{const [r,g,b]=rgbChannels(c).map(v=>v/255);return .2126*r+.7152*g+.0722*b<=.5;};
+// The same names the color list shows (panel colorRoles), so a message points at the field the user sees.
+const fieldNames = { bg: 'Background', surface: 'Card', text: 'Text', muted: 'Secondary', accent: 'Accent' };
+function shapeProblem(d, forApply=false, text=s=>s) {
+  if (!d || !scales.includes(d.scale) || !['system','light','dark'].includes(d.mode)) return text('Invalid chat scale or appearance mode.');
+  if(d.family==='Current'&&['light','dark'].some(s=>d[s]!=null&&!hex(d[s]?.textRoles?.label)))return text('Bold')+': '+text('enter a #RRGGBB color.');
+  for (const side of d.family==='Current' ? [] : ['light','dark']) {
+    const p = d[side], name = side === 'light' ? 'Light' : 'Dark';
+    for (const k of roles) if (!hex(p?.[k])) return `${text(name)} · ${text(fieldNames[k])}: ${text('enter a #RRGGBB color.')}`;
+    for(const [k,label] of [['selection','Selection'],['highlight','Highlight'],['sidebar','Sidebar'],['tableLine','Table lines'],['tableStripe','Table rows']])if(Object.hasOwn(p,k)&&!roleHex(k,p[k]))return `${text(name)} · ${text(label)}: ${text('Enter a valid color.')}`;
+    const err = yaziRenkleri.validate(p).errors.find(e => forApply || e.kind === 'format');
+    if (err?.kind==='format') return `${text(name)} · ${text(fieldNames[err.field]??yaziRenkleri.fields[err.field]??({focus:'Focus',error:'Errors',success:'Success'})[err.field])}: ${text('enter an opaque #RRGGBB color.')}`;
+    if (err) return `${name} · ${err.message}` + (err.kind === 'contrast' ? ` (${err.ratio.toFixed(2)}:1)` : '');
+  }
+  for (const [k, v] of Object.entries(okumaDuzeni.normalize(d.readingLayout))) {
+    // The panel's own names, so the message points at a row the user can see.
+    if (d.readingLayout?.[k] !== v) return `${text(({lineHeight:'Line spacing',lineWidthCh:'Line width',paragraphEm:'Paragraph gap',bodyFont:'Font',codeFont:'Code font',spacing:'Spacing',codeSize:'Code size',ligatures:'Ligatures'})[k]??okumaDuzeni.controls[k].label)}: ${text('enter a valid value.')}`;
+  }
+  // Absent means code colors from the theme; the only stored value is false (Hermes' own code colors).
+  if(Object.hasOwn(d,'codeColors')&&d.codeColors!==false)return text('Code colors')+': '+text('enter a valid value.');
+  // The earlier sans, mono, base and leading fields no longer reach the theme, so they are not checked; old records keep loading.
+  if(!presetNames.includes(d.family??'Graphite'))return text('Invalid family.');
+  return '';
+}
+// Where chat text is judged: the seeds as given (Hermes paints the sidebar with one unmixed) and the mixed chat background and card it paints (hostPaint's --ui-bg-chrome and --ui-bg-editor).
+const textGrounds=p=>{const dark=isDark(p.bg);return [p.bg,p.surface,mixHex(dark?'#0D0D0E':'#F3F3F3',p.bg,dark?.74:.92),codeCardBg(p)];};
+// The readability rules problem() (Apply) and readabilityIssues() (Fix all) both judge by.
+const textLow=p=>textGrounds(p).some(bg=>contrast(blend(p.text,bg,.94),bg)<4.5);
+// A set Highlight replaces the accent mix on screen: only the painted one is judged.
+const rowLow=p=>!rgbaColor(p.highlight)&&contrast(p.text,blend(p.accent,p.surface,.08))<4.5;
+const overlayRatio=(ink,fill,ground)=>hex(fill)?contrast(ink,fill):rgbaColor(fill)&&hex(ground)?contrast(ink,blend(fill,ground,alphaByte(fill)/255).map(Math.round)):NaN;
+const groundLow=(p,k,ground=chatGround(p),ink=p.text)=>overlayRatio(ink,p[k],ground)<4.5;
+function problem(d) {
+  const invalid=shapeProblem(d,true);if(invalid || d.family==='Current')return invalid;
+  for(const side of ['light','dark']){const p=d[side],name=side==='light'?'Light':'Dark';
+    if(textLow(p))return `${name}: rendered chat text contrast is below 4.5:1. Change the text or surface color.`;
+    if(rowLow(p))return `${name}: highlighted row contrast is below 4.5:1. Change the text, accent or card color.`;
+    const paint=palettePaint(p,d.family,side);
+    if(groundLow(p,'highlight',paint.ground))return `${name}: highlight contrast is below 4.5:1.`;
+    if(groundLow(p,'sidebar'))return `${name}: sidebar contrast is below 4.5:1. Change the text or sidebar color.`;
+    if(groundLow(p,'tableStripe',paint.ground,paint.rowInk))return `${name}: table row contrast is below 4.5:1. Change the text or table rows color.`;
+  }
+  return '';
+}
+// Hermes fills loading boxes, hovered rows and the selected ⌘K row with `accent`: a faint step from the background, never the palette accent,
+// and only as strong as lets the ⌘K match color (midground) still read at 4.5:1 on it; if no step toward the text does, it steps away from the text instead.
+// The palette's accent stays on primary (buttons), ring (focus) and composerRing (composer border).
+const softFill=p=>{const mark=p.selection??p.accent,tones=[p.text,legibleInk(p.text)].flatMap(to=>[.1,.08,.06,.05,.04].map(t=>mixHex(p.bg,to,t)));return tones.find(c=>contrast(mark,c)>=4.5)??tones[4];};
+// Hermes paints the sidebar seed exactly as given (the chat background is mixed 74% / 92% with its neutral chrome). The sidebar gets the Card color,
+// unless Card sits within 8/255 of that painted chat background: then one tone (12/255) darker than the chat, or lighter when there is no room below.
+// A chosen Sidebar is painted exactly, also lighter than the chat; without one the tone below stays as it was.
+function sidebarTone(p) {
+  if (hex(p.sidebar)) return p.sidebar;
+  const dark=isDark(p.bg), chat=rgbChannels(mixHex(dark?'#0D0D0E':'#F3F3F3',p.bg,dark?.74:.92));
+  // On the dark side the sidebar is never lighter than the chat; a lighter Card gives way to one tone (12/255) darker than the chat.
+  const lum=c=>{const [a,b2,c2]=rgbChannels(c);return .2126*a+.7152*b2+.0722*c2;};
+  if (dark && lum(p.surface)>.2126*chat[0]+.7152*chat[1]+.0722*chat[2] && Math.min(...chat)>=12) return '#'+chat.map(v=>(v-12).toString(16).padStart(2,'0')).join('').toUpperCase();
+  if (Math.max(...rgbChannels(p.surface).map((v,i)=>Math.abs(v-chat[i])))>=8) return p.surface;
+  const step=Math.min(...chat)>=12?-12:12;
+  return '#'+chat.map(v=>Math.min(255,v+step).toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function colors(p) {
+  const ink = legibleInk(p.accent);
+  const danger = p.error || ['#AD2137','#FFADB9'].find(c=>[p.bg,p.surface].every(bg=>contrast(c,bg)>=4.5)) || p.accent;
+  const dangerInk=legibleInk(danger);
+  return { background:p.bg, foreground:p.text, card:p.surface, cardForeground:p.text,
+    muted:p.surface, mutedForeground:p.muted, popover:p.surface, popoverForeground:p.text,
+    primary:p.accent, primaryForeground:ink, secondary:p.surface, secondaryForeground:p.text,
+    accent:softFill(p), accentForeground:p.text, border:p.muted, input:p.muted, ring:p.focus??p.accent,
+    midground:p.selection??p.accent, midgroundForeground:p.selection?legibleInk(p.selection):ink, composerRing:p.focus??p.accent,
+    destructive:danger, destructiveForeground:dangerInk, sidebarBackground:sidebarTone(p),
+    sidebarBorder:p.muted, userBubble:p.surface, userBubbleBorder:p.muted };
+}
+const cleanName=n=>typeof n==='string' && !/[\u0000-\u001f\u007f]/u.test(n) ? n.trim().normalize('NFC') : '';
+// Same name under the Turkish rule (İ/i, I/ı) or the general one (LIGHT/light): either way the user sees one name.
+const sameName=(a,b)=>a.toLowerCase()===b.toLowerCase()||a.toLocaleLowerCase('tr')===b.toLocaleLowerCase('tr');
+// Fields added after release: a stored value that is not valid marks the record damaged. Older fields are still repaired quietly.
+const newLayoutFields=['spacing','codeSize','ligatures'];
+const badNewLayout=l=>!!l&&typeof l==='object'&&newLayoutFields.some(k=>Object.hasOwn(l,k)&&okumaDuzeni.normalize(l)[k]!==l[k]);
+function readRecords(raw){
+  const rows=[],conflicts=[];let damaged=!Array.isArray(raw);
+  for(const [at,r] of (Array.isArray(raw)?raw:[]).entries()){
+    const name=cleanName(r?.name),draft=readDraft(r?.draft);
+    if(!name||shapeProblem(draft)||badNewLayout(r?.draft?.readingLayout)){damaged=true;continue;}
+    if(rows.some(item=>sameName(item.name,name))){conflicts.push({at,name,raw:r});continue;}
+    rows.push({name,draft,...(r.id === undefined ? {} : {id:r.id}),...(r.layout?{layout:normalizeLayout(r.layout)}:{})});
+  }
+  return {rows,damaged,conflicts};
+}
+function saveRecord(records,n,draft,action){
+  const name=cleanName(n),rows=[...records];
+  if(!name||shapeProblem(draft))return {rows,error:'Enter a name and complete all color fields.'};
+  const i=rows.findIndex(r=>sameName(r.name,name));
+  if(i<0)rows.push({name,draft});
+  else if(action==='copy'){
+    let k=2;
+    while(rows.some(r=>sameName(r.name,`${name} (${k})`)))k++;
+    rows.push({name:`${name} (${k})`,draft});
+  }
+  else return {rows,collision:true};
+  return {rows};
+}
+// Works on the raw list so a delete never rewrites or drops records this version skipped as damaged.
+// Only the record the list shows (readRecords' pick: the first valid one with that name) is touched; a hidden record with the same name stays as it is.
+const sound=r=>!!cleanName(r?.name)&&!shapeProblem(readDraft(r?.draft))&&!badNewLayout(r?.draft?.readingLayout);
+const shownAt=(raw,name)=>raw.findIndex(r=>sound(r)&&sameName(cleanName(r.name),name));
+function removeRecord(raw,name){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.filter((_,i)=>i!==at);}
+// Where removeRecord takes the shown record from, so Undo can put the same object back there.
+const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
+// Only rows no version of this panel can read go; a valid record hidden behind one of the same name is kept.
+const removeDamaged=raw=>Array.isArray(raw)?raw.filter(sound):[];
+const hasDamaged=raw=>!Array.isArray(raw)||!raw.every(sound);
+function updateRecord(raw,name,draft){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.map((r,i)=>i===at?{...r,draft}:r);}
+const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
+function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}
+const previewRoot = '[data-okuma-preview]';
+
+const legibleInk=c=>contrast(c,'#FFFFFF')>=contrast(c,'#000000')?'#FFFFFF':'#000000';
+const highlightColor=p=>p.highlight??mixHex(p.surface,p.accent,.08);
+// Table rows: the color the list shows when none is chosen; the chat paints the same 5% of the text color over its own ground.
+const stripeColor=p=>p.tableStripe??mixHex(p.bg,p.text,.05);
+// The chosen Table lines color, or the solid tone the theme's line (30% of the text color) shows on the chat ground,
+// so saving the shown default leaves the line as it was. The ground is hostPaint's --dt-background; fixed Graphite dark: #E6EAF0 cells on #181818.
+const chatGround=p=>isDark(p.bg)?mixHex('#0D0D0E',p.bg,.74):mixHex('#F3F3F3',p.bg,.92);
+const tableLineColor=(p,fixedDark)=>p.tableLine??(fixedDark?mixHex('#181818','#E6EAF0',.3):mixHex(chatGround(p),p.text,.3));
+const textScope = root => `${root} [data-chat-surface] :is([data-slot="aui_assistant-message-content"] .aui-md.prose, [data-slot="aui_user-message-text"])`;
+// B10: Hermes' prose gives kbd a fixed near-black ink (unreadable on dark); it takes the text color instead, its keycap tinted from that color.
+// A task item shows its checkbox, not a bullet; the list keeps its indent so mixed lists stay aligned.
+const kbdTaskCSS = root => `${root} [data-chat-surface] .aui-md kbd:not(pre *) {color:inherit;background:color-mix(in srgb, currentColor 10%, transparent);border:.07em solid color-mix(in srgb, currentColor 65%, transparent);border-bottom-width:.14em;border-radius:.3em;box-shadow:none;padding:.05em .4em}
+${root} [data-chat-surface] .aui-md li.task-list-item {list-style:none}\n`;
+// The former Codex theme's fixed colors belong to the untouched Graphite palette only; each mode is judged on its own.
+const fixedGraphite = (d, side) => { const p = d[side], g = d.family === 'Graphite Gray' && themePart('Graphite Gray', side);
+  return !!g && [...roles,'error'].every(k => p[k] === g[k]) && Object.keys(g.textRoles).every(k => p.textRoles?.[k] === g.textRoles[k]) && !['highlight','selection','focus'].some(k => k in p); };
+// side: 'light' or 'dark' when that mode shows the fixed Graphite colors; their selection tone replaces the solid one and dark keeps its own table colors.
+const textCSS = (root, p, side) => yaziRenkleri.css(textScope(root), p.textRoles)+'\n'+renkEkleri.css(root, p, textScope(root))+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
+  // A stripe on an alert box's left in the color Hermes gives that alert's title (each kind has its own light and dark tint).
+  +`${root} [data-chat-surface] [data-slot="aui_markdown-alert"] {position:relative;overflow:hidden;padding-inline-start:calc(0.75rem + 0.3em)}\n${root} [data-chat-surface] [data-slot="aui_markdown-alert"] > :first-child::before {content:"";position:absolute;inset-block:0;inset-inline-start:0;width:0.3em;background:currentColor}\n`
+  // The user's bubble is the chat ground with a share of the text color, so it stands apart on every palette (Hermes' own mix lands on the ground on some). Fixed Graphite's rule below comes later and wins.
+  +`${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] {--dt-user-bubble: color-mix(in srgb, color-mix(in srgb, ${p.text} ${isDark(p.bg)?10:8}%, var(--ui-chat-surface-background)) var(--user-bubble-keep, 100%), transparent)}\n`
+  +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} [data-chat-surface] ::selection {background:${p.selection??p.accent};color:${legibleInk(p.selection??p.accent)}}`);
+const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGraphite(d, side) && side;
+  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
+  // The table and pinned cell share an opaque underlay; the chosen stripe paints once on each.
+  if(p.tableStripe?.length===9){const {ground,rowInk}=palettePaint(p,d.family,side),table=`${root} [data-chat-surface] .aui-md-table`;
+    css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
+  return css;
+};
+const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout) + '\n' + codexBicimi.css(root, d.codexStyle);
+const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.prose :is(strong, b, span[data-streamdown="strong"]):not(pre *) {color:${color} !important}`:'';
+// The layout groups (ten, plus Chat scrollbar) are one setting for every theme, not part of a look.
+const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
+const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
+// :where() adds no weight, so the rules rank exactly as they did in the separate layout plugin; the draft preview is kept out.
+const appLayoutCSS = value => `@scope (:root) to (${previewRoot}) {
+${groupsCSS(':where(:scope)', value)}
+/* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
+[data-slot='thread-timeline'] {pointer-events:none !important}
+.thread-timeline-tick {left:auto;right:.25rem;width:max-content;padding-inline:2px;pointer-events:auto}
+[data-delegate-card] > div {border-radius:1rem !important}
+/* Desktop puts the model and final duration in one text node. Let a long model wrap rather than ellipsizing the seconds. */
+[data-delegate-card] [data-conversation-scaffold] > button ~ span {color:var(--theme-foreground)}
+[data-delegate-card] [data-conversation-scaffold] > button + span:not(.ml-auto) {min-inline-size:0;max-inline-size:60%;overflow-wrap:anywhere;text-wrap:pretty;text-align:end}
+[data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) {margin-inline-start:auto}
+[data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) + :last-child {margin-inline-start:0}
+}`;
+const previewCSS = (d, side) => d.family === 'Current' ? okumaDuzeni.css(previewRoot,d.readingLayout,d.typeLayout||true)+'\n'+boldCSS(previewRoot,d[side]?.textRoles?.label) : sideCSS(previewRoot, d, side) + '\n' + layoutCSS(previewRoot, d);
+// The draft's layout groups, with the previewed palette where a rule needs an ink.
+// With Reply footer on, the sample's time takes the color of the duration beside it, as the two are one color in the chat (there both variables hold one value; the palette's muted ink is another gray).
+const previewLayoutCSS = (d, side, layout) => groupsCSS(previewRoot, layout, d.family === 'Current' ? undefined : {text:d[side].text, muted:d[side].muted})
+  // The sticky overlay follows the viewport horizontally and the real header height vertically.
+  + `\n${previewRoot} [data-chat-surface] .aui-md-table {
+    width:100%; animation:none; scroll-snap-type:x mandatory;
+    & > table:not(.table-fixed) {width:${layout?.wideTables?'200%':'100%'} !important;table-layout:fixed}
+    & :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-inline:.5em}
+    & > [data-rt-table-tools] button {margin-top:calc(var(--rt-head-height) / 2);translate:0 -50%}
+    & th:last-child ${layout?.wideTables?', & th:nth-child(3)':''} {padding-inline-end:calc(.5em + 30px)}
+    ${layout?.wideTables?`& th:first-child {width:11%;scroll-snap-align:start}
+    & th:nth-child(2) {width:28%} & th:nth-child(3) {width:11%}
+    & th:nth-child(4) {scroll-snap-align:start}
+    & > table > :is(thead,tbody) > tr > :first-child {position:static !important}`:`& th:first-child {width:12.3%} & th:nth-child(2) {width:36%} & th:nth-child(3) {width:10.5%} & th:nth-child(4) {width:21.2%}`}
+  }`
+  // The preview cells have their own bottom border, independent of the row's top border.
+  + (layout?.tableLines === false ? `\n${previewRoot} .aui-md-table > table > tbody > tr > td { border-bottom-width: 0 !important; }` : '')
+  + (duzen.normalize(layout).replyFooter ? `\n${previewRoot} [data-slot='aui_msg-actions'] time { color: var(--ui-text-tertiary) !important; }` : '');
+// A fresh install starts on Calm; any earlier state of this plugin means the user already has a look to keep.
+const firstRunFamily = get => ['uygulanan','kayitlar','geri','current-type','custom-colors','duzen','etkin'].some(k => get(k) != null) ? null : themeNames[0];
+const mixHex=(a,b,t)=>'#'+rgbChannels(a).map((v,i)=>Math.round(v+(rgbChannels(b)[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase();
+// The same limits problem() enforces, per role, so the UI can name and fix each one.
+// Reference patch: a plain assistant message, not a mark nested inside an arbitrary image or card.
+function palettePaint(p,family,side){
+  if(family==='Calm')return side==='dark'?{ground:'#202224',rowInk:'#E3E4E4'}:{ground:'#F8F8F8',rowInk:'#2D3032'};
+  if(side==='dark'&&fixedGraphite({family,[side]:p},side))return {ground:'#181818',rowInk:'#E6EAF0'};
+  return {ground:chatGround(p),rowInk:p.text};
+}
+function readabilityIssues(p,family,side){
+  const {errors}=yaziRenkleri.validate(p);if(errors.some(e=>e.kind==='format'))return [];
+  const bad=new Set(errors.map(e=>e.field));
+  if(textLow(p)||rowLow(p))bad.add('text');
+  const paint=palettePaint(p,family,side);
+  for(const k of ['highlight','sidebar','tableStripe'])if(groundLow(p,k,paint.ground,k==='tableStripe'?paint.rowInk:p.text))bad.add(k);
+  return [...bad];
+}
+const inkTarget=surfaces=>{const worst=c=>Math.min(...surfaces.map(s=>contrast(c,s)));return worst('#FFFFFF')>=worst('#000000')?'#FFFFFF':'#000000';};
+function fixInkOn(color,surfaces){
+  if(!surfaces.length)return color;
+  const ink=inkTarget(surfaces);
+  for(let t=0;t<1;t+=.05){const c=mixHex(color,ink,t);if(surfaces.every(s=>contrast(c,s)>=4.5))return c;}
+  return ink;
+}
+// Moves each failing color only as far as needed; surfaces move only when no ink can pass.
+function fixPalette(palette,only,family,side){
+  const q={...palette,textRoles:{...palette.textRoles}};
+  const inText=k=>Object.hasOwn(q.textRoles,k),get=k=>inText(k)?q.textRoles[k]:q[k],put=(k,v)=>{if(inText(k))q.textRoles[k]=v;else q[k]=v;};
+  for(let round=0;round<80;round++){
+    const bad=readabilityIssues(q,family,side).filter(k=>!only||k===only);if(!bad.length)break;
+    const ink=inkTarget([q.bg,q.surface]);let stuck=false;
+    for(const k of bad){
+      const start=get(k),transparent=alphaRole(k)&&alphaByte(start)!==255,paint=palettePaint(q,family,side);
+      const target=transparent?legibleInk(k==='tableStripe'?paint.rowInk:q.text):['highlight','sidebar','tableStripe'].includes(k)?q.bg:ink;let done=false;
+      for(let t=.05;t<=1.001&&!done;t+=.05){const mix=mixHex(start,target,Math.min(t,1));put(k,transparent?mix+start.slice(7):mix);done=!readabilityIssues(q,family,side).includes(k);}
+      if(!done&&transparent){put(k,start);continue;} // Changing opacity or the page behind the user's overlay is not a color fix.
+      if(!done)stuck=true;
+    }
+    if(stuck){only=undefined;const away=ink==='#FFFFFF'?'#000000':'#FFFFFF';q.surface=mixHex(mixHex(q.surface,q.bg,.25),away,.08);q.bg=mixHex(q.bg,away,.08);}
+    else if(bad.every(k=>alphaRole(k)&&get(k)===palette[k]))break;
+  }
+  return q;
+}
+// Hermes paints a theme through these mixes (applyTheme + styles.css); the preview needs the same result.
+const chromePaint=bg=>isDark(bg)?`color-mix(in srgb, ${bg} 74%, #0d0d0e)`:`color-mix(in srgb, ${bg} 92%, #f3f3f3)`;
+function hostPaint(p){
+  const dark=isDark(p.bg);
+  const [card,bubble,neutralCard,code]=dark?[38,46,'#161618','#ffffff']:[22,0,'#fcfcfc','#141414'];
+  const bg=chromePaint(p.bg),editor=`color-mix(in srgb, ${p.surface} ${card}%, ${neutralCard})`,userBubble=`color-mix(in srgb, ${p.surface} ${bubble}%, ${neutralCard})`;
+  const foreground=`color-mix(in srgb, ${p.text} 94%, transparent)`,c=colors(p);
+  return {'--ui-base':p.text,'--ui-bg-chrome':bg,'--ui-chat-surface-background':bg,'--dt-background':bg,'--ui-bg-editor':editor,'--dt-card':editor,
+    '--ui-chat-bubble-background':userBubble,'--dt-user-bubble':userBubble,'--ui-text-primary':foreground,'--dt-foreground':foreground,
+    '--ui-text-tertiary':`color-mix(in srgb, ${p.text} 54%, transparent)`,'--dt-muted-foreground':`color-mix(in srgb, ${p.text} 54%, transparent)`,
+    '--dt-border':c.border,'--dt-user-bubble-border':c.userBubbleBorder,'--dt-input':c.input,'--dt-ring':c.ring,'--dt-primary':c.primary,'--dt-primary-foreground':c.primaryForeground,
+    '--dt-destructive':c.destructive,'--ui-inline-code-background':`color-mix(in srgb, ${code} ${dark?7:5}%, transparent)`,'--ui-inline-code-foreground':`color-mix(in srgb, ${code} 88%, transparent)`};
+}
+// Hermes' theme list names an untouched built-in theme by its card name; edited colors (a chosen Sidebar included) read as Custom.
+const untouched = d => themes[d.family] && ['light','dark'].every(s => stableJSON(d[s]) === stableJSON(themePart(d.family, s)));
+const readingThemeLabel = (d, name) => 'Readmorph · ' + (name.endsWith('grafit') ? 'Graphite' : untouched(d) ? themeLabel(d.family) : 'Custom');
+// Hermes paints its whole interface with these colors: below 3:1 the settings screen itself becomes unreadable.
+// Judged on the seed and on the chat background Hermes actually paints from it (textGrounds' third ground, hostPaint's --ui-bg-chrome).
+const applyProblem=d=>shapeProblem(d)||(d.family!=='Current'&&['light','dark'].some(s=>![d[s].bg,chatGround(d[s])].every(bg=>contrast(d[s].text,bg)>=3))?'Main text and background are below 3:1.':'');
+// Hermes' highlighter colors comments #768390 (github-dark-dimmed) / #57606A (github-light-default). On some palettes'
+// painted code card (same mix as hostPaint's --ui-bg-editor) that is just under 4.5:1: lift only that ink, only as far as needed.
+const codeComment={dark:'#768390',light:'#57606A'};
+const codeCardBg=p=>isDark(p.bg)?mixHex('#161618',p.surface,.38):mixHex('#FCFCFC',p.surface,.22);
+const commentCSS=(root,p,side,bg=codeCardBg(p))=>{const c=codeComment[side];if(contrast(c,bg)>=4.5)return '';
+  return `${root} [data-chat-surface] [data-slot="code-card"] pre span:is([style*="${c}" i],[style*="rgb(${rgbChannels(c).join(', ')})"]) {color:${fixInkOn(c,[bg])} !important}`;};
+// Hermes' Glass mode (its default) makes the sidebar transparent over the chat field; this keeps the sidebar painted with its own seed.
+const sidebarCSS=':scope [data-tour="sessions-sidebar"] {--ui-sidebar-surface-background: var(--ui-bg-sidebar)}';
+const calmReadingCSS = d => `
+:scope {--rt-chart-colors:#F8F8F8 #2D3032 #595D60 #496775 #ECEEEF;--rt-paper:#F8F8F8;--rt-ink:#2D3032;--rt-note:#595D60;--rt-link:#395B70;--rt-band:#ECEEEF}
+:scope.dark {--rt-chart-colors:#202224 #E3E4E4 #BBC0C2 #A4C1CE #2B2E30;--rt-paper:#202224;--rt-ink:#E3E4E4;--rt-note:#BBC0C2;--rt-link:#A9C7D6;--rt-band:#2B2E30}
+[data-slot="aui_thread-viewport"], [data-slot="aui_assistant-message-content"], img[src^="data:image/svg+xml"][src*="--pele-bg"] {background-color:var(--rt-paper)!important}
+[data-slot="aui_assistant-message-content"] {color:var(--rt-ink)!important;
+  & :is(li,td,th,strong), & table * {color:var(--rt-ink)!important}
+  & :is(th,thead) {background-color:var(--rt-band)!important}
+  & a, & a * {color:var(--rt-link)!important;text-decoration-line:underline!important}
+  ${d.readingLayout.paragraphEm===okumaDuzeni.defaults.paragraphEm?`& .aui-md p {margin-block:.25em!important}
+  & .aui-md p:has(>strong:only-child) {margin-block:.75em .28em!important}`:''}
+  & .aui-md ol {margin-block:.25em .6em!important}
+  & .aui-md li + li {margin-block-start:.25em!important}
+  & .aui-md .aui-md-table :is(td,th) {padding:.35em .5em!important;vertical-align:top;font-variant-numeric:tabular-nums}
+  & button[aria-label="Open diagram"] > div {padding-block-start:0!important}
+  & button[aria-label="Open diagram"] img {margin-block:0!important}
+}
+${['light','dark'].filter(side=>d[side].text===themePart('Calm',side).text).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} :where([data-slot="aui_assistant-message-content"]) p {color:var(--rt-ink)!important}`).join('\n')}
+${['light','dark'].filter(side=>!d[side].tableStripe).map(side=>`:scope${side==='dark'?'.dark':':not(.dark)'} [data-slot="aui_assistant-message-content"] tbody tr:nth-child(even) {background-color:var(--rt-band)!important}`).join('\n')}
+span.truncate > span[class~="text-muted-foreground/80"] {color:var(--rt-note)!important}
+[role="dialog"]:has(.touch-none img[src^="data:image/svg+xml"][src*="--pele-bg"]) {width:98vw!important;max-width:98vw!important;height:96dvh!important;max-height:96dvh!important;
+  & .touch-none .absolute.inset-0 {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  & .origin-center img {width:98vw!important;height:auto!important;max-width:none!important;max-height:none!important}
+}`;
+function makeTheme(d, name, lenient=false) {
+  return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
+    description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
+    // Keep the applied theme out of the draft preview.
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${previewRoot}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n}` };
+}
+
+// Hue survives black, white and grays, where the color alone no longer carries it.
+function toHsv(color,keepHue=0){
+ const rgb=rgbChannels(color).map(b=>b/255),[r,g,b]=rgb,max=Math.max(...rgb),delta=max-Math.min(...rgb);
+ const h=delta?((max===r?(g-b)/delta:max===g?2+(b-r)/delta:4+(r-g)/delta)*60+360)%360:keepHue;
+ return {h,s:max?delta/max:0,v:max};
+}
+function fromHsv({h,s,v}){
+ const channel=n=>{const k=(n+h/60)%6;return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');};
+ return ('#'+[5,3,1].map(channel).join('')).toUpperCase();
+}
+
+// Parse at the input boundary. Elsewhere a color is always RGB bytes plus an optional non-FF alpha byte.
+function colorText(raw,short=false){
+ const text=String(raw??'').trim();if(text.length>96)return null;
+ let digits=text.replace(/^#/,'');
+ if(short&&/^[\da-f]{3,4}$/i.test(digits))digits=[...digits].map(x=>x+x).join('');
+ if(/^(?:[\da-f]{6}|[\da-f]{8})$/i.test(digits))return rgbaHex(digits.match(/../g).map(x=>parseInt(x,16)));
+ const m=/^(rgb|hsl)(a?)\(([^()]*)\)$/i.exec(text);if(!m)return null;
+ const body=m[3].trim(),comma=body.includes(','),parts=comma?body.split(/\s*,\s*/):body.split(/\s*\/\s*/);
+ const channels=comma?parts.slice(0,3):parts[0].split(/\s+/),alpha=comma?parts[3]:parts[1];
+ if(channels.length!==3||parts.length>(comma?4:2)||(m[2]&&alpha===undefined))return null;
+ const number=(s,unit='')=>{if(unit&&!s.endsWith(unit))return NaN;const n=unit?s.slice(0,-unit.length):s;return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(n)?Number(n):NaN;};
+ const percent=s=>number(s,'%')/100,unit=n=>n>=0&&n<=1;
+ const a=alpha===undefined?1:alpha.endsWith('%')?percent(alpha):number(alpha);if(!unit(a))return null;
+ let rgb;
+ if(m[1].toLowerCase()==='rgb'){
+   const fractions=channels.map(s=>s.endsWith('%')?percent(s):number(s)/255);if(!fractions.every(unit))return null;
+   rgb=fractions.map(n=>Math.round(255*n));
+ }else{
+   const [h,s,l]=[number(channels[0].replace(/deg$/i,'')),...channels.slice(1).map(percent)];
+   if(!Number.isFinite(h)||!unit(s)||!unit(l))return null;
+   const v=l+s*Math.min(l,1-l);rgb=rgbChannels(fromHsv({h:(h%360+360)%360,s:v?2*(1-l/v):0,v}));
+ }
+ return rgbaHex([...rgb,Math.round(a*255)]);
+}
+function formatColor(c,format){
+ if(format==='HEX')return c.toUpperCase();
+ const rgb=rgbChannels(c),a=alphaByte(c),fmt=n=>Number(n.toFixed(4));
+ const name=format.toLowerCase()+(a===255?'':'a');let fields=rgb;
+ if(format==='HSL'){
+   const {h,s,v}=toHsv(c),l=v*(1-s/2),d=Math.min(l,1-l);
+   fields=[fmt(h),fmt((d?(v-l)/d:0)*100)+'%',fmt(l*100)+'%'];
+ }
+ return name+'('+[...fields,...(a===255?[]:[fmt(a/255)])].join(', ')+')';
+}
+
+const codeFontFiles = {"Fira Code":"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"};
+// Static visual assets only: the reference script and its storage are never loaded.
+const v9CSS="@scope (.rt-panel){\n*{box-sizing:border-box}/* Settings follow Hermes; only .preview owns the draft palette. */\n  :scope{color-scheme:inherit;--ui:var(--theme-background-seed,Canvas);--panel:var(--theme-card-seed,Canvas);--line:var(--dt-border,ButtonBorder);--muted:var(--dt-muted-foreground,GrayText);--ink:var(--theme-foreground,CanvasText);--accent:var(--theme-primary,Highlight);--well:color-mix(in srgb,var(--ink) 7%,var(--panel));--active:color-mix(in srgb,var(--ink) 16%,var(--panel))}:scope{margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,\"Inter\",\"Segoe UI\",sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}button:hover{color:#fff}button:disabled{cursor:default;opacity:.4}header{height:72px;display:flex;align-items:center;gap:12px;padding:0 36px;border-bottom:1px solid #24262a}h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}header .spacer{flex:1}.muted{color:var(--muted)}.quiet{font-size:12px;color:var(--muted)}.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;padding:22px 36px 24px;max-width:1500px;margin:auto;align-items:start}.preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;padding:0 24px 10px;min-height:660px;display:flex;flex-direction:column}.preview-label{display:flex;align-items:center;gap:7px;color:var(--secondary);font-size:11px;margin-bottom:18px}.dot{width:6px;height:6px;border-radius:50%;background:#83b49a}.chat{width:100%;max-width:75ch;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px}.question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}.meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 20px}.chat h2{font-size:1.4em;line-height:1.3;margin:0 0 12px;letter-spacing:-.4px;color:var(--headings);font-weight:650}.chat p{margin:0 0 var(--pg)}.preview{background-color:var(--rt-painted-bg,var(--bg))}.preview:has(>.rt-surface-clip){position:relative;isolation:isolate}.rt-surface-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1}.rt-surface-clip{--rt-chrome:var(--rt-painted-bg,var(--bg));--rt-direction:to right}:dir(rtl)>.rt-surface-clip{--rt-direction:to left}.rt-surface-clip::before{content:\"\";position:absolute;left:var(--rt-origin-x);top:var(--rt-origin-y);width:100vw;height:100vh;will-change:transform;background:linear-gradient(var(--rt-direction),color-mix(in srgb,var(--rt-chrome) var(--translucency-glass-keep,100%),transparent) var(--glass-rail-edge,0px),var(--rt-chrome) var(--glass-rail-edge,0px))}.chat :is(p,li,h2,th,td,pre,code,.question){-webkit-text-fill-color:var(--rt-body-fill,currentColor)}.chat :is(a,b,pre span,pre i,button){-webkit-text-fill-color:currentColor}.chat b{color:var(--bold)}.chat a{color:var(--links);text-decoration:underline}.chat ul{padding-left:22px;margin:10px 0 12px}.chat li{padding:2px 0}.chat li::marker{color:var(--headings)}code{color:var(--code);font-size:.91em;background:var(--card);padding:2px 4px;border-radius:3px}pre{margin:12px 0;background:var(--card);padding:14px 16px;line-height:1.65;position:relative;overflow:auto;font-size:.88em;border-radius:0;white-space:pre-wrap}pre span{color:var(--code)}pre i{font-style:normal;color:var(--links)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.9em;text-align:left}th,td{padding:9px 12px;vertical-align:top}th{font-weight:550;color:var(--headings);background:var(--card);border-bottom:1px solid var(--tablelines)}td{color:var(--rt-row-ink,inherit);border-bottom:1px solid var(--tablelines)}tr:nth-child(even) td{background:var(--tablerows)}.details{color:var(--secondary);font-size:11px;margin:14px 0}.examples{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;margin:10px 0 12px}.examples span{padding:3px 6px;border-radius:3px}.composer{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--tablelines);padding:10px 12px;border-radius:12px;color:var(--secondary);font-size:13px;margin-top:12px}.send{border-radius:50%;width:27px;height:27px;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px}.inspector{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 18px #0002;position:relative;min-width:0}.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);padding:8px 14px 0;gap:3px}.tabs button{padding:12px 2px;color:var(--muted);font-size:12px;border-bottom:2px solid transparent}.tabs button.active{border-color:#d6d9df;color:var(--ink);font-weight:600}.pane{display:none;padding:18px 19px 20px;min-height:420px}.pane.active{display:block}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;font-size:13px;font-weight:600}.sectionhead button{font-size:11px;font-weight:400;color:var(--muted)}.seg{display:flex;background:#24262b;padding:2px;border-radius:5px;gap:1px}.seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:3px;font-size:11px;white-space:nowrap}.seg button.active{background:#3a3c43;color:var(--ink)}.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 9px;margin-top:20px}.theme{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:11px;color:var(--muted)}.swatch{width:100%;height:49px;padding:7px 10px;text-align:left;border:1px solid #393b42;border-radius:5px;position:relative}.swatch strong{font-size:18px;line-height:1.1;font-weight:600;letter-spacing:-.5px}.swatch i{display:block;width:70%;height:1px;background:currentColor;opacity:.55;margin-top:4px}.swatch i:last-child{width:48%}.theme.active .swatch{outline:1px solid #b5c8e3;border-color:#b5c8e3}.theme.active{color:var(--ink)}.check{position:absolute;top:4px;right:6px;font-size:10px}.actionline{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--muted)}.rule{border:0;border-top:1px solid var(--line);margin:20px 0}.setting{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;color:#b9bdc5}.setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}.setting option{background:var(--panel)}.range{margin:17px 0 15px}.range .labels{display:flex;justify-content:space-between;color:#b9bdc5;margin-bottom:4px}.value{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:2px;background:#55575f;border-radius:1px}input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}input[type=range]::-moz-range-track{height:2px;background:#55575f}input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}.switch{width:27px;height:15px;border-radius:10px;border:1px solid #646871;background:#303238;position:relative;flex-shrink:0}.switch:after{content:'';position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#9b9ea6}.switch[aria-checked=true]{background:#d1d5de;border-color:#d1d5de}.switch[aria-checked=true]:after{left:14px;background:#27292e}header .switch[aria-checked=true]{background:#3d9464;border-color:#3d9464}header .switch[aria-checked=true]:after{background:white}.foot{border-top:1px solid var(--line);height:45px;display:flex;align-items:center;gap:14px;padding:0 19px;font-size:11px;color:var(--muted)}.foot .spacer{flex:1}.primary{background:#e1e4eb;color:#191a1e!important;font-weight:550;padding:5px 14px;border-radius:5px}.primary:disabled{background:#383a40;color:#b0b3bc!important}.color-group{margin:17px 0}.color-group h3{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 7px}.rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}.role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px;color:#cdd0d7}.role:hover,.role.active{background:#292c32}.color-dot{width:15px;height:15px;border:1px solid #777c86;border-radius:50%;flex-shrink:0}.popover{position:absolute;z-index:3;right:calc(100% + 14px);width:260px;background:#212226;border:1px solid #41434b;box-shadow:0 12px 28px #0005;padding:13px;border-radius:9px;display:none}.popover.open{display:block}.picker-area{height:145px;position:relative;margin:13px 0;display:grid;place-items:center}.spectrum{width:100%;height:140px;border-radius:4px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(211 100% 50%));position:relative;cursor:crosshair;touch-action:none}.point{width:11px;height:11px;border:2px solid white;border-radius:50%;position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 2px black;pointer-events:none}.hue{background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red);height:7px;border-radius:5px;position:relative;margin:10px 0 16px;cursor:crosshair;touch-action:none}.rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}.opacity-row{display:flex;align-items:center;gap:6px;font-size:12px}.opacity-strip{flex:1;min-width:35px;border-radius:5px;background:linear-gradient(to right,transparent,var(--overlay)),var(--checks)}.opacity-strip input{appearance:none;display:block;width:100%;height:12px;margin:0;background:transparent;cursor:pointer}.opacity-strip input::-webkit-slider-thumb{appearance:none;width:12px;height:16px;border:2px solid white;border-radius:5px;background:transparent;box-shadow:0 0 0 1px #555}.opacity-row input[type=number]{width:4em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;text-align:end}.opacity-row:has(:disabled) .opacity-strip{opacity:.5}.hexrow select{max-width:5em;font:11px system-ui;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px}#picker :is(input,select,button):focus-visible{outline:2px solid currentColor;outline-offset:2px}.hexrow{display:flex;align-items:center;gap:7px}.hexrow input{width:0;flex:1;background:#18191d;border:1px solid #3c3e45;padding:6px 7px;border-radius:4px;font:11px monospace}.hexrow button{padding:4px;color:#c1c5ce}.contrast{font-size:11px;color:#a6aab3;display:flex;justify-content:space-between;margin-top:14px}.rt-v9-fold{border-top:1px solid var(--line);padding:13px 0}.rt-v9-fold summary{cursor:pointer;font-weight:550;list-style:none;display:flex;justify-content:space-between}.rt-v9-fold summary::after{content:'›';color:var(--muted)}.rt-v9-fold[open] summary::after{content:'⌄'}.rt-v9-fold[open] summary{margin-bottom:10px}.hint{font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 10px}.drawer{position:absolute;right:0;top:73px;background:var(--panel);border:1px solid var(--line);border-radius:8px;width:300px;margin-right:36px;z-index:5;padding:18px;box-shadow:0 8px 24px #0005}.drawer[hidden]{display:none}.savedrow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:13px 0}.savedrow button:first-of-type{margin-left:auto}.savedrow button{color:var(--muted);font-size:11px}.named{width:100%;background:#22242a;border:1px solid var(--line);border-radius:4px;padding:7px 9px;margin:8px 0}.disabled-preview{opacity:.5}.copybtn{float:right;font-size:11px;color:var(--secondary)}@container rt-panel (max-width:800px){.work{grid-template-columns:1fr;gap:20px;padding:20px}.inspector{width:100%}.preview{padding:0;min-height:550px}.popover{right:10px;top:80px!important}header{padding:0 20px}.drawer{margin-right:20px}}\n\n/* V4: stable workspace and density */\nheader{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24px;gap:28px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}.inspector{height:calc(100dvh - 100px);max-height:700px;min-height:440px;display:flex;flex-direction:column;position:sticky;top:16px;box-shadow:0 3px 14px #0002}.tabs{flex:none;padding:0 15px;gap:0}.tabs button{height:44px;padding:0;font-size:12px}.pane{min-height:0;padding:16px;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent}.pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}.pane::-webkit-scrollbar{width:3px}.pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}.foot{flex:none;height:44px;padding:0 16px;gap:12px}.sectionhead{margin-bottom:12px}.themes{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 6px;margin-top:14px}.theme{min-width:0;font-size:10px;gap:4px;line-height:1.25}.swatch{height:43px;padding:5px 6px}.swatch strong{font-size:16px}.check{right:3px;top:3px}.theme.new .swatch{display:grid;place-items:center;border-style:dashed;color:#9b9ea6}.theme.new svg{width:16px;height:16px}.actionline{margin-top:12px}.rule{margin:17px 0}.range{margin:11px 0 8px}.range .labels{margin:0}.setting{min-height:34px}.rt-v9-fold{padding:12px 0}.rt-v9-fold[open] summary{margin-bottom:7px}.color-group{margin:12px 0 17px}.role{min-height:32px}.switch{width:28px;height:16px}.switch:after{top:2px;width:10px;height:10px}.switch[aria-checked=true]:after{left:14px}.preview{min-height:0;padding:0 16px 10px}.preview-label{margin-bottom:12px}.chat{max-width:75ch}.meta{margin-bottom:14px}.chat h2{margin-bottom:8px}.chat ul{margin:6px 0 10px}.chat li{padding:0}.chat pre{padding:10px 12px;margin:10px 0}th,td{padding:7px 9px}.details{margin:9px 0}.examples{margin:6px 0;gap:8px}.composer{margin-top:8px;padding:7px 10px}.attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}.attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}.attachment.small svg{width:96px;height:38px}.attachment .label{line-height:1.4}.meta svg,.details svg,button svg{vertical-align:middle}.drawer{top:54px;width:340px;max-height:calc(100dvh - 75px);overflow:auto;margin-right:32px;padding:16px}.savedrow{gap:10px;padding:10px 0}.savedrow .mini{width:54px;height:44px;border:1px solid #464951;border-radius:5px;padding:5px 7px;flex:none}.mini b{font-size:17px;line-height:1}.mini i{display:block;width:90%;height:1px;background:currentColor;margin-top:4px}.mini i:last-child{width:55%}.savedrow .looklabel{min-width:0;flex:1;overflow-wrap:anywhere}.savedrow .looklabel small{display:block;color:var(--muted);font-size:10px}.savedrow button:first-of-type{margin-left:0}.savedrow button{padding:5px}.lookmenu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding:4px 0 10px}.lookmenu button,.drawer-actions button{padding:5px 8px;border-radius:4px;background:#27292e;font-size:11px}.drawer-actions{display:flex;gap:6px;justify-content:space-between;margin-top:12px}.drawer .named{margin:4px 0 8px}.drawer .primary{width:100%}.popover{z-index:8}.contrast{margin-top:9px}.contrastHint{font-size:10px}.picker-area:focus-within{outline:0}.spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}.keyboardhint{font-size:10px;color:var(--muted);margin:0 0 8px}.disabled-preview{opacity:1}.disabled-preview .dot{background:#91949b}.preview-label .modebadge{margin-left:auto;color:var(--secondary)}\n@container rt-panel (max-width:900px){.work{gap:18px;padding:16px 20px}.preview{padding:0 4px}.inspector{height:calc(100dvh - 90px)}header{padding:0 20px}.drawer{margin-right:20px}}@container rt-panel (max-width:760px){.work{grid-template-columns:1fr}.inspector{position:relative;top:auto;min-height:480px;height:560px;max-height:none}.preview{padding:0 4px}.popover{right:8px;top:58px!important}.drawer{max-width:calc(100% - 40px)}.chat{overflow-wrap:anywhere}}\n/* V5 refinements */\n.work{align-items:stretch}.preview{height:calc(100dvh - 100px);max-height:700px;min-height:440px;overflow:hidden;padding-bottom:0}.chat{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 2px 8px}.composer{flex:none}.preview-label{flex:none;gap:8px}.preview-label select{background:var(--card);color:var(--text);border:1px solid var(--tablelines);border-radius:4px;padding:3px 6px;font-size:11px}.theme{font-size:11px}.themes{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.swatch{height:45px}.looklink{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:38px;text-align:left;color:var(--ink);padding:3px 0}.looklink svg{display:none}.looklink:hover{background:#23252a}.numeric{display:flex;align-items:center;gap:2px;font-size:11px;color:var(--muted)}.numeric input{width:48px;text-align:right;color:var(--ink);background:transparent;border:0;padding:2px 1px;font-variant-numeric:tabular-nums;appearance:textfield}.numeric input::-webkit-inner-spin-button{appearance:none}.range input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,#b7bac2 var(--fill),#474951 var(--fill))}.range input[type=range]::-moz-range-progress{background:#b7bac2;height:2px}.switchrow{cursor:pointer}.switchrow:hover{color:var(--ink)}.sectionhead{margin-bottom:8px}.range{margin:8px 0 5px}.rt-v9-fold{padding:10px 0}.color-group{margin:9px 0 13px}.role{min-height:32px}.chat .long-code{display:none;color:inherit}.chat[data-kind=Code] .long-code{display:inline}.chat[data-kind=Text]>pre,.chat[data-kind=Text]>.tablewrap,.chat[data-kind=Text]>.attachment,.chat[data-kind=Text]>.examples,.chat[data-kind=Code]>:not(.question,.meta,pre,.details),.chat[data-kind=Tables]>:not(.question,.meta,.tablewrap,.details),.chat[data-kind=Images]>:not(.question,.meta,.attachment,.details){display:none}.chat[data-kind=Images] .attachment svg{width:min(100%,340px);height:auto}.chat[data-kind=Images] .attachment.small svg{width:140px}.chat[data-kind=Tables] table{min-width:0}.drawer{top:100px;right:0}.drawer[hidden],[hidden]{display:none!important}dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}dialog::backdrop{background:#0007}dialog h3{margin:0 0 8px;font-size:14px}.dialog-actions{display:flex;justify-content:flex-end;gap:15px;margin-top:15px}#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292b30;border:1px solid #484a51;border-radius:6px;padding:9px 15px;z-index:20;opacity:0;pointer-events:none;transition:opacity .15s}#notice.show{opacity:1} @container rt-panel (max-width:760px){.preview{height:550px;max-height:none}.drawer{top:60px}.chat{max-width:100%!important}} \n\n/* V6 — fewer labels, one workspace */\n#themes .sectionhead{margin-bottom:10px}.theme-status:empty{display:none}.theme-status{font-size:11px;color:var(--muted);margin-top:8px}.theme-status:has(#themeState:empty){display:none}.inline-looks{padding:0;margin:0}.inline-looks .looks-head{margin-bottom:8px}.inline-looks .hint{margin:4px 0 10px}.savedrow{padding:8px 0}.save-look{width:100%;text-align:left;padding:8px 0;color:var(--ink);font-size:12px}.save-look:hover{color:var(--accent)}.look-tools{margin-top:9px;color:var(--muted);font-size:11px}.look-tools summary{cursor:pointer}.look-tools .drawer-actions{margin-top:6px;justify-content:flex-start}.color-group h3{display:flex;align-items:center;justify-content:space-between}.group-reset{font-size:11px;color:var(--muted);font-weight:400}.rt-v9-fold summary{position:relative}.rt-v9-fold .group-reset{margin-left:auto}.layout-header{display:flex;align-items:center;justify-content:space-between}.popover{position:fixed!important;right:auto!important;top:12px;max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);overflow:auto;overscroll-behavior:contain}.hexrow{gap:5px}.hexrow #previousSwatch{width:14px;height:26px;border-radius:3px;flex:none}.hexrow #currentSwatch{width:18px!important}.hexrow input{min-width:0;flex:1}.hexrow input[aria-invalid=true]{border-color:#e78585}#hexError{color:#f0a0a0;margin:5px 0}.group-reset:disabled,#resetRole:disabled{opacity:.35;cursor:default}.theme{font-size:12px}.theme .swatch{min-height:38px}.pane{padding:16px}.sectionhead{font-weight:500}.foot{flex-shrink:0}.hint{color:#a5a8b0}.layout-reset{display:flex;justify-content:flex-end;margin:0 0 3px}.theme-status{min-height:0}.looklabel{font-size:12px}\n@media(max-height:520px){.inspector,.preview{min-height:360px}.popover .spectrum{max-height:120px}}\n\n#previewKind[hidden], [hidden]{display:none!important}.preview-label #compare{margin-left:auto;padding:3px 9px;border:1px solid #393b41;border-radius:4px}.preview-label #compare[aria-pressed=true]{background:var(--card);color:var(--text)}.native-theme{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #35373c;border-radius:5px;padding:8px 10px;color:var(--ink);text-align:left;margin-top:7px}.native-theme small{color:var(--muted);font-size:10px}.native-theme[aria-pressed=true]{border-color:#a5bdd9}.themes{margin-top:13px}.theme-status:empty{display:none}.inline-looks .looks-head{margin-bottom:10px}.personal-card{position:relative;min-width:0}.personal-card .theme{width:100%}.personal-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.delete-theme{position:absolute;right:3px;top:2px;font-size:12px;padding:2px 4px;background:#191a1ecc;border-radius:3px;color:#ddd}.delete-theme[data-confirm]{font-size:10px;color:#ff9a91}.inline-looks #savedList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.inline-looks #savedList:empty{display:none}.immediate{border-top:1px solid var(--line);margin-top:14px;padding-top:9px}.immediate .hint{margin:0 0 10px}.font-name{width:150px;border:0;border-bottom:1px solid #393b41;background:transparent;text-align:right;padding:5px 2px}.font-status{margin:0 0 5px;text-align:right}.readability{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e0b394;font-size:11px;margin:12px 0}.readability button,#fixRole{color:#e6e8ec;border-bottom:1px solid #777;font-size:11px}.contrast{gap:6px}.contrast #ratio{margin-left:auto}.group-reset[data-reset=colors], [data-reset=type]{display:none!important}.layout-reset{margin-top:8px}.sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}.chat-scrollbar .chat{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}.menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}#undo{position:fixed;bottom:24px;left:50%;transform:translateX(100px);z-index:100;background:#33363c;color:#fff;padding:8px 14px;border-radius:5px}#quickDialog,#commandDialog{width:300px} .command-row{display:block;text-align:left;padding:10px 0;width:100%;border-bottom:1px solid var(--line)}.preview-label .modebadge:empty{display:none}#quick,#commands{padding:5px 7px} .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important} \n/* V8 — native controls, fewer boundaries */\nheader{height:60px;padding:0 32px}.work{padding-top:18px;gap:32px}.inspector{box-shadow:0 4px 14px #0001}.tabs{padding:0 12px;gap:0}.tabs button{padding:13px 0;font-size:12px}.pane{padding:16px;}.sectionhead{font-size:12px;color:var(--muted)}.native-theme{border:0;border-radius:4px;padding:7px 0;gap:8px;justify-content:flex-start}.native-theme:before{content:'';width:12px;height:12px;border-radius:50%;border:1px solid #858891;flex:none}.native-theme[aria-pressed=true]:before{border:4px solid #bac9df}.native-theme small{margin-left:auto;font-size:11px}.native-theme:hover{color:var(--ink)}.swatch{height:46px;border-radius:4px}.theme.active .swatch{outline:0;border-color:#a8bcd6}.theme{font-size:11px}.new-theme{font-size:19px!important;line-height:24px;width:28px;text-align:center;color:var(--ink)!important;border-radius:4px}.new-theme:hover{background:#292b30}.inline-looks .looks-head{margin-bottom:8px;color:var(--ink)}.rule{margin:16px 0;border-color:#2b2d32}.rt-v9-fold{border-top-color:#2c2e33;padding:9px 0}.setting{min-height:34px}.font-name{border-bottom-color:transparent}.font-name:hover,.font-name:focus{border-bottom-color:#555861}.color-group{margin:7px 0 14px}.role{min-height:33px}.foot{padding:0 16px}.primary:disabled{opacity:1;color:#9b9ea6!important;background:#2b2d32}.attachment.small svg{width:64px;height:64px;object-fit:cover}.attachment.small svg{overflow:hidden}.chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}.chat.round-bubbles .meta{margin-right:7px}.chat:not(.round-bubbles) .meta{margin-top:-24px;margin-bottom:12px;transform:translateY(-7px);padding-right:6px}.chat:not(.round-bubbles) .question{margin-right:76px}.chat .attachment .label{font-size:11px}.preview-label #compare{border:0;padding:4px 8px}.preview-label #compare:hover{background:var(--card)}.inspector.is-comparing .pane{opacity:.55}.popover{box-shadow:0 8px 20px #0004}.foot button:disabled{opacity:.55}.foot .primary:disabled{opacity:1}.chat:not(.show-scrollbar){scrollbar-width:none}.chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}.preview{height:calc(100dvh - 96px)}@container rt-panel (max-width:760px){.preview{height:550px}.work{padding:12px;gap:16px}header{padding:0 16px}}\n\n/* V9 — final visual refinement, no new settings */\n#saveLook.new-theme{width:auto;font-size:12px!important;line-height:28px;padding:0 6px;font-weight:500;color:#c7cad2!important}\n#emptyLooks{display:none!important}.native-theme{margin-top:6px}.native-theme:hover{background:#ffffff05}.theme .check{color:#c2d4ea}.theme .check svg{width:14px;height:14px;stroke-width:2.2}.theme{font-size:11.5px}.theme .swatch{height:47px}.numeric input:hover,.numeric input:focus{box-shadow:0 1px #737780}.font-name{padding-right:19px;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%239b9ea6' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 3px center}.foot button:disabled{opacity:.85;color:#92959d}.preview-label #compare{display:flex;align-items:center;gap:6px;padding:5px 7px}.preview-label #compare:hover{border-radius:4px}header button:disabled{opacity:.4;cursor:default}\n#colors.editing-color > :not(#picker){display:none!important}#picker.popover{position:static!important;width:auto;max-width:none;max-height:none;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;inset:auto!important}#picker .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}#picker #closePicker{order:-1;padding:6px 4px}#picker #roleName{flex:1;font-size:13px;font-weight:500}#picker .spectrum{height:164px;max-height:none}\n\n  #picker .hexrow{margin-top:12px}#picker .hexrow input{flex:1;min-width:0}#picker .contrast{margin-top:12px}#picker .hue{height:9px}\n\n  #picker #contrastHint{font-size:11px}#picker .sectionhead button{min-width:26px}#picker .picker-area{height:auto;margin-top:8px}\n.chat .examples{gap:8px;margin:10px 0 12px;align-items:center}.chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}.chat .examples .focus-example{margin-left:auto}.chat .long-code{font-size:inherit}.chat .attachment .label span{opacity:.8}.chat .attachment{margin-top:12px}.chat .details{margin-top:10px}.chat{padding-right:5px}.preview .chat{scrollbar-gutter:stable}.preview-label .dot{opacity:.8}\n@media(max-height:560px){#picker .spectrum{height:110px}}\n@container rt-panel (width > 760px){.preview,.inspector{height:calc(100dvh - 100px);max-height:none}}\n\n:scope{container:rt-panel / inline-size;width:100%;min-width:0}.rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.rt-quick{margin:0;padding:0;border:0;z-index:4}.rt-quick .rt-hm-box{left:auto!important;right:0}.rt-quick:disabled{pointer-events:none;opacity:.4}.foot>span:first-child{flex:1}.pane.active{display:block}.seg button[aria-pressed=true]{background:#383b42;color:var(--ink)}.preview .chat .long-code{display:inline}.preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}.chat pre{font-size:var(--rt-code-size);white-space:pre;border-radius:0}.chat p code{font-size:var(--rt-inline-size)}.chat pre span:not(.long-code){color:var(--rt-syntax)}.chat pre i{color:var(--rt-keyword)}.preview[data-layout-flags~=roundedRoomy] pre{padding:16px 18px;border-radius:6px}.preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap}.preview:not([data-layout-flags~=messageBubble]) .question,.preview:not([data-layout-flags~=composer]) .composer{border-radius:3px}.preview[data-layout-flags~=composer] .composer{border-radius:12px;box-shadow:0 2px 8px #0002}.preview:not([data-layout-flags~=replyFooter]) .details{text-align:right}.preview:not([data-layout-flags~=smallImages]) .attachment.small svg{width:170px;height:60px}.preview:not([data-layout-flags~=tableLines]) td{border-bottom:none}.preview[data-layout-flags~=stripedRows] tbody tr:nth-child(even) td{background:var(--tablerows)}.preview:not([data-layout-flags~=tableCopy]) #rt-v9-copyTable{display:none}.preview[data-layout-flags~=wideTables] table{min-width:640px}.chat .examples span:nth-child(1){background:var(--highlight);color:var(--text)}.chat .examples span:nth-child(2){background:var(--selection);color:var(--bg)}.chat .examples span:nth-child(3){color:var(--errors)}.chat .focus-example{outline:1px solid var(--accent)}.rt-switch{display:flex;justify-content:space-between;width:100%;align-items:center;text-align:left}.rt-switch i{width:28px;height:16px;border-radius:12px;background:#444;position:relative}.rt-switch i:after{content:'';width:10px;height:10px;background:#ddd;border-radius:50%;position:absolute;top:3px;left:3px}.rt-switch[aria-checked=true] i{background:#8598ad}.rt-switch[aria-checked=true] i:after{left:15px}.rt-hint{display:block;color:var(--muted);font-size:11px}.hue{width:100%;appearance:none}\n\n  .point{pointer-events:none}.composer svg{margin-left:auto}.range input[type=number]{appearance:textfield}\n@container rt-panel (width > 760px){.preview,.inspector{height:min(calc(100dvh - 100px),var(--rt-work-h,100dvh));min-height:240px;position:static}}@container rt-panel (max-width:760px){.work{grid-template-columns:minmax(0,1fr)}.inspector,.preview{position:static;height:560px;min-height:0;max-height:none}.preview{height:550px}}\n}";
+// Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
+const hostPanelCSS=`@scope (.rt-panel){
+[aria-labelledby="rt-tab-Typography"] .rt-v9-fold{margin-top:17px}
+.rt-view>.sectionhead{margin-bottom:10px}.rt-view>.sectionhead .seg svg{display:inline;vertical-align:middle}.rt-view:has(>.native-theme[aria-pressed=true])>.sectionhead .seg{visibility:hidden}.native-theme::before{box-sizing:border-box;width:14px;height:14px}.inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
+.rt-layout>.rt-v9-fold:first-child{border-top:0;padding-top:0}.layout-reset{border-top:1px solid var(--line);padding-top:9px;margin-top:14px}.immediate [role=alert]{display:block;margin:6px 0;color:var(--ink)}
+.look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}.look-name input,.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px}.look-name input{flex:1 1 90px;min-width:0;padding:4px 6px}.look-name small{flex-basis:100%;font-weight:400}
+.font-picker{position:relative}.font-options{position:absolute;right:0;top:100%;z-index:2;width:100%;padding:3px;box-shadow:0 3px 12px #0004}.font-options [role=option]{cursor:pointer;text-align:left;padding:4px 6px}.font-options [aria-selected=true],.font-options [role=option]:hover{background:var(--line)}
+:scope{-webkit-font-smoothing:auto}.chat ul{list-style:disc outside}.chat li{display:list-item}.wide-spacing :is(.question,p,li,h2){letter-spacing:.12em;word-spacing:.16em}.wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}.details svg,.rt-restore svg{display:inline;vertical-align:middle}.composer .send svg{margin:0}.rt-quick .quiet,header .rt-command{padding:5px 7px}.rt-quick dialog{color-scheme:light;--panel:var(--theme-background-seed,Canvas);--ink:var(--theme-foreground,CanvasText);--muted:var(--theme-muted-foreground,var(--ink));--line:var(--theme-border,currentColor)}.rt-quick dialog .setting{color:var(--ink)}.rt-quick dialog .hint{color:var(--muted)}.rt-restore{margin-left:10px}.preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}.preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}.preview .examples span{border-radius:3px}.preview-label #compare{color:var(--secondary)}#picker .rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}#picker :is(.rt-hue-strip,.opacity-strip){height:10px;position:relative}#picker :is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:28px;appearance:none;background:transparent;margin:0}#picker input[type=range]::-webkit-slider-runnable-track{height:10px;background:transparent}/* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */
+  #picker input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:16px;height:16px;margin-top:-3px;border-radius:50%;border:3px solid white;background:#202020;box-shadow:0 0 0 1px #202020}#picker .opacity-row{min-height:28px}#picker .opacity-row input[type=number],#picker .hexrow :is(select,input,button){height:28px;min-width:28px}#picker .hexrow button{display:grid;place-items:center}#picker .hexrow :is(#previousSwatch,#currentSwatch){width:20px!important;height:28px;border-radius:4px}#picker .hexrow input{color:var(--ink);background:var(--ui);border-color:var(--line)}#picker .hexrow input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText)}#picker #hexError{color:var(--dt-destructive,CanvasText)}.role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button,#fixRole{color:var(--muted)}.role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}.seg button:is(.active,[aria-pressed=true]){background:var(--active)}.rule,.rt-v9-fold,header{border-color:var(--line)}.tabs button.active,.theme.active .swatch{border-color:var(--accent)}.inspector button:hover,header button:hover{color:var(--ink)}#saveLook.new-theme{color:var(--ink)!important}.foot .primary{background:var(--ink);color:var(--panel)!important}.foot .primary:disabled{background:var(--well);color:var(--muted)!important}
+}
+:root.dark .rt-panel .rt-quick dialog{color-scheme:dark}`;
+// Lucide 0.577.0 rotate-ccw; shared by the sample and both settings reset buttons.
+const lucideRotateCCW=['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8','M3 3v5h5'];
+// Only fixed example markup goes into the preview, never REST or translation-service HTML.
+function v9Sample(tr, short) {
+  const svg=(size,body)=>`<svg aria-hidden="true" fill="none" height="${size}" width="${size}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24">${body}</svg>`;
+  const copy='<rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>';
+  const icons=svg(12,copy)+' &nbsp; '+svg(12,lucideRotateCCW.map(d=>`<path d="${d}"></path>`).join(''));
+  const question=`<div class="question">${tr?'Teknik notlarımı nasıl daha okunur hâle getirebilirim?':'How can I make technical notes easier to read?'}</div><div class="meta">12:03 &nbsp; ${icons}</div>`;
+  const details=`<div class="details">${tr?'12 sn':'12s'} &nbsp; 12:04 &nbsp; ${icons}</div>`;
+  if(short===null) return question+'<p>'+(tr?'Yanıt uzunluğu henüz doğrulanmadı.':'The reply length has not been confirmed.')+'</p>';
+  if(short) return question+'<p>'+(tr?'Her fikre bir başlık verin; örneğini hemen altına yazın.':'Give each idea a heading and put its example directly underneath.')+'</p>'+details;
+  const intro=tr
+    ? '<h2>Notların ana fikrini öne çıkarın</h2><p>Metni kısa bölümlere ayırın. Her başlık, altındaki bölümün ne anlattığını söylesin.</p><p><b>Deneyin:</b> <a href="#">okuma kılavuzuna</a> bakın ve notları aynı biçime getirmek için <code>formatNotes()</code> kullanın.</p><ul><li>Başlığı okuyunca bölümün konusu anlaşılmalı.</li><li>Açıklamalar kısa ve somut olmalı.</li><li>Örnek, açıkladığı fikrin hemen altında yer almalı.</li></ul>'
+    : '<h2>Make your notes easier to scan</h2><p>Use short sections, clear headings and examples that support the text.</p><p><b>Try this:</b> follow the <a href="#">reading guide</a> and use <code>formatNotes()</code> for consistent notes.</p><ul><li>Use headings to find the main ideas.</li><li>Keep explanations short and concrete.</li><li>Put examples next to the relevant text.</li></ul>';
+  const copyButton=(id,title)=>`<button class="copybtn" id="rt-v9-copy${id}" title="${title}">${svg(14,copy)}</button>`;
+  const code=`<pre id="rt-v9-code">${copyButton('Code',tr?'Kodu kopyala':'Copy code')}<i>const</i> notes = <span>"${tr?'Okuma kılavuzu':'Reading guide'}"</span>;<br><i>const</i> ready = notes !== <span>""</span>; <span class="long-code"> // ${tr?'Her bölümde tek bir fikre odaklanın.':'Keep each section focused on a single idea.'}</span></pre>`;
+  const tableHead=tr?'<th>Tur</th><th>Ne okunur?</th><th>Süre</th><th>Sonuç':'<th>Pass</th><th>What to read</th><th>Time</th><th>What you keep';
+  const rows=tr?'<tr><td>İlk</td><td>Başlıklar ve ilk cümleler</td><td>1 dk</td><td>Yanıtın özeti</td></tr><tr><td>İkinci</td><td>Kalın etiketler ve liste maddeleri</td><td>2 dk</td><td>Ana adımlar</td></tr>':'<tr><td>First</td><td>Headings and first sentences</td><td>1 min</td><td>Shape of the answer</td></tr><tr><td>Second</td><td>Bold labels and list items</td><td>2 min</td><td>Main steps</td></tr>';
+  const table=`<div class="tablewrap"><table><thead><tr>${tableHead} ${copyButton('Table',tr?'Tabloyu kopyala':'Copy table')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const attachment=`<div class="attachment small" id="rt-v9-attachment"><svg aria-label="${tr?'Kenar çubuğu ve içerik örneği':'Example message image showing a sidebar and content'}" role="img" viewBox="0 0 170 60" preserveAspectRatio="xMidYMid slice"><rect fill="var(--card)" height="60" width="170"></rect><rect fill="var(--sidebar)" height="60" width="42"></rect><g opacity=".8" stroke="var(--secondary)" stroke-width="1.5"><path d="M8 12h25M8 20h19M8 28h23M8 36h16"></path><path d="M53 25h100M53 33h78M53 41h91"></path></g><rect fill="var(--headings)" height="5" rx="2" width="50" x="53" y="11"></rect></svg><span class="label">notes-layout.svg<br><span>${tr?'Örnek belge düzeni':'Example document layout'}</span></span></div>`;
+  const examples=`<div class="examples"><span class="preview-note">${tr?'İpucu: <b>Anahtar terimleri görünür tutun.</b>':'Tip: <b>Keep key terms visible.</b>'}</span><span>${tr?'Seçili metin':'Selected passage'}</span><span>${tr?'Örnek: başlık eksik':'Example: missing title'}</span><span class="focus-example">${tr?'Notları aç':'Open notes'}</span></div>`;
+  return question+intro+code+table+attachment+examples+details;
+}
+import { createElement as h, useEffect, useState } from 'react';
+import * as sdk from '@hermes/plugin-sdk';
+
+const nameOf = s => `okuma-temasi-${s}`;
+const headerCSS = `
+/* The raised settings sheet changes the field token; carry the transcript's root value through it. */
+:root:has(.rt-panel){--rt-host-chat-field:var(--ui-chat-surface-background)}
+.rt-panel article[data-host-field]{--ui-chat-surface-background:var(--rt-host-chat-field);background:var(--ui-chat-surface-background) !important}
+.rt-panel .rt-fold{border-top:1px solid var(--rt-line);min-width:0}.rt-panel .rt-fold>summary{cursor:pointer;padding:8px 0;font-weight:600}.rt-panel .rt-fold[open]>summary{margin-bottom:4px}
+.rt-panel .rt-preview-toggle{display:none}.rt-panel .rt-view .rt-tiles{max-height:none}.rt-panel .rt-add span{white-space:nowrap}
+.rt-panel .rt-work{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr);gap:18px}
+.rt-panel :is(.rt-right,.rt-pv){gap:8px}.rt-panel :is(.rt-tabs,.rt-pvbar){height:36px;flex:none}.rt-panel .rt-compare:disabled{visibility:hidden}
+.rt-panel .rt-view .rt-tiles{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:6px}.rt-panel .rt-view :is(.rt-tilebox,.rt-tile,.rt-add){height:50px;min-width:0;grid-column:auto}
+.rt-view>.rt-sec:has(>.rt-tiles){container:rt-themes/inline-size}
+@container rt-themes (max-width:420px){.rt-panel .rt-view .rt-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,68px),1fr))}}
+.rt-panel .rt-view .rt-tile>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rt-panel .rt-layout>.rt-fold:first-child{border-top:0}.rt-panel .rt-layout>.rt-fold:first-child>summary{padding-top:0}
+.rt-panel .rt-view .rt-tile{position:relative;gap:3px}.rt-panel .rt-tile .rt-dots{display:flex;gap:3px}.rt-panel .rt-dots>b{width:13px;height:13px;flex:none;border-radius:50%}
+.rt-panel .rt-tile>span{display:block;white-space:nowrap;line-height:15px}.rt-panel .rt-add>span{flex-direction:column;gap:3px}.rt-panel .rt-tile[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--rt-ink)}
+.rt-panel .rt-title>.rt-modes{margin:0 auto 0 0}.rt-panel .rt-text label.rt-row{display:grid;grid-template-columns:84px minmax(0,1fr) 44px;gap:9px;height:29px}.rt-panel .rt-text .rt-row>span:first-child,.rt-panel .rt-text .rt-row>output{width:auto}
+.rt-panel .rt-view{gap:8px}.rt-panel .rt-body{scrollbar-gutter:auto;padding:14px 15px}.rt-fold summary small{float:right;font-weight:400;color:var(--rt-sub)}.rt-panel .rt-row select{flex:1;min-width:0;padding:4px 8px;color:var(--rt-ink);background:var(--rt-ctl);border:1px solid var(--rt-line);border-radius:6px}
+.rt-panel .rt-layout .rt-fold+.rt-fold{margin-top:8px;padding-top:6px}.rt-panel .rt-layout .rt-switch{text-align:left;padding:3px 0;min-height:32px}.rt-panel .rt-layout .rt-switch>span{align-items:start}.rt-panel .rt-layout .rt-switch>i{margin-left:auto}
+.rt-panel dialog{margin:auto;padding:20px;color:var(--rt-ink);background:var(--dt-background,#191b20);border:1px solid var(--rt-line);border-radius:12px}.rt-panel dialog::backdrop{background:#0008}.rt-panel dialog form{display:grid;gap:10px}.rt-panel dialog form>div{display:flex;justify-content:end;gap:8px}
+.rt-panel .rt-tabs{background:transparent;border:0;border-radius:0;gap:8px}.rt-panel .rt-tabs button{border-radius:0}.rt-panel .rt-tabs button[aria-selected=true]{background:transparent;color:var(--rt-ink);box-shadow:inset 0 -2px currentColor}
+@container rt-panel (max-width:760px){
+ .rt-panel .rt-work{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:36px minmax(0,1fr);gap:8px}.rt-panel .rt-work[data-peek=true]{grid-template-rows:36px minmax(0,2fr) minmax(0,3fr)}.rt-work .rt-right{display:contents}.rt-work .rt-tabs{grid-area:1/1;justify-self:start}.rt-panel .rt-preview-toggle{display:block;grid-area:1/2;padding:4px 8px;color:var(--rt-sub)}
+ .rt-work .rt-pv,.rt-work .rt-side{grid-column:1/-1}.rt-work .rt-side{grid-row:-2/-1}.rt-work .rt-pv{grid-row:2}.rt-work:not([data-peek=true]) .rt-pv,.rt-work .rt-pvbar,.rt-work .rt-frame [data-slot=composer-surface]{display:none}.rt-panel:has(.rt-work[data-peek=true])>header.rt-controls{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}.rt-panel:has(.rt-work[data-peek=true]) .rt-controls p:not([role=alert]){display:none}
+}
+.rt-panel>header.rt-controls{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;justify-content:start;gap:24px}
+.rt-controls>section+section{padding-inline-start:24px;border-inline-start:1px solid var(--rt-line)}
+.rt-controls .rt-control-line{min-height:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rt-controls .rt-power::before{inset:13px auto auto 4px;width:32px;height:18px}
+.rt-controls .rt-power::after{top:15px;left:6px;width:14px;height:14px}.rt-controls .rt-power[aria-checked=true]::after{transform:translateX(14px)}
+.rt-controls .rt-short-label{font-weight:600}.rt-controls p{margin-top:4px;font-size:13px;color:var(--rt-sub)}
+.rt-controls .rt-unknown{border:1px dashed currentColor;border-radius:99px;min-width:32px;text-align:center;color:var(--rt-sub);font-weight:600}
+.rt-controls [role=alert]{color:var(--rt-warn)}
+@container rt-panel (max-width:640px){.rt-panel>header.rt-controls{grid-template-columns:minmax(0,1fr);gap:12px}.rt-controls>section+section{padding:0;border:0}}
+`;
+// English source labels, Turkish equivalents. Call only for plugin-owned copy, never stored values.
+const panelTR = {
+  'Enter 0–100%.':'%0–100 arasında bir değer girin.',
+  '{0} degrees':'{0} derece', '{0}% saturation, {1}% brightness':'%{0} doygunluk, %{1} parlaklık',
+  'Left and right adjust saturation; up and down adjust brightness. Alternatively enter a HEX color.':'Sol ve sağ oklarla doygunluğu, yukarı ve aşağı oklarla parlaklığı ayarlayın. Alternatif olarak bir HEX rengi girin.',
+  'Eyedropper unavailable':'Damlalık kullanılamıyor', 'Eyedropper unavailable; enter a HEX color':'Damlalık kullanılamıyor; bir HEX rengi girin', 'Original palette unavailable for this mode.':'Bu modda özgün palet kullanılamıyor.', 
+  'Enter a valid HEX color, e.g. #58A6FF.':'Geçerli bir HEX rengi girin; örneğin #58A6FF.', 'Copy color':'Rengi kopyala', 'Copied':'Kopyalandı', 'Copy table':'Tabloyu kopyala', 'Copy message':'Mesajı kopyala', 'Edit message':'Mesajı düzenle',
+  'Preview reading palettes, check contrast and apply a look to your desktop.':'Okuma paletlerini önizleyin, kontrastı denetleyin ve seçtiğiniz görünümü masaüstüne uygulayın.',
+  'Theme records':'Tema kayıtları', 'Palette bank':'Palet arşivi', 'Applied theme':'Uygulanan tema', 'Restore point':'Geri yükleme noktası', 'Saved look':'Kayıtlı görünüm', 'Custom colors':'Özel renkler', 'Theme registration':'Tema kaydı', 'Text scale':'Metin ölçeği', 'Previous theme':'Önceki tema',
+  'Themes':'Temalar', 'Typography':'Tipografi', 'Colors':'Renkler', 'Layout':'Düzen',
+  'Appearance':'Görünüm', 'Appearance mode':'Görünüm modu', 'System':'Sistem', 'Light':'Açık', 'Dark':'Koyu',
+  'Hermes original':'Özgün Hermes', 'My themes':'Temalarım', '+ New theme':'+ Yeni tema', 'New theme':'Yeni tema',
+  'Theme name':'Tema adı', 'New theme name':'Yeni tema adı', 'Create':'Oluştur', 'Cancel':'İptal', 'Confirm':'Onayla',
+  'Delete {0}':'{0} temasını sil', '{0} deleted':'{0} silindi', 'Custom':'Özel', 'Custom (palette)':'Özel (palet)',
+  'Remove':'Kaldır', 'Remove damaged records':'Bozuk kayıtları kaldır', 'Press again to remove damaged records':'Bozuk kayıtları kaldırmak için tekrar basın',
+  'Damaged records were skipped. Valid records were kept.':'Bozuk kayıtlar atlandı. Geçerli kayıtlar korundu.', '⚠ Damaged records skipped':'⚠ Bozuk kayıtlar atlandı', '. Valid records were kept.':'. Geçerli kayıtlar korundu.',
+  'Reading':'Okuma', 'Body font':'Gövde yazı tipi', 'Text size':'Metin boyutu', 'Line height':'Satır yüksekliği', 'Paragraph gap':'Paragraf aralığı',
+  'Reading width':'Okuma genişliği', 'Code':'Kod', 'Code font':'Kod yazı tipi', 'Code size':'Kod boyutu', 'Ligatures':'Bitişik harfler',
+  'Default':'Varsayılan', 'Font appears available':'Yazı tipi kullanılabilir görünüyor', 'Font not detected · fallback may be used':'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir', '{0} value':'{0} değeri',
+  'Narrow, 55 characters':'Dar, 55 karakter', 'Medium, 65 characters':'Orta, 65 karakter', 'Wide, 75 characters':'Geniş, 75 karakter', 'Max, full chat width':'En geniş, sohbet alanının tamamı', 'Max':'En geniş',
+  'Surfaces':'Yüzeyler', 'Text':'Metin', 'Accents':'Vurgular', 'Background':'Arka plan', 'Card':'Kart', 'Sidebar':'Kenar çubuğu', 'Table lines':'Tablo çizgileri', 'Table rows':'Tablo satırları',
+  'Body text':'Gövde metni', 'Secondary':'İkincil metin', 'Headings':'Başlıklar', 'Bold':'Kalın metin', 'Links':'Bağlantılar', 'Inline code':'Satır içi kod', 'Accent':'Vurgu rengi', 'Highlight':'Vurgulama', 'Selection':'Seçim', 'Errors':'Hatalar',
+  'Native colors · Bold is editable':'Özgün renkler · Kalın metin rengi düzenlenebilir', '{0} contrast checks need attention':'{0} kontrast denetimi düzeltme gerektiriyor', 'Fix all':'Tümünü düzelt', 'Code colors':'Kod renkleri', 'Theme':'Tema',
+  'Opacity':'Opaklık','Opacity (%)':'Opaklık (%)','Color format':'Renk biçimi','Current color':'Geçerli renk','RGB color':'RGB rengi','HSL color':'HSL rengi','Enter a valid color.':'Geçerli bir renk girin.','This role requires an opaque color.':'Bu rol opak renk gerektirir.',
+  'Saturation and brightness':'Doygunluk ve parlaklık', 'Color editor':'Renk düzenleyici', 'Back to colors':'Renklere dön', 'Restore preset color':'Hazır rengi geri yükle', 'Hue':'Renk tonu', 'Previous color':'Önceki renk', 'HEX color':'HEX rengi', 'Eyedropper':'Damlalık', 'Fix':'Düzelt',
+  'On the chat background':'Sohbet zemini üzerinde','Change opacity or the text color.':'Opaklığı veya metin rengini değiştirin.',
+  'From the current Hermes theme':'Geçerli Hermes temasından', 'Contrast {0}:1 on the background (a line, no minimum)':'Arka planla kontrast {0}:1 (çizgi için alt sınır yok)',
+  'Contrast':'Kontrast', 'Lowest contrast':'En düşük kontrast', '{0} {1}:1 (needs 4.5:1), {2}':'{0} {1}:1 (gereken 4,5:1), {2}', 'Hard to read':'Okunması zor', 'Very easy to read':'Çok kolay okunuyor', 'Easy to read':'Kolay okunuyor', 'Contrast unavailable':'Kontrast hesaplanamadı',
+  'Chat':'Sohbet', 'Tables':'Tablolar', 'App':'Uygulama', 'Content spacing':'İçerik aralığı', 'Wide':'Geniş', 'Sidebar styling':'Kenar çubuğu biçimi', 'Chat scrollbar':'Sohbet kaydırma çubuğu', 'Menus & dialogs':'Menüler ve iletişim kutuları', 'Reset layout':'Düzeni sıfırla', 'Layout compatibility may change after Hermes updates.':'Hermes güncellemelerinden sonra düzen uyumluluğu değişebilir.', 'Disable Codex style':'Codex stilini kapat',
+  'Live preview':'Canlı önizleme', 'Theme disabled':'Tema kapalı', 'Compare':'Karşılaştır', 'Back to edits':'Düzenlemeye dön', 'Reply to Hermes ':'Hermes’e yanıt yaz ', 'Settings':'Ayarlar', 'Enable Readmorph':'Readmorph’u etkinleştir', 'Readmorph settings':'Readmorph ayarları',
+  'Restore defaults':'Varsayılanları geri yükle', 'Undo':'Geri al', 'Discard':'Vazgeç', 'Save':'Kaydet', 'Saved':'Kaydedildi', 'Restored':'Geri yüklendi', 'Unsaved changes':'Kaydedilmemiş değişiklikler', 'No changes':'Değişiklik yok', 'Command palette unavailable':'Komut menüsü kullanılamıyor', 'Copy unavailable':'Kopyalanamıyor', 'Open command menu':'Komut menüsünü aç',
+  'Choose a theme':'Bir tema seçin', 'Back to settings':'Ayarlara dön', 'Available Hermes themes':'Kullanılabilir Hermes temaları', 'Your previous theme is no longer available.':'Önceki temanız artık kullanılamıyor.', 'Readmorph is off, so Save cannot apply changes.':'Readmorph kapalı; değişiklikleri uygulamak için önce açın.', 'This version of Hermes does not support chat scaling.':'Bu Hermes sürümü sohbet metnini ölçeklendirmeyi desteklemiyor.',
+  'Readmorph quick settings':'Readmorph hızlı ayarları', 'Quick access':'Hızlı erişim', 'Close':'Kapat', 'Changes save immediately.':'Değişiklikler hemen kaydedilir.', 'Size':'Boyut', 'Font':'Yazı tipi', 'Line width':'Satır genişliği', 'Smaller text':'Metni küçült', 'Larger text':'Metni büyüt',
+  'Readmorph: next theme':'Readmorph: sonraki tema', 'Readmorph: wide column':'Readmorph: geniş sütun', 'Readmorph: open settings':'Readmorph: ayarları aç', 'on':'açık', 'off':'kapalı',
+  'Readmorph is off. Turn it on in Settings ▸ Plugins ▸ Readmorph.':'Readmorph kapalı. Ayarlar ▸ Eklentiler ▸ Readmorph bölümünden açın.', '{0} theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.':'{0} teması uygulandı. Geri almak için Ayarlar ▸ Eklentiler ▸ Readmorph bölümünde Varsayılanları geri yükle’ye basın.',
+  'Text size (%): choose {0}.':'Metin boyutu (%): şu değerlerden birini seçin: {0}.', 'Invalid chat scale or appearance mode.':'Sohbet ölçeği veya görünüm modu geçersiz.', 'Invalid family.':'Tema ailesi geçersiz.', 'Line spacing':'Satır aralığı', 'Spacing':'Aralık', 'Focus':'Odak', 'Success':'Başarı', 'enter an opaque #RRGGBB color.':'opak bir #RRGGBB rengi girin.', 'enter a #RRGGBB color.':'#RRGGBB biçiminde bir renk girin.', 'enter a valid value.':'geçerli bir değer girin.'
+};
+function uiText(source,...values){
+  const tr=/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en');
+  const text=tr && Object.hasOwn(panelTR,source)?panelTR[source]:source;
+  return values.length?text.replace(/\{(\d+)\}/g,(_,i)=>values[i]):text;
+}
+const button = (label,onClick,disabled=false,className) => h('button',{type:'button',onClick,disabled,className},uiText(label));
+const icon=(size,...paths)=>h('svg',{'aria-hidden':'true',className:'rt-ic',width:size,height:size,viewBox:'0 0 24 24'},paths.map(d=>h('path',{key:d,d})));
+const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
+const segment=(value,options,pick,label)=>h('div',{className:'rt-seg',role:'group','aria-label':label,style:{gridTemplateColumns:`repeat(${options.length},minmax(0,1fr))`}},
+  options.map(([v,text,font,aria])=>h('button',{key:v,type:'button','aria-pressed':v===value,'aria-label':aria,title:aria,style:font?{fontFamily:font}:undefined,onClick:()=>pick(v)},text)));
+const row=(label,control,after)=>h('div',{className:'rt-row'},h('span',{},label),control,after);
+// def: where the default sits; it gets a tick under the track, and a double click returns to it (reset, when the default is not a track value).
+// The double click's first press moves the thumb to the pointer; the dblclick that follows lands last, so the default wins.
+function slider(label,value,min,max,step,text,update,def,reset=()=>update(def)){
+  const at=v=>max>min?Math.min(1,Math.max(0,(v-min)/(max-min))):0,frac=at(value);
+  return h('label',{className:'rt-row'},h('span',{},label),h('span',{className:'rt-track',title:'Double-click for the default',onDoubleClick:reset},h('i',{},h('b',{style:{width:`calc(8px + (100% - 16px) * ${frac.toFixed(4)})`}})),
+    h('u',{'aria-hidden':'true',style:{left:`calc(8px + (100% - 16px) * ${at(def).toFixed(4)})`}}),
+    h('input',{type:'range','aria-label':label,'aria-valuetext':text,value,min,max,step,onChange:e=>update(Number(e.target.value))})),h('output',{},text));
+}
+const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
+const decimal=v=>v.toFixed(2).replace(/0$/,'');
+const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
+const layoutSections=[...new Set(layoutGroups.map(g=>g.section))],tabNames=['Themes','Typography','Colors','Layout'];
+const paletteKey=d=>stableJSON([d.light,d.dark]);
+const colorRoles=[['bg','Background'],['surface','Card'],['text','Body text'],['muted','Secondary'],['heading','Headings'],['label','Bold'],['link','Links'],['inlineCode','Inline code'],['accent','Accent']];
+const extraRoles=[['highlight','Highlight'],['selection','Selection'],['error','Errors']];
+// Sidebar is the third Page row; unset, the sidebar keeps the tone sidebarTone gives it. Table lines is the fourth; unset, the theme's 30% text line. Table rows is the fifth: the ground of every other table row.
+const allRoles=[...colorRoles.slice(0,2),['sidebar','Sidebar'],['tableLine','Table lines'],['tableStripe','Table rows'],...colorRoles.slice(2),...extraRoles];
+// The Colors section shows allRoles in three columns, each under its title: [title, from, to].
+const roleGroups=[['Surfaces',0,5],['Text',5,11],['Accents',11,15]];
+const liveToken={bg:'background',surface:'card',sidebar:'sidebarBackground',tableLine:'border',tableStripe:'card',text:'foreground',muted:'mutedForeground',accent:'primary',heading:'foreground',label:'foreground',link:'primary',inlineCode:'foreground',highlight:'midground',selection:'midground',focus:'ring',error:'destructive'};
+const isTextRole=k=>Object.hasOwn(yaziRenkleri.fields,k);
+const bodyFonts=[['keep','Default'],['arial','Arial','Arial, system-ui, sans-serif'],['georgia','Georgia','Georgia, system-ui, sans-serif'],['custom','Other…']];
+// Saved as custom:<name>, so a version without the bundled files still reads the record.
+const codeFonts=[['keep','Default'],['custom:Fira Code','Fira Code'],['custom','Other…']];
+// JetBrains Mono (the same face as Default, saved as custom:JetBrains Mono), Menlo and Courier left the list; a saved one stays exactly as saved and shows on Custom under its font name.
+const retiredCodeFonts={'menlo-system':'Menlo',courier:'Courier New'};
+const fontOptions={bodyFont:bodyFonts,codeFont:codeFonts};
+const customShown=(key,value)=>fontOptions[key].some(o=>o[0]===value)?undefined:okumaDuzeni.customFontName(value)??(key==='codeFont'?retiredCodeFonts[value]:undefined);
+const spacings=[['normal','Normal'],['wide','Wide']],ligatureModes=[['on','On'],['off','Off']],codeColorModes=[['theme','From theme'],['hermes','Hermes']];
+
+const lineWidths=[[55,'55',,'Narrow, 55 characters'],[65,'65',,'Medium, 65 characters'],[75,'75',,'Wide, 75 characters'],['max','Max',,'Max, full chat width']];
+const modePaths = {system:['M3 5h18v12H3z','M8 21h8','M12 17v4'],light:['M12 3v2','M12 19v2','M3 12h2','M19 12h2','m5.6 5.6 1.4 1.4','m17 17 1.4 1.4','m5.6 18.4 1.4-1.4','m17 7 1.4-1.4','M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'],dark:['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z']};
+const layoutFlags={lineWidthCh:'lineWidth',paragraphEm:'paragraph'};
+const samePalette=(a,b)=>paletteKey(a)===paletteKey(b);
+const cleanFontName=raw=>raw.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/^[^\p{L}\p{N}]+/u,'').replace(/\s+/g,' ').slice(0,40);
+let fontCanvas;
+// A family exists when text measures differently from at least one generic fallback.
+function fontExists(name){
+  fontCanvas??=globalThis.document?.createElement?.('canvas');const ctx=fontCanvas?.getContext?.('2d');if(!ctx)return false;
+  return ['monospace','serif','sans-serif'].some(base=>{ctx.font=`72px ${base}`;const plain=ctx.measureText('mmmmmmmmlliWQ0123').width;ctx.font=`72px "${name}", ${base}`;return ctx.measureText('mmmmmmmmlliWQ0123').width!==plain;});
+}
+const lookParts=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors]);
+const lookState=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.typeLayout,d.mode,d.scale]);
+const cssHex=v=>{const c=v?.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number)??v?.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/)?.slice(1).map(x=>Math.round(x*255));return c?'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase():null;};
+const afterPaint=fn=>globalThis.setTimeout?.(fn,0);
+const panelBody=()=>globalThis.document?.querySelector?.('.rt-panel .rt-body');
+const focusIn=selector=>globalThis.document?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});
+// A control that leaves the page hands focus on, but only while focus is nowhere (same rule as closeColor).
+const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.activeElement;if(!a||a===doc.body||!a.isConnected)doc?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});});
+let sideTimer;
+// The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
+const DAMAGED='\u0000damaged';
+const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.log(greeting);';
+// Layout preview: the icons Hermes shows in the row under a reply with the pointer over it (assistant-message.tsx: branch in new chat, copy, read aloud, refresh), same lucide shapes.
+const replyIcons=[['M15 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9','M12 12v3'],['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z','M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],['M2 10v3','M6 6v11','M10 3v18','M14 8v7','M18 5v13','M22 10v3'],['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8','M21 3v5h-5','M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16','M8 16H3v5']];
+// The preview's sample menu stays hidden (panel.css); pressing its switch shows it for 1.5 seconds, and each press starts the time again.
+const flashMenu=()=>globalThis.document?.querySelector?.('[data-okuma-preview] .rt-menu')?.animate?.({visibility:['visible','visible']},{duration:1500});
+function measurePreviewHead(head){
+  if(!head)return;
+  const wrap=head.closest('.aui-md-table'),sync=()=>wrap.style.setProperty('--rt-head-height',head.getBoundingClientRect().height+'px');
+  sync();const observer=new ResizeObserver(sync);observer.observe(head);return ()=>observer.disconnect();
+}
+export default {
+  id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
+  register(ctx) {
+    // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
+    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,TITLEBAR_AREAS}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
+    // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
+    // Added here, not at module load, so cleanup can take it out and the next register adds it again.
+    // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
+    const faces=[];
+    if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
+      try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
+    }
+    const settings = host.settings;
+    const supported = !!(settings?.get && settings?.set && settings?.subscribe);
+    const hostScale = () => supported ? settings.get('chatTextScale') : 100;
+    // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.
+    let readingOn = ctx.storage.get('etkin',true)!==false;
+    const shortMessages={
+      en:{shortAnswers:'Short answers',lookHint:'Changes how your chat looks.',shortHint:'Applies to future replies immediately.',unknown:'Unknown',reading:'Reading…',readError:'Could not read the short answers setting.',saveError:'Could not confirm the short answers change.',retry:'Read again'},
+      tr:{shortAnswers:'Kısa yanıtlar',lookHint:'Sohbetinizin görünümünü değiştirir.',shortHint:'Sonraki yanıtlara hemen uygulanır.',unknown:'Bilinmiyor',reading:'Okunuyor…',readError:'Kısa yanıtlar ayarı okunamadı.',saveError:'Kısa yanıtlar değişikliği doğrulanamadı.',retry:'Yeniden oku'}
+    };
+    for(const g of layoutGroups){shortMessages.en[g.key]=g.label;shortMessages.tr[g.key]=g.trLabel;shortMessages.en[g.key+'Hint']=g.hint;shortMessages.tr[g.key+'Hint']=g.trHint;}
+    Object.assign(shortMessages.en,{sampleLocale:'en',scrollIdle:'Available when Soften sidebar edges is on.'});
+    Object.assign(shortMessages.tr,{sampleLocale:'tr',scrollIdle:'Kenar çubuğunu yumuşat açıkken kullanılabilir.'});
+    Object.assign(shortMessages.en,{savedBut:'Saved, not applied',notApplied:'Not applied',partialSave:'Rollback not confirmed',contrastReason:'Main text and background are below 3:1.',missingReason:'Your previous theme is no longer available.',typeReason:'This host cannot apply type changes.',rename:'Rename',conflict:'Conflicting name',notSaved:'Not saved'});
+    Object.assign(shortMessages.tr,{savedBut:'Kaydedildi, uygulanmadı',notApplied:'Uygulanmadı',partialSave:'Geri alındığı doğrulanamadı',contrastReason:'Ana metin ve arka plan kontrastı 3:1 altında.',missingReason:'Önceki tema artık kullanılamıyor.',typeReason:'Bu sürüm yazı ayarlarını uygulayamıyor.',rename:'Yeniden adlandır',conflict:'Çakışan ad',notSaved:'Kaydedilmedi'});
+    ctx.i18n?.register?.(shortMessages);
+    const fallbackText=()=>{
+      const tr=/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en');
+      return key=>shortMessages[tr?'tr':'en'][key];
+    };
+    const useShortText=ctx.i18n?.register && typeof sdk!=='undefined' && sdk.usePluginI18n || fallbackText;
+    // Share the lock across page mounts: reopening Settings must not race an unfinished PUT.
+    const shortListeners=new Set();
+    let shortState={enabled:null,busy:false,error:null}, shortRequest;
+    function showShort(next){shortState=next;for(const notify of shortListeners)notify(next);}
+    async function syncShort(write=false){
+      if(shortState.busy || (write && (shortState.enabled===null || shortState.error)))return;
+      const enabled=shortState.enabled, wanted=!enabled;
+      const request=shortRequest={};
+      const finish=(value,error)=>{
+        // A timed-out request may still settle after a newer read or after disposal.
+        if(shortRequest!==request)return;
+        globalThis.clearTimeout?.(request.timer);shortRequest=null;showShort({enabled:value,busy:false,error});
+      };
+      const fail=()=>finish(null,write?'saveError':'readError');
+      if(typeof globalThis.setTimeout!=='function'){fail();return;}
+      request.timer=setTimeout(fail,10000);
+      showShort({enabled:write?enabled:null,busy:true,error:null});
+      try{
+        const reply=write ? await ctx.rest('/short-answers',{method:'PUT',body:{enabled:wanted}}) : await ctx.rest('/short-answers');
+        if(typeof reply?.enabled!=='boolean' || reply.ok===false || (write && reply.enabled!==wanted))throw Error('Unexpected short answers state');
+        finish(reply.enabled,null);
+      }catch{fail();}
+    }
+    function ShortAnswers({state}){
+      const t=useShortText('okuma-temasi'), label=t('shortAnswers');
+
+      const caption=h('span',{},label,h('small',{id:'rt-short-hint',className:'rt-hint'},t('shortHint')));
+      if(state.enabled===null||state.error)return h('div',{},h('div',{className:'rt-switch'},caption,h('span',{role:'status'},t(state.busy?'reading':'unknown'))),
+        state.error&&h('span',{role:'alert'},t(state.error)),state.error&&button(t('retry'),()=>syncShort(),false,'rt-outline'));
+      return h('button',{type:'button',role:'switch',className:'rt-switch','aria-label':label,'aria-describedby':'rt-short-hint','aria-checked':state.enabled,'aria-disabled':state.busy,onClick:()=>syncShort(true)},caption,h('i',{'aria-hidden':'true'}));
+    }
+    // Desktop accepts only these presets. Intermediate percentages belong to Readmorph,
+    // not the host setting. A different host size takes precedence over the saved override.
+    const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
+    function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
+    const scaleRecord=()=>ctx.storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
+    function displayScale(record){const value=localScale(record),doc=globalThis.document,old=doc?.getElementById(scaleId);
+      if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
+      const sheet=old??doc.createElement('style');sheet.id=scaleId;
+      sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
+      if(!old)doc.head.appendChild(sheet);}
+    displayScale(scaleRecord());
+    const stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
+    function changeScale(store,step,value){
+      if(!scales.includes(value))throw Error('scale');
+      const base=hostScale(),old=scaleRecord(),next=hostSizes.includes(value)?null:{base,value};
+      // Register the display inverse first so it runs after SDK and storage compensation.
+      step('scale',()=>{},()=>displayScale(old));
+      if(old||next)store('chat-scale',next??undefined);
+      if(!next&&value!==base){const set=v=>{settings.set('chatTextScale',v);return hostScale()===v;};step('scale',()=>set(value),()=>set(base));}
+      displayScale(next);
+    }
+    const publish = (slot,d,inheritedType) => {
+      const data = makeTheme(d,nameOf(slot),true);
+      if (!data) throw Error('Cannot register a theme that fails validation.');
+      if (inheritedType) data.typography={...inheritedType,...data.typography};
+      return ctx.register({id:slot,area:THEMES_AREA,data});
+    };
+    // Hermes' own theme list offers the same Graphite the panel's card applies.
+    publish('grafit',preset('Graphite Gray'));
+    let applied = ctx.storage.get('uygulanan',null), removeApplied;
+    if (applied) applied = {...applied,draft:appliedDraft(applied,readRecords(ctx.storage.get('kayitlar',[])).rows)};
+    if (applied && ['a','b'].includes(applied.slot) && !applyProblem(applied.draft) && applied.draft.family!=='Current') removeApplied = publish(applied.slot,applied.draft,applied.inheritedType);
+    else applied = null;
+
+    // Type-only edits must not replace the host theme (or its other plugins' selectors).
+    const typeId=nameOf('current-type');
+    function displayType(value) {
+      const doc=globalThis.document, old=doc?.getElementById(typeId);
+      if (!value||!readingOn) {old?.remove();return;}
+      if (!doc?.head || typeof value.theme!=='string') return;
+      const css=[okumaDuzeni.css(':scope',value.layout,value.explicit||true),boldCSS(':scope.dark',value.bold?.dark),boldCSS(':scope:not(.dark)',value.bold?.light)].filter(Boolean).join('\n');
+      if (!css) {old?.remove();return;}
+      const sheet=old || doc.createElement('style');sheet.id=typeId;
+      sheet.textContent=`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`;
+      if (!old) doc.head.appendChild(sheet);
+    }
+    // Default Wide column for Hermes themes without saved type edits; Reading Theme themes carry their own width.
+    const defaultWidthId=nameOf('default-width');
+    function displayDefaultWidth(){
+      const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=defaultWidthId;
+      const skip=currentType?`:not([data-hermes-theme="${CSS.escape(currentType.theme)}"])`:'';
+      sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
+      if(!old)doc.head.appendChild(sheet);
+    }
+    let currentType=ctx.storage.get('current-type',null);
+    if (currentType) displayType(currentType);
+    displayDefaultWidth();
+
+    // Hermes' storage drops a failed write without an error, so Save reads each write back.
+    let lostWrite=false;const write=(k,v)=>{ctx.storage.set(k,v);if(JSON.stringify(ctx.storage.get(k,null))!==JSON.stringify(v))lostWrite=true;};
+    // Shared by the panel's Save, the ⌘K rows and the "Aa" menu, so a look is applied and stored one way only.
+    // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
+    function baseDraft(theme,mode){const d=preset('Current',readScale(),mode);
+      if(currentType?.theme===theme){d.readingLayout=okumaDuzeni.normalize(currentType.layout);if(currentType.explicit)d.typeLayout=currentType.explicit;else delete d.typeLayout;for(const s of ['light','dark'])if(hex(currentType.bold?.[s]))d[s]={textRoles:{label:currentType.bold[s]}};}return d;}
+    // The Desktop theme list has names, not palettes. Keep the host colors with the look that displaced them.
+    let lastNative;
+    function observeNative(ui){
+      if(!ui?.theme?.colors||ui.themeName.startsWith('okuma-temasi-'))return;
+      const name=ui.themeName,side=ui.resolvedMode;
+      lastNative={...(lastNative?.name===name?lastNative:{}),name,...(ui.theme.darkColors?{dark:ui.theme.darkColors}:{}),[side]:ui.theme.colors};
+    }
+    function nativeFor(name){return lastNative?.name===name?lastNative:applied?.native?.name===name?applied.native:undefined;}
+    // Register each inverse before attempting its step; some hosts silently drop storage writes.
+    const absent=Symbol('missing'),pendingStores=new Map(),get=k=>ctx.storage.get(k,absent);
+    // A refused compensation is not a new baseline. Preserve the old value until a user retry,
+    // but never overwrite a value another writer changed in the meantime.
+    const priorValue=(k,fallback)=>{const actual=get(k),pending=pendingStores.get(k),v=pending&&stableJSON(actual)===stableJSON(pending.seen)?pending.old:actual;return v===absent?fallback:v;};
+    function transaction(run,report){
+      const undo=[];
+      const step=(key,apply,revert)=>{undo.push([key,revert]);if(apply()===false)throw Error(key);};
+      const put=(k,v)=>{if(v===absent)ctx.storage.remove(k);else ctx.storage.set(k,v);if(stableJSON(get(k))!==stableJSON(v))throw Error(k);};
+      for(const [k,{old,seen}] of pendingStores)try{if(stableJSON(get(k))===stableJSON(seen))put(k,old);pendingStores.delete(k);}catch{report([...pendingStores.keys()]);return false;}
+      const store=(k,v)=>{const old=get(k);step(k,()=>put(k,v===undefined?absent:v),()=>{if(stableJSON(get(k))!==stableJSON(old))try{put(k,old);}catch(e){pendingStores.set(k,{old,seen:get(k)});throw e;}});};
+      try{run(store,step);return true;}catch{const failed=[];for(const [key,back] of undo.reverse())try{if(back()===false)failed.push(key);}catch{failed.push(key);}
+        report(failed);return false;}
+    }
+    const part=k=>uiText(({kayitlar:'Theme records','palette-bank':'Palette bank',duzen:'Layout',uygulanan:'Applied theme',geri:'Restore point','current-type':'Typography','saved-look':'Saved look','custom-colors':'Custom colors','theme registration':'Theme registration',theme:'Theme',scale:'Text scale',mode:'Appearance mode','previous theme':'Previous theme'})[k]??k);
+    const failureText=(t,failed)=>failed.length?t('partialSave')+': '+failed.map(k=>`${k} (${part(k)})`).join(', '):t('notSaved');
+    function changeType(step,type){const old=currentType,show=v=>{currentType=v;displayType(v);displayDefaultWidth();};step('current-type',()=>show(type),()=>show(old));}
+    function changeHost(store,step,ui,curr,goal){
+      if(goal.theme!==curr.theme){const select=n=>typeof requestTheme==='function'?requestTheme(n):ui.setTheme(n);step('theme',()=>select(goal.theme),()=>select(curr.theme));}
+      if(goal.scale!==curr.scale)changeScale(store,step,goal.scale);
+      if(goal.mode!==curr.mode)step('mode',()=>ui.setMode(goal.mode),()=>ui.setMode(curr.mode));
+    }
+    // ⌘K and "Aa" save at once, with no draft: a new built-in family, or layout keys of the look on screen (Reading Theme or Hermes' own).
+    function quickApply(ui,{family,layout={}},report){
+      if(!supported||!readingOn){report([]);return false;}
+      const curr={theme:ui.themeName,mode:ui.mode,scale:readScale()},ours=!!applied&&curr.theme===nameOf(applied.slot);
+      let d=ours?{...applied.draft}:baseDraft(curr.theme,curr.mode);
+      if(family){const {typeLayout,...rest}=d,p=readPaletteBank()[family]??preset(family);d={...rest,family,light:p.light,dark:p.dark};}
+      d={...d,readingLayout:{...d.readingLayout,...layout},mode:curr.mode,scale:curr.scale};
+      if(d.family==='Current')return transaction((store,step)=>{
+        for(const k of Object.keys(layout))if(layoutFlags[k])d.typeLayout={...d.typeLayout,[layoutFlags[k]]:true};
+        const bold=Object.fromEntries(['light','dark'].filter(s=>d[s]).map(s=>[s,d[s].textRoles?.label]));
+        const type=okumaDuzeni.css(':scope',d.readingLayout,d.typeLayout||true)||Object.keys(bold).length?{theme:curr.theme,layout:d.readingLayout,bold,...(d.typeLayout?{explicit:d.typeLayout}:{})}:null;
+        if(type&&!globalThis.document?.head)throw Error('current-type');store('current-type',type??undefined);changeType(step,type);
+      },report);
+      if(shapeProblem(d)||applyProblem(d)){report([]);return false;}
+      const ledger=priorValue('geri',null),target={...curr,...restorable(curr,ledger,ui.availableThemes.map(t=>t.name))};
+      const slot=applied?.slot==='a'?'b':'a',goal={...curr,theme:nameOf(slot)},inheritedType=ui.availableThemes.find(t=>t.name===target.theme)?.typography??(ours?applied.inheritedType:undefined);
+      const entry={slot,draft:d,inheritedType,native:nativeFor(target.theme),builtIn:family?samePalette(d,preset(family)):applied.builtIn};let remove;
+      const ok=transaction((store,step)=>{store('geri',{before:{...curr,...restorable(curr,ledger)},last:goal});store('uygulanan',entry);
+        if(currentType)store('current-type',undefined);
+        if(ctx.storage.get('saved-look',null))store('saved-look',undefined);
+        step('theme registration',()=>{remove=publish(slot,d,inheritedType);},()=>remove?.());changeHost(store,step,ui,curr,goal);
+        if(currentType)changeType(step,null);
+        if(removeApplied)step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(applied.slot,applied.draft,applied.inheritedType);});
+      },report);
+      if(ok){applied=entry;removeApplied=remove;}return ok;
+    }
+    // The last Hermes appearance a mounted "Aa" menu or panel saw; ⌘K rows have no component to read it from.
+    // shortcut: while neither is mounted (another overlay is open) the mode is the last one seen; use a host store if Hermes exports one.
+    let live=null,mounted=0,pageOpen=0,panelQuick=null;
+    const useLive=ui=>{live=ui;observeNative(ui);useEffect(()=>{mounted++;return ()=>{mounted--;};},[]);};
+    const liveUi=()=>live&&{...live,themeName:mounted?live.themeName:globalThis.document?.documentElement?.dataset?.hermesTheme??live.themeName,setTheme:n=>typeof requestTheme==='function'?requestTheme(n):live.setTheme(n)};
+    // Layout groups: one setting and one rule set for every theme, Hermes' own included.
+    const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(ctx.storage.get('duzen',null));
+    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)doc.head.appendChild(sheet);}
+    displayLayout();
+    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
+    let detach=readingOn?attachAll():[];
+    // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
+    function setEffects(on){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();}
+    // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
+    const firstFamily=()=>firstRunFamily(k=>ctx.storage.get(k,null));
+    let firstStopped=false,cancelFirst;
+    const stopFirst=()=>{firstStopped=true;cancelFirst?.();};
+    if(!applied&&typeof requestTheme==='function'&&firstFamily()){
+      const later=(fn,ms)=>{if(ctx.setTimeout){const cancel=ctx.setTimeout(fn,ms);cancelFirst=typeof cancel==='function'?cancel:null;}
+        else{const id=globalThis.setTimeout?.(fn,ms);cancelFirst=()=>globalThis.clearTimeout?.(id);}};
+      // Once the root exists only its theme attribute matters. Old hosts without observers keep one cancellable timer.
+      const waitChange=fn=>{const root=globalThis.document?.documentElement;
+        if(!root||typeof MutationObserver!=='function'){later(fn,1000);return;}
+        const observer=new MutationObserver(()=>{observer.disconnect();fn();});
+        observer.observe(root,{attributes:true,attributeFilter:['data-hermes-theme']});cancelFirst=()=>observer.disconnect();};
+      const themeNow=()=>globalThis.document?.documentElement?.dataset?.hermesTheme;
+      let refusals=0;
+      const start=()=>{if(firstStopped||!readingOn||applied)return;
+        const family=firstFamily(),theme=themeNow();if(!family)return;if(!theme){waitChange(start);return;}
+        const size=readScale(),scale=scales.includes(size)?size:100,mode=live?.mode??'system',before={theme,mode,scale},last={...before,theme:nameOf('a')};
+        const entry={slot:'a',draft:preset(family,scale,mode),builtIn:true,native:nativeFor(theme)},ledger={before,last};
+        // Only a fresh store reaches this point. Verify both records before requesting a visible change.
+        const matches=(key,value)=>JSON.stringify(ctx.storage.get(key,null))===JSON.stringify(value);
+        let remove,accepted=false;
+        try{ctx.storage.set('geri',ledger);if(!matches('geri',ledger))return;
+          ctx.storage.set('uygulanan',entry);if(!matches('uygulanan',entry))return;
+          remove=publish('a',entry.draft);accepted=requestTheme(last.theme);
+        }finally{if(!accepted){remove?.();if(matches('uygulanan',entry))ctx.storage.remove('uygulanan');if(matches('geri',ledger))ctx.storage.remove('geri');}}
+        if(!accepted){if(++refusals<=40)later(start,250);return;}applied=entry;removeApplied=remove;
+        // Desktop accepts the request before React paints it. Do not announce a look that never appeared.
+        const confirm=()=>{if(firstStopped||!readingOn||applied!==entry)return;
+          if(themeNow()!==last.theme){if(themeNow()===before.theme)waitChange(confirm);return;}
+          if(matches('geri',ledger)&&matches('uygulanan',entry))try{host.notify?.({kind:'info',placement:'default',title:'Readmorph',message:uiText('{0} theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.',themeLabel(family))});}catch{}};
+        confirm();};
+      later(start,300);}
+    // Unsaved edits per saved theme; session only, stored records stay as they are until Save.
+    const lookDrafts=new Map();
+    // Themes that left the list (Pastel, Moss) and were open in this session: each keeps its own card. Nothing is stored for it.
+    const seenRetired=new Set();
+    let mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=ctx.storage.get('custom-colors',null);
+    if(customColors&&(!familyNames.includes(customColors.family)||shapeProblem({...graphite(),family:customColors.family,light:customColors.light,dark:customColors.dark})))customColors=null;
+    // A stored Hermes base that is not a full pair of palettes is dropped, as a damaged Custom record is above.
+    if(customColors?.hermesBase!=null&&shapeProblem({...graphite(),family:customColors.family,light:customColors.hermesBase.light,dark:customColors.hermesBase.dark}))customColors={...customColors,hermesBase:null};
+
+    // Store only palette differences; older hosts still read the complete applied and named records.
+    const readPaletteBank=()=>Object.fromEntries(Object.entries(ctx.storage.get('palette-bank',{})??{}).filter(([f,p])=>themeNames.includes(f)&&p?.light&&p?.dark&&!shapeProblem({...preset(f),light:p.light,dark:p.dark})));
+    function Page() {
+      const t=useShortText('okuma-temasi');
+      const [short,showShortState]=useState({enabled:null,busy:true,error:null});
+      useEffect(()=>{shortListeners.add(showShortState);if(shortState.busy)showShortState(shortState);else void syncShort();return ()=>shortListeners.delete(showShortState);},[]);
+      const appearance = useTheme();useLive(appearance);
+      useEffect(()=>{pageOpen++;return ()=>{pageOpen--;};},[]);
+      const [,setScale] = useState(readScale);
+      const scale=readScale();
+      const [editedScale,setEditedScale]=useState(null);
+      const initial = () => applied && appearance.themeName===nameOf(applied.slot)
+        ? {...applied.draft,scale:readScale(),mode:appearance.mode} : baseDraft(appearance.themeName,appearance.mode);
+      const [draft,set] = useState(initial),[bank,setBank]=useState(readPaletteBank);
+      const [fontEdit,setFontEdit]=useState(null),[fontDraft,setFontDraft]=useState(''),[armed,setArmed]=useState(null),[undo,setUndo]=useState(null),[hermesBase,setHermesBase]=useState(null),[pinCustom,setPinCustom]=useState(false);
+      const [colorKey,setColorKey]=useState(null),[pickState,setPickState]=useState(null),[hexDraft,setHexDraft]=useState(null);
+      const [comparing,setComparing]=useState(null),[naming,setNaming]=useState(false),[sideFlash,setSideFlash]=useState(0);
+      const [tab,setTab]=useState('Themes'),[layoutDraft,setLayoutDraft]=useState(appliedLayout),[orphan,setOrphan]=useState(null);
+      const [editedType,setEditedType]=useState(false),[editedMode,setEditedMode]=useState(false);
+      const [folds,setFolds]=useState({}),[colorFormat,setColorFormat]=useState('HEX'),[opacityDraft,setOpacityDraft]=useState(null),[previousColor,setPreviousColor]=useState('');
+      const fold=(name,...children)=>h('details',{key:name,className:'rt-fold',open:!!folds[name]},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[name]:!f[name]}));}},name,name==='Fonts'?h('small',{},'Body & code'):name==='Colors'?h('small',{},'15 roles'):null),...children);
+      const [notice,say] = useState('');
+      // "Saved" leaves the status line after 1.5 seconds; any notice that came after it stays.
+      const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
+      const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
+      const load=()=>readRecords(ctx.storage.get('kayitlar',[]));const [store,setStore]=useState(load);
+      const findLook=(d,rows=store.rows)=>{const identity=ctx.storage.get('saved-look',null);
+        if(typeof identity?.id==='string'&&identity.theme===appearance.themeName){const hits=rows.filter(r=>r.id===identity.id);return hits.length===1?hits[0].name:null;}
+        const hits=rows.filter(r=>lookState(r.draft)===lookState(d));return hits.length===1?hits[0].name:null;};
+      const [activeLook,setActiveLook]=useState(()=>findLook(draft));
+      const now=()=>({theme:appearance.themeName,mode:appearance.mode,scale:readScale()});
+      // New never overwrites: a taken name becomes "Name (2)". Damaged rows stay in storage untouched.
+      function createLook(){if(naming?.conflict){renameConflict(naming.conflict);return;}commitLook(null,true);}
+      function restoreState(){const ledger=priorValue('geri',null),curr=now(),names=appearance.availableThemes.map(t=>t.name);
+        return {ledger,curr,target:{...curr,...restorable(curr,ledger,names)},missing:!!ledger&&ledger.last?.theme===curr.theme&&!names.includes(ledger.before?.theme)};}
+      const {ledger,target}=restoreState();
+      const baseline=appearance.availableThemes.find(t=>t.name===target.theme);
+      function restoreOwned(state,keepScale=false,report=reportFailure){
+        const {ledger,curr,target,missing}=state,goal=keepScale?{...target,scale:curr.scale}:target;
+        if(!transaction((store,step)=>{
+          if(ledger)store('geri',undefined);
+          if(!keepScale&&currentType)store('current-type',undefined);
+          changeHost(store,step,appearance,curr,goal);
+          if(!keepScale&&currentType)changeType(step,null);
+        },report))return false;
+        setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
+      }
+      // On/Off acts at once, apart from the draft and Save. Off: Hermes gets its own theme, mode and size back and every page rule goes; nothing stored is deleted.
+      // On picks up where Off left: geri.off marks that Off took the applied look off the screen, so only then does On put it back.
+      const [,redrawReading]=useState(0),readingEnabled=readingOn;
+      function toggleReading(){
+        const on=!readingOn,curr=now(),ledger=ctx.storage.get('geri',null),slot=applied?nameOf(applied.slot):null,ownTheme=t=>t.startsWith('okuma-temasi-');let next=curr;
+        lostWrite=false;write('etkin',on);setEffects(on);
+        if(on&&ledger?.off&&slot&&appearanceOK(ledger.last)){next={theme:slot,mode:ledger.last.mode,scale:ledger.last.scale};
+          // What Hermes shows now is what the next Off or Restore returns to: the user may have changed it while Off.
+          write('geri',{before:appearanceOK(curr)&&!ownTheme(curr.theme)?curr:ledger.before,last:next});}
+        else if(!on&&ledger&&slot&&curr.theme===slot&&curr.theme===ledger.last?.theme){next={...curr,...restorable(curr,ledger,appearance.availableThemes.map(t=>t.name))};write('geri',{...ledger,off:true});}
+        if(next.theme!==curr.theme)appearance.setTheme(next.theme);if(next.mode!==curr.mode)appearance.setMode(next.mode);if(supported&&next.scale!==curr.scale&&!transaction((store,step)=>changeScale(store,step,next.scale),reportFailure))return;
+        // Off with one of this plugin's themes still on screen (no earlier Hermes theme known, or it is gone): the user picks a Hermes theme.
+        const stuck=!on&&ownTheme(next.theme);setFallback(stuck?'select':'');
+        // An untouched draft follows the look now on screen; edits stay for Save.
+        if(!dirty){const d=next.theme===slot?{...applied.draft,mode:next.mode,scale:next.scale}:baseDraft(next.theme,next.mode);set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d));setHermesBase(null);setPinCustom(false);}
+        say(lostWrite?'Not saved':stuck?'Your previous theme is no longer available. Choose another from the list.':'');redrawReading(n=>n+1);
+      }
+      // Save would bring the look back while Off; the words match the status line's alert rule (cannot).
+      const offSave=()=>{if(readingOn)return false;say('Readmorph is off, so Save cannot apply changes. Turn it on first.');return true;};
+
+      useEffect(()=>supported ? settings.subscribe('chatTextScale',setScale) : undefined,[]);
+      // Size the work area to the settings scroller so the page never scrolls outside; content tightens when space is short.
+      useEffect(()=>{
+        const doc=globalThis.document,panel=doc?.querySelector?.('.rt-panel');if(!panel||typeof ResizeObserver!=='function')return;
+        let scroller=panel.parentElement;while(scroller&&scroller!==doc.body&&!/auto|scroll/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
+        if(!scroller||scroller===doc.body)return;
+        // The settings scrollport ends above the window bottom. Measure from the unscrolled panel origin.
+        const fit=()=>{const origin=panel.getBoundingClientRect().top+scroller.scrollTop;
+          const bottom=scroller.getBoundingClientRect().top+scroller.clientTop+scroller.clientHeight;
+          const height=Math.max(240,Math.floor(bottom-origin)-100)+'px';
+          if(panel.style.getPropertyValue('--rt-work-h')!==height)panel.style.setProperty('--rt-work-h',height);};
+        fit();const watch=new ResizeObserver(fit);watch.observe(scroller);watch.observe(panel);
+        return ()=>watch.disconnect();
+      },[]);
+      const change = (k,v) => { set(d=>({...d,[k]:v})); say(''); };
+      const family = draft.family || 'Graphite', current=family==='Current';
+      const withCurrent=(b)=>{if(!themeNames.includes(family)||activeLook||hermesBase)return b;const n={...b};if(samePalette(draft,preset(family)))delete n[family];else n[family]={light:draft.light,dark:draft.dark};return n;};
+      const rememberPalette=()=>{const n=withCurrent(bank);setBank(n);return n;};
+      const resetPalette = f => {const {light,dark}=rememberPalette()[f]??preset(f);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:f,light,dark};});setHermesBase(null);setPinCustom(false);setActiveLook(null);say('');};
+      const changeLayout=(k,v)=>{setEditedType(true);say('');set(d=>{const next={...d,readingLayout:{...d.readingLayout,[k]:v}};if(d.family==='Current'&&layoutFlags[k])next.typeLayout={...d.typeLayout,[layoutFlags[k]]:true};return next;});};
+      const percent=editedScale??scale;
+      const mode=current?target.mode:editedMode?draft.mode:appearance.mode;
+      const nativeMode=target.mode==='system'?(appearance.mode==='system'?appearance.resolvedMode:globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light'):target.mode;
+      const side=current?nativeMode:(mode==='system'?appearance.resolvedMode:mode);
+      const tokensFor=s=>nativeFor(target.theme)?.[s]??(baseline?.colors?(s==='dark'?{...baseline.colors,...baseline.darkColors}:baseline.colors):undefined);
+      const liveColors=tokensFor(side);
+      const previewColor=(selector,property)=>{const node=globalThis.document?.querySelector?.(('[data-okuma-preview] '+selector).trim());return node?cssHex(globalThis.getComputedStyle(node)[property]):null;};
+      const currentInks=current?Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label])):{};
+      const surfacesFor=s=>{const tokens=tokensFor(s);if(!hex(tokens?.background)||!hex(tokens?.card)||globalThis.document?.documentElement?.hasAttribute('data-hermes-glass'))return [];
+        return [chatGround({bg:tokens.background}),codeCardBg({bg:tokens.background,surface:tokens.card})];};
+      const shapeBad=!!shapeProblem(draft);
+      const hardToRead=shapeBad?[]:current?Object.entries(currentInks).filter(([s,c])=>hex(c)&&surfacesFor(s).some(bg=>contrast(c,bg)<4.5)).map(([s])=>s+':label')
+        :['light','dark'].flatMap(s=>readabilityIssues(draft[s],family,s).map(k=>s+':'+k));
+      const invalidEntry=colorKey&&hexDraft!==null&&!roleHex(colorKey,colorText(hexDraft,true));
+      const blocker=colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
+      const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
+      const saveChanges=()=>{if(commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
+      // Each step keeps its inverse until the last read-back and host change succeed.
+      // If the host also refuses compensation, name the unconfirmed pieces instead of claiming a rollback.
+      const reportFailure=failed=>say(failed.length?failureText(t,failed):'Not saved');
+      function saveGroup(run){let written=false;return transaction((store,step)=>run((k,v)=>{store(k,v);written=true;},step),reportFailure)&&written;}
+      function commitLook(entry,creating=false){
+        if(!supported||blocker||offSave())return false;
+        const next={...draft,mode,scale:percent},changeTheme=themeDirty||creating,curr=now();
+        let newRows,record,newApplied,remove,type=currentType,goal={...curr},reason='';
+        if(changeTheme){if(applyProblem(draft))reason=t('contrastReason');else if(current&&restoreState().missing)reason=t('missingReason');
+          else if(current&&editedType&&!globalThis.document?.head)reason=t('typeReason');}
+        globalThis.clearTimeout?.(undoTimer);setUndo(null);
+        if(reason&&!entry&&!creating){say(t('notApplied')+': '+reason);return false;}
+        const ok=saveGroup((store,step)=>{
+          if((entry&&(changeTheme||layoutDirty))||creating){const raw=ctx.storage.get('kayitlar',[]);if(!Array.isArray(raw))throw Error('kayitlar');
+            if(creating){const res=saveRecord(raw.filter(sound).map(r=>({name:cleanName(r.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
+            else {const at=recordAt(raw,entry.name);if(at<0||entry.id!==raw[at].id||cleanName(raw[at].name)!==entry.name||lookState(readDraft(raw[at].draft))!==lookState(entry.draft))throw Error('stale');
+              record={...raw[at],id:entry.id||globalThis.crypto.randomUUID(),draft:next,layout:layoutDraft};newRows=raw.slice();newRows[at]=record;}
+            store('kayitlar',newRows);if(creating)return;}
+          if(!creating&&!reason){const n=withCurrent(bank);if(stableJSON(n)!==stableJSON(readPaletteBank()))store('palette-bank',n);}
+          if(reason)return; // A valid named draft can be kept even when the host cannot display it.
+          if(layoutDirty)store('duzen',layoutDraft);
+          if(!changeTheme){if(layoutDirty)showLayout();return;}
+          function showLayout(){const before=appliedLayout;step('duzen',()=>{appliedLayout=layoutDraft;displayLayout();},()=>{appliedLayout=before;displayLayout();});}
+          if(current){const switching=curr.theme!==target.theme;goal={...(switching?target:curr),scale:percent};
+            const beforeScale=appearanceOK(ledger?.before)&&curr.scale===ledger.last?.scale?ledger.before.scale:curr.scale;
+            if(switching||editedScale!==null){if(beforeScale!==percent)store('geri',{before:{...goal,scale:beforeScale},last:goal});else if(ledger)store('geri',undefined);}
+            if(editedType){const bold=Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label]));
+              type=okumaDuzeni.css(':scope',draft.readingLayout,draft.typeLayout||true)||Object.keys(bold).length?{theme:goal.theme,layout:draft.readingLayout,bold,...(draft.typeLayout?{explicit:draft.typeLayout}:{})}:null;store('current-type',type??undefined);}
+          }else{const slot=applied?.slot==='a'?'b':'a',inheritedType=baseline?.typography??(applied&&curr.theme===nameOf(applied.slot)?applied.inheritedType:undefined);
+            newApplied={slot,draft:next,inheritedType,builtIn:!creating&&selected===family,native:nativeFor(target.theme)};goal={theme:nameOf(slot),mode,scale:percent};
+            store('geri',{before:{...curr,...restorable(curr,ledger)},last:goal});store('uygulanan',newApplied);
+            if(type){type=null;store('current-type',undefined);}}
+          if(record)store('saved-look',{theme:goal.theme,id:record.id});else if(ctx.storage.get('saved-look',null))store('saved-look',undefined);
+          if(customDraft&&!creating)store('custom-colors',customDraft);
+          if(newApplied)step('theme registration',()=>{remove=publish(newApplied.slot,next,newApplied.inheritedType);},()=>remove?.());
+          if(goal.theme!==curr.theme)step('theme',()=>appearance.setTheme(goal.theme),()=>appearance.setTheme(curr.theme));
+          if(goal.scale!==curr.scale)changeScale(store,step,goal.scale);
+          if(goal.mode!==curr.mode)step('mode',()=>appearance.setMode(goal.mode),()=>appearance.setMode(curr.mode));
+          if(currentType!==type){const before=currentType,show=v=>{currentType=v;displayType(v);displayDefaultWidth();};step('current-type',()=>show(type),()=>show(before));}
+          if(layoutDirty)showLayout();
+          if(newApplied&&removeApplied){const old=applied;step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(old.slot,old.draft,old.inheritedType);});}
+        });
+        if(!ok)return false;
+        if(!creating)setBank(readPaletteBank());
+        if(newRows){setStore(readRecords(newRows));lookDrafts.delete(entry?.name);setActiveLook(cleanName(record.name));if(creating){setNaming(false);setTitle('');setHermesBase(null);setPinCustom(false);afterPaint(()=>focusIn('#savedList .rt-tile[aria-pressed=true]'));saySaved();return true;}}
+        if(reason){say(t('savedBut')+': '+reason);return false;}
+        if(newApplied){applied=newApplied;removeApplied=remove;}
+        if(changeTheme&&customDraft&&!creating){customColors=customDraft;setPendingCustom(null);}
+        setEditedType(false);setEditedMode(false);setEditedScale(null);setFallback('');saySaved();return true;
+      }
+      const layout=draft.readingLayout;
+      const rememberLook=()=>{if(!look)return;if(lookEdited)lookDrafts.set(look.name,{...draft,mode,scale:percent});else lookDrafts.delete(look.name);};
+      const openLook=r=>{rememberPalette();if(r.layout)setLayoutDraft(r.layout);const d=lookDrafts.get(r.name)??r.draft;set({...d});setEditedScale(d.scale!==readScale()?d.scale:null);setEditedType(true);setEditedMode(true);setActiveLook(r.name);setHermesBase(null);setPinCustom(false);setTitle('');setNaming(false);};
+      // Back to what the desktop shows: the applied look, or Hermes' own theme.
+      const toApplied=rows=>{const d=initial();set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d,rows));setHermesBase(null);setPinCustom(false);};
+      const discard=()=>{if(colorKey)closeColor();setBank(readPaletteBank());setPendingCustom(null);setComparing(null);setFontEdit(null);setTitle('');setNaming(false);setLayoutDraft(appliedLayout);refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
+        if(look&&lookEdited){lookDrafts.delete(look.name);openLook(look);say('');return;}
+        toApplied(store.rows);say('');};
+      const inheritedLine=baseline?.typography?.lineHeight??1.5;
+      const look=activeLook?store.rows.find(r=>r.name===activeLook):null,lookEdited=!!look&&lookState({...draft,mode,scale:percent})!==lookState(look.draft);
+      const layoutDirty=JSON.stringify(layoutDraft)!==JSON.stringify(appliedLayout);
+      const pendingFontReset=fontEdit!==null&&!fontDraft.trim()&&layout[fontEdit]!=='keep';
+      const saved=initial(),themeDirty=lookEdited||JSON.stringify({...draft,mode,scale:percent})!==JSON.stringify({...saved,scale}),dirty=pendingFontReset||themeDirty||layoutDirty||stableJSON(bank)!==stableJSON(readPaletteBank())||(colorKey&&(hexDraft!==null||opacityDraft!==null));
+      const line=Number(layout.lineHeight||inheritedLine);
+
+      const roleColor=k=>{
+        if(current)return (k==='label'&&draft[side]?.textRoles?.label)||liveColors?.[liveToken[k]]||`var(--dt-${liveToken[k].replace(/[A-Z]/g,c=>'-'+c.toLowerCase())})`;
+        const p=draft[side];if(isTextRole(k))return p.textRoles[k];
+        return p[k]??{highlight:highlightColor(p),sidebar:sidebarTone(p),tableLine:tableLineColor(p,side==='dark'&&fixedGraphite(draft,side)),tableStripe:stripeColor(p),selection:p.accent,focus:p.accent,error:colors(p).destructive}[k];
+      };
+      const hermesPalette=s=>{const g=preset('Graphite')[s],t=tokensFor(s)??{},pick=(k,f)=>hex(t[k])?t[k].toUpperCase():f,bold=draft[s]?.textRoles?.label;
+        return {bg:pick('background',g.bg),surface:pick('card',g.surface),text:pick('foreground',g.text),muted:pick('mutedForeground',g.muted),accent:pick('primary',g.accent),textRoles:{heading:pick('foreground',g.textRoles.heading),label:hex(bold)?bold:pick('foreground',g.textRoles.label),link:pick('primary',g.textRoles.link),inlineCode:pick('foreground',g.textRoles.inlineCode)}};};
+      const hermesColors=()=>({light:hermesPalette('light'),dark:hermesPalette('dark')});
+      // Custom needs a stored family; Graphite stays valid in older versions and is never shown as a card.
+      const toCustom=(d,colors)=>{const {typeLayout,...rest}=d;return {...rest,family:'Graphite',...colors};};
+      const backToHermes=d=>({...baseDraft(target.theme,target.mode),readingLayout:d.readingLayout,...(hermesBase.typeLayout?{typeLayout:hermesBase.typeLayout}:{})});
+      const [colorEdits,setColorEdits]=useState(0);
+      const commit=fn=>{say('');setPinCustom(false);set(d=>{const next=fn(d);return hermesBase&&samePalette(next,hermesBase)?backToHermes(next):next;});setColorEdits(n=>n+1);};
+      const setColor=(k,v)=>{
+        if(current&&k==='label'){say('');setEditedType(true);set(d=>({...d,[side]:{textRoles:{label:v}}}));return;}
+        const colors=current?hermesColors():null;if(colors)setHermesBase({...colors,typeLayout:draft.typeLayout});
+        commit(d0=>{const d=d0.family==='Current'?toCustom(d0,colors??hermesColors()):d0;return isTextRole(k)?{...d,[side]:{...d[side],textRoles:{...d[side].textRoles,[k]:v}}}:{...d,[side]:{...d[side],[k]:v}};});
+      };
+      // The picker is a page of its own in the panel; the settings page gets its scroll position back when the picker closes.
+      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
+      const closeColor=()=>{const k=colorKey;setColorKey(null);setHexDraft(null);
+        // Focus goes back to the color's button only while it is nowhere: a field the user reached in the meantime keeps it.
+        afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=mainScroll;const a=document.activeElement;if(!a||a===document.body||!a.isConnected)body?.querySelector(`[data-role="${k}"]`)?.focus({preventScroll:true});});};
+      const fixAll=()=>{say('');if(current){setEditedType(true);set(d=>{const n={...d};for(const s of ['light','dark'])if(hex(d[s]?.textRoles?.label))n[s]={textRoles:{label:fixInkOn(d[s].textRoles.label,surfacesFor(s))}};return n;});}
+        else commit(d=>({...d,light:fixPalette(d.light,undefined,d.family,'light'),dark:fixPalette(d.dark,undefined,d.family,'dark')}));};
+
+      const onPreset=!current&&!look&&samePalette(draft,preset(family));
+      // A deleted theme that is still applied keeps showing its colors but belongs to no card, so it never becomes Custom.
+      if(!look&&retiredThemes.includes(family))seenRetired.add(family);
+      // A theme that is being named is the selected one; its changes stay on its own card and never become Custom colors.
+      const selected=naming?'new':pinCustom?'Custom':look?'look:'+look.name:current?null:onPreset&&(themeTiles.some(t=>t[0]===family)||seenRetired.has(family))?family:orphan===paletteKey(draft)?null:'Custom';
+      // Open the selected My colors card with its remembered palette, without applying it or resetting typography.
+      useEffect(()=>{if(selected!=='Custom'||!customColors||samePalette(draft,customColors))return;
+        const {family,light,dark,hermesBase}=customColors;setPinCustom(true);setHermesBase(hermesBase??null);
+        set(d=>({...d,family,light,dark}));},[]);
+      const customDraft=selected==='Custom'&&!current?{family,light:draft.light,dark:draft.dark,hermesBase}:null;
+      const [pendingCustom,setPendingCustom]=useState(null);
+      const cardColors=pendingCustom??customColors??customDraft;
+      useEffect(()=>{if(colorEdits&&customDraft)setPendingCustom(customDraft);},[colorEdits]);
+      // Each card shows three of the theme's colors as dots (background, text, accent) above its name; the frame marks the selected one.
+      const disarm=()=>{globalThis.clearTimeout?.(deleteTimer);setArmed(null);};
+      const canRestore=supported&&(!!ledger||!!currentType);
+      // One press restores at once; for 5 s Undo puts back the theme, mode, size, type edits and the open draft. Saved themes are never touched.
+      function pressRestore(){if(!canRestore)return;
+        const state=restoreState(),snap={at:state.curr,after:state.target,ledger:state.ledger,type:currentType,fallback,ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,hermesBase,pinCustom]};
+        if(!restoreOwned(state))return;disarm();rememberLook();set(baseDraft(state.target.theme,state.target.mode));setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(null);setColorKey(null);setHermesBase(null);setPinCustom(false);setFontEdit(null);
+        globalThis.clearTimeout?.(undoTimer);setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-restore'));},5000);
+        // Undo is at the far end of the panel; keyboard users get there at once, and back to Restore when it goes.
+        afterPaint(()=>focusIn('.rt-undo'));}
+      function undoRestore(){const s=undo;if(!s)return;globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};
+        for(const k of ['theme','mode','scale'])if(curr[k]===s.after[k])goal[k]=s.at[k];
+        if(!transaction((store,step)=>{
+          for(const [key,value] of [['geri',s.ledger],['current-type',s.type]])if(value){if(ctx.storage.get(key,null)!==null)throw Error(key);store(key,value);}
+          changeHost(store,step,appearance,curr,goal);if(s.type)changeType(step,s.type);
+        },reportFailure))return;
+        setUndo(null);
+        const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));}
+      function pressDelete(name){
+        globalThis.clearTimeout?.(deleteTimer);
+        if(armed!==name){setArmed(name);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
+        setArmed(null);let before,at,raw;
+        if(!saveGroup(store=>{before=ctx.storage.get('kayitlar',[]);at=recordAt(before,name);const row=before?.[at];
+          if(at<0||row.id!==look?.id||cleanName(row.name)!==name||lookState(readDraft(row.draft))!==lookState(look.draft))throw Error('stale');
+          raw=removeRecord(before,name);store('kayitlar',raw);}))return;
+        // Undo puts back the stored record itself at its own place and the panel as it was. The applied theme is never touched by a delete, so it is still applied after Undo.
+        const snap={deleted:{name,at,entry:before[at],kept:lookDrafts.get(name)},ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,orphan]};
+        lookDrafts.delete(name);setStore(readRecords(raw));
+        // Custom keeps its own colors: the panel returns to the applied look instead of adopting the deleted one.
+        if(activeLook===name){setOrphan(look?paletteKey(look.draft):null);setColorKey(null);toApplied(readRecords(raw).rows);}
+        say('');globalThis.clearTimeout?.(undoTimer);
+        if(at<0){setUndo(null);refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');return;}
+        // The delete is already stored: when the 5 s run out or the panel closes, it simply stays. Focus goes to Undo, and on to the selected card when Undo goes (as for Restore).
+        setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-tile[aria-pressed=true], .rt-panel .rt-add'));},5000);
+        afterPaint(()=>focusIn('.rt-undo'));
+      }
+      function undoDelete(){const s=undo?.deleted;if(!s)return;let next;
+        if(!saveGroup(store=>{const list=ctx.storage.get('kayitlar',[]);if(!Array.isArray(list))throw Error('kayitlar');next=[...list.slice(0,s.at),s.entry,...list.slice(s.at)];store('kayitlar',next);}))return;
+        globalThis.clearTimeout?.(undoTimer);setUndo(null);
+        setStore(readRecords(next));if(s.kept)lookDrafts.set(s.name,s.kept);
+        const [d,type,mode,size,active,key,orph]=undo.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setOrphan(orph);say('');
+        afterPaint(()=>focusIn('.rt-tile[aria-pressed=true], .rt-panel .rt-add'));
+      }
+      // Two presses, as for a delete. Only rows no version can read leave storage (removeDamaged).
+      function pressRemoveDamaged(){
+        globalThis.clearTimeout?.(deleteTimer);
+        if(armed!==DAMAGED){setArmed(DAMAGED);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
+        setArmed(null);
+        // An open delete Undo would put its record back at a place this shifts, so that delete becomes final first.
+        if(undo?.deleted){globalThis.clearTimeout?.(undoTimer);setUndo(null);}
+        let next;if(!saveGroup(store=>{next=removeDamaged(ctx.storage.get('kayitlar',[]));store('kayitlar',next);}))return;
+        setStore(readRecords(next));refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
+      }
+      const pickCustom=()=>{rememberLook();say('');setActiveLook(null);setPinCustom(true);
+        const c=cardColors;setHermesBase(c.hermesBase??null);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:c.family,light:c.light,dark:c.dark};});};
+      // Two rows of presets, then retired and custom themes before New.
+      const paletteName=store.rows.some(r=>r.name==='Custom')?'Custom (palette)':'Custom';
+      const taken=(raw,name,at)=>raw.some((r,i)=>i!==at&&sameName(cleanName(r?.name),name));
+      function renameConflict(c){let next;const name=cleanName(title);
+        if(!saveGroup(store=>{const raw=ctx.storage.get('kayitlar',[]);if(!name||!Array.isArray(raw)||stableJSON(raw[c.at])!==stableJSON(c.raw)||taken(raw,name,c.at))throw Error('stale');
+          next=raw.slice();next[c.at]={...raw[c.at],name};store('kayitlar',next);}))return;
+        setStore(readRecords(next));setNaming(false);setTitle('');saySaved();}
+      const duplicate=!!naming&&[...store.rows,...store.conflicts].some(r=>r!==naming.conflict&&sameName(r.name,cleanName(title)));
+      const nameReady=!!cleanName(title)&&!duplicate&&(naming?.conflict||(!shapeBad&&scales.includes(percent)));
+      // The appearance mode saved with the theme: three icons beside the Theme title.
+      const modePick=()=>h('div',{className:'rt-seg rt-modes',role:'group','aria-label':uiText('Appearance mode')},[['system','System'],['light','Light'],['dark','Dark']].map(([v,name])=>
+        h('button',{key:v,type:'button','aria-pressed':v===mode,'aria-label':uiText(name),title:uiText(name),onClick:()=>{setEditedMode(true);change('mode',v);}},icon(14,...modePaths[v]))));
+      const nameForm=naming&&h('form',{className:'look-name','aria-label':naming.conflict?t('rename'):uiText('New theme'),onSubmit:e=>{e.preventDefault();if(nameReady)createLook();},onKeyDown:e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stopNaming();}}},
+        h('input',{id:'rt-new-name',autoFocus:true,maxLength:24,placeholder:uiText('Theme name'),'aria-label':uiText('New theme name'),'aria-invalid':duplicate,'aria-describedby':duplicate?'rt-name-error':undefined,value:title,onChange:e=>setTitle(e.target.value)}),
+        h('button',{type:'submit',className:'primary',disabled:!nameReady},naming.conflict?t('rename'):uiText('Create')),button('Cancel',()=>stopNaming()),
+        duplicate?h('small',{role:'alert',id:'rt-name-error'},t('conflict')):notice==='Not saved'&&h('small',{role:'alert'},t('notSaved')));
+      // The notice and its Remove have a row of their own under the title, so Restore defaults is never squeezed; the row is there only while damage is.
+      const removeArmed=armed===DAMAGED,removeLabel=removeArmed?uiText('Press again to remove damaged records'):uiText('Remove damaged records');
+      const damagedRow=store.damaged&&h('div',{className:'rt-damaged'},h('small',{role:'status',className:'rt-warn rt-skipped',title:uiText('Damaged records were skipped. Valid records were kept.')},uiText('⚠ Damaged records skipped'),h('span',{style:{position:'absolute',width:1,height:1,overflow:'hidden',clip:'rect(0 0 0 0)',whiteSpace:'nowrap'}},uiText('. Valid records were kept.'))),
+        hasDamaged(ctx.storage.get('kayitlar',[]))&&h('button',{type:'button',className:'rt-removebad','data-armed':removeArmed,'aria-label':removeLabel,title:removeLabel,onClick:pressRemoveDamaged,onPointerLeave:disarm,onBlur:disarm},uiText('Remove')));
+      const paletteBase=hermesBase??look?.draft??(current?null:preset(family));
+      const conflictRows=store.conflicts.map(c=>h('div',{key:c.at,className:'rt-damaged'},h('span',{},t('conflict')+': '+c.name),naming?.conflict===c?nameForm:button(t('rename'),()=>{say('');setNaming({conflict:c});setTitle(c.name);})));
+      const section=(text,after)=>h('div',{className:'sectionhead'},typeof text==='string'?uiText(text):text,after);
+      const seg=(label,value,opts,choose)=>h('div',{className:'seg',role:'group','aria-label':uiText(label)},opts.map(([v,text,,desc])=>h('button',{key:v,type:'button',className:value===v?'active':'','aria-pressed':value===v,'aria-label':typeof text==='string'?undefined:uiText(desc),title:desc&&uiText(desc),onClick:()=>choose(v)},typeof text==='string'?uiText(text):text)));
+      const setting=(label,control)=>h('div',{className:'setting'},typeof label==='string'?uiText(label):label,control);
+      const toggle=(label,on,click,disabled=false)=>h('label',{className:'setting switchrow'},uiText(label),h('button',{type:'button',className:'switch',role:'switch','aria-label':uiText(label),'aria-checked':on,disabled,onClick:click}));
+      const group=(label,open,...children)=>h('details',{key:tab+label,className:'rt-v9-fold',open:folds[tab+label]??open},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[tab+label]:!(f[tab+label]??open)}));}},uiText(label)),...children);
+      const range=(label,value,min,max,step,unit,update)=>h('div',{className:'range'},h('div',{className:'labels'},uiText(label),h('label',{className:'numeric'},h('input',{key:value,type:'number',min,max,step,defaultValue:value,'aria-label':uiText('{0} value',uiText(label)),onBlur:e=>{let n=e.target.valueAsNumber;if(Number.isFinite(n))update(+Math.min(max,Math.max(min,min+Math.round((n-min)/step)*step)).toFixed(2));else e.target.value=value;},onKeyDown:e=>{if(e.key==='Enter')e.target.blur();}}),unit)),h('input',{type:'range','aria-label':uiText(label),min,max,step,value,style:{'--fill':100*(value-min)/(max-min)+'%'},onChange:e=>update(+e.target.value)}));
+      const font=(key,label,opts)=>{
+        const value=layout[key],display=opts.find(([v])=>v===value)?.[1]??okumaDuzeni.customFontName(value)??retiredCodeFonts[value]??'Default';
+        const open=fontEdit===key,id='rt-font-'+key,storedText=value==='keep'?'':display,text=open?fontDraft:storedText,at=opts.findIndex(([,s])=>s.toLowerCase()===(text||'Default').toLowerCase());
+        const begin=()=>{if(!open){setFontDraft(storedText);setFontEdit(key);}};
+        const finish=raw=>{const s=raw.trim(),v=opts.find(([,n])=>n.toLowerCase()===s.toLowerCase())?.[0]??(s===display?value:s?'custom:'+s:'keep');if(v!==value)changeLayout(key,v);setFontEdit(null);};
+        return h('div',{},setting(h('label',{htmlFor:id},uiText(label)),h('div',{className:'font-picker'},h('input',{id,className:'font-name',role:'combobox','aria-autocomplete':'list','aria-expanded':open,'aria-controls':open?id+'-list':undefined,'aria-activedescendant':open&&at>=0?id+'-'+at:undefined,autoComplete:'off',placeholder:uiText('Default'),value:text,
+          onFocus:begin,onClick:begin,onChange:e=>{setFontDraft(cleanFontName(e.target.value));setFontEdit(key);},onBlur:e=>{if(open)finish(e.target.value);},onKeyDown:e=>{
+            if(e.nativeEvent?.isComposing)return;
+            if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setFontEdit(key);const [v,n]=opts[e.key==='ArrowDown'?(at+1)%opts.length:(at<=0?opts.length-1:at-1)];setFontDraft(v==='keep'?'':n);}
+            else if(open&&e.key==='Enter'){e.preventDefault();finish(text);}else if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setFontEdit(null);}
+          }}),open&&h('div',{id:id+'-list',className:'font-options',role:'listbox','aria-label':uiText(label)},opts.map(([v,n],i)=>h('div',{key:v,id:id+'-'+i,role:'option','aria-selected':at===i,onMouseDown:e=>e.preventDefault(),onClick:()=>finish(n)},v==='keep'?uiText('Default'):n))))),display!=='Default'&&h('p',{className:'hint font-status'},(display==='System Serif'||display==='Monospace'||fontExists(display))?uiText('Font appears available'):uiText('Font not detected · fallback may be used')));
+      };
+      const typography=()=>h('div',{},section('Reading'),font('bodyFont','Body font',[...bodyFonts.filter(x=>x[0]!=='custom'),['custom:Inter','Inter'],['serif','System Serif']]),range('Text size',percent,Math.min(80,percent),Math.max(150,percent),5,'%',setEditedScale),range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'×',v=>changeLayout('paragraphEm',v)),setting('Reading width',seg('Reading width',layout.lineWidthCh,lineWidths,v=>changeLayout('lineWidthCh',v))),group('Code',true,font('codeFont','Code font',[...codeFonts.filter(x=>x[0]!=='custom'),['custom:JetBrains Mono','JetBrains Mono'],['menlo-system','Menlo'],['custom:Consolas','Consolas'],['system','Monospace']]),range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),toggle('Ligatures',layout.ligatures==='on',()=>changeLayout('ligatures',layout.ligatures==='on'?'off':'on'))));
+      const tile=(id,name,d,click)=>{const p=d.family==='Current'?null:d[side],on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},h('span',{className:'swatch',style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i'),on&&h('span',{className:'check'},icon(14,'m5 12 4 4L19 6'))),h('span',{className:'personal-name'},name));};
+      const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
+      const themes=()=>h('div',{className:'rt-view'},section('Appearance',seg('Appearance mode',mode,Object.keys(modePaths).map(v=>[v,icon(14,...modePaths[v]),,v[0].toUpperCase()+v.slice(1)]),v=>{setEditedMode(true);change('mode',v);})),h('button',{type:'button',className:'native-theme','aria-pressed':current,onClick:native},uiText('Hermes original')),h('div',{className:'themes rt-tiles'},[...themeTiles,...[...seenRetired].map(v=>[v,v])].map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)),damagedRow,conflictRows,h('hr',{className:'rule'}),h('div',{className:'inline-looks'},section('My themes',naming&&!naming.conflict?nameForm:h('button',{className:'new-theme rt-add',id:'saveLook',onClick:()=>{setNaming({draft,editedScale,editedType,editedMode,activeLook,hermesBase,pinCustom});setTitle('');}},uiText('+ New theme'))),h('div',{id:'savedList'},store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}),look?.name===r.name&&h('button',{className:'delete-theme','aria-label':uiText('Delete {0}',r.name),onClick:()=>pressDelete(r.name)},armed===r.name?uiText('Confirm'):'×'))))));
+      const colorsView=()=>h('div',{},roleGroups.map(([title,a,b])=>h('div',{className:'color-group',key:title},h('h3',{},uiText(title)),h('div',{className:'rolegrid'},allRoles.slice(a,b).map(([k,n])=>h('button',{className:'role',key:k,'data-role':k,title:uiText(n)+' · '+roleColor(k),onClick:()=>openColor(k)},h('span',{className:'color-dot',style:{background:roleColor(k)}}),uiText(n)))))), (current||hardToRead.length>0)&&h('div',{className:'readability'},current?uiText('Native colors · Bold is editable'):uiText('{0} contrast checks need attention',hardToRead.length),hardToRead.length>0&&button('Fix all',fixAll)),h('hr',{className:'rule'}),!current&&setting('Code colors',seg('Code colors',draft.codeColors===false?'hermes':'theme',[['theme','Theme'],['hermes','Hermes']],v=>set(d=>{const {codeColors,...rest}=d;return v==='hermes'?{...rest,codeColors:false}:rest;}))));
+      const layoutView=()=>h('div',{className:'rt-layout'},['Chat','Code','Tables','App'].map(sec=>group(sec,sec==='Chat',sec==='Chat'&&setting('Content spacing',seg('Content spacing',layout.spacing,spacings,v=>changeLayout('spacing',v))),layoutGroups.filter(g=>(g.section==='Code and tables'?['roundedRoomy','wrapCode'].includes(g.key)?'Code':'Tables':g.section)===sec).sort((a,b)=>Number(b.key==='tableLines')-Number(a.key==='tableLines')).map(g=>h('div',{key:g.key},toggle(({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[g.key]??t(g.key),layoutDraft[g.key],()=>{say('');setLayoutDraft(l=>({...l,[g.key]:!l[g.key]}));},g.key==='chatScrollbar'&&!layoutDraft.sidebarEdges))))),h('div',{className:'immediate'},h(ShortAnswers,{state:short})),h('div',{className:'layout-reset'},button('Reset layout',()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');},!layoutDirty&&layout.spacing==='normal','group-reset')),h('p',{className:'hint'},uiText('Layout compatibility may change after Hermes updates.')),!current&&draft.codexStyle&&button('Disable Codex style',()=>change('codexStyle',false)));
+      const pickerView=()=>{
+        const k=colorKey,name=allRoles.find(r=>r[0]===k)[1],stored=roleColor(k),color=rgbaColor(stored)?stored:(previewColor('.chat b','color')??'#808080');
+        const alpha=alphaByte(color),opacity=Math.round(alpha/255*100),editableAlpha=!current&&alphaRole(k);
+        const update=value=>{setHexDraft(null);setOpacityDraft(null);if(value.toUpperCase()!==stored.toUpperCase())setColor(k,value);};
+        const withAlpha=(rgb,a)=>rgbaHex([...rgbChannels(rgb),a]);
+        const scaleKey=side+k,hsv=pickState?.key===scaleKey&&pickState.hex===color?pickState:toHsv(color,pickState?.h);
+        const pick=next=>{const value=withAlpha(fromHsv(next),alpha);setPickState({...next,key:scaleKey,hex:value});update(value);};
+        const fromPointer=e=>{const r=e.currentTarget.getBoundingClientRect(),clamp=n=>Math.min(1,Math.max(0,n));pick({h:hsv.h,s:clamp((e.clientX-r.left)/r.width),v:1-clamp((e.clientY-r.top)/r.height)});};
+        const onSvKey=e=>{const step=e.shiftKey?.05:.01,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];if(!d)return;e.preventDefault();const clamp=n=>Math.min(1,Math.max(0,n));pick({h:hsv.h,s:clamp(hsv.s+d[0]),v:clamp(hsv.v+d[1])});};
+        const onHex=e=>setHexDraft(e.target.value);
+        const leaveHex=()=>{if(hexDraft!==null){const v=colorText(hexDraft,true);if(roleHex(k,v))update(v);}};
+        const invalid=hexDraft!==null&&!roleHex(k,colorText(hexDraft,true));
+        const changeOpacity=raw=>{if(!validOpacity(raw))return;update(withAlpha(color,Math.round(Number(raw)/100*255)));};
+        const surfaces=current?surfacesFor(side):textGrounds(draft[side]),worst=c=>Math.min(...surfaces.map(s=>contrast(c,s)));
+        // On a Hermes theme a color with a known code shows its ratio as information only: Fix cannot change Hermes' own colors (Bold is stored by the panel and keeps Fix).
+        const info=current&&k!=='label',known=!current||(hex(stored)&&surfaces.length>0);
+        const paint=!current&&palettePaint(draft[side],family,side);
+        const ratio=!known?NaN:alphaRole(k)?(!paint?NaN:k==='tableLine'?contrast(color,paint.ground):overlayRatio(k==='tableStripe'?paint.rowInk:draft[side].text,color,paint.ground)):['bg','surface'].includes(k)?Math.min(...['text','muted','accent','heading','label','link','inlineCode'].map(roleColor).map(worst)):k==='sidebar'?contrast(roleColor('text'),color):k==='selection'?contrast(color,legibleInk(color)):worst(color);
+        const bad=info?ratio<4.5:hardToRead.includes(side+':'+k)||(!current&&['bg','surface'].includes(k)&&hardToRead.some(x=>x.startsWith(side+':')));
+        const ratioText=!Number.isFinite(ratio)?uiText('Contrast unavailable'):k==='tableLine'?uiText('Contrast {0}:1 on the background (a line, no minimum)',ratio.toFixed(1)):uiText('{0} {1}:1 (needs 4.5:1), {2}',uiText(['bg','surface'].includes(k)?'Lowest contrast':'Contrast'),ratio.toFixed(1),uiText(ratio<4.5||bad?'Hard to read':ratio>=7?'Very easy to read':'Easy to read'));
+        const fixHere=()=>{say('');setHexDraft(null);if(current){setEditedType(true);set(d=>({...d,[side]:{textRoles:{label:fixInkOn(color,surfacesFor(side))}}}));}else commit(d=>({...d,[side]:fixPalette(d[side],['bg','surface'].includes(k)?undefined:k,family,side)}));};
+        const baseValue=paletteBase?(isTextRole(k)?paletteBase[side]?.textRoles?.[k]:paletteBase[side]?.[k]):undefined;
+        const atBase=current?(k!=='label'||!hex(draft[side]?.textRoles?.label)):(isTextRole(k)?draft[side].textRoles[k]:draft[side][k])===baseValue;
+        const resetColor=()=>{say('');setHexDraft(null);setOpacityDraft(null);if(current){setEditedType(true);set(d=>{const n={...d};delete n[side];return n;});return;}
+          commit(d=>{const q={...d[side],textRoles:{...d[side].textRoles}};if(isTextRole(k))q.textRoles[k]=baseValue;else if(baseValue===undefined)delete q[k];else q[k]=baseValue;return {...d,[side]:q};});};
+        const drag=(fn)=>({onPointerDown:e=>{if(e.button!==0)return;e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);fn(e);},onPointerMove:e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))fn(e);}});
+        const hue=Math.round(hsv.h)%360,sat=Math.round(hsv.s*100),brightness=Math.round(hsv.v*100);
+        const spectrum=h('div',{className:'spectrum',tabIndex:0,role:'slider','aria-label':uiText('Saturation and brightness'),'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':sat,'aria-valuetext':uiText('{0}% saturation, {1}% brightness',sat,brightness),'aria-description':uiText('Left and right adjust saturation; up and down adjust brightness. Alternatively enter a HEX color.'),style:{background:`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsv.h} 100% 50%))`},onKeyDown:onSvKey,...drag(fromPointer)},h('span',{className:'point',style:{left:hsv.s*100+'%',top:(1-hsv.v)*100+'%',background:color}}));
+        const backOnEscape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeColor();}};
+        const swatch=(id,label,value)=>h('span',{id,className:'color-dot rt-checker',role:'img','aria-label':uiText(label)+': '+value,title:uiText(label)+': '+value,style:{'--overlay':value}});
+        const shownColor=rgbaColor(stored)?formatColor(stored,colorFormat):stored;
+        const drop=async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(withAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}};
+        const copy=async()=>{try{await navigator.clipboard.writeText(shownColor);}catch{say('Copy unavailable');}};
+        return h('div',{className:'popover open',id:'picker',role:'region','aria-label':uiText('Color editor'),onKeyDown:backOnEscape},
+          section(h('span',{id:'roleName'},uiText(name)),[h('button',{key:'back',id:'closePicker',autoFocus:true,'aria-label':uiText('Back to colors'),onClick:closeColor},icon(14,'m15 6-6 6 6 6')),h('button',{key:'reset',id:'resetRole','aria-label':uiText('Restore preset color'),disabled:info||atBase,onClick:resetColor},icon(14,...lucideRotateCCW))]),
+          !info&&h('div',{className:'picker-area'},spectrum),
+          !info&&h('div',{className:'hue rt-hue-strip'},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:hue,onChange:e=>pick({...hsv,h:+e.target.value})})),
+          !info&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,disabled:!editableAlpha,onChange:e=>changeOpacity(e.target.value)})),
+            h('input',{type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':opacityDraft!==null&&!validOpacity(opacityDraft),min:0,max:100,step:'any',value:opacityDraft??opacity,disabled:!editableAlpha,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
+          !info&&!editableAlpha&&h('p',{className:'hint'},uiText('This role requires an opaque color.')),
+          h('div',{className:'hexrow'},swatch('previousSwatch','Previous color',previousColor),swatch('currentSwatch','Current color',stored),
+            h('select',{'aria-label':uiText('Color format'),value:colorFormat,disabled:!rgbaColor(stored)&&info,onChange:e=>{setColorFormat(e.target.value);setHexDraft(null);}},['HEX','RGB','HSL'].map(f=>h('option',{key:f,value:f},f))),
+            h('input',{'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
+            h('button',{'aria-label':uiText('Eyedropper'),title:uiText(typeof globalThis.EyeDropper==='function'?'Eyedropper':'Eyedropper unavailable'),disabled:info||typeof globalThis.EyeDropper!=='function',onClick:drop},icon(15,'m19 3 2 2-4 6-5-5 4-4z','m12 7-8 8-1 6 6-1 8-8')),
+            h('button',{'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1'))),
+          invalid&&h('p',{id:'hexError',role:'alert'},uiText(colorText(hexDraft,true)?'This role requires an opaque color.':'Enter a valid color.')),
+          h('div',{className:'contrast'},uiText(editableAlpha?'On the chat background':'Contrast'),h('span',{id:'ratio'},Number.isFinite(ratio)?ratio.toFixed(2)+':1':'—'),bad&&!info&&button('Fix',fixHere)),h('p',{className:'hint',id:'contrastHint'},ratioText,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
+      };
+      const fallbackView=()=>h('div',{className:'rt-view'},h('div',{className:'rt-viewhead'},backButton(()=>setFallback('')),h('h2',{},uiText('Choose a theme'))),h('p',{className:'rt-note'},uiText('Your previous theme is no longer available.')),
+        h('label',{className:'rt-field-block'},h('span',{},uiText('Available Hermes themes')),h('select',{value:'',onChange:e=>{if(e.target.value){appearance.setTheme(e.target.value);setFallback('');}}},[['',uiText('Choose a theme')],...appearance.availableThemes.filter(t=>!t.name.startsWith('okuma-temasi-')).map(t=>[t.name,t.label])].map(([v,t])=>h('option',{key:v,value:v},t)))));
+
+      // Giving up a new theme also takes back what was changed while it was being named, so the theme chosen before is selected again. naming holds the state New was pressed in.
+      const stopNaming=()=>{const was=naming;setNaming(false);setTitle('');refocus('.rt-add');if(!was||was.conflict)return;set(was.draft);setEditedScale(was.editedScale);setEditedType(was.editedType);setEditedMode(was.editedMode);setActiveLook(was.activeLook);setHermesBase(was.hermesBase);setPinCustom(was.pinCustom);};
+      // Another tab hides the color page and the name field, so they close instead of waiting for an Escape the user cannot see act.
+      const goTab=n=>{if(n!==tab){setColorKey(null);setHexDraft(null);if(naming)stopNaming();const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
+      // Compare is a toggle. It holds the draft it was pressed on, so any change to the settings turns it off by itself (no stale preview left on).
+      const compareKey=JSON.stringify([draft,layoutDraft,percent,mode]);
+      const showing=comparing===compareKey,shown=showing?saved:draft;
+      useEffect(()=>{panelQuick=action=>{if(showing||!readingOn)return;if(!quickApply(appearance,action,reportFailure))return;if(action.family)resetPalette(action.family);for(const [k,v] of Object.entries(action.layout??{}))changeLayout(k,v);};return ()=>{panelQuick=null;};});
+      const unsupported=supported?'':uiText('This version of Hermes does not support chat scaling.');
+      // One hard-to-read color whose own page (with its Fix) is open needs no Fix all.
+      const fixOnPage=!!colorKey&&hardToRead.length===1&&(hardToRead[0]===side+':'+colorKey||(!current&&['bg','surface'].includes(colorKey)&&hardToRead[0].startsWith(side+':')));
+      const applyWarning=notice.startsWith(t('savedBut')+':'),saveError=notice==='Not saved'||notice.startsWith(t('partialSave')+':');
+      const savedNow=notice==='Saved'||saveError||applyWarning||notice.startsWith(t('notApplied')+':');
+      const alertNotice=/cannot|no longer|Enter a name/.test(notice)?notice.split(/(?<=\.)\s/)[0]:'';
+      // Only states that need attention are shown; an idle panel has an empty status line.
+      const restoredNow=!!undo&&!undo.deleted&&!fallback,deletedNow=undo?.deleted?uiText('{0} deleted',undo.deleted.name):'';
+      const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):restoredNow?uiText('Restored'):deletedNow||blocker||(savedNow||notice==='Command palette unavailable'||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||uiText(dirty?'Unsaved changes':'No changes');
+      const displayed=readingEnabled?shown:baseDraft(target.theme,target.mode),pvSide=displayed.family==='Current'?nativeMode:((showing?saved.mode:mode)==='system'?appearance.resolvedMode:(showing?saved.mode:mode)),pal=displayed[pvSide],pvNative=displayed.family==='Current',pvLayout=readingEnabled?(showing?appliedLayout:layoutDraft):Object.fromEntries(layoutGroups.map(g=>[g.key,false])),type=displayed.readingLayout;
+      const nativeTokens=pvNative&&tokensFor(pvSide),nativeMissing=pvNative&&!nativeTokens&&target.theme!==appearance.themeName;
+      const pvColor=k=>{if(pvNative){const token=liveToken[k],value=nativeTokens?.[token];
+        if(k==='label'&&pal?.textRoles?.label)return pal.textRoles.label;
+        if(k==='bg'&&!value)return 'var(--theme-background-seed,Canvas)';
+        return value||(nativeTokens?(k==='sidebar'?nativeTokens.background:k==='highlight'||k==='selection'?nativeTokens.ring:nativeTokens.foreground):`var(--dt-${token.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())},CanvasText)`);
+      }if(isTextRole(k))return pal.textRoles[k];return pal[k]??{sidebar:sidebarTone(pal),tableLine:tableLineColor(pal,pvSide==='dark'&&fixedGraphite(displayed,pvSide)),tableStripe:stripeColor(pal),highlight:highlightColor(pal),selection:pal.accent,error:colors(pal).destructive}[k];};
+      const mapped=['bg','card','sidebar','tablelines','tablerows','text','secondary','headings','bold','links','code','accent','highlight','selection','errors'];
+      const vars=Object.fromEntries(allRoles.map(([k],i)=>['--'+mapped[i],pvColor(k)]));
+      // Preserve the palette tokens; only glyphs and the chat surface receive Desktop paint.
+      if(pvNative)vars['--rt-body-fill']='color-mix(in srgb,currentColor 94%,transparent)';
+      if(hex(nativeTokens?.background))vars['--rt-painted-bg']=chromePaint(nativeTokens.background);
+      if(!pvNative){const paint=palettePaint(pal,displayed.family,pvSide);vars['--rt-painted-bg']=paint.ground;vars['--rt-row-ink']=paint.rowInk;}
+      const glassSurface=!!nativeTokens&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&globalThis.document.documentElement.hasAttribute('data-hermes-glass');
+      // The host paints glass chrome in a viewport-sized layer behind scrolling text.
+      const alignSurface=clip=>{if(clip){const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');}};
+      useEffect(()=>{if(!glassSurface)return;const clip=document.querySelector('#rt-preview > .rt-surface-clip');if(!clip)return;
+        const sync=()=>alignSurface(clip);
+        sync();const observer=new ResizeObserver(sync);observer.observe(clip);window.addEventListener('resize',sync);document.addEventListener('scroll',sync,true);
+        return ()=>{observer.disconnect();window.removeEventListener('resize',sync);document.removeEventListener('scroll',sync,true);};
+      },[glassSurface]);
+      const flags=Object.keys(pvLayout).filter(k=>pvLayout[k]).join(' ');
+      const fontFamily=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
+      const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
+      const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview','data-okuma-preview':'','data-layout-flags':flags,style:{...vars,'--rt-mono':fontFamily(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':type.codeSize*.91+'%','--rt-lig':type.ligatures==='off'?'none':'normal','--rt-syntax':displayed.codeColors===false?(pvSide==='dark'?'#8ada99':'#19653b'):'var(--code)','--rt-keyword':displayed.codeColors===false?(pvSide==='dark'?'#79baff':'#175a9a'):'var(--links)'}},glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),h('div',{className:'preview-label'},h('span',{className:'dot'}),uiText('Live preview'),h('span',{className:'modebadge'},!readingEnabled?uiText('Theme disabled'):''),h('button',{id:'compare',className:'quiet','aria-pressed':showing,onClick:()=>{if(colorKey)closeColor();setComparing(showing?null:compareKey);}},icon(13,'M3 5h18v14H3z','M12 5v14'),showing?uiText('Back to edits'):uiText('Compare'))),h('div',{className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(pvLayout.messageBubble?' round-bubbles':'')+(pvLayout.chatScrollbar?' show-scrollbar':''),style:{fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${(showing?scale:readingEnabled?percent:target.scale)/100})`,lineHeight:type.lineHeight||inheritedLine,maxWidth:type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:fontFamily(type.bodyFont,false),'--pg':type.paragraphEm+'em'},onClick:sampleClick,dangerouslySetInnerHTML:{__html:nativeMissing?uiText('Original palette unavailable for this mode.'):v9Sample(t('sampleLocale')==='tr',short.enabled)}}),h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6'))));
+      const tabs=h('div',{className:'tabs rt-tabs',role:'tablist','aria-label':uiText('Settings'),onKeyDown:e=>{const i=tabNames.indexOf(tab),to={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];if(to!=null){e.preventDefault();goTab(tabNames[to]);e.currentTarget.children[to].focus();}}},tabNames.map(n=>h('button',{key:n,role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-selected':tab===n,'aria-controls':'rt-tabpanel',tabIndex:tab===n?0:-1,onClick:()=>goTab(n)},uiText(n))));
+      return h('section',{'aria-label':uiText('Readmorph settings'),className:'rt-panel'},h('style',{},v9CSS+hostPanelCSS),h('header',{},h('h1',{},'Readmorph'),h('button',{className:'switch',role:'switch','aria-label':uiText('Enable Readmorph'),'aria-checked':readingEnabled,disabled:showing,onClick:toggleReading}),h('span',{className:'spacer'}),h('fieldset',{className:'rt-quick',disabled:showing||!readingEnabled},h(QuickMenu,{onError:reportFailure,onImmediate:(key,v,report)=>{say('');if(key==='theme'){if(v==='Current'){if(restoreOwned(restoreState(),true,report))native();}else resetPalette(v);}else if(key==='size')setEditedScale(null);else changeLayout(layoutKey[key],v);}})),h('button',{type:'button','aria-label':uiText('Open command menu'),className:'quiet rt-command',disabled:showing||typeof ctx.runAction!=='function',onClick:()=>{const result=ctx.runAction?.('nav.commandPalette');if(!result?.ok)say('Command palette unavailable');}},'⌘K'),h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:showing||!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW))),h('main',{className:'work rt-work'},preview,h('aside',{className:'inspector rt-side'+(showing?' is-comparing':''),onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},tabs,h('div',{id:'rt-tabpanel',className:'pane active rt-body',role:'tabpanel','aria-labelledby':'rt-tab-'+tab,inert:showing||undefined},fallback?fallbackView():tab==='Themes'?themes():tab==='Typography'?typography():tab==='Layout'?layoutView():colorKey?pickerView():colorsView()),h('div',{className:'foot rt-foot'},h('span',{className:'quiet','aria-live':'polite'},statusText),undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo'),button('Discard',discard,showing||!dirty,'rt-discard'),button('Save',saveChanges,showing||!dirty||!!blocker||!supported||applyWarning,'primary')))));
+    }
+    // icon: a Codicon name for the Settings ▸ Plugins rail (Hermes shows a plug without it).
+    ctx.registerSettingsPage?.({id:'ayarlar',title:'Readmorph',icon:'book',render:()=>h(Page)});
+    // ⌘K rows (Hermes app/command-palette/contrib.ts): added through ctx, so Hermes takes them out when the plugin stops or reloads.
+    // A host without the palette or titlebar areas gets only the themes and the settings page.
+    // While the panel is open its draft owns the look, so the rows that save say so instead of changing it underneath.
+    const quick=change=>{const ui=liveUi();if(!ui)return;if(!readingOn){try{host.notify?.({kind:'info',title:'Readmorph',message:uiText('Readmorph is off. Turn it on in Settings ▸ Plugins ▸ Readmorph.')});}catch{}return;}if(pageOpen){panelQuick?.(change);return;}quickApply(ui,change,failed=>host.notify?.({kind:'error',title:'Readmorph',message:failureText(fallbackText(),failed)}));};
+    const ours=ui=>!!applied&&ui?.themeName===nameOf(applied.slot);
+    const lookOf=ui=>ours(ui)?applied.draft:baseDraft(ui.themeName,ui.mode);
+    const wide=()=>{const ui=liveUi();return !!ui&&lookOf(ui).readingLayout.lineWidthCh==='max';};
+    const paletteRow=(id,data)=>typeof PALETTE_AREA==='string'&&ctx.register({id:'palette-'+id,area:PALETTE_AREA,data:{id:'okuma-temasi.'+id,...data,get label(){return uiText(data.label);}} });
+    paletteRow('next',{label:'Readmorph: next theme',keywords:['reading','theme','palette'],detailVariant:'state',keepOpen:true,
+      detail:()=>{const ui=liveUi();if(!ui)return '';if(ours(ui))return themeLabel(applied.draft.family);return ui.availableThemes?.find(t=>t.name===ui.themeName)?.label??ui.themeName??'';},
+      run:()=>{const ui=liveUi(),at=ui&&ours(ui)?themeNames.indexOf(applied.draft.family):-1;quick({family:themeNames[(at+1)%themeNames.length]});}});
+    // Toggle between the full chat and the regular reading column.
+    paletteRow('wide',{label:'Readmorph: wide column',keywords:['reading','width','line','on','off'],detailVariant:'state',keepOpen:true,detail:()=>uiText(wide()?'on':'off'),run:()=>quick({layout:{lineWidthCh:wide()?75:'max'}})});
+    paletteRow('open',{label:'Readmorph: open settings',keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')});
+    // The "Aa" menu: each change is saved at once, the way Save applies it. Hermes unmounts the titlebar while Settings is open, so it never meets the panel's draft.
+    // titleBar.center, not titleBar.right: Hermes hides its own titlebar buttons on another plugin's full page when titleBar.right has entries (titlebar-controls.tsx pageOwnsTitlebar).
+    const layoutKey={font:'bodyFont',lineWidth:'lineWidthCh'},quickFonts=bodyFonts.filter(f=>f[0]!=='custom');
+    function QuickMenu({onImmediate,onError}={}){
+      const ui=useTheme();useLive(ui);const [,tick]=useState(0),redraw=()=>tick(n=>n+1);
+      useEffect(()=>supported?settings.subscribe('chatTextScale',redraw):undefined,[]);
+      const get=k=>k==='size'?readScale():k==='theme'?(ours(ui)?applied.draft.family:null):lookOf(ui).readingLayout[layoutKey[k]];
+      const t=useShortText('okuma-temasi'),[error,setError]=useState('');
+      const report=failed=>{setError(failureText(t,failed));onError?.(failed);};
+      const set=(k,v)=>{if(!readingOn)return;setError('');if(onImmediate&&k==='theme'&&v==='Current'){onImmediate(k,v,report);redraw();return;}
+        if(k==='size'){if(!supported){report([]);return;}if(!transaction((store,step)=>changeScale(store,step,v),report))return;}
+        else if(!quickApply(ui,k==='theme'?{family:v}:{layout:{[layoutKey[k]]:v}},report))return;onImmediate?.(k,v);redraw();};
+        const [open,setOpen]=useState(false);
+        if(onImmediate){const select=(key,label,opts)=>{const value=get(key)??'Current',list=opts.some(([v])=>v===value)?opts:[[value,okumaDuzeni.customFontName(value)??String(value)],...opts];return h('label',{className:'setting'},uiText(label),h('select',{'aria-label':uiText(label),value,onChange:e=>{const option=list.find(([v])=>String(v)===e.target.value);if(option)set(key,option[0]);}},list.map(([v,n])=>h('option',{key:v,value:v},key==='font'&&v==='keep'||key==='lineWidth'&&v==='max'?uiText(n):n))));};return h('div',{},button('Aa',()=>setOpen(true),false,'quiet'),open&&h('dialog',{'aria-label':uiText('Quick access'),ref:el=>{if(el&&!el.open)el.showModal();},onClose:()=>setOpen(false)},h('div',{className:'sectionhead'},uiText('Quick access'),button('Close',()=>setOpen(false))),h('p',{className:'hint'},uiText('Changes save immediately.')),error&&h('p',{role:'alert'},error),select('size','Text size',scales.map(v=>[v,v+'%'])),select('font','Body font',[...quickFonts,['custom:Inter','Inter'],['serif','System Serif']]),select('lineWidth','Line width',lineWidths),select('theme','Theme',[['Current','Hermes'],...themeTiles])));}
+      return hizliMenu.render(h,{text:uiText,get,set,error,sizes:scales,fonts:quickFonts,lineWidths,themes:themeTiles});
+    }
+    if(typeof TITLEBAR_AREAS==='object'&&TITLEBAR_AREAS?.center)ctx.register({id:'hizli-menu',area:TITLEBAR_AREAS.center,render:()=>h(QuickMenu)});
+    // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
+    const cleanup=()=>{stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
+      if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
+      for(const face of faces)globalThis.document?.fonts?.delete?.(face);
+      // The panel's own short timers would otherwise fire into a page that is gone.
+      for(const t of [sideTimer,deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);};
+    ctx.onDispose?.(cleanup);
+    return cleanup;
+  }
+};

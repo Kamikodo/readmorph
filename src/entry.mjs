@@ -1,0 +1,59 @@
+// Readmorph — Kamikodo (kamikodo/readmorph)
+// Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
+// SPDX-License-Identifier: GPL-3.0-only
+// Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
+// Version: 1.1.2
+// @part addons/text-colors.js
+// @part addons/reading-layout.js
+// @part addons/codex-style.js
+// @part addons/dom-sweeps.js
+// @part addons/layout.js
+// @part addons/color-extras.js
+// @part addons/table-code.js
+// @part addons/graphite-colors.js
+// @part addons/quick-menu.js
+// @part model.js
+// @part theme-css.js
+// @part picker.js
+const codeFontFiles = {"Fira Code":/* @base64 fonts/FiraCode-Regular.woff2 */ null};
+// Static visual assets only: the reference script and its storage are never loaded.
+const v9CSS=/* @json-css panel.css */ null;
+// Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
+const hostPanelCSS=/* @template-css host-panel.css */ null;
+// @part sample.js
+import { createElement as h, useEffect, useState } from 'react';
+import * as sdk from '@hermes/plugin-sdk';
+
+const nameOf = s => `okuma-temasi-${s}`;
+const headerCSS = /* @template-css header.css */ null;
+// @part panel/messages.js
+// @part panel/controls.js
+export default {
+  id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
+  register(ctx) {
+    // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
+    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,TITLEBAR_AREAS}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
+    // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
+    // Added here, not at module load, so cleanup can take it out and the next register adds it again.
+    // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
+    const faces=[];
+    if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
+      try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
+    }
+    const settings = host.settings;
+    const supported = !!(settings?.get && settings?.set && settings?.subscribe);
+    const hostScale = () => supported ? settings.get('chatTextScale') : 100;
+    // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.
+    let readingOn = ctx.storage.get('etkin',true)!==false;
+// @part panel/short-answers.js
+// @part panel/apply.js
+    function Page() {
+// @part panel/drafts.js
+// @part panel/views.js
+// @part panel/color-picker.js
+// @part panel/render.js
+    }
+// @part panel/contributions.js
+    return cleanup;
+  }
+};

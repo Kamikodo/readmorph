@@ -1,0 +1,8 @@
+name: okuma-temasi
+version: 1.1.2
+description: Readmorph for Hermes Desktop with a profile-local short-answer preference.
+author: Kamikodo
+repository: https://github.com/kamikodo/readmorph
+license: GPL-3.0-only
+provides_middleware:
+  - llm_request

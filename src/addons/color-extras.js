@@ -1,0 +1,256 @@
+const renkEkleri = (() => {
+// Color extras that used to work only under an earlier private plugin's own theme: table header fill, JSON tokens and
+// one-line bold headings. css() paints them with the palette it is given; attach() only marks the DOM.
+const BOLD = 'strong, b, span[data-streamdown="strong"]';
+const MD = '[data-chat-surface] .aui-md';
+const CODE = "[data-slot='code-card'] code";
+// Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
+const tokens = { key: 'label', bool: 'label', string: 'inlineCode', number: 'link' };
+// A 2px line under the header row in its own (heading) color, so the header reads as one band; graphite-colors.mjs writes the same rule for its fixed dark side.
+const HEAD_LINE = '.aui-md-table thead th { border-bottom: 2px solid color-mix(in srgb, currentColor 60%, transparent) !important; }';
+// Hermes paints every other language with fixed Shiki colors (github-dark-dimmed / github-light-default, inline
+// "color:light-dark(light, dark)"). Each of those colors is given a theme color; plain CSS, so long and streaming blocks cost no script.
+// shortcut: keyed on Hermes' hex codes (written without '#'); if Hermes changes its Shiki themes the code quietly keeps Hermes' colors.
+const shiki = [
+  ['label', 'F47067 CF222E 8DDB8C 116329'], // keyword, storage, tag
+  ['heading', 'DCBDFB 8250DF 316DCA'], // function and class names, markup heading
+  ['inlineCode', '96D0FF 0A3069'], // string, regexp
+  ['link', '6CB6FF 0550AE F69D50 953800'], // constant, number, property; variable and parameter
+  ['muted', '768390 6E7781 57606A', ' font-style: italic;'], // comment (light comments come recolored to 57606A), italic like JSON comments
+  ['muted', 'ADBAC7 1F2328 24292F'], // plain code text (mostly punctuation): muted like JSON punctuation
+];
+const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
+  const sel = hexes.split(' ').map(h => `span[style*="${h}" i]`).join(', ');
+  return `${root} [data-chat-surface] [data-slot='code-card'] pre code :is(${sel}) { color: ${p.textRoles[role] ?? p[role]} !important;${extra} }`;
+}).join('\n');
+
+// root is the theme scope (":scope.dark", "[data-okuma-preview]"); text is the selector the text-role rules use,
+// so the bold-line rule outranks the Bold color inside the same layer.
+function css(root, p, text = `${root} ${MD}`) {
+  const r = p.textRoles;
+  return `@layer okuma-yazi-renkleri {
+:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${r.heading} !important; }
+:is(${text}) th { background: ${p.surface} !important; }
+:is(${text}) [data-rt-table-tools] button { background: ${p.surface} !important; }
+}
+${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
+${root} [data-chat-surface] .rt-j-punct { color: ${p.muted} !important; }
+${root} [data-chat-surface] .rt-j-comment { color: ${p.muted} !important; font-style: italic; }${p.codeColors === false ? '' : '\n' + code(root, p)}`;
+}
+
+// Tables in any theme: header text in the heading color, hairlines in a pale tone of the text color, 5% of the text color
+// on every second row (a soft stripe the user chose over the former 2%). Hermes draws no line between rows, so each body row gets one above it; the frame, the header and the preview's cells take the same tone.
+function tables(root, p) {
+  // 30% lines (about 1.7 to 2.7:1 on the page in the built-in palettes; 14% was 1.25 to 1.55).
+  // A chosen Table lines color replaces it; --rt-line hands it to the edge of the column Wide tables pins (table-code).
+  const T = `${root} ${MD}`, line = p.tableLine ?? `color-mix(in srgb, ${p.text} 30%, transparent)`, stripe = p.tableStripe ?? `color-mix(in srgb, ${p.text} 5%, transparent)`;
+  // --rt-stripe: the same stripe for the first column that Wide tables scroll pins (table-code fills those cells solid).
+  // Table rows: a chosen color paints the row solid. The variable is not !important, so Layout's Striped rows off (table-code) can clear it.
+  return `${T} th { color: ${p.textRoles.heading} !important; }${p.tableLine ? `\n${T} .aui-md-table { --rt-line: ${line}; }` : ''}
+${T} :is(.aui-md-table, thead, th, td) { border-color: ${line} !important; }
+${T} ${HEAD_LINE}
+${T} tbody tr { border-top: var(--rt-row-line, 1px) solid ${line} !important; }
+${T} tbody tr:nth-child(even) { --rt-stripe: ${stripe}; background: var(--rt-stripe) !important; }`;
+}
+
+// Longest code block tried as JSON; a longer one keeps Hermes' own colors. Each new text is parsed up to three times
+// (plain, line by line, without comments); 200 000 characters take a few ms (addons/test/table-code.test.mjs measures it).
+const MAX_JSON = 200000;
+// The end of the string that opens at i (past its closing quote).
+const stringEnd = (text, i) => {
+  let j = i + 1;
+  while (j < text.length) { if (text[j] === '\\') { j += 2; continue; } if (text[j++] === '"') break; }
+  return j;
+};
+const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
+// JSON with // and /* */ comments and trailing commas, rewritten as plain JSON; null if it has none of them (or a comment never ends).
+function loose(text) {
+  const out = [];
+  let changed = false, comma = -1;
+  for (let i = 0; i < text.length;) {
+    const ch = text[i], next = text[i + 1];
+    if (ch === '"') { const j = stringEnd(text, i); out.push(text.slice(i, j)); comma = -1; i = j; continue; }
+    if (ch === '/' && (next === '/' || next === '*')) {
+      const end = next === '/' ? text.indexOf('\n', i) : text.indexOf('*/', i + 2);
+      if (end < 0 && next === '*') return null;
+      i = end < 0 ? text.length : end + (next === '*' ? 2 : 0); out.push(' '); changed = true; continue;
+    }
+    if ((ch === '}' || ch === ']') && comma >= 0) { out[comma] = ' '; changed = true; }
+    if (ch === ',') comma = out.length; else if (!/\s/.test(ch)) comma = -1;
+    out.push(ch); i += 1;
+  }
+  return changed ? out.join('') : null;
+}
+// JSON, JSON Lines (two or more lines, each a JSON object or array) or JSON with comments and trailing commas.
+function isJson(text) {
+  if (parses(text)) return true;
+  const lines = text.split('\n').filter(l => l.trim());
+  // The last line first: while a reply streams it is the one still arriving, so a failing step costs one line, not the block.
+  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && parses(lines[lines.length - 1]) && lines.every(parses)) return true;
+  if (!/\/[/*]|,\s*[}\]]/.test(text)) return false;
+  const plain = loose(text);
+  return plain !== null && parses(plain);
+}
+
+// [kind, text] pairs for a JSON document (kind '' is plain text), or null when the text is not JSON.
+function jsonTokens(text) {
+  if (text.length > MAX_JSON || !/^\s*[{[]/.test(text) || !isJson(text)) return null;
+  const out = [];
+  for (let i = 0; i < text.length;) {
+    const ch = text[i], rest = text.slice(i);
+    if (ch === '"') {
+      const j = stringEnd(text, i);
+      out.push([/^\s*:/.test(text.slice(j)) ? 'key' : 'string', text.slice(i, j)]); i = j; continue;
+    }
+    if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
+      // isJson saw every block comment end; a line comment runs to the line break or the end.
+      let j = text[i + 1] === '/' ? text.indexOf('\n', i) : text.indexOf('*/', i + 2) + 2;
+      if (j < 0) j = text.length;
+      out.push(['comment', text.slice(i, j)]); i = j; continue;
+    }
+    const word = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(rest) ?? /^(true|false|null)/.exec(rest);
+    if (word) { out.push([/^[tfn]/.test(word[0]) ? 'bool' : 'number', word[0]]); i += word[0].length; continue; }
+    const kind = '{}[],:'.includes(ch) ? 'punct' : '', last = out.at(-1);
+    // Indentation and line breaks: one plain text node per run, not one per character.
+    if (!kind && last && !last[0]) last[1] += ch; else out.push([kind, ch]);
+    i += 1;
+  }
+  return out;
+}
+
+// A paragraph that is one bold element (a trailing colon aside) is used as a heading. CSS cannot see text nodes.
+function isBoldHead(p) {
+  const only = p.children.length === 1 && p.firstElementChild.matches(BOLD) ? p.firstElementChild : null;
+  return Boolean(only) && /^[:：]?$/.test(p.textContent.trim().replace(only.textContent.trim(), ''));
+}
+
+// A paragraph outside lists that opens with a bold label ("Note: text", "Why? text"): that label element, else null.
+function boldLabel(p) {
+  if (isBoldHead(p) || p.closest('li')) return null;
+  const nodes = [...p.childNodes], i = nodes.findIndex(n => n.nodeType !== 3 || n.textContent.trim()), lead = nodes[i];
+  if (!lead || lead.nodeType !== 1 || !lead.matches(BOLD)) return null;
+  return /[:：?？]$/.test(lead.textContent.trim()) || /^[:：?？]/.test(nodes[i + 1]?.textContent || '') ? lead : null;
+}
+
+// themed(): true while a Reading Theme palette is applied; JSON keeps Hermes' own highlighting otherwise.
+function attach(doc, themed = () => true) {
+  const win = doc?.defaultView;
+  if (!win?.MutationObserver || !doc.body) return () => {};
+  const originals = new WeakMap(), ours = code => code.querySelector(':scope > [class^="rt-j-"]');
+  // Only these inline plots change geometry. Zoom always uses the original source.
+  function compactPlot(svg) {
+    if (!svg.matches('.pele-xychart')) return;
+    const titles = svg.querySelector('.pele-axis-titles'), vertical = titles?.querySelector('g[transform]');
+    const horizontal = titles?.querySelector(':scope > text');
+    const sales = vertical?.textContent.trim() === 'Satış sayısı' && svg.querySelector('.pele-bars rect') && !svg.querySelector('.pele-series:not(.pele-bars)');
+    const orders = vertical?.textContent.trim() === 'Sipariş' && horizontal?.textContent.trim() === 'Hafta' && svg.querySelector('.pele-series.pele-line') && !svg.querySelector('.pele-series:not(.pele-line)');
+    if (!sales && !orders) return;
+    const axis = svg.querySelector('.pele-axis'), bounds = /^M[\d.-]+,([\d.-]+)V([\d.-]+)/.exec(axis?.getAttribute('d'));
+    if (!bounds) return;
+    const top = Number(bounds[1]), bottom = Number(bounds[2]), span = bottom - top, cut = span - 260;
+    if (!(cut > 0)) return;
+    const y = v => top + (v - top) * 260 / span;
+    // Pele emits absolute M/L point pairs and V for the axis; relative h/v are fixed-length ticks.
+    for (const path of svg.querySelectorAll('.pele-grid, .pele-axis, .pele-line path')) {
+      path.setAttribute('d', path.getAttribute('d').replace(/([ML][\d.-]+,)([\d.-]+)|(?:V)([\d.-]+)/g,
+        (_, x, py, vy) => x ? x + y(Number(py)) : 'V' + y(Number(vy))));
+    }
+    for (const dot of svg.querySelectorAll('.pele-line circle')) dot.setAttribute('cy', y(Number(dot.getAttribute('cy'))));
+    for (const bar of svg.querySelectorAll('.pele-bars rect')) {
+      bar.setAttribute('y', y(Number(bar.getAttribute('y'))));
+      bar.setAttribute('height', Number(bar.getAttribute('height')) * 260 / span);
+    }
+    const labels = svg.querySelectorAll('.pele-axis-labels text'), firstTick = svg.querySelector('.pele-axis-labels text[text-anchor="end"]');
+    const baseline = Number(firstTick?.getAttribute('y')) - bottom;
+    for (const label of labels) {
+      const py = Number(label.getAttribute('y'));
+      label.setAttribute('y', label.getAttribute('text-anchor') === 'end' ? y(py - baseline) + baseline : py - cut);
+    }
+    vertical.setAttribute('transform', `translate(0,${-cut / 2}) ` + vertical.getAttribute('transform'));
+    if (horizontal) horizontal.setAttribute('y', Number(horizontal.getAttribute('y')) - cut);
+    const box = svg.viewBox.baseVal;
+    box.height -= cut;
+    svg.setAttribute('height', box.height);
+  }
+  const diagrams = new WeakMap();
+  const chartSelector = ':is(button[aria-label="Open diagram"], [role="dialog"] .touch-none) img[src^="data:image/svg+xml;charset=utf-8,"][src*="--pele-bg"]';
+  function paintDiagram(img, palette) {
+    const prev = diagrams.get(img), source = img.src === prev?.painted ? prev.source : img.src;
+    if (!palette) { if (img.src !== source) img.src = source; diagrams.delete(img); return; }
+    if (prev?.painted === img.src && prev.palette === palette) return;
+    const comma = source.indexOf(',');
+    let xml;
+    try { xml = new win.DOMParser().parseFromString(decodeURIComponent(source.slice(comma+1)), 'image/svg+xml'); } catch { return; }
+    if (xml.documentElement.localName !== 'svg') return;
+    const keys = ['bg','fg','muted','series-1','surface-alt'];
+    palette.split(/\s+/).forEach((value,i) => xml.documentElement.style.setProperty('--pele-'+keys[i],value));
+    xml.documentElement.style.setProperty('--pele-line',xml.documentElement.style.getPropertyValue('--pele-muted'));
+    if (img.closest('button[aria-label="Open diagram"]')) compactPlot(xml.documentElement);
+    const painted = source.slice(0,comma+1)+encodeURIComponent(new win.XMLSerializer().serializeToString(xml));
+    diagrams.set(img,{source,painted,palette}); img.src = painted;
+  }
+  // The text each block last failed to parse with: the same text is not parsed again on the next sweep.
+  const failed = new WeakMap();
+  const recolor = code => {
+    // The mark alone is not enough: the renderer may have redrawn the block since.
+    if (code.closest('[data-okuma-preview]')) return;
+    const text = code.textContent || '';
+    if (code.dataset.rtJson === '1' && ours(code)) {
+      if (originals.get(code)?.text === text) return;
+      // A recycled row changed our spans in place. Never restore the previous message.
+      restore(code);
+    }
+    if (failed.get(code) === text) return;
+    const parts = jsonTokens(text);
+    if (!parts) { failed.set(code, text); return; }
+    originals.set(code, {text, nodes:[...code.childNodes]});
+    code.dataset.rtJson = '1';
+    // Text nodes only: chat content never becomes markup.
+    code.replaceChildren(...parts.map(([kind, raw]) => {
+      if (!kind) return doc.createTextNode(raw);
+      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; return s;
+    }));
+  };
+
+  // Leaving the Reading themes gives the block back as Hermes drew it.
+  const restore = code => {
+    if (code.dataset.rtJson !== '1') return;
+    delete code.dataset.rtJson;
+    if (ours(code)) {
+      const old = originals.get(code), text = code.textContent;
+      if (old?.text === text) code.replaceChildren(...old.nodes); else code.textContent = text;
+    }
+    originals.delete(code);
+  };
+  const sweep = root => {
+    root.querySelectorAll(CODE).forEach(themed() ? recolor : restore);
+    const images = root.querySelectorAll(chartSelector);
+    if (images.length) { const palette = win.getComputedStyle(doc.documentElement).getPropertyValue('--rt-chart-colors').trim(); images.forEach(img=>paintDiagram(img,palette)); }
+    root.querySelectorAll(`${MD} p`).forEach(p => {
+      p.classList.toggle('rt-bold-head', isBoldHead(p));
+      const label = boldLabel(p);
+      p.querySelectorAll(':scope > .rt-bold-label').forEach(el => { if (el !== label) el.classList.remove('rt-bold-label'); });
+      label?.classList.add('rt-bold-label');
+    });
+  };
+  const scans = rtSweeps(doc, SKIP, sweep);
+  const mo = new win.MutationObserver(records => records.forEach(scans.change));
+  mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
+  // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
+  const themeWatch = new win.MutationObserver(scans.all);
+  themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
+  scans.all();
+  return () => {
+    mo.disconnect(); themeWatch.disconnect(); scans.stop();
+    doc.querySelectorAll(`${rtSurface} ${CODE}`).forEach(restore);
+    doc.querySelectorAll(`${rtSurface} ${chartSelector}`).forEach(img=>paintDiagram(img,''));
+    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => el.classList.remove('rt-bold-label'));
+    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => p.classList.remove('rt-bold-head'));
+  };
+}
+
+const renkEkleri = Object.freeze({ css, tables, attach, jsonTokens, isBoldHead, boldLabel });
+
+return renkEkleri;
+})();

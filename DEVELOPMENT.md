@@ -1,0 +1,35 @@
+# Developing Readmorph
+
+This repository is a unified Hermes plugin, not an installer. `plugin.yaml`, the Python entry point, dashboard backend and `desktop/plugin.js` live in one repository root. The internal ID is `okuma-temasi`. Do not install just the `desktop` or `src` subdirectory. Users migrating from a manual installation must first follow the [install and rollback guide](docs/INSTALL.md) to avoid a duplicate Desktop plugin. Back up the old installation and preferences outside plugin discovery directories.
+
+Kamikodo’s repository target is `kamikodo/readmorph`; this local candidate is not a GitHub or Marketplace release. If the repository becomes available, use its reviewed HTTPS URL and the full commit ID for this candidate, not the `1.1.2` label alone.
+
+```sh
+hermes plugins install https://github.com/kamikodo/readmorph.git --ref <full-commit-id> --enable
+```
+
+Use the intended profile, not an arbitrary default. Verify trust in the commit independently: the plugin runs code in both the agent and Desktop processes. See SECURITY.md for the Desktop compatibility and local file-access risks.
+
+## Build an install ZIP
+
+From a clean checkout, choose fresh output locations outside the repository. The following commands refuse to replace existing outputs:
+
+```sh
+node scripts/build.mjs --check
+node scripts/build.mjs ../readmorph-stage
+python3 scripts/zip.py ../readmorph-stage ../Readmorph-1.1.2.zip
+```
+
+The generated Desktop file is checked against the modular sources and embedded font. The packager verifies the whole staged tree against an explicit runtime allowlist. Development tests, local repositories, accounts and private audit evidence do not belong in the install ZIP. To verify reproducibility, build into another new directory and compare the resulting ZIPs byte for byte. A matching SHA-256 is an integrity check, not a publisher signature.
+
+After editing `src/`, regenerate `desktop/plugin.js` with `node scripts/build.mjs --print-js > desktop/plugin.js` before staging. Distribute the matching editable source from the same commit alongside the install ZIP, including all of `src/` (modules, CSS and font), backend files, notices and both build scripts. Use a tracked source archive without `.git` or local paths. Record the commit and the SHA-256 of each archive.
+
+## Color storage and consumers
+
+`model.js:roleHex` permits `#RRGGBBAA` only for `highlight`, `tableStripe` and `tableLine`. `theme-css.js:textCSS` sends highlight to `mark` / `[data-highlighted]`; `addons/color-extras.js:tables` and `addons/graphite-colors.js:chat` send row and line values to CSS backgrounds and borders, including the pinned-column stripe in `addons/table-code.js`. None of the three is returned by `colors()` as an SDK token. Other roles, including `selection` (also the SDK midground) and native Bold, use the existing opaque validation. No migration runs. A fully opaque edit writes six digits; the old version cannot read a new translucent look, so restore a pre-upgrade backup if downgrading.
+
+## Tests
+
+The README compares Hermes Original with Readmorph Velvet. It is not a comparison with Creative V3. No matched Creative V3 capture or test result is identified in these publication notes; do not infer feature parity, visual differences or superiority from that pair.
+
+See tests/README.md for isolated lifecycle tests. Historical visual checks and model comparisons are separate evidence, not new passes for an untested host or release. Plugin validation warnings about host markup and a private helper matter even if the validator exits successfully. Do not route around them or claim Marketplace endorsement.

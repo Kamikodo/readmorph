@@ -1,0 +1,70 @@
+
+/* The raised settings sheet changes the field token; carry the transcript's root value through it. */
+:root:has(.rt-panel){--rt-host-chat-field:var(--ui-chat-surface-background)}
+.rt-panel article[data-host-field]{--ui-chat-surface-background:var(--rt-host-chat-field);background:var(--ui-chat-surface-background) !important}
+.rt-panel .rt-fold{border-top:1px solid var(--rt-line);min-width:0}
+  .rt-panel .rt-fold>summary{cursor:pointer;padding:8px 0;font-weight:600}
+  .rt-panel .rt-fold[open]>summary{margin-bottom:4px}
+.rt-panel .rt-preview-toggle{display:none}
+  .rt-panel .rt-view .rt-tiles{max-height:none}
+  .rt-panel .rt-add span{white-space:nowrap}
+.rt-panel .rt-work{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr);gap:18px}
+.rt-panel :is(.rt-right,.rt-pv){gap:8px}
+  .rt-panel :is(.rt-tabs,.rt-pvbar){height:36px;flex:none}
+  .rt-panel .rt-compare:disabled{visibility:hidden}
+.rt-panel .rt-view .rt-tiles{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:6px}
+  .rt-panel .rt-view :is(.rt-tilebox,.rt-tile,.rt-add){height:50px;min-width:0;grid-column:auto}
+.rt-view>.rt-sec:has(>.rt-tiles){container:rt-themes/inline-size}
+@container rt-themes (max-width:420px){.rt-panel .rt-view .rt-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,68px),1fr))}}
+.rt-panel .rt-view .rt-tile>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rt-panel .rt-layout>.rt-fold:first-child{border-top:0}
+  .rt-panel .rt-layout>.rt-fold:first-child>summary{padding-top:0}
+.rt-panel .rt-view .rt-tile{position:relative;gap:3px}
+  .rt-panel .rt-tile .rt-dots{display:flex;gap:3px}
+  .rt-panel .rt-dots>b{width:13px;height:13px;flex:none;border-radius:50%}
+.rt-panel .rt-tile>span{display:block;white-space:nowrap;line-height:15px}
+  .rt-panel .rt-add>span{flex-direction:column;gap:3px}
+  .rt-panel .rt-tile[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--rt-ink)}
+.rt-panel .rt-title>.rt-modes{margin:0 auto 0 0}
+  .rt-panel .rt-text label.rt-row{display:grid;grid-template-columns:84px minmax(0,1fr) 44px;gap:9px;height:29px}
+  .rt-panel .rt-text .rt-row>span:first-child,.rt-panel .rt-text .rt-row>output{width:auto}
+.rt-panel .rt-view{gap:8px}
+  .rt-panel .rt-body{scrollbar-gutter:auto;padding:14px 15px}
+  .rt-fold summary small{float:right;font-weight:400;color:var(--rt-sub)}
+  .rt-panel .rt-row select{flex:1;min-width:0;padding:4px 8px;color:var(--rt-ink);background:var(--rt-ctl);border:1px solid var(--rt-line);border-radius:6px}
+.rt-panel .rt-layout .rt-fold+.rt-fold{margin-top:8px;padding-top:6px}
+  .rt-panel .rt-layout .rt-switch{text-align:left;padding:3px 0;min-height:32px}
+  .rt-panel .rt-layout .rt-switch>span{align-items:start}
+  .rt-panel .rt-layout .rt-switch>i{margin-left:auto}
+.rt-panel dialog{margin:auto;padding:20px;color:var(--rt-ink);background:var(--dt-background,#191b20);border:1px solid var(--rt-line);border-radius:12px}
+  .rt-panel dialog::backdrop{background:#0008}
+  .rt-panel dialog form{display:grid;gap:10px}
+  .rt-panel dialog form>div{display:flex;justify-content:end;gap:8px}
+.rt-panel .rt-tabs{background:transparent;border:0;border-radius:0;gap:8px}
+  .rt-panel .rt-tabs button{border-radius:0}
+  .rt-panel .rt-tabs button[aria-selected=true]{background:transparent;color:var(--rt-ink);box-shadow:inset 0 -2px currentColor}
+@container rt-panel (max-width:760px){
+ .rt-panel .rt-work{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:36px minmax(0,1fr);gap:8px}
+  .rt-panel .rt-work[data-peek=true]{grid-template-rows:36px minmax(0,2fr) minmax(0,3fr)}
+  .rt-work .rt-right{display:contents}
+  .rt-work .rt-tabs{grid-area:1/1;justify-self:start}
+  .rt-panel .rt-preview-toggle{display:block;grid-area:1/2;padding:4px 8px;color:var(--rt-sub)}
+ .rt-work .rt-pv,.rt-work .rt-side{grid-column:1/-1}
+  .rt-work .rt-side{grid-row:-2/-1}
+  .rt-work .rt-pv{grid-row:2}
+  .rt-work:not([data-peek=true]) .rt-pv,.rt-work .rt-pvbar,.rt-work .rt-frame [data-slot=composer-surface]{display:none}
+  .rt-panel:has(.rt-work[data-peek=true])>header.rt-controls{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+  .rt-panel:has(.rt-work[data-peek=true]) .rt-controls p:not([role=alert]){display:none}
+}
+.rt-panel>header.rt-controls{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;justify-content:start;gap:24px}
+.rt-controls>section+section{padding-inline-start:24px;border-inline-start:1px solid var(--rt-line)}
+.rt-controls .rt-control-line{min-height:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rt-controls .rt-power::before{inset:13px auto auto 4px;width:32px;height:18px}
+.rt-controls .rt-power::after{top:15px;left:6px;width:14px;height:14px}
+  .rt-controls .rt-power[aria-checked=true]::after{transform:translateX(14px)}
+.rt-controls .rt-short-label{font-weight:600}
+  .rt-controls p{margin-top:4px;font-size:13px;color:var(--rt-sub)}
+.rt-controls .rt-unknown{border:1px dashed currentColor;border-radius:99px;min-width:32px;text-align:center;color:var(--rt-sub);font-weight:600}
+.rt-controls [role=alert]{color:var(--rt-warn)}
+@container rt-panel (max-width:640px){.rt-panel>header.rt-controls{grid-template-columns:minmax(0,1fr);gap:12px}
+  .rt-controls>section+section{padding:0;border:0}}
