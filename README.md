@@ -14,9 +14,9 @@ Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in t
 
 ## The same reply, before and after
 
-**Hermes Original**
+**Hermes Original** — captured in a clean Desktop profile before Readmorph was installed.
 
-![Unstyled sample reply in Hermes Desktop](assets/screenshots/01-hermes-original.png)
+![Hermes Desktop chat with Readmorph absent: a question about three shelves and the default reply](assets/screenshots/01-hermes-original.png)
 
 **Velvet** — same words and crop, with colored headings and labels.
 
