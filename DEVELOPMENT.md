@@ -2,10 +2,12 @@
 
 This repository is a unified Hermes plugin, not an installer. `plugin.yaml`, the Python entry point, dashboard backend and `desktop/plugin.js` live in one repository root. The internal ID is `okuma-temasi`. Do not install just the `desktop` or `src` subdirectory. Users migrating from a manual installation must first follow the [install and rollback guide](docs/INSTALL.md) to avoid a duplicate Desktop plugin. Back up the old installation and preferences outside plugin discovery directories.
 
-Kamikodo’s repository target is `kamikodo/readmorph`; this local candidate is not a GitHub or Marketplace release. If the repository becomes available, use its reviewed HTTPS URL and the full commit ID for this candidate, not the `1.1.2` label alone.
+Kamikodo published Readmorph 1.1.2 as an independent [GitHub release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2), not through the official Marketplace. The release's `COMMIT` records the local production Git commit, `b0025372e83a1595636f891c1f2beed51d35fca3`, not the public commit tagged `v1.1.2`, `83c4206030348db0e0db539b6d63db560556814a`.
+
+The two ZIPs uploaded by Kamikodo are the install package and its matching editable source. Verify each against its entry in `SHA256SUMS`. GitHub’s automatic “Source code” archives are snapshots of the public tag, not either of the uploaded ZIPs. To install from the public repository, pin the tagged commit:
 
 ```sh
-hermes plugins install https://github.com/kamikodo/readmorph.git --ref <full-commit-id> --enable
+hermes plugins install https://github.com/kamikodo/readmorph.git --ref 83c4206030348db0e0db539b6d63db560556814a --enable
 ```
 
 Use the intended profile, not an arbitrary default. Verify trust in the commit independently: the plugin runs code in both the agent and Desktop processes. See SECURITY.md for the Desktop compatibility and local file-access risks.

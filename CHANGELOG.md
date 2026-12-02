@@ -2,7 +2,7 @@
 
 ## Readmorph 1.1.2
 
-Product source: `b0025372e83a1595636f891c1f2beed51d35fca3`. This entry describes the local build, not a hosted release.
+Kamikodo published [v1.1.2 on GitHub](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2) as an independent release. See [Development](DEVELOPMENT.md) for the build source, public tag and release archives.
 
 - Colors now uses a single Spectrum with a hue strip. Edit or copy HEX, RGB or HSL; switching formats does not edit a look. The eyedropper changes RGB without replacing opacity.
 - Highlight, Table rows and Table lines support transparency. Their opacity is part of each mode's draft and saved look. Existing opaque colors keep their six-digit representation; Hermes theme tokens stay opaque.

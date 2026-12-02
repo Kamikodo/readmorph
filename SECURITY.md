@@ -1,6 +1,6 @@
 # Security and data access
 
-Readmorph 1.1.2 runs inside the Hermes Desktop renderer and the active profile’s agent. It is not a security boundary. If you need a theme limited to documented SDK calls, do not enable the Desktop component. Identify the candidate by Kamikodo’s source commit and package SHA-256: the earlier Reading Theme package also used version 1.1.0.
+Readmorph 1.1.2 is an independent [GitHub release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2), not an official Marketplace listing. It runs inside the Hermes Desktop renderer and the active profile’s agent. It is not a security boundary. If you need a theme limited to documented SDK calls, do not enable the Desktop component. Identify a build by its source commit and package SHA-256 rather than its version alone: Readmorph and the earlier Reading Theme both shipped packages labeled 1.1.0.
 
 | Action | What the plugin can access or change |
 | --- | --- |

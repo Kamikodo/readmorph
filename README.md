@@ -46,7 +46,7 @@ Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in t
 
 ![Paper study selected under My themes](assets/screenshots/07-saved-looks.png)
 
-![Quick Settings popover with a layout shortcut and three width presets](assets/screenshots/08-quick-settings.png)
+![Quick Settings popover with controls for font, text size, reply width and theme](assets/screenshots/08-quick-settings.png)
 
 </details>
 

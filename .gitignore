@@ -1,0 +1,32 @@
+# Local credentials and private keys
+.env*
+auth.json
+.ssh/
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Machine files and caches
+.DS_Store
+Thumbs.db
+.cache/
+__pycache__/
+*.pyc
+node_modules/
+
+# Local sessions, logs, backups and private acceptance evidence
+.hermes/
+sessions/
+logs/
+*.log
+backups/
+*.bak
+private-qa/
+qa-private/
+
+# Working media; approved images and public notices stay visible
+raw-renders/
+raw-credits/
