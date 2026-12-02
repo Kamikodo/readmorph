@@ -8,6 +8,7 @@ const panelTR = {
   'Enter a valid HEX color, e.g. #58A6FF.':'Geçerli bir HEX rengi girin; örneğin #58A6FF.', 'Copy color':'Rengi kopyala', 'Copied':'Kopyalandı', 'Copy table':'Tabloyu kopyala', 'Copy message':'Mesajı kopyala', 'Edit message':'Mesajı düzenle',
   'Preview reading palettes, check contrast and apply a look to your desktop.':'Okuma paletlerini önizleyin, kontrastı denetleyin ve seçtiğiniz görünümü masaüstüne uygulayın.',
   'Theme records':'Tema kayıtları', 'Palette bank':'Palet arşivi', 'Applied theme':'Uygulanan tema', 'Restore point':'Geri yükleme noktası', 'Saved look':'Kayıtlı görünüm', 'Custom colors':'Özel renkler', 'Theme registration':'Tema kaydı', 'Text scale':'Metin ölçeği', 'Previous theme':'Önceki tema',
+  'Accessibility':'Erişilebilirlik','Close':'Kapat','Search settings':'Ayarlarda ara','No matching settings':'Eşleşen ayar yok','Draft':'Taslak',
   'Themes':'Temalar', 'Typography':'Tipografi', 'Colors':'Renkler', 'Layout':'Düzen',
   'Appearance':'Görünüm', 'Appearance mode':'Görünüm modu', 'System':'Sistem', 'Light':'Açık', 'Dark':'Koyu',
   'Hermes original':'Özgün Hermes', 'My themes':'Temalarım', '+ New theme':'+ Yeni tema', 'New theme':'Yeni tema',

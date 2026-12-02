@@ -1444,6 +1444,400 @@ const graphiteRenkleri = Object.freeze({ chat, app, codeCard });
 
 return graphiteRenkleri;
 })();
+// Mounted only on a session-proven surface. All interactive UI is plugin-owned.
+function unifiedReadingText(en,tr) {
+  return /^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en') ? tr : en;
+}
+function createUnifiedReading(root,initial,{rows,text,live,valid,busy}) {
+  const doc=root.ownerDocument, T=unifiedReadingText;
+  const make=(tag,str)=>{const el=doc.createElement(tag);if(str)el.textContent=str;return el;};
+  const btn=(label,fn)=>{const b=make('button',label);b.type='button';b.addEventListener('click',()=>{if(active())fn();});return b;};
+  const owned=(tag,attr)=>{const el=make(tag);el.setAttribute('data-rm-reading','');if(attr)el.setAttribute(attr,'');return el;};
+  const style=owned('style'), map=owned('details','data-rm-map'), legend=make('summary',T('Smart navigation','Akıllı gezinme')), list=make('div');
+  const ruler=owned('div','data-rm-ruler'), status=owned('span');
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');ruler.setAttribute('aria-hidden','true');map.append(legend,list);
+  const body='[data-slot="aui_assistant-message-content"] > .aui-md.prose';
+  const palette=scope=>`${scope} ${body}, ${scope} ${body} :is(p,li,pre,code,th,td,h1,h2,h3,h4,h5,h6), ${scope} [data-rm-map] {color:CanvasText;background:Canvas} ${scope} ${body} a {color:LinkText;text-decoration:underline}`;
+  style.textContent=`[data-rm-map]{max-block-size:35%;overflow:auto;overflow-wrap:anywhere;flex:none;padding-inline:.6em;background:var(--theme-background-seed,Canvas);color:var(--theme-foreground,CanvasText)}
+[data-rm-map] details{margin-inline-start:.65em}[data-rm-map] button{padding:.2em .5em;text-decoration:underline}[data-rm-map] summary{cursor:pointer}
+[data-rm-reader]{max-inline-size:100%;overflow:auto}[data-rm-reader] pre{white-space:pre-wrap;overflow-wrap:anywhere}[data-rm-reader] :is(td,th){border:1px solid;padding:.25em}
+[data-rm-ruler]{position:absolute;z-index:1;pointer-events:none;left:0;right:0;border-block-end:2px solid Highlight}
+[data-rm-reading][role=status]{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+[data-rm-paragraph], [data-rm-scope]:focus-visible,[data-rm-scope] :focus-visible{outline:2px solid Highlight;outline-offset:-2px}
+${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contrast] ${body} :is(a,strong,th){font-weight:bold}
+@media (prefers-contrast:more),(forced-colors:active){${palette('[data-rm-scope]')}}
+[data-rm-motion] [data-rm-reading], [data-rm-motion] ${body},[data-rm-motion] ${body} *{animation-duration:0s;transition-duration:0s;scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){[data-rm-scope] [data-rm-reading],[data-rm-scope] ${body},[data-rm-scope] ${body} *{animation:none;transition:none;scroll-behavior:auto}}`;
+  let prefs=initial,dead=false,stream=busy(),startIds=null,awaitEnd=false,entries=[],current=null,history=[],painted=null,tempTab=null,rootTab=false,reader=null,readingTarget=null,signature='';
+  const active=()=>!dead && valid();
+  const blocks='h1,h2,h3,h4,h5,h6,p,blockquote,pre,table';
+  const nodes=(r,tag)=>r.parts.flatMap(p=>Array.from(p.querySelectorAll(tag))).filter(el=>live(el) && el.closest('[data-message-id]')===r.el && !el.parentElement.closest('pre,table,blockquote'));
+  const objectIds=new WeakMap();let counter=0;
+  function descriptor(row,el) {
+    const tag=el.localName, sample=text(el,257), short=sample.length>0 && sample.length<=256;
+    if(!objectIds.has(el))objectIds.set(el,++counter);
+    return {id:row.id,tag,sample:short?sample:null,node:el,key:JSON.stringify([row.id,tag,short?sample:objectIds.get(el)]),label:sample.slice(0,120)};
+  }
+  // Never guess an ordinal after virtualization. A replaced target needs a unique semantic match inside the SAME message.
+  function resolve(d) {
+    if(!d || !active())return null;
+    const row=rows().find(r=>r.id===d.id);if(!row)return null;
+    const candidates=nodes(row,d.tag);
+    if(candidates.includes(d.node) && (!d.sample || text(d.node,257)===d.sample))return d.node;
+    if(!d.sample || d.ambiguous)return null;
+    const hits=candidates.filter(el=>text(el,257)===d.sample);return hits.length===1?hits[0]:null;
+  }
+  function clearFocus(){painted?.removeAttribute('data-rm-paragraph');painted=null;if(tempTab?.getAttribute('tabindex')==='-1')tempTab.removeAttribute('tabindex');tempTab=null;}
+  function go(d,remember=true){
+    const el=resolve(d);if(!el)return false;
+    if(remember && current && current!==d) history=[...history.slice(-15),current];
+    clearFocus();current=d;
+    if(!el.hasAttribute('tabindex')){el.tabIndex=-1;tempTab=el;}
+    if(prefs.focus && d.tag==='p'){el.setAttribute('data-rm-paragraph','');painted=el;}
+    el.focus({preventScroll:true});el.scrollIntoView?.({block:'nearest',behavior:'instant'});return true;
+  }
+  function back(){while(history.length)if(go(history.pop(),false))return true;return false;}
+  function closeReader(restore){if(!reader)return;const d=readingTarget;reader.remove();reader=null;readingTarget=null;if(restore && !go(d,false))legend.focus();}
+  function openReader(d){
+    const el=resolve(d);if(!el)return;closeReader(false);readingTarget=d;
+    const code=d.tag==='pre',title=T(code?'Code reader':'Table reader',code?'Kod okuyucu':'Tablo okuyucu');
+    reader=owned('section','data-rm-reader');reader.setAttribute('aria-label',title);reader.tabIndex=-1;
+    reader.append(make('h3',title),btn(T('Return to source','Kaynağa dön'),()=>closeReader(true)));
+    if(code){const value=text(el,64001);reader.append(make('pre',value.slice(0,64000)));if(value.length>64000)reader.append(make('p',T('Excerpt: first 64,000 characters.','Alıntı: ilk 64.000 karakter.')));}
+    else {const table=make('table');let count=0,limited=false;
+      for(const tr of el.rows){if(!live(tr))continue;const line=make('tr');for(const cell of tr.cells){if(!live(cell))continue;if(++count>1000){limited=true;break;}const s=text(cell,4001);if(s.length>4000)limited=true;const td=make(cell.localName,s.slice(0,4000));td.colSpan=cell.colSpan;td.rowSpan=cell.rowSpan;line.append(td);}table.append(line);if(count>1000)break;}
+      reader.append(table);if(limited)reader.append(make('p',T('Excerpt; return to source for the complete table.','Alıntı; tablonun tamamı için kaynağa dönün.')));
+    }
+    map.insertBefore(reader,list);reader.focus();
+  }
+  function render(){
+    const next=JSON.stringify(entries.map(d=>[d.key,d.label,d.ambiguous]));if(next===signature)return;signature=next;
+    const collapsed=new Set(Array.from(list.querySelectorAll('details')).filter(el=>!el.open).map(el=>el.dataset.branch));
+    const selected=doc.activeElement?.dataset.rmAction;list.replaceChildren();list.append(btn(T('Back','Geri'),back));
+    let stack=[],lastId=null,sourceNeeded=true;
+    function action(parent,d,label,fn){const b=btn(label,fn);b.dataset.rmAction=JSON.stringify([d.key,label]);parent.append(b);}
+    for(const d of entries){
+      if(lastId!==d.id){stack=[];lastId=d.id;sourceNeeded=true;}
+      const level=/^h[1-6]$/.test(d.tag)?Number(d.tag[1]):0;
+      if(level){while(stack.length && stack.at(-1).level>=level)stack.pop();const group=make('details');group.dataset.branch=d.key;group.open=!collapsed.has(d.key);group.append(make('summary',d.label));(stack.at(-1)?.el||list).append(group);stack.push({level,el:group});action(group,d,d.label,()=>go(d));sourceNeeded=true;continue;}
+      const parent=stack.at(-1)?.el||list;
+      if(d.tag==='pre'||d.tag==='table'){const code=d.tag==='pre';action(parent,d,T(code?'Go to code':'Go to table',code?'Koda git':'Tabloya git'),()=>go(d));action(parent,d,T(code?'Code reader':'Table reader',code?'Kod okuyucu':'Tablo okuyucu'),()=>openReader(d));}
+      else if(d.tag==='blockquote'||sourceNeeded){action(parent,d,T('Source passage','Kaynak pasajı'),()=>go(d));sourceNeeded=false;}
+    }
+    if(selected)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.rmAction===selected)?.focus({preventScroll:true});
+  }
+  function refresh(){
+    if(!active() || stream || busy())return;
+    const loaded=rows();
+    if(awaitEnd && status.isConnected && loaded.some(r=>!startIds.has(r.id) && r.parts.some(p=>text(p,32)))){status.textContent=T('Response activity ended.','Yanıt etkinliği sona erdi.');awaitEnd=false;startIds=null;}
+    if(!prefs.nav && !prefs.focus)return;
+    entries=loaded.flatMap(r=>nodes(r,blocks).map(el=>descriptor(r,el)));
+    const seen=new Map();for(const d of entries){const other=seen.get(d.key);if(other){d.ambiguous=true;other.ambiguous=true;}seen.set(d.key,d);}
+    if(current && !resolve(current)){current=null;clearFocus();}
+    if(reader && !resolve(readingTarget))closeReader(false);
+    if(prefs.nav){map.hidden=!entries.length;render();}
+  }
+  function turn(value){
+    if(stream===value)return;
+    stream=value;
+    if(value){awaitEnd=false;startIds=prefs.announce?new Set(rows().map(r=>r.id)):null;status.textContent='';}
+    else{awaitEnd=!!startIds;refresh();awaitEnd=false;startIds=null;}
+  }
+  const interactive='button,input,textarea,select,summary,a[href],[role="textbox"],[contenteditable]:not([contenteditable="false"])';
+  function click(e){
+    if(!active() || e.target.closest(interactive) || !doc.getSelection()?.isCollapsed)return;
+    const el=e.target.closest(blocks),d=entries.find(x=>x.node===el);
+    if(d && prefs.focus && d.tag==='p')go(d);else if(d && prefs.nav && resolve(d))current=d;
+  }
+  function key(e){
+    if(!active() || !root.contains(doc.activeElement) || e.target!==doc.activeElement || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.shiftKey)return;
+    if(reader?.contains(e.target) && e.key==='Escape'){closeReader(true);e.preventDefault();return;}
+    if(e.target.closest(interactive+', [data-rm-reading]') || (e.target!==root && !entries.some(d=>d.node.contains(e.target))))return;
+    let moved=false;
+    if(e.altKey && prefs.nav && e.key==='ArrowLeft')moved=back();
+    else if((e.key==='ArrowDown'||e.key==='ArrowUp') && (e.altKey?prefs.nav:prefs.focus)){
+      const dir=e.key==='ArrowDown'?1:-1,choices=e.altKey?entries.filter((d,i)=>!i||entries[i-1].id!==d.id):entries.filter(d=>d.tag==='p');
+      const at=choices.findIndex(d=>e.altKey?d.id===current?.id:d.node===doc.activeElement);const i=at<0?(dir>0?0:choices.length-1):at+dir;
+      moved=go(choices[i]);
+    }
+    if(moved)e.preventDefault();
+  }
+  function configure(next){
+    prefs=next;root.setAttribute('data-rm-scope','');for(const [key,attr] of [['systemColors','colors'],['highContrast','contrast'],['reduceMotion','motion']])root.toggleAttribute('data-rm-'+attr,!!prefs[key]);
+    if(!style.isConnected)root.append(style);
+    if(prefs.nav){if(!map.isConnected)root.prepend(map);}else{closeReader(false);map.remove();history=[];}
+    if(prefs.nav || prefs.focus){if(!root.hasAttribute('tabindex')){root.tabIndex=0;rootTab=true;}}else if(rootTab && root.tabIndex===0){root.removeAttribute('tabindex');rootTab=false;}
+    if(!prefs.focus)clearFocus();
+    if(prefs.focus && prefs.ruler){ruler.style.top=(prefs.rulerPos??50)+'%';if(!ruler.isConnected)root.append(ruler);}else ruler.remove();
+    if(prefs.announce){if(!status.isConnected)root.append(status);}else{status.remove();startIds=null;awaitEnd=false;}
+    refresh();
+  }
+  root.addEventListener('click',click);root.addEventListener('keydown',key);configure(initial);
+  return {turn,refresh,configure,dispose(){dead=true;clearFocus();closeReader(false);for(const el of [map,style,ruler,status])el.remove();for(const attr of ['scope','colors','contrast','motion'])root.removeAttribute('data-rm-'+attr);if(rootTab && root.tabIndex===0)root.removeAttribute('tabindex');root.removeEventListener('click',click);root.removeEventListener('keydown',key);entries=[];history=[];current=null;}};
+}
+// @part at module scope. The host owns its route, thread and composer at all times.
+function createUnifiedChat(host, ctx) {
+  const doc = globalThis.document, win = doc?.defaultView, state = host?.state || {};
+  const get = name => state[name]?.get?.();
+  const surface = '[data-chat-surface]', viewport = '[data-slot="aui_thread-viewport"] > [data-slot="aui_thread-content"]';
+  const message = '[data-slot="aui_assistant-message-root"][data-role="assistant"][data-message-id]';
+  const prose = ':scope > [data-slot="aui_assistant-message-content"] > .aui-md.prose';
+  const omitted = '[hidden],[inert],[aria-hidden="true"],[data-pane-hidden],[data-slot="aui_reasoning-text"],[data-okuma-preview],.rt-panel,[data-rm-reading],script,style,button,input,textarea,select,svg,[contenteditable]:not([contenteditable="false"])';
+  const live = el => {
+    if(!el?.isConnected || el.closest(omitted))return false;
+    if(el.checkVisibility)return el.checkVisibility({visibilityProperty:true,opacityProperty:true});
+    for(let n=el;n;n=n.parentElement){const css=win.getComputedStyle(n);if(css.display==='none' || css.visibility==='hidden' || css.visibility==='collapse' || css.opacity==='0')return false;}
+    return true;
+  };
+  const all = (el, selector) => Array.from(el.querySelectorAll(selector));
+  const idString = s => typeof s === 'string' && s.trim().length > 0;
+  const stops = [], rowOwner = new WeakMap();
+  let identity = '', serial = 0, root = null, memory = null, dead = false, settings = {}, reading = null, observer, directory;
+  function owner() {
+    const stored = get('focusedStoredSessionId'), runtime = get('focusedSessionId'), o = get('focusedSessionOwner');
+    if (![stored,runtime,o?.connectionId,o?.profile].every(idString)) return null;
+    return {stored,runtime,key:JSON.stringify([o.connectionId,o.profile,stored,runtime])};
+  }
+  function route() { return (win?.location.hash.replace(/^#/, '') || win?.location.pathname || '').split(/[?#]/,1)[0]; }
+  function locate(o) {
+    if (!doc || !o || /^\/settings(?:\/|$)/.test(route())) return null;
+    const tiles = all(doc,surface).filter(el => {
+      if (!live(el) || el.hasAttribute('data-chat-unfocused') || el.closest('[data-setup-chat]')) return false;
+      const anchor = el.dataset.sessionAnchor, target = el.dataset.composerTarget;
+      if (anchor === 'session-tile:'+o.stored && target === 'tile:'+o.stored) return true;
+      return anchor === 'workspace' && target === 'main' && get('activeSessionId') === o.runtime && route() === '/'+encodeURIComponent(o.stored);
+    });
+    return tiles.length === 1 ? tiles[0] : null;
+  }
+  function rows(tailOnly=false, range=null) {
+    if (!root) return [];
+    const threads = all(root,viewport).filter(el => el.closest(surface) === root && live(el));
+    if (threads.length !== 1) return [];
+    const items = all(threads[0],message).filter(el => el.closest(surface) === root && !el.parentElement.closest('[data-message-id]') && live(el));
+    const ids = new Set(), duplicates = new Set();
+    for (const el of items) { const id = el.dataset.messageId; if (ids.has(id)) duplicates.add(id); ids.add(id); }
+    const result=[];
+    for (const el of (tailOnly ? items.reverse() : items)) {
+      const id = el.dataset.messageId;
+      if (!idString(id) || duplicates.has(id) || (rowOwner.has(el) && rowOwner.get(el)!==identity)) continue;
+      rowOwner.set(el,identity);
+      const older=tailOnly && result.length===2;
+      if (older && !(range && el.contains(range.commonAncestorContainer))) continue;
+      const parts = all(el,prose).filter(p => p.closest('[data-message-id]') === el && live(p));
+      if (!parts.length) continue;
+      if (!older) result.push({id,el,parts});
+      else if (parts.some(p=>p.contains(range.commonAncestorContainer))) result[1]={id,el,parts};
+    }
+    return tailOnly ? result.reverse() : result;
+  }
+  // Read rendered text only: no hidden fallback text, attributes, copied HTML or tool controls.
+  function text(node, limit, range) {
+    let out = '';
+    const walker = doc.createTreeWalker(node, 5, {acceptNode(n) {
+      if (range && !range.intersectsNode(n)) return 2;
+      return n.nodeType === 1 && (!live(n) || n.matches('[data-message-id]')) ? 2 : 1;
+    }});
+    let n;
+    while (out.length < limit && (n=walker.nextNode())) {
+      if (n.nodeType === 1) { if (/^(P|H[1-6]|PRE|LI|TR|DIV|BR)$/.test(n.tagName) && out) out+='\n'; continue; }
+      const start = range?.startContainer === n ? range.startOffset : 0;
+      const end = range?.endContainer === n ? range.endOffset : n.length;
+      out += n.substringData(start, Math.min(limit-out.length, end-start));
+    }
+    return node.localName==='pre' ? out : out.trim();
+  }
+  function capture() {
+    const responses = []; let selection = '';
+    const sel = doc.getSelection(), range = sel?.rangeCount === 1 && !sel.isCollapsed ? sel.getRangeAt(0) : null;
+    for (const {id,parts} of rows(true,range)) {
+      let value = '';
+      for (const part of parts) {
+        if (range && part.contains(range.startContainer) && part.contains(range.endContainer)) selection = text(part,4000,range);
+        if (value.length < 12000) value += (value?'\n':'') + text(part,12000-value.length);
+      }
+      if (value.trim()) responses.push({id,text:value.slice(0,12000)});
+    }
+    memory = responses.length ? {sessionKey:'focused:'+serial,responses,selection} : null;
+  }
+  let geometry, geometryPrefs, spacing;
+  function paintGeometry(){geometry?.();geometry=root&&geometryPrefs?unifiedGeometry.apply(root,geometryPrefs,spacing):null;}
+  function detach() { observer?.disconnect(); geometry?.();geometry=null;reading?.dispose(); reading=null; root=null; }
+  function sync() {
+    if (dead) return;
+    const o = owner();
+    if (identity !== (o?.key || '')) { detach(); memory=null; identity=o?.key || ''; serial++; }
+    const next = locate(o);
+    if (next !== root) { detach(); root=next; if (root) {observeRoot();paintGeometry();} }
+    // Settings overlays a still-mounted workspace. Never sample behind it.
+    if (!root && !(o && /^\/settings(?:\/|$)/.test(route()))) memory=null;
+  }
+  function observeRoot() {
+    if (!win.MutationObserver) return;
+    observer = new win.MutationObserver(records => {
+      if (busy() || !records.some(r => {
+        const el=r.target.nodeType===1 ? r.target : r.target.parentElement;
+        if (!el || el.closest('[data-rm-reading]')) return false;
+        if (el.closest(viewport) || (r.type==='attributes' && (r.attributeName==='data-slot' || el.querySelector(viewport)))) return true;
+        return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1 && (n.matches('[data-slot="aui_thread-content"]') || n.querySelector('[data-slot="aui_thread-content"]')));
+      })) return;
+      sync(); if (root) {
+        if(reading && !hasThread()){reading.dispose();reading=null;}
+        else if(reading)reading.refresh();else attachReading();
+        capture();
+      }
+    });
+    observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-slot','data-role','data-message-id','class','hidden','inert','aria-hidden']});
+    attachReading();
+    if (!busy()) capture();
+  }
+  function busy() {const r=get('focusedSessionId'), flags=get('busyBySession');return get('busy')===true || flags?.[r]===true;}
+  function hasThread(){return root && all(root,viewport).filter(el=>el.closest(surface)===root && live(el)).length===1;}
+  function attachReading() {
+    if (!root || !Object.values(settings).some(v=>v===true) || !hasThread()) return;
+    const here=root;
+    reading = createUnifiedReading(here,settings,{rows,text,live,busy,valid:()=>!dead && owner()?.key===identity && locate(owner())===here});
+  }
+  let wasBusy=busy();
+  function update() {
+    sync(); const working=busy();
+    if(reading)reading.turn(working);else if(!working)attachReading();
+    if(wasBusy && !working && root)capture();
+    wasBusy=working;
+  }
+  function selectionChange(){
+    if(!root || busy() || /^\/settings(?:\/|$)/.test(route()))return;
+    const sel=doc.getSelection();
+    if(sel?.isCollapsed || !root.contains(sel?.anchorNode) || !root.contains(sel?.focusNode)){if(memory)memory.selection='';return;}
+    sync();if(root)capture();
+  }
+  function snapshot() {
+    sync(); if (dead) return null;
+    if (root) capture();
+    return memory && {...memory,responses:memory.responses.map(r=>({...r}))};
+  }
+  function apply(value, contentSpacing) {
+    if (dead) return;
+    const next = value?.unified ?? value ?? {}, prefs={};
+    for (const key of ['nav','focus','ruler','systemColors','highContrast','reduceMotion','announce']) if(next[key]===true) prefs[key]=true;
+    if(Number.isFinite(next.rulerPos) && next.rulerPos>=5 && next.rulerPos<=95) prefs.rulerPos=next.rulerPos;
+    sync(); settings=prefs;geometryPrefs=next;spacing=contentSpacing;paintGeometry();
+    if(reading && Object.values(prefs).some(v=>v===true)) reading.configure(prefs);
+    else {reading?.dispose();reading=null;attachReading();}
+  }
+  function dispose(){if(dead)return;dead=true;directory?.disconnect();detach();for(const stop of stops)stop();memory=null;}
+  if(doc && win) {
+    for(const name of ['focusedStoredSessionId','focusedSessionId','focusedSessionOwner','activeSessionId','busy','busyBySession']) {
+      const atom=state[name], changed=name==='busyBySession' || name==='busy' ? ()=>{if(busy()!==wasBusy)update();} : update;
+      if(atom?.listen) stops.push(atom.listen(changed)); else if(atom?.subscribe) stops.push(atom.subscribe(changed));
+    }
+    // Observe shell replacement/visibility, not text deltas across background tiles.
+    if(win.MutationObserver && doc.body){directory=new win.MutationObserver(records=>{
+      if(records.some(r=>r.type==='attributes' ? r.target.matches(surface) || r.target.contains(root) || r.target.querySelector(surface) : [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1 && (n.matches(surface)||n.querySelector(surface))))) update();
+    });directory.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-session-anchor','data-composer-target','data-chat-unfocused','data-chat-surface','data-pane-hidden','hidden','inert','aria-hidden']});}
+    win.addEventListener('hashchange',update);doc.addEventListener('selectionchange',selectionChange);
+    stops.push(()=>win.removeEventListener('hashchange',update),()=>doc.removeEventListener('selectionchange',selectionChange));sync();
+  }
+  ctx?.onDispose?.(dispose);
+  return {apply,dispose,snapshot};
+}
+// Paint projection only. The storage/import boundary must reject an invalid record, not save this projection.
+const unifiedGeometry = (() => {
+  // min, max, slider step, control value before the first edit (not written to a draft).
+  const ranges = {radius:[0,28,1,8], borderWidth:[0,5,1,1], borderOpacity:[0,100,1,23],
+    shadowBlur:[0,30,1,0], shadowOpacity:[0,100,5,20], shadowDistance:[0,20,1,4],
+    inner:[4,30,1,12], outer:[8,40,1,20], scrollWidth:[2,16,1,4], scrollOpacity:[10,100,5,45], scrollRadius:[0,12,1,8]};
+  const colors = {borderColor:'#818a84', scrollThumb:'#a4a6b8', scrollTrack:'#282a36'};
+  const visibility = ['always','hover','scroll'];
+  const scrollKeys = ['scrollWidth','scrollThumb','scrollTrack','scrollOpacity','scrollRadius','scrollVisibility','trackVisible'];
+  function normalize(raw) {
+    const v = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return v;
+    for (const [key,[min,max,step]] of Object.entries(ranges)) {
+      const n=raw[key];
+      if (Object.hasOwn(raw,key) && Number.isInteger(n) && n>=min && n<=max && (n-min)%step===0) v[key]=n;
+    }
+    for (const key of Object.keys(colors)) if (Object.hasOwn(raw,key) && typeof raw[key]==='string' && /^#[\da-f]{6}$/i.test(raw[key])) v[key]=raw[key];
+    if (Object.hasOwn(raw,'scrollVisibility') && visibility.includes(raw.scrollVisibility)) v.scrollVisibility=raw.scrollVisibility;
+    if (Object.hasOwn(raw,'trackVisible') && typeof raw.trackVisible==='boolean') v.trackVisible=raw.trackVisible;
+    return v;
+  }
+  const owner='data-rt-geometry-root', scrolling='data-rt-geometry-scrolling';
+  const attached=new WeakMap(); let nextId=0;
+  const excluded = '[hidden],[inert],[aria-hidden="true"]';
+  const chat = '[data-chat-surface]', preview = '[data-okuma-preview]';
+  function css(target, raw, spacing) {
+    if (target!=='preview' && target!=='chat') return '';
+    const v=normalize(raw), sample=target==='preview', root=sample?preview:chat;
+    const scope=`:scope${root}:not(:where(${excluded})):not(:where(${excluded}${sample?'':',.rt-panel,'+preview}) *)`;
+    const card=sample?`${scope} > .rt-chat > :is(.question,pre,.tablewrap), ${scope} > .composer`:
+      `${scope} :is([data-slot="code-card"], [data-slot="composer-surface"], [data-slot="aui_user-bubble-actions"] .composer-human-message, .aui-md .aui-md-table)`;
+    const get=k=>v[k] ?? ranges[k][3];
+    const tint=(key,alpha)=>{
+      const rgb=(v[key] ?? colors[key]).slice(1).match(/../g).map(n=>parseInt(n,16));
+      return `rgba(${rgb.join(',')},${get(alpha)/100})`;
+    };
+    const lines=[], props=[];
+    if (v.radius!==undefined) props.push(`border-radius: ${v.radius}px`);
+    const border=v.borderWidth!==undefined || v.borderColor!==undefined || v.borderOpacity!==undefined;
+    if (border) props.push(`border: ${get('borderWidth')}px solid ${tint('borderColor','borderOpacity')}`);
+    if (v.shadowBlur!==undefined || v.shadowDistance!==undefined || v.shadowOpacity!==undefined)
+      props.push(`box-shadow: 0 ${get('shadowDistance')}px ${get('shadowBlur')}px rgba(0,0,0,${get('shadowOpacity')/100})`);
+    if (v.inner!==undefined) props.push(`padding: ${v.inner}px`);
+    if (v.outer!==undefined) props.push(`margin-block-end: ${v.outer+(spacing==='wide'?8:0)}px`);
+    if (props.length) lines.push(`${card} { ${props.join('; ')} }`);
+    // Only this legacy composer border is itself !important. Don't promote any other property or surface.
+    if (!sample && border) lines.push(`${scope} [data-slot="composer-surface"] {border: ${get('borderWidth')}px solid ${tint('borderColor','borderOpacity')} !important}`);
+    if (scrollKeys.some(k=>Object.hasOwn(v,k))) {
+      const bar=scope+(sample?' > .rt-chat':' [data-slot="aui_thread-viewport"]'), mode=v.scrollVisibility ?? 'hover';
+      const thumb=tint('scrollThumb','scrollOpacity'), track=v.trackVisible?(v.scrollTrack ?? colors.scrollTrack):'transparent';
+      const shown=bar+(mode==='hover'?':is(:hover,:focus-within)':mode==='scroll'?`[${scrolling}]`:'');
+      lines.push(`@supports selector(::-webkit-scrollbar) {
+${bar} {scrollbar-width:auto;scrollbar-color:auto}
+${bar}::-webkit-scrollbar {display:block;width:${get('scrollWidth')}px;height:${get('scrollWidth')}px}
+${bar}::-webkit-scrollbar-thumb {border-radius:${get('scrollRadius')}px;background:transparent}
+${bar}::-webkit-scrollbar-track {background:transparent}
+${shown}::-webkit-scrollbar-thumb {background:${thumb}}
+${shown}::-webkit-scrollbar-track {background:${track}}
+}
+@supports not selector(::-webkit-scrollbar) {
+${bar} {scrollbar-width:${get('scrollWidth')<=6?'thin':'auto'};scrollbar-color:transparent transparent}
+${shown} {scrollbar-color:${thumb} ${track}}
+}`);
+    }
+    // Standalone css() is an implicit @scope stylesheet: render it directly under its target only.
+    return lines.length?`@scope to (${excluded}, ${chat}, ${preview}, .rt-panel) {\n${lines.join('\n')}\n}`:'';
+  }
+  const noop=()=>{};
+  function apply(root, raw, spacing) {
+    attached.get(root)?.();
+    if (!root?.ownerDocument?.head || root.closest(excluded)) return noop;
+    const target=root.matches(preview)?'preview':root.matches(chat) && !root.closest(`.rt-panel,${preview}`)?'chat':null;
+    const text=css(target,raw,spacing);
+    if (!text || root.hasAttribute(owner)) return noop;
+    const id=String(++nextId), doc=root.ownerDocument, win=doc.defaultView;
+    const sheet=doc.createElement('style');
+    sheet.textContent=text.replace('@scope to',`@scope ([${owner}="${id}"]) to`);
+    root.setAttribute(owner,id);doc.head.appendChild(sheet);
+    const timers=new Map(), onScroll=e=>{
+      const el=e.target;
+      if (!el.matches?.(target==='preview'?'.rt-chat':'[data-slot="aui_thread-viewport"]') || el.closest(`${preview},${chat}`)!==root || el.closest(excluded)) return;
+      if (target==='preview' && el.parentElement!==root) return;
+      if (el.hasAttribute(scrolling) && !timers.has(el)) return;
+      el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
+      timers.set(el,win.setTimeout(()=>{if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);timers.delete(el);},700));
+    };
+    const listen=raw?.scrollVisibility==='scroll';
+    if (listen) root.addEventListener('scroll',onScroll,true);
+    const dispose=()=>{
+      if (attached.get(root)!==dispose) return;
+      attached.delete(root);sheet.remove();if(root.getAttribute(owner)===id) root.removeAttribute(owner);
+      if(listen) root.removeEventListener('scroll',onScroll,true);
+      for(const [el,timer] of timers){win.clearTimeout(timer);if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);}timers.clear();
+    };
+    attached.set(root,dispose);return dispose;
+  }
+  return {ranges, colors, visibility, scrollKeys, normalize, css, apply};
+})();
 
 
 const scales = [...Array.from({length:15},(_,i)=>80+i*5),175];
@@ -1493,6 +1887,22 @@ const formerThemes = { Midnight: [{ dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 F7
 // a record from before that mark counts only while it holds a former palette exactly and no saved theme has those colors. Any other record keeps its colors.
 // JSON with object keys sorted: two values that differ only in key order give the same text.
 const stableJSON=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],rulerPos:[5,95]};
+const dataObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.prototype.toString.call(v)==='[object Object]';
+function normalizeUnified(raw){
+  if(raw===undefined)return {};
+  if(!dataObject(raw))throw Error('unified');
+  const result={};
+  for(const [k,v] of Object.entries(raw)){
+    let valid=false;
+    if(Object.hasOwn(unifiedRanges,k)){const [lo,hi,step=1]=unifiedRanges[k];valid=Number.isInteger(v)&&v>=lo&&v<=hi&&(v-lo)%step===0;}
+    else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
+    else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
+    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce'].includes(k))valid=typeof v==='boolean';
+    if(!valid)throw Error('unified');result[k]=v;
+  }
+  return result;
+}
 function appliedDraft(record, savedRows = []) {
   const d = readDraft(record?.draft), t = themes[d?.family];
   if (!t) return d;
@@ -1526,6 +1936,7 @@ function preset(family, scale=110, mode='system') {
 const oldFamilies = new Map(Object.entries({Grafit:'Graphite', Mürekkep:'Ink', Kum:'Sand', Adaçayı:'Sage',
   Leylak:'Lilac', 'Yüksek ayrım':'High Contrast', 'Okuma Rehberi':'Reading Guide'}));
 function readDraft(d) {
+  if(!storedDraftFieldsOK(d))return undefined;
   const family = oldFamilies.get(d?.family) ?? d?.family ?? 'Graphite';
   // Hermes' own theme has no palette to repair, but its reading layout is filled in like every other family's.
   if (d && family === 'Current') return {...d, readingLayout:okumaDuzeni.normalize(d.readingLayout ?? {lineWidthCh:65})};
@@ -1571,6 +1982,7 @@ const isDark=c=>{const [r,g,b]=rgbChannels(c).map(v=>v/255);return .2126*r+.7152
 // The same names the color list shows (panel colorRoles), so a message points at the field the user sees.
 const fieldNames = { bg: 'Background', surface: 'Card', text: 'Text', muted: 'Secondary', accent: 'Accent' };
 function shapeProblem(d, forApply=false, text=s=>s) {
+  try{normalizeUnified(d?.unified);}catch{return text('Layout')+': '+text('enter a valid value.');}
   if (!d || !scales.includes(d.scale) || !['system','light','dark'].includes(d.mode)) return text('Invalid chat scale or appearance mode.');
   if(d.family==='Current'&&['light','dark'].some(s=>d[s]!=null&&!hex(d[s]?.textRoles?.label)))return text('Bold')+': '+text('enter a #RRGGBB color.');
   for (const side of d.family==='Current' ? [] : ['light','dark']) {
@@ -1643,14 +2055,34 @@ function colors(p) {
 const cleanName=n=>typeof n==='string' && !/[\u0000-\u001f\u007f]/u.test(n) ? n.trim().normalize('NFC') : '';
 // Same name under the Turkish rule (İ/i, I/ı) or the general one (LIGHT/light): either way the user sees one name.
 const sameName=(a,b)=>a.toLowerCase()===b.toLowerCase()||a.toLocaleLowerCase('tr')===b.toLocaleLowerCase('tr');
-// Fields added after release: a stored value that is not valid marks the record damaged. Older fields are still repaired quietly.
-const newLayoutFields=['spacing','codeSize','ligatures'];
-const badNewLayout=l=>!!l&&typeof l==='object'&&newLayoutFields.some(k=>Object.hasOwn(l,k)&&okumaDuzeni.normalize(l)[k]!==l[k]);
+const dataKeys=(v,keys)=>dataObject(v)&&Object.keys(v).every(k=>keys.includes(k));
+const draftFields=['family','mode','scale','light','dark','readingLayout','codexStyle','typeLayout','codeColors','unified'];
+const paletteFields=[...roles,'textRoles','error','success','focus','selection','highlight','sidebar','tableLine','tableStripe'];
+const validFlags=(v,keys)=>dataKeys(v,keys)&&Object.values(v).every(x=>typeof x==='boolean');
+const layoutRecordOK=l=>validFlags(l,Object.keys(layoutDefaults));
+function storedDraftFieldsOK(d){
+  if(!dataKeys(d,[...draftFields,'sans','mono','base','leading']))return false;
+  if(Object.hasOwn(d,'family')&&typeof d.family!=='string'||Object.hasOwn(d,'codexStyle')&&typeof d.codexStyle!=='boolean')return false;
+  if(Object.hasOwn(d,'typeLayout')&&!validFlags(d.typeLayout,['lineWidth','paragraph']))return false;
+  if(Object.hasOwn(d,'readingLayout')){const l=d.readingLayout;if(!dataObject(l))return false;
+    const normalized=okumaDuzeni.normalize(l);if(!Object.entries(l).every(([k,v])=>Object.hasOwn(normalized,k)&&normalized[k]===v))return false;}
+  for(const s of ['light','dark'])if(Object.hasOwn(d,s)){
+    const p=d[s];if(!dataKeys(p,d.family==='Current'?['textRoles']:paletteFields))return false;
+    if(!Object.entries(p).every(([k,v])=>k==='textRoles'?dataKeys(v,d.family==='Current'?['label']:Object.keys(yaziRenkleri.fields))&&Object.values(v).every(hex):roleHex(k,v)))return false;
+  }
+  try{normalizeUnified(d.unified);return true;}catch{return false;}
+}
+function validAppearanceRecord(key,r){
+  if(key==='geri')return dataKeys(r,['before','last','off'])&&[r.before,r.last].every(a=>dataKeys(a,['theme','mode','scale'])&&appearanceOK(a))&&(!Object.hasOwn(r,'off')||typeof r.off==='boolean');
+  if(key==='current-type')return dataKeys(r,['theme','layout','bold','explicit','unified'])&&typeof r.theme==='string'&&storedDraftFieldsOK({readingLayout:r.layout,...(r.explicit===undefined?{}:{typeLayout:r.explicit}),unified:r.unified})&&(r.bold===undefined||dataKeys(r.bold,['light','dark'])&&Object.values(r.bold).every(hex));
+  return key==='uygulanan'&&dataKeys(r,['slot','draft','builtIn','inheritedType','native'])&&['a','b'].includes(r.slot)&&(!Object.hasOwn(r,'builtIn')||typeof r.builtIn==='boolean')&&[r.inheritedType,r.native].every(v=>v===undefined||dataObject(v))&&!shapeProblem(readDraft(r.draft))&&r.draft.family!=='Current';
+}
+
 function readRecords(raw){
   const rows=[],conflicts=[];let damaged=!Array.isArray(raw);
   for(const [at,r] of (Array.isArray(raw)?raw:[]).entries()){
-    const name=cleanName(r?.name),draft=readDraft(r?.draft);
-    if(!name||shapeProblem(draft)||badNewLayout(r?.draft?.readingLayout)){damaged=true;continue;}
+    if(!sound(r)){damaged=true;continue;}
+    const name=cleanName(r.name),draft=readDraft(r.draft);
     if(rows.some(item=>sameName(item.name,name))){conflicts.push({at,name,raw:r});continue;}
     rows.push({name,draft,...(r.id === undefined ? {} : {id:r.id}),...(r.layout?{layout:normalizeLayout(r.layout)}:{})});
   }
@@ -1671,14 +2103,16 @@ function saveRecord(records,n,draft,action){
 }
 // Works on the raw list so a delete never rewrites or drops records this version skipped as damaged.
 // Only the record the list shows (readRecords' pick: the first valid one with that name) is touched; a hidden record with the same name stays as it is.
-const sound=r=>!!cleanName(r?.name)&&!shapeProblem(readDraft(r?.draft))&&!badNewLayout(r?.draft?.readingLayout);
+function sound(r){return dataKeys(r,['id','name','draft','layout'])&&!!cleanName(r.name)&&(r.id===undefined||typeof r.id==='string'&&!!r.id)&&(!Object.hasOwn(r,'layout')||layoutRecordOK(r.layout))&&!shapeProblem(readDraft(r.draft));}
 const shownAt=(raw,name)=>raw.findIndex(r=>sound(r)&&sameName(cleanName(r.name),name));
 function removeRecord(raw,name){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.filter((_,i)=>i!==at);}
 // Where removeRecord takes the shown record from, so Undo can put the same object back there.
 const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
 // Only rows no version of this panel can read go; a valid record hidden behind one of the same name is kept.
-const removeDamaged=raw=>Array.isArray(raw)?raw.filter(sound):[];
-const hasDamaged=raw=>!Array.isArray(raw)||!raw.every(sound);
+// Unknown schema/fields may belong to a newer plugin. Never clean those up.
+const keepRow=r=>sound(r)||dataObject(r)&&(!dataKeys(r,['id','name','draft','layout'])||dataObject(r.draft)&&!storedDraftFieldsOK(r.draft)||dataObject(r.layout)&&!dataKeys(r.layout,Object.keys(layoutDefaults)));
+const removeDamaged=raw=>Array.isArray(raw)?raw.filter(keepRow):[];
+const hasDamaged=raw=>Array.isArray(raw)&&!raw.every(keepRow);
 function updateRecord(raw,name,draft){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.map((r,i)=>i===at?{...r,draft}:r);}
 const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
 function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}
@@ -1913,6 +2347,8 @@ const hostPanelCSS=`@scope (.rt-panel){
 
   .rt-restore{margin-left:10px}.preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}.preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}.preview .examples span{border-radius:3px}.preview-label #compare{color:var(--secondary)}#picker .rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}#picker :is(.rt-hue-strip,.opacity-strip){height:10px;position:relative}#picker :is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:28px;appearance:none;background:transparent;margin:0}#picker input[type=range]::-webkit-slider-runnable-track{height:10px;background:transparent}/* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */
   #picker input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:16px;height:16px;margin-top:-3px;border-radius:50%;border:3px solid white;background:#202020;box-shadow:0 0 0 1px #202020}#picker .opacity-row{min-height:28px}#picker .opacity-row input[type=number],#picker .hexrow :is(select,input,button){height:28px;min-width:28px}#picker .hexrow button{display:grid;place-items:center}#picker .hexrow :is(#previousSwatch,#currentSwatch){width:20px!important;height:28px;border-radius:4px}#picker .hexrow input{color:var(--ink);background:var(--ui);border-color:var(--line)}#picker .hexrow input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText)}#picker #hexError{color:var(--dt-destructive,CanvasText)}.role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button,#fixRole{color:var(--muted)}.role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}.seg button:is(.active,[aria-pressed=true]){background:var(--active)}.rule,.rt-v9-fold,header{border-color:var(--line)}.tabs button.active,.theme.active .swatch{border-color:var(--accent)}.inspector button:hover,header button:hover{color:var(--ink)}#saveLook.new-theme{color:var(--ink)!important}.foot .primary{background:var(--ink);color:var(--panel)!important}.foot .primary:disabled{background:var(--well);color:var(--muted)!important}
+
+  .rt-work{max-width:1160px;padding:14px 16px;gap:20px;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr)}.rt-side{border-radius:8px;box-shadow:none}.rt-tabs{display:flex;flex-wrap:wrap;gap:0 4px;padding:0 9px}.rt-tabs button{flex:1 0 auto;width:auto;height:auto;min-height:36px;padding:6px 4px;font-size:11px;white-space:nowrap}.rt-tabs button:focus-visible{outline-offset:-3px}.rt-body{scrollbar-gutter:stable;padding:12px 16px 16px}.rt-foot{height:auto;min-height:46px;flex-wrap:wrap;gap:4px 10px;padding:6px 12px}.rt-byline,.rt-actions{display:flex;align-items:baseline;gap:8px}.rt-byline{flex:1 1 auto;justify-content:space-between;font-size:10px}.rt-byline>span:first-child{white-space:nowrap}.rt-byline .quiet{font-size:10px;overflow-wrap:anywhere}.rt-actions{margin-inline-start:auto}.rt-dialog{margin:auto;padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}dialog::backdrop{background:rgb(0 0 0 / .48)}.rt-dialog-head,.rt-results button{display:flex;align-items:center;justify-content:space-between;gap:12px}.rt-dialog-head h2{font-size:16px}.rt-dialog input[type=search]{width:100%;background:var(--ui);color:var(--ink);padding:6px;border:1px solid var(--line)}.rt-results{padding:0;list-style:none}.rt-results button{padding:6px 4px;width:100%;text-align:start}.rt-results small{color:var(--muted)}.preview-label .rt-compare-launch{margin-inline-start:auto}.rt-compare-launch .rt-dialog{font-size:13px}.preview .copybtn{background:var(--card);color:var(--text)}#rt-preview{position:relative}#rt-preview:is([data-rm-colors],[data-rm-contrast]){--bg:Canvas!important;--rt-painted-bg:Canvas!important;--text:CanvasText!important;--card:Canvas!important;--secondary:CanvasText!important;--bold:CanvasText!important;--headings:CanvasText!important;--links:LinkText!important;--code:CanvasText!important;--rt-keyword:CanvasText!important;--rt-syntax:CanvasText!important;--rt-row-ink:CanvasText!important;--rt-body-fill:currentColor!important}#rt-preview[data-rm-motion] *{animation:none;transition:none;scroll-behavior:auto}@container rt-panel (max-width:760px){.rt-work{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}.rt-work>.preview{height:clamp(300px,53dvh,540px)}.rt-side{max-height:85dvh}.rt-body{padding:12px}.rt-tabs{padding-inline:6px}.rt-foot{padding-inline:8px}.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(forced-colors:active){.rt-tabs button.active{border-color:Highlight}}
 }
 `;
 // Lucide 0.577.0 rotate-ccw; shared by the sample and both settings reset buttons.
@@ -1986,6 +2422,7 @@ const panelTR = {
   'Enter a valid HEX color, e.g. #58A6FF.':'Geçerli bir HEX rengi girin; örneğin #58A6FF.', 'Copy color':'Rengi kopyala', 'Copied':'Kopyalandı', 'Copy table':'Tabloyu kopyala', 'Copy message':'Mesajı kopyala', 'Edit message':'Mesajı düzenle',
   'Preview reading palettes, check contrast and apply a look to your desktop.':'Okuma paletlerini önizleyin, kontrastı denetleyin ve seçtiğiniz görünümü masaüstüne uygulayın.',
   'Theme records':'Tema kayıtları', 'Palette bank':'Palet arşivi', 'Applied theme':'Uygulanan tema', 'Restore point':'Geri yükleme noktası', 'Saved look':'Kayıtlı görünüm', 'Custom colors':'Özel renkler', 'Theme registration':'Tema kaydı', 'Text scale':'Metin ölçeği', 'Previous theme':'Önceki tema',
+  'Accessibility':'Erişilebilirlik','Close':'Kapat','Search settings':'Ayarlarda ara','No matching settings':'Eşleşen ayar yok','Draft':'Taslak',
   'Themes':'Temalar', 'Typography':'Tipografi', 'Colors':'Renkler', 'Layout':'Düzen',
   'Appearance':'Görünüm', 'Appearance mode':'Görünüm modu', 'System':'Sistem', 'Light':'Açık', 'Dark':'Koyu',
   'Hermes original':'Özgün Hermes', 'My themes':'Temalarım', '+ New theme':'+ Yeni tema', 'New theme':'Yeni tema',
@@ -2035,7 +2472,7 @@ function slider(label,value,min,max,step,text,update,def,reset=()=>update(def)){
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
 const decimal=v=>v.toFixed(2).replace(/0$/,'');
 const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
-const layoutSections=[...new Set(layoutGroups.map(g=>g.section))],tabNames=['Themes','Typography','Colors','Layout'];
+const layoutSections=[...new Set(layoutGroups.map(g=>g.section))],tabNames=['Themes','Typography','Colors','Layout','Reading','Accessibility'];
 const paletteKey=d=>stableJSON([d.light,d.dark]);
 const colorRoles=[['bg','Background'],['surface','Card'],['text','Body text'],['muted','Secondary'],['heading','Headings'],['label','Bold'],['link','Links'],['inlineCode','Inline code'],['accent','Accent']];
 const extraRoles=[['highlight','Highlight'],['selection','Selection'],['error','Errors']];
@@ -2065,8 +2502,8 @@ function fontExists(name){
   fontCanvas??=globalThis.document?.createElement?.('canvas');const ctx=fontCanvas?.getContext?.('2d');if(!ctx)return false;
   return ['monospace','serif','sans-serif'].some(base=>{ctx.font=`72px ${base}`;const plain=ctx.measureText('mmmmmmmmlliWQ0123').width;ctx.font=`72px "${name}", ${base}`;return ctx.measureText('mmmmmmmmlliWQ0123').width!==plain;});
 }
-const lookParts=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors]);
-const lookState=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.typeLayout,d.mode,d.scale]);
+const lookParts=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.unified]);
+const lookState=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.typeLayout,d.mode,d.scale,d.unified]);
 const cssHex=v=>{const c=v?.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number)??v?.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/)?.slice(1).map(x=>Math.round(x*255));return c?'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase():null;};
 const afterPaint=fn=>globalThis.setTimeout?.(fn,0);
 const panelBody=()=>globalThis.document?.querySelector?.('.rt-panel .rt-body');
@@ -2086,9 +2523,215 @@ function measurePreviewHead(head){
   const wrap=head.closest('.aui-md-table'),sync=()=>wrap.style.setProperty('--rt-head-height',head.getBoundingClientRect().height+'px');
   sync();const observer=new ResizeObserver(sync);observer.observe(head);return ()=>observer.disconnect();
 }
+// Module scope, after controls.js. No host state lives in the shell.
+function nativeTabs(tab,pick){
+  const count=tabNames.length,i=tabNames.indexOf(tab);
+  return h('div',{className:'tabs rt-tabs',role:'tablist','aria-label':uiText('Settings'),onKeyDown:e=>{
+    const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
+    if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
+  }},tabNames.map(n=>h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},uiText(n))));
+}
+const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
+function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){
+  const native=d.family==='Current',side=native?nativeMode:mode==='system'?resolvedMode:mode,p=d[side],tokens=native&&tokensFor(side),type=d.readingLayout;
+  const color=k=>{
+    if(native){const token=liveToken[k],value=tokens?.[token];
+      if(k==='label'&&p?.textRoles?.label)return p.textRoles.label;
+      if(k==='bg'&&!value)return 'var(--theme-background-seed,Canvas)';
+      return value||(tokens?(k==='sidebar'?tokens.background:k==='highlight'||k==='selection'?tokens.ring:tokens.foreground):`var(--dt-${token.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())},CanvasText)`);
+    }
+    if(isTextRole(k))return p.textRoles[k];
+    return p[k]??{sidebar:sidebarTone(p),tableLine:tableLineColor(p,side==='dark'&&fixedGraphite(d,side)),tableStripe:stripeColor(p),highlight:highlightColor(p),selection:p.accent,error:colors(p).destructive}[k];
+  };
+  const names=['bg','card','sidebar','tablelines','tablerows','text','secondary','headings','bold','links','code','accent','highlight','selection','errors'];
+  const style=Object.fromEntries(allRoles.map(([k],i)=>['--'+names[i],color(k)]));
+  if(native)style['--rt-body-fill']='color-mix(in srgb,currentColor 94%,transparent)';
+  if(hex(tokens?.background))style['--rt-painted-bg']=chromePaint(tokens.background);
+  if(!native){const paint=palettePaint(p,d.family,side);style['--rt-painted-bg']=paint.ground;style['--rt-row-ink']=paint.rowInk;}
+  Object.assign(style,{'--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':type.codeSize*.91+'%','--rt-lig':type.ligatures==='off'?'none':'normal','--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):'var(--code)','--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):'var(--links)'});
+  const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em'};
+  return {style,chatStyle,native,tokens};
+}
+function NativeReadingPane(api){return unifiedReadingControls(api,api.tab);}
+function nativePane(api,tab){
+  switch(tab){
+    case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
+    case 'Typography': return api.typography();
+    case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
+    case 'Layout': return [api.layoutView(),h(unifiedLayoutControls,{...api,key:'geometry'})];
+    default: return h(NativeReadingPane,{...api,tab});
+  }
+}
+function bindSampleReading(root,prefs){
+  if(!root||!['nav','focus','systemColors','highContrast','reduceMotion'].some(k=>prefs?.[k]===true))return;
+  const chat=root.querySelector(':scope > .rt-chat');if(!chat)return;
+  // This adapter can see only the shipped example; the session adapter is separate.
+  const owner=createUnifiedReading(root,prefs,{rows:()=>[{id:'readmorph-sample',el:chat,parts:[chat]}],
+    text:(el,limit)=>el.innerText.slice(0,limit),live:el=>chat.contains(el)&&el.getClientRects().length>0,
+    valid:()=>root.isConnected&&chat.isConnected,busy:()=>false});
+  return ()=>owner.dispose();
+}
+function revealSetting(target){
+  const closed=[];
+  for(let d=target.closest('details');d;d=d.parentElement.closest('details'))if(!d.open)closed.unshift(d);
+  for(const d of closed){d.querySelector(':scope > summary').click();d.open=true;}
+  target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
+}
+// Index only settings controls (never preview text). Re-resolve after the selected pane commits.
+function searchableSettings(root){
+  const rows=[];
+  for(const pane of root.querySelectorAll('[data-rt-category]')){
+    const tab=pane.dataset.rtCategory;
+    const controls='summary,button:not(:disabled),input:not(:disabled),select:not(:disabled),a[download]';
+    for(const node of pane.querySelectorAll(controls+',section[aria-label],[role="group"][aria-label]')){
+      const hidden=node.closest('[hidden]');if(hidden&&hidden!==pane)continue;
+      const target=node.matches(controls)?node:node.querySelector(controls);
+      if(!target)continue;
+      const label=(node.getAttribute('aria-label')||node.labels?.[0]?.textContent||node.title||node.textContent||'').trim();
+      if(label)rows.push({tab,label,node:target});
+    }
+  }
+  return rows;
+}
+function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
+  const [node,setNode]=useState(null);
+  useEffect(()=>{if(!node)return;node.showModal();if(initialFocus)node.querySelector(initialFocus)?.focus();return ()=>{node.close();if(trigger?.isConnected)trigger.focus({preventScroll:true});};},[node,trigger,initialFocus]);
+  function wrapTab(e){
+    if(e.key!=='Tab'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+    const stops=Array.from(node.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')).filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+    const first=stops[0],last=stops.at(-1),edge=e.shiftKey?first:last;
+    if(edge&&node.ownerDocument.activeElement===edge){e.preventDefault();(e.shiftKey?last:first).focus();}
+  }
+  return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
+    h('div',{className:'rt-dialog-head'},h('h2',{},uiText(title)),button('Close',onDismiss)),children);
+}
+function NativeSettingsSearch({root,pick}){
+  const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
+  useEffect(()=>{setRows(searchableSettings(root));},[root]);
+  const text=query.trim().toLocaleLowerCase(), matches=rows.filter(r=>!text||r.label.toLocaleLowerCase().includes(text)||uiText(r.tab).toLocaleLowerCase().includes(text));
+  return h('div',{},h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
+    matches.length?h('ul',{className:'rt-results'},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button',onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
+}
+// Module-scope @part after panel/controls.js. Both views are read-only projections.
+const unifiedCopy=(api,en,tr)=>api.t?.('sampleLocale')==='tr'?tr:en;
+function unifiedPalette(d,side) {
+  const p=d[side];
+  if (!p || !yaziRenkleri.validate(p).canSave || ['highlight','selection','sidebar','tableStripe','tableLine'].some(k=>k in p&&!roleHex(k,p[k]))) return null;
+  const {ground,rowInk}=palettePaint(p,d.family,side), fixed=fixedGraphite(d,side), dark=side==='dark', calm=d.family==='Calm';
+  const band=dark?'#2B2E30':'#ECEEEF';
+  return {p,ground,rowInk,card:fixed&&dark?graphiteRenkleri.codeCard:codeCardBg(p),
+    body:calm&&p.text===themePart('Calm',side).text?rowInk:p.text,
+    link:calm?(dark?'#A9C7D6':'#395B70'):p.textRoles.link,
+    sidebar:fixed&&dark?(p.sidebar??'#181818'):sidebarTone(p),
+    header:calm?band:p.surface,headerInk:calm?rowInk:p.textRoles.heading,
+    stripe:p.tableStripe??(calm?band:mixHex(ground,fixed&&dark?'#FFFFFF':p.text,.05)),
+    mark:highlightColor(p), selection:fixed?(dark?'#339CFF38':'#0285FF38'):(p.selection??p.accent),
+    selectionInk:fixed?p.text:legibleInk(p.selection??p.accent),line:tableLineColor(p,fixed&&dark),error:colors(p).destructive};
+}
+// Only modeled text/background pairs. A decorative table hairline has no text minimum.
+function unifiedWorstPair(d,side,layout) {
+  if (d.family==='Current'||d.unified?.systemColors||d.unified?.highContrast||globalThis.matchMedia?.('(forced-colors: active)').matches) return null;
+  const q=unifiedPalette(d,side); if(!q)return null;
+  const {p,ground,card}=q;
+  let worst=null;
+  const add=(ink,bg,fg,fill,edit=ink)=>{const ratio=overlayRatio(fg,fill,ground);if(Number.isFinite(ratio)&&(!worst||ratio<worst.ratio))worst={ink,bg,ratio,edit};};
+  add('text','bg',q.body,ground);
+  add('text','bg',blend(p.text,ground,.94),ground);
+  add('text','surface',blend(p.text,card,.94),card);
+  for(const [k,c] of [['muted',p.muted],['heading',p.textRoles.heading],['label',p.textRoles.label],['link',q.link],['error',q.error]])add(k,'bg',c,ground);
+  add('heading','surface',q.headerInk,q.header);
+  const inline=isDark(p.bg)?mixHex(ground,'#FFFFFF',.07):mixHex(ground,'#141414',.05);
+  add('inlineCode','surface',p.textRoles.inlineCode,fixedGraphite(d,side)&&side==='dark'?card:inline);
+  if(d.codeColors!==false)for(const k of ['heading','label','link','inlineCode','muted'])add(k,'surface',p.textRoles[k]??p[k],card);
+  add('text','sidebar',p.text,q.sidebar,'sidebar');
+  add('text','highlight',p.text,q.mark,'highlight');
+  if(layout?.stripedRows!==false)add('text','tableStripe',q.rowInk,q.stripe,'tableStripe');
+  add('Selection text','selection',q.selectionInk,q.selection,'selection');
+  add('Button text','accent',legibleInk(p.accent),p.accent,'accent');
+  return worst;
+}
+// Append beside colorsView(), not instead of it: the existing Fix all keeps its checks and handler.
+function unifiedContrastView(api) {
+  const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
+  const label=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??(k==='Selection text'?unifiedCopy(api,k,'Seçim metni'):unifiedCopy(api,k,'Düğme metni')));
+  return h('section',{'aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
+    pair?h('p',{},pair.ratio.toFixed(2)+':1 · '+label(pair.ink)+' / '+label(pair.bg)):h('p',{},uiText('Contrast unavailable')),
+    pair&&h('button',{type:'button',onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},unifiedCopy(api,'Edit color','Rengi düzenle')+' · '+label(pair.edit)));
+}
+
+function unifiedColumn(api,kind,content) {
+  const {h}=api,d=api[kind],saved=kind==='saved',label=saved?unifiedCopy(api,'Saved look','Kayıtlı görünüm'):unifiedCopy(api,'Draft','Taslak');
+  const mode=saved?d.mode:api.mode??d.mode,side=mode==='system'?api.appearance?.resolvedMode:mode,original=d.family==='Current';
+  const q=!original&&unifiedPalette(d,side),missing=()=>h('section',{key:kind},h('h3',{},label),uiText('Original palette unavailable for this mode.'));
+  if(!['dark','light'].includes(side)||(!original&&!q))return missing();
+  const type=d.readingLayout,layout=normalizeLayout(saved?api.appliedLayout:api.layoutDraft),scale=(saved?api.scale:api.percent)??d.scale;
+  const {style,chatStyle:body,tokens}=nativePreviewModel(d,mode,scale,{nativeMode:side,resolvedMode:side,tokensFor:api.tokensFor,inheritedLine:api.inheritedLine});if(original&&!tokens)return missing();
+  const paint={...style,...(q?{'--text':q.body,'--links':q.link,'--tablerows':q.stripe,'--sidebar':q.sidebar,'--selection':q.selection}:{}),colorScheme:side,
+    '--rt-selection-ink':q?.selectionInk??tokens?.midgroundForeground,'--rt-header':q?.header??'var(--card)','--rt-header-ink':q?.headerInk??'var(--headings)',
+    '--rt-code-card':q?.card??'var(--card)','--ink':'var(--text)','--muted':'var(--secondary)','--panel':'var(--card)','--line':'var(--tablelines)',
+    color:'var(--text)',height:'auto',minHeight:0,maxHeight:'none'};
+  const flags=Object.keys(layout).filter(key=>layout[key]).join(' '), chat={className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:body};
+  // This HTML branch accepts ONLY the shipped bilingual fixture. Real text is always a React child.
+  const article=content.sample?h('div',{...chat,onClick:api.sampleClick,dangerouslySetInnerHTML:{__html:v9Sample(api.t?.('sampleLocale')==='tr',api.short?.enabled).replace(/id="rt-v9-([\w]+)"/g,'data-rt-example="$1"')}}):
+    h('div',chat,content.text.split(/(?<=\n\n)/).map((s,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},s)));
+  const scrollMode=d.unified?.scrollVisibility==='scroll';let detach;
+  return h('section',{key:kind,'aria-label':label,className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
+    ref:scrollMode?node=>{detach?.();if(node)detach=unifiedGeometry.apply(node,d.unified,type.spacing);}:undefined},
+    !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),h('h3',{style:{color:'var(--text)'}},label+' · '+uiText(side==='dark'?'Dark':'Light')),article,h('div',{className:'composer'},uiText('Reply to Hermes ')));
+}
+
+// No history reads: an invalid/ambiguous identity is not a request to display another response.
+function unifiedSnapshot(chat){
+  const s=chat?.snapshot();
+  if(typeof s?.sessionKey!=='string'||!s.sessionKey||!Array.isArray(s.responses)||typeof s.selection!=='string')return null;
+  const ids=new Set();for(const r of s.responses){if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.text!=='string')return null;ids.add(r.id);}
+  return s;
+}
+function unifiedCompareView(api) {
+  const {h}=api,[opened,setOpened]=useState(null);
+  const open=e=>{
+    const snap=unifiedSnapshot(api.unifiedChat);
+    const last=snap?.responses.at(-1),passage=snap?.selection||'',owners=passage?snap.responses.filter(r=>r.text.includes(passage)):[];
+    setOpened({trigger:e.currentTarget,initial:{key:snap?.sessionKey,source:passage?'selection':last?'r:'+last.id:'sample',passage,owner:owners.length===1?owners[0].id:null}});
+  };
+  return h('div',{className:'rt-compare-launch'},h('button',{type:'button',id:'compare',className:'quiet','aria-haspopup':'dialog',onMouseDown:e=>e.preventDefault(),onClick:open},uiText('Compare')),
+    opened&&h(NativeDialog,{title:'Compare',trigger:opened.trigger,onDismiss:()=>setOpened(null)},h(UnifiedCompareContent,{...api,initial:opened.initial})));
+}
+// Only the modal owns the selected content; unmounting it releases the transient passage.
+function UnifiedCompareContent(api) {
+  const {h,unifiedChat}=api,snap=unifiedSnapshot(unifiedChat),[,refresh]=useState(0),[choice,setChoice]=useState(api.initial);
+  useEffect(()=>{
+    const update=()=>refresh(v=>v+1),stops=[];
+    for(const key of ['focusedStoredSessionId','focusedSessionId','focusedSessionOwner','activeSessionId','busyBySession']){
+      const atom=api.host?.state?.[key];if(atom?.listen)stops.push(atom.listen(update));else if(atom?.subscribe)stops.push(atom.subscribe(update));
+    }
+    globalThis.window?.addEventListener('focus',update);globalThis.window?.addEventListener('hashchange',update);
+    return ()=>{for(const stop of stops)stop?.();globalThis.window?.removeEventListener('focus',update);globalThis.window?.removeEventListener('hashchange',update);};
+  },[api.host]);
+  const live=snap&&snap.sessionKey===choice.key?snap:null;
+  const passage=live&&choice.passage&&(live.selection===choice.passage||live.responses.some(r=>r.id===choice.owner&&r.text.includes(choice.passage)));
+  const source=choice?.source,sample=source==='sample',value=source==='selection'?(passage?choice.passage:null):live?.responses.find(r=>'r:'+r.id===source)?.text;
+  const content=sample?{sample:true}:typeof value==='string'?{text:value}:null;
+  const options=[['sample',unifiedCopy(api,'Built-in sample','Yerleşik örnek')],...(passage?[['selection',unifiedCopy(api,'Selected passage','Seçili pasaj')]]:[]),...(live?.responses??[]).map((r,i)=>['r:'+r.id,unifiedCopy(api,'Response','Yanıt')+' '+(i+1)])];
+  return h('div',{className:'rt-compare-content'},
+    h('label',{},unifiedCopy(api,'Content source','İçerik kaynağı'),h('select',{value:content?source:'',onChange:e=>setChoice({...choice,source:e.target.value})},!content&&h('option',{value:'',disabled:true},unifiedCopy(api,'Unavailable','Kullanılamıyor')),options.map(([v,n])=>h('option',{key:v,value:v},n)))),
+    !live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
+    !content&&live&&h('p',{role:'status'},unifiedCopy(api,'Selected content is no longer available.','Seçilen içerik artık kullanılamıyor.')),
+    content&&h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,20rem),1fr))',gap:'1rem'}},['saved','draft'].map(k=>unifiedColumn(api,k,content))),
+    h('style',{},`@scope (.rt-panel) { .rt-dialog:has(.rt-compare-content){width:min(96vw,64rem)} }
+      @scope (.rt-compare-paper) {
+        :scope .chat {max-width:var(--rt-preview-measure)!important;max-height:55vh;overflow:auto}
+        :scope .chat th{background:var(--rt-header);color:var(--rt-header-ink)} :scope .chat pre{background:var(--rt-code-card)}
+        :scope .chat .examples span:nth-child(2){color:var(--rt-selection-ink)} :scope .chat button {background:var(--card);color:var(--text)}
+        :scope:not([data-layout-flags~=tableCopy]) [data-rt-example=copyTable]{display:none}
+        :where(:scope[data-rt-codex]) .chat :is(pre,.question){border-radius:.75rem} :where(:scope[data-rt-codex]) .tablewrap{border-radius:.5rem}
+        :where(:scope[data-rt-codex]) .tablewrap :is(th,td){padding:.7em 1em} :where(:scope[data-rt-codex]) .composer{border-radius:1.25rem}
+      }`));
+}
 // Legacy JSON has no missing/invalid distinction. Only replace an observed array;
 // the first save anywhere else publishes a new file, never a legacy set/remove.
-function createLookStore(ctx){
+function showLookSnapshot(s){const result=readRecords(s.raw);return {...result,damaged:result.damaged||s.legacy!==undefined,snapshot:s};}
+function createLookStore(ctx,protectedAppearance=()=>false){
   const key='kayitlar',files=ctx.files;
   let prefix;
   const lock=fn=>globalThis.navigator?.locks?.request('okuma-temasi:saved-looks',fn)??Promise.reject(Error(key));
@@ -2106,20 +2749,22 @@ function createLookStore(ctx){
       for(const {name:path,isDirectory} of list.entries){if(!path.startsWith(start))continue;
       if(isDirectory)throw Error(key);
       const data=await files.readText(files.dataFolder,path);if(!data.ok)throw Error(key);
-      const {revision,rows}=JSON.parse(data.text);
+      const payload=JSON.parse(data.text);if(!payload||Object.keys(payload).some(k=>!['revision','rows'].includes(k)))throw Error(key);
+      const {revision,rows}=payload;
       if(!Number.isSafeInteger(revision)||revision<1||path!==start+revision+'.json'||!validRows(rows))throw Error(key);
       slots.push({revision,raw:rows,path});
     }}
-    const legacy=ctx.storage.get(key,null);
+    const missing=Symbol(),legacy=ctx.storage.get(key,missing);
     if(Array.isArray(legacy)){if(slots.length)throw Error(key);return {source:'legacy',raw:legacy};}
     if(!files)throw Error(key);
     slots.sort((a,b)=>a.revision-b.revision);
-    return {source:'files',raw:[],revision:0,...slots.at(-1),obsolete:slots.slice(0,-2)};
+    return {source:'files',legacy:legacy===missing?undefined:stableJSON(legacy),raw:[],revision:0,...slots.at(-1),obsolete:slots.slice(0,-2)};
   }
-  const matches=(a,b)=>a&&b&&a.source===b.source&&a.revision===b.revision&&stableJSON(a.raw)===stableJSON(b.raw);
+  const matches=(a,b)=>a&&b&&a.source===b.source&&a.revision===b.revision&&a.legacy===b.legacy&&stableJSON(a.raw)===stableJSON(b.raw);
   const unconfirmed=()=>Object.assign(Error(key),{lookUnconfirmed:true});
   async function write(before,rows){
-    const current=await read();if(!matches(before,current))throw Error('stale');
+    const current=await read();if(protectedAppearance()||!matches(before,current))throw Error('stale');
+    if(!Array.isArray(rows)||!rows.every(r=>sound(r)||before.raw.some(old=>stableJSON(old)===stableJSON(r))))throw Error(key);
     if(current.source==='legacy'){
       // No async gap between the final legacy check and set. A failed read-back is
       // unknown, never permission to compensate this key with set or remove.
@@ -2133,7 +2778,7 @@ function createLookStore(ctx){
     const text=JSON.stringify({revision,rows});
     const result=await files.writeText(files.dataFolder,path,text,{exclusive:true});
     if(!result.ok)throw unconfirmed();
-    let after;try{after=await read();if(after.revision!==revision||stableJSON(after.raw)!==stableJSON(rows))throw Error(key);}catch{throw unconfirmed();}
+    let after;try{after=await read();if(after.legacy!==current.legacy||after.revision!==revision||stableJSON(after.raw)!==stableJSON(rows))throw Error(key);}catch{throw unconfirmed();}
     // Only after the new snapshot is confirmed. A refused cleanup leaves extra
     // history, not a missing look or an obstacle to the next exclusive create.
     for(const old of after.obsolete){try{const data=await files.readText(files.dataFolder,old.path);
@@ -2142,9 +2787,184 @@ function createLookStore(ctx){
   }
   return {read,write,lock,matches};
 }
+
+// Wrap ctx.storage once, at register entry, before apply.js (including its transaction/Undo).
+// The SDK fallback means either absent OR invalid JSON. Never initialize that legacy key.
+// A single origin-local product record, not a backup, has an unambiguous null getItem result.
+function createAppearanceStorage(sdk,area){
+  const keys=['geri','uygulanan','current-type'],missing=Symbol(),blocked=Symbol();
+  if(area===undefined)try{area=globalThis.localStorage;}catch{area=null;}
+  const path=k=>'readmorph.appearance.v1.'+k;
+  function inspect(k){
+    try{const legacy=sdk.get(k,missing),text=area?area.getItem(path(k)):null;
+      if(legacy!==missing){if(text!==null||!validAppearanceRecord(k,legacy))return blocked;return {source:'legacy',value:legacy};}
+      if(text===null)return {source:'primary'};
+      const record=JSON.parse(text);if(!dataKeys(record,['version','value'])||record.version!==1||!validAppearanceRecord(k,record.value))return blocked;
+      return {source:'primary',value:record.value};
+    }catch{return blocked;}
+  }
+  const signature=s=>s===blocked?blocked:stableJSON(s),seen=new Map(keys.map(k=>[k,signature(inspect(k))]));
+  function write(k,value){
+    if(!seen.has(k))return value===undefined?sdk.remove(k):sdk.set(k,value);
+    const s=inspect(k);if(s===blocked||signature(s)!==seen.get(k)||value!==undefined&&!validAppearanceRecord(k,value))throw Error(k);
+    if(s.source==='legacy'){if(value===undefined)sdk.remove(k);else sdk.set(k,value);}
+    else if(!area)throw Error(k);
+    else if(value===undefined)area.removeItem(path(k));else area.setItem(path(k),JSON.stringify({version:1,value}));
+    const actual=inspect(k);if(actual===blocked||stableJSON(actual.value)!==stableJSON(value))throw Error(k);
+    seen.set(k,signature(actual));
+  }
+  return {get(k,f){if(!seen.has(k))return sdk.get(k,f);const s=inspect(k);return s===blocked||s.value===undefined?f:s.value;},
+    set:(k,v)=>write(k,v),remove:k=>write(k,undefined),
+    // First-run auto-apply must not interpret an unreadable key as a fresh installation.
+    appearanceBlocked:()=>keys.some(k=>inspect(k)===blocked),
+    appearanceStale:()=>keys.some(k=>signature(inspect(k))!==seen.get(k))};
+}
+// @part at module scope after model, messages and look-store. Mount with h(unifiedTransferControls, api).
+const lookFileLimit=131072, lookFileFormat='readmorph.saved-look';
+function transferableLook(row){
+  const name=cleanName(row?.name),draft=readDraft(row?.draft);
+  if(!name||name.length>40||shapeProblem(draft)||!dataKeys(row.draft,draftFields)||row.layout!==undefined&&!layoutRecordOK(row.layout))throw Error('look');
+  return {name,draft,...(row.layout===undefined?{}:{layout:row.layout})};
+}
+function exportLookJSON(row){
+  // Inert, retired typography keys are not part of the portable appearance contract.
+  if(!storedDraftFieldsOK(row?.draft))throw Error('look');
+  const draft=Object.fromEntries(draftFields.filter(k=>Object.hasOwn(row.draft,k)).map(k=>[k,row.draft[k]]));
+  const json=JSON.stringify({format:lookFileFormat,version:1,...transferableLook({...row,draft})},null,2);
+  if(new TextEncoder().encode(json).length>lookFileLimit)throw Error('size');return json;
+}
+function parseLookJSON(text){
+  if(typeof text!=='string'||text.length>lookFileLimit||new TextEncoder().encode(text).length>lookFileLimit)throw Error('size');
+  const row=JSON.parse(text);
+  if(!dataKeys(row,['format','version','name','draft','layout'])||row.format!==lookFileFormat||row.version!==1||!dataKeys(row.draft,draftFields)||!Object.hasOwn(row.draft,'family')||shapeProblem(row.draft))throw Error('look');
+  return transferableLook(row);
+}
+const lookMatches=(raw,name)=>raw.filter(r=>sameName(cleanName(r?.name),name));
+function previewLookImport(row,raw,current){
+  const matches=lookMatches(raw,row.name),existing=matches.find(r=>sound(r));
+  const before=existing?{draft:readDraft(existing.draft),layout:existing.layout}:current,diff=[];
+  function compare(field,a,b){if(stableJSON(a)===stableJSON(b))return;
+    if(dataObject(a)||dataObject(b)){for(const k of new Set([...Object.keys(a??{}),...Object.keys(b??{})]))compare(field+'.'+k,a?.[k],b?.[k]);}
+    else diff.push({field,before:a,after:b});}
+  compare('draft',before?.draft,row.draft);compare('layout',before?.layout&&normalizeLayout(before.layout),row.layout&&normalizeLayout(row.layout));
+  return {diff,conflict:matches.length>0,replaceable:matches.length===1&&!!existing};
+}
+function importLookRows(raw,row,action){
+  if(action==='cancel')return raw;
+  row=transferableLook(row);const hits=lookMatches(raw,row.name);
+  if(action==='replace'&&hits.length===1&&sound(hits[0]))return raw.map(r=>r===hits[0]?{...row,id:r.id??globalThis.crypto.randomUUID()}:r);
+  if(action!=='copy'&&!(action==='add'&&!hits.length))throw Error('conflict');
+  let name=row.name;
+  for(let i=2;lookMatches(raw,name).length;i++){const suffix=` (${i})`;name=row.name.slice(0,40-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;}
+  return [...raw,{...row,name,id:globalThis.crypto.randomUUID()}];
+}
+function unifiedTransferControls({h,store,lookStore,setStore,draft,percent,mode,layoutDraft,look}){
+  const [pending,preview]=useState(null),[message,tell]=useState(''),[busy,setBusy]=useState(false),[job]=useState(()=>({generation:0}));
+  useEffect(()=>()=>{job.generation++;},[job]);
+  const tr=uiText('Themes')==='Temalar',label=(en,turkish)=>tr?turkish:en;
+  const unavailable=label('File unavailable, unsupported, or larger than 128 KiB.','Dosya okunamadı, desteklenmiyor veya 128 KiB sınırını aşıyor.');
+  let json;if(look)try{json=exportLookJSON(look);}catch{}
+  async function choose(e){const file=e.target.files?.[0];e.target.value='';const generation=++job.generation;preview(null);tell('');if(!file)return;
+    try{if(file.size>lookFileLimit)throw Error('size');const row=parseLookJSON(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+      if(generation===job.generation)preview({row,base:store.snapshot,...previewLookImport(row,store.snapshot.raw,{draft:{...draft,scale:percent??draft.scale,mode:mode??draft.mode},layout:layoutDraft})});}
+    catch{if(generation===job.generation)tell(unavailable);}}
+  async function confirm(action){if(!pending||busy)return;const {base,row}=pending;setBusy(true);const generation=++job.generation;
+    try{const result=await lookStore.lock(async()=>{if(generation!==job.generation)throw Error('cancelled');return lookStore.write(base,importLookRows(base.raw,row,action));});
+      if(generation===job.generation){setStore(showLookSnapshot(result));tell(label('Look imported.','Görünüm içe aktarıldı.'));}}
+    catch{if(generation===job.generation)tell(label('Import not confirmed. Reopen settings before retrying.','İçe aktarım doğrulanamadı. Yeniden denemeden önce ayarları yeniden açın.'));}
+    finally{if(generation===job.generation){preview(null);setBusy(false);}}}
+  const button=(text,fn,disabled=false)=>h('button',{type:'button',disabled:busy||disabled,onClick:fn},text);
+  return h('section',{'aria-label':label('Theme files','Tema dosyaları')},
+    json?h('a',{download:'readmorph-look.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)},label('Export selected look','Seçili görünümü dışa aktar')):h('small',{},label('Select a saved look to export.','Dışa aktarmak için kayıtlı bir görünüm seçin.')),
+    h('label',{},label('Import look (JSON)','Görünümü içe aktar (JSON)'),h('input',{type:'file',accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose})),
+    pending&&h('div',{},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
+      h('p',{},label('Differences: ','Fark: ')+pending.diff.length),h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`))),
+      pending.conflict?button(label('Keep both','İkisini koru'),()=>confirm('copy')):button(label('Import','İçe aktar'),()=>confirm('add')),
+      pending.conflict&&button(label('Replace','Yenile'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);})),
+    message&&h('p',{role:'status'},message));
+}
+// @part at module scope. Page calls this with its normal draft/change pair; never apply to chat from here.
+function unifiedReadingControls({h,draft,change}, tab) {
+  const reading=String(tab).toLowerCase()==='reading';
+  if(!reading && String(tab).toLowerCase()!=='accessibility')return null;
+  const T=unifiedReadingText, values=draft.unified||{};
+  const put=(key,value)=>change('unified',{...values,[key]:value});
+  const toggle=(key,en,tr,disabled=false)=>{
+    const label=T(en,tr);return h('label',{className:'setting switchrow'},label,h('button',{type:'button',className:'switch',role:'switch','aria-label':label,'aria-checked':values[key]===true,disabled,onClick:()=>put(key,values[key]!==true)}));
+  };
+  const reset=()=>{const next={...values};for(const key of reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'])delete next[key];change('unified',next);};
+  const section=(en,tr,...children)=>h('section',{key:en,'aria-label':T(en,tr)},h('h3',{},T(en,tr)),...children);
+  const note=(en,tr)=>h('p',{},T(en,tr));
+  const position=T('Ruler position','Cetvel konumu'), pos=values.rulerPos??50;
+  return h('div',{className:'rt-layout'},reading?[
+    section('Smart navigation','Akıllı gezinme',toggle('nav','Heading map and navigation','Başlık haritası ve gezinme'),
+      note('After saving, open Smart navigation in the focused chat. Expand heading branches, jump to a source passage, code or table, or open a reader. Return to source or press Escape to leave the reader.',
+        'Kaydettikten sonra odaktaki sohbette Akıllı gezinme’yi açın. Başlık dallarını genişletin; kaynağa, koda veya tabloya gidin ya da okuyucuyu açın. Okuyucudan çıkmak için Kaynağa dön’ü veya Escape tuşunu kullanın.'),
+      note('Tab to the chat. Alt + ↑ / ↓ moves between loaded responses; Alt + ← goes back. The map stays still while a response streams. Shortcuts never run in the composer.',
+        'Tab ile sohbete odaklanın. Alt + ↑ / ↓ yüklenmiş yanıtlar arasında ilerler; Alt + ← önceki konuma döner. Akış boyunca harita değişmez. Yazma alanında kısayollar çalışmaz.')),
+    section('Focus mode','Odak modu',toggle('focus','Paragraph focus','Paragraf odağı'),
+      note('Click a paragraph or use ↑ / ↓ inside the focused chat.','Bir paragrafa tıklayın veya odaktaki sohbette ↑ / ↓ tuşlarını kullanın.'),
+      toggle('ruler','Reading ruler','Okuma cetveli',values.focus!==true),
+      h('label',{className:'setting'},position,h('input',{type:'range','aria-label':position,'aria-valuetext':pos+'%',value:pos,min:5,max:95,step:1,disabled:values.focus!==true || values.ruler!==true,onChange:e=>put('rulerPos',Number(e.target.value))}),h('output',{},pos+'%')))
+  ]:section('Adaptive accessibility','Uyarlanabilir erişilebilirlik',toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),toggle('announce','Announce the end of a response','Yanıt bitişini duyur'),
+    note('Screen reader support announces the end of activity once, not the response text. System contrast and reduced motion preferences are respected by the reading tools.',
+      'Ekran okuyucu desteği yanıt metnini değil, etkinliğin bitişini bir kez duyurur. Okuma araçları sistemin kontrast ve azaltılmış hareket tercihlerine uyar.')),
+    h('button',{type:'button',onClick:reset},reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla')));
+}
+// Top-level @part, after addons/unified-geometry.js. No draft writes on mount.
+function unifiedLayoutControls({h,t,draft,change}) {
+  const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
+  const text=(en,turkish)=>tr?turkish:en;
+  const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
+  const geometry=['radius',...border,...shadow], density=['inner','outer'];
+  const has=keys=>keys.some(k=>Object.hasOwn(v,k));
+  function update(values,remove=[]) {
+    const checked=g.normalize(values);
+    if (Object.keys(checked).length!==Object.keys(values).length) return;
+    const next={...draft.unified,...checked};for(const key of remove) delete next[key];
+    change('unified',next);
+  }
+  const set=(key,value)=>update({[key]:value});
+  const button=(label,onClick,pressed,disabled)=>h('button',{key:label,type:'button',onClick,'aria-pressed':pressed,disabled,className:pressed?'active':undefined},label);
+  const reset=(keys,en,turkish)=>button(text(en,turkish),()=>update({},keys),undefined,!has(keys));
+  const group=(id,title,...children)=>h('details',{className:'rt-v9-fold','data-rt-geometry-group':id},h('summary',{},title),...children);
+  const row=(label,input,after)=>h('label',{className:'rt-row'},h('span',{},label),input,after);
+  function range(key,en,turkish) {
+    const [min,max,step,initial]=g.ranges[key], value=v[key]??initial, label=text(en,turkish);
+    const units=key.endsWith('Opacity')?'%':'px', display=`${value} ${units}`;
+    return row(label,h('input',{type:'range',min,max,step,value,'aria-label':label,'aria-valuetext':display,
+      onChange:e=>set(key,Number(e.target.value))}),h('output',{},display));
+  }
+  function color(key,en,turkish) {
+    const label=text(en,turkish);return row(label,h('input',{type:'color','aria-label':label,value:v[key]??g.colors[key],onChange:e=>set(key,e.target.value)}));
+  }
+  const check=(label,checked,setChecked)=>row(label,h('input',{type:'checkbox','aria-label':label,checked,onChange:e=>setChecked(e.target.checked)}));
+  const vis=text('Visibility','Görünürlük'), advanced=has(g.scrollKeys);
+  return h('div',{className:'rt-layout'},
+    group('radius',text('Corner Radius','Köşe yarıçapı'),
+      h('div',{className:'seg'},button(text('Original','Özgün'),()=>update({},geometry),!has(geometry)),
+        [[0,'Square','Kare'],[6,'Soft','Yumuşak'],[14,'Rounded','Yuvarlak']].map(([n,en,turkish])=>button(text(en,turkish),()=>set('radius',n),v.radius===n))),
+      range('radius','Corner radius','Köşe yarıçapı')),
+    group('border',text('Border Control','Kenarlık ayarları'),range('borderWidth','Border width','Kenarlık kalınlığı'),color('borderColor','Border color','Kenarlık rengi'),range('borderOpacity','Border opacity','Kenarlık opaklığı'),reset(border,'Reset border','Kenarlığı sıfırla')),
+    group('shadow',text('Shadow Control','Gölge ayarları'),range('shadowBlur','Shadow blur','Gölge bulanıklığı'),range('shadowDistance','Shadow distance','Gölge mesafesi'),range('shadowOpacity','Shadow opacity','Gölge opaklığı'),reset(shadow,'Reset shadow','Gölgeyi sıfırla')),
+    group('density',text('Interface Density','Arayüz yoğunluğu'),
+      h('div',{className:'seg'},[[6,12,'Compact','Sıkı'],[12,20,'Default','Varsayılan'],[16,26,'Comfortable','Rahat'],[20,32,'Spacious','Ferah']].map(([inner,outer,en,turkish])=>
+        button(text(en,turkish),()=>update({inner,outer}),v.inner===inner && v.outer===outer))),
+      range('inner','Padding','İç boşluk'),range('outer','Outer spacing','Dış boşluk'),reset(density,'Reset spacing','Aralığı sıfırla')),
+    group('scrollbar',text('Advanced Scrollbar','Gelişmiş kaydırma çubuğu'),
+      check(text('Customize scrollbar','Kaydırma çubuğunu özelleştir'),advanced,on=>on?set('scrollVisibility','hover'):update({},g.scrollKeys)),
+      advanced && range('scrollWidth','Scrollbar width','Çubuk genişliği'),advanced && color('scrollThumb','Thumb color','Tutamak rengi'),
+      advanced && range('scrollRadius','Thumb radius','Tutamak yarıçapı'),advanced && range('scrollOpacity','Thumb opacity','Tutamak opaklığı'),
+      advanced && check(text('Show track','Rayı göster'),v.trackVisible===true,on=>set('trackVisible',on)),
+      advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
+      advanced && row(vis,h('select',{'aria-label':vis,value:v.scrollVisibility??'hover',onChange:e=>set('scrollVisibility',e.target.value)},
+        [['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']].map(([k,en,turkish])=>h('option',{key:k,value:k},text(en,turkish)))))));
+}
 export default {
   id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
   register(ctx) {
+    const storage=createAppearanceStorage(ctx.storage);
+    const appearanceProtected=()=>storage.appearanceBlocked()||storage.appearanceStale();
     // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
     const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
     // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
@@ -2155,11 +2975,12 @@ export default {
       try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
-    const lookStore=createLookStore(ctx);
+    const lookStore=createLookStore(ctx,appearanceProtected);
+    const unifiedChat=createUnifiedChat(host,ctx);
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.
-    let readingOn = ctx.storage.get('etkin',true)!==false;
+    let readingOn = !appearanceProtected()&&storage.get('etkin',true)!==false;
     const shortMessages={
       en:{shortAnswers:'Short answers',lookHint:'Changes how your chat looks.',shortHint:'Applies to future replies immediately.',unknown:'Unknown',reading:'Reading…',readError:'Could not read the short answers setting.',saveError:'Could not confirm the short answers change.',retry:'Read again'},
       tr:{shortAnswers:'Kısa yanıtlar',lookHint:'Sohbetinizin görünümünü değiştirir.',shortHint:'Sonraki yanıtlara hemen uygulanır.',unknown:'Bilinmiyor',reading:'Okunuyor…',readError:'Kısa yanıtlar ayarı okunamadı.',saveError:'Kısa yanıtlar değişikliği doğrulanamadı.',retry:'Yeniden oku'}
@@ -2210,7 +3031,7 @@ export default {
     // not the host setting. A different host size takes precedence over the saved override.
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
-    const scaleRecord=()=>ctx.storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
+    const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
     function displayScale(record){const value=localScale(record),doc=globalThis.document,old=doc?.getElementById(scaleId);
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
       const sheet=old??doc.createElement('style');sheet.id=scaleId;
@@ -2235,8 +3056,8 @@ export default {
     };
     // Hermes' own theme list offers the same Graphite the panel's card applies.
     publish('grafit',preset('Graphite Gray'));
-    let applied = ctx.storage.get('uygulanan',null), removeApplied;
-    if(applied){const legacy=ctx.storage.get('kayitlar',null);
+    let applied = !appearanceProtected()&&storage.get('uygulanan',null), removeApplied;
+    if(applied){const legacy=storage.get('kayitlar',null);
       // An unmarked older palette cannot be inferred to be built-in from unreadable records.
       applied={...applied,draft:!Object.hasOwn(applied,'builtIn')&&!Array.isArray(legacy)?readDraft(applied.draft):appliedDraft(applied,readRecords(legacy).rows)};}
     if (applied && ['a','b'].includes(applied.slot) && !applyProblem(applied.draft) && applied.draft.family!=='Current') removeApplied = publish(applied.slot,applied.draft,applied.inheritedType);
@@ -2262,12 +3083,18 @@ export default {
       sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
       if(!old)doc.head.appendChild(sheet);
     }
-    let currentType=ctx.storage.get('current-type',null);
+    let currentType=appearanceProtected()?null:storage.get('current-type',null);
     if (currentType) displayType(currentType);
     displayDefaultWidth();
 
-    // Hermes' storage drops a failed write without an error, so Save reads each write back.
-    let lostWrite=false;const write=(k,v)=>{ctx.storage.set(k,v);if(JSON.stringify(ctx.storage.get(k,null))!==JSON.stringify(v))lostWrite=true;};
+    // Only committed preferences follow the theme; editing a draft paints the preview alone.
+    const themeRoot=globalThis.document?.documentElement;
+    function syncUnified(theme=themeRoot?.dataset?.hermesTheme){
+      const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
+      unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
+    }
+    const themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
+    themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
 
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
     function baseDraft(theme,mode){const d=preset('Current',readScale(),mode);
@@ -2281,14 +3108,14 @@ export default {
     }
     function nativeFor(name){return lastNative?.name===name?lastNative:applied?.native?.name===name?applied.native:undefined;}
     // Register each inverse before attempting its step; some hosts silently drop storage writes.
-    const absent=Symbol('missing'),pendingStores=new Map(),get=k=>ctx.storage.get(k,absent);
+    const absent=Symbol('missing'),pendingStores=new Map(),get=k=>storage.get(k,absent);
     // A refused compensation is not a new baseline. Preserve the old value until a user retry,
     // but never overwrite a value another writer changed in the meantime.
     const priorValue=(k,fallback)=>{const actual=get(k),pending=pendingStores.get(k),v=pending&&stableJSON(actual)===stableJSON(pending.seen)?pending.old:actual;return v===absent?fallback:v;};
     function transaction(run,report,finish){
       const undo=[];
       const step=(key,apply,revert)=>{undo.push([key,revert]);if(apply()===false)throw Error(key);};
-      const put=(k,v)=>{if(v===absent)ctx.storage.remove(k);else ctx.storage.set(k,v);if(stableJSON(get(k))!==stableJSON(v))throw Error(k);};
+      const put=(k,v)=>{if(v===absent)storage.remove(k);else storage.set(k,v);if(stableJSON(get(k))!==stableJSON(v))throw Error(k);};
       for(const [k,{old,seen}] of pendingStores)try{if(stableJSON(get(k))===stableJSON(seen))put(k,old);pendingStores.delete(k);}catch{report([...pendingStores.keys()]);return false;}
       const store=(k,v)=>{const old=get(k);step(k,()=>put(k,v===undefined?absent:v),()=>{if(stableJSON(get(k))!==stableJSON(old))try{put(k,old);}catch(e){pendingStores.set(k,{old,seen:get(k)});throw e;}});};
       function rollback(error){const failed=error?.lookUnconfirmed?['kayitlar']:[];for(const [key,back] of undo.reverse())try{if(back()===false)failed.push(key);}catch{failed.push(key);}
@@ -2305,17 +3132,19 @@ export default {
     }
     let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
-    const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(ctx.storage.get('duzen',null));
+    const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)doc.head.appendChild(sheet);}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     let detach=readingOn?attachAll():[];
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
-    function setEffects(on){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();}
+    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
-    const firstFamily=()=>firstRunFamily(k=>ctx.storage.get(k,null));
+    const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;
     const stopFirst=()=>{firstStopped=true;cancelFirst?.();};
+    function storageChanged(){if(readingOn&&appearanceProtected())setEffects(false);}
+    globalThis.window?.addEventListener('storage',storageChanged);
     if(!applied&&typeof requestTheme==='function'&&firstFamily()){
       const later=(fn,ms)=>{if(ctx.setTimeout){const cancel=ctx.setTimeout(fn,ms);cancelFirst=typeof cancel==='function'?cancel:null;}
         else{const id=globalThis.setTimeout?.(fn,ms);cancelFirst=()=>globalThis.clearTimeout?.(id);}};
@@ -2331,12 +3160,12 @@ export default {
         const size=readScale(),scale=scales.includes(size)?size:100,mode=lastMode,before={theme,mode,scale},last={...before,theme:nameOf('a')};
         const entry={slot:'a',draft:preset(family,scale,mode),builtIn:true,native:nativeFor(theme)},ledger={before,last};
         // Only a fresh store reaches this point. Verify both records before requesting a visible change.
-        const matches=(key,value)=>JSON.stringify(ctx.storage.get(key,null))===JSON.stringify(value);
+        const matches=(key,value)=>JSON.stringify(storage.get(key,null))===JSON.stringify(value);
         let remove,accepted=false;
-        try{ctx.storage.set('geri',ledger);if(!matches('geri',ledger))return;
-          ctx.storage.set('uygulanan',entry);if(!matches('uygulanan',entry))return;
+        try{storage.set('geri',ledger);if(!matches('geri',ledger))return;
+          storage.set('uygulanan',entry);if(!matches('uygulanan',entry))return;
           remove=publish('a',entry.draft);accepted=requestTheme(last.theme);
-        }finally{if(!accepted){remove?.();if(matches('uygulanan',entry))ctx.storage.remove('uygulanan');if(matches('geri',ledger))ctx.storage.remove('geri');}}
+        }catch{return;}finally{if(!accepted){remove?.();if(!appearanceProtected()){if(matches('uygulanan',entry))storage.remove('uygulanan');if(matches('geri',ledger))storage.remove('geri');}}}
         if(!accepted){if(++refusals<=40)later(start,250);return;}applied=entry;removeApplied=remove;
         // Desktop accepts the request before React paints it. Do not announce a look that never appeared.
         const confirm=()=>{if(firstStopped||!readingOn||applied!==entry)return;
@@ -2348,13 +3177,13 @@ export default {
     const lookDrafts=new Map();
     // Themes that left the list (Pastel, Moss) and were open in this session: each keeps its own card. Nothing is stored for it.
     const seenRetired=new Set();
-    let mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=ctx.storage.get('custom-colors',null);
+    let mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=storage.get('custom-colors',null);
     if(customColors&&(!familyNames.includes(customColors.family)||shapeProblem({...graphite(),family:customColors.family,light:customColors.light,dark:customColors.dark})))customColors=null;
     // A stored Hermes base that is not a full pair of palettes is dropped, as a damaged Custom record is above.
     if(customColors?.hermesBase!=null&&shapeProblem({...graphite(),family:customColors.family,light:customColors.hermesBase.light,dark:customColors.hermesBase.dark}))customColors={...customColors,hermesBase:null};
 
     // Store only palette differences; older hosts still read the complete applied and named records.
-    const readPaletteBank=()=>Object.fromEntries(Object.entries(ctx.storage.get('palette-bank',{})??{}).filter(([f,p])=>themeNames.includes(f)&&p?.light&&p?.dark&&!shapeProblem({...preset(f),light:p.light,dark:p.dark})));
+    const readPaletteBank=()=>Object.fromEntries(Object.entries(storage.get('palette-bank',{})??{}).filter(([f,p])=>themeNames.includes(f)&&p?.light&&p?.dark&&!shapeProblem({...preset(f),light:p.light,dark:p.dark})));
     function Page() {
       const t=useShortText('okuma-temasi');
       const [short,showShortState]=useState({enabled:null,busy:true,error:null});
@@ -2363,8 +3192,9 @@ export default {
       const [,setScale] = useState(readScale);
       const scale=readScale();
       const [editedScale,setEditedScale]=useState(null);
+      const nativeSaved=(theme,mode)=>({...baseDraft(theme,mode),...(currentType?.theme===theme&&currentType.unified?{unified:currentType.unified}:{})});
       const initial = () => applied && appearance.themeName===nameOf(applied.slot)
-        ? {...applied.draft,scale:readScale(),mode:appearance.mode} : baseDraft(appearance.themeName,appearance.mode);
+        ? {...applied.draft,scale:readScale(),mode:appearance.mode} : nativeSaved(appearance.themeName,appearance.mode);
       const [draft,set] = useState(initial),[bank,setBank]=useState(readPaletteBank);
       const [fontEdit,setFontEdit]=useState(null),[fontDraft,setFontDraft]=useState(''),[armed,setArmed]=useState(null),[undo,setUndo]=useState(null),[hermesBase,setHermesBase]=useState(null),[pinCustom,setPinCustom]=useState(false);
       const [colorKey,setColorKey]=useState(null),[pickState,setPickState]=useState(null),[hexDraft,setHexDraft]=useState(null);
@@ -2378,8 +3208,8 @@ export default {
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
       const [store,setStore]=useState(()=>({...readRecords([]),loading:true})),[saving,setSaving]=useState(false);
-      const showRecords=s=>({...readRecords(s.raw),snapshot:s});
-      const findLook=(d,rows=store.rows)=>{const identity=ctx.storage.get('saved-look',null);
+      const showRecords=showLookSnapshot;
+      const findLook=(d,rows=store.rows)=>{const identity=storage.get('saved-look',null);
         if(typeof identity?.id==='string'&&identity.theme===appearance.themeName){const hits=rows.filter(r=>r.id===identity.id);return hits.length===1?hits[0].name:null;}
         const hits=rows.filter(r=>lookState(r.draft)===lookState(d));return hits.length===1?hits[0].name:null;};
       const [activeLook,setActiveLook]=useState(()=>findLook(draft));
@@ -2398,25 +3228,24 @@ export default {
           changeHost(store,step,appearance,curr,target);
           if(currentType)changeType(step,null);
         },reportFailure))return false;
-        setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
+        syncUnified(target.theme);setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
       }
       // On/Off acts at once, apart from the draft and Save. Off: Hermes gets its own theme, mode and size back and every page rule goes; nothing stored is deleted.
       // On picks up where Off left: geri.off marks that Off took the applied look off the screen, so only then does On put it back.
       const [,redrawReading]=useState(0),readingEnabled=readingOn;
-      function toggleReading(){
-        const on=!readingOn,curr=now(),ledger=ctx.storage.get('geri',null),slot=applied?nameOf(applied.slot):null,ownTheme=t=>t.startsWith('okuma-temasi-');let next=curr;
-        lostWrite=false;write('etkin',on);setEffects(on);
+      function toggleReading(){return lockedAppearance(()=>{
+        const previous=readingOn,on=!previous,curr=now(),ledger=storage.get('geri',null),slot=applied?nameOf(applied.slot):null,ownTheme=t=>t.startsWith('okuma-temasi-');let next=curr,newLedger;
         if(on&&ledger?.off&&slot&&appearanceOK(ledger.last)){next={theme:slot,mode:ledger.last.mode,scale:ledger.last.scale};
           // What Hermes shows now is what the next Off or Restore returns to: the user may have changed it while Off.
-          write('geri',{before:appearanceOK(curr)&&!ownTheme(curr.theme)?curr:ledger.before,last:next});}
-        else if(!on&&ledger&&slot&&curr.theme===slot&&curr.theme===ledger.last?.theme){next={...curr,...restorable(curr,ledger,appearance.availableThemes.map(t=>t.name))};write('geri',{...ledger,off:true});}
-        if(next.theme!==curr.theme)appearance.setTheme(next.theme);if(next.mode!==curr.mode)appearance.setMode(next.mode);if(supported&&next.scale!==curr.scale&&!transaction((store,step)=>changeScale(store,step,next.scale),reportFailure))return;
+          newLedger={before:appearanceOK(curr)&&!ownTheme(curr.theme)?curr:ledger.before,last:next};}
+        else if(!on&&ledger&&slot&&curr.theme===slot&&curr.theme===ledger.last?.theme){next={...curr,...restorable(curr,ledger,appearance.availableThemes.map(t=>t.name))};newLedger={...ledger,off:true};}
+        if(!transaction((put,step)=>{if(newLedger)put('geri',newLedger);put('etkin',on);step('etkin',()=>setEffects(on,next.theme),()=>setEffects(previous,curr.theme));changeHost(put,step,appearance,curr,supported?next:{...next,scale:curr.scale});},reportFailure))return;
         // Off with one of this plugin's themes still on screen (no earlier Hermes theme known, or it is gone): the user picks a Hermes theme.
         const stuck=!on&&ownTheme(next.theme);setFallback(stuck?'select':'');
         // An untouched draft follows the look now on screen; edits stay for Save.
-        if(!dirty){const d=next.theme===slot?{...applied.draft,mode:next.mode,scale:next.scale}:baseDraft(next.theme,next.mode);set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d));setHermesBase(null);setPinCustom(false);}
-        say(lostWrite?'Not saved':stuck?'Your previous theme is no longer available. Choose another from the list.':'');redrawReading(n=>n+1);
-      }
+        if(!dirty){const d=next.theme===slot?{...applied.draft,mode:next.mode,scale:next.scale}:nativeSaved(next.theme,next.mode);set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d));setHermesBase(null);setPinCustom(false);}
+        say(stuck?'Your previous theme is no longer available. Choose another from the list.':'');redrawReading(n=>n+1);
+      });}
       // Save would bring the look back while Off; the words match the status line's alert rule (cannot).
       const offSave=()=>{if(readingOn)return false;say('Readmorph is off, so Save cannot apply changes. Turn it on first.');return true;};
 
@@ -2434,7 +3263,8 @@ export default {
         fit();const watch=new ResizeObserver(fit);watch.observe(scroller);watch.observe(panel);
         return ()=>watch.disconnect();
       },[]);
-      const change = (k,v) => { set(d=>({...d,[k]:v})); say(''); };
+      const change = (k,v) => {if(k==='unified'){try{v=normalizeUnified(v);}catch{say('Not saved');return;}}
+        set(d=>{const next={...d,[k]:v};if(k==='unified'&&!Object.keys(v).length)delete next.unified;return next;});say('');};
       const family = draft.family || 'Graphite', current=family==='Current';
       const withCurrent=(b)=>{if(!themeNames.includes(family)||activeLook||hermesBase)return b;const n={...b};if(samePalette(draft,preset(family)))delete n[family];else n[family]={light:draft.light,dark:draft.dark};return n;};
       const rememberPalette=()=>{const n=withCurrent(bank);setBank(n);return n;};
@@ -2454,16 +3284,18 @@ export default {
       const hardToRead=shapeBad?[]:current?Object.entries(currentInks).filter(([s,c])=>hex(c)&&surfacesFor(s).some(bg=>contrast(c,bg)<4.5)).map(([s])=>s+':label')
         :['light','dark'].flatMap(s=>readabilityIssues(draft[s],family,s).map(k=>s+':'+k));
       const invalidEntry=colorKey&&hexDraft!==null&&!roleHex(colorKey,colorText(hexDraft,true));
-      const blocker=colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
+      const appearanceUnsafe=appearanceProtected();
+      const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
       const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
       const saveChanges=async()=>{if(await commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
       // Each step keeps its inverse until the last read-back and host change succeed.
       // If the host also refuses compensation, name the unconfirmed pieces instead of claiming a rollback.
       const reportFailure=failed=>say(failed.length?failureText(t,failed):'Not saved');
+      function lockedAppearance(fn){return lookStore.lock(()=>{if(appearanceProtected())throw Error('stale');return fn();}).catch(()=>{reportFailure([]);return false;});}
       function saveGroup(run,records=true){
-        if(!records){let written=false;return transaction((put,step)=>run((k,v)=>{put(k,v);written=true;},step),reportFailure)&&written;}
+        if(!records)return lockedAppearance(()=>{let written=false;return transaction((put,step)=>run((k,v)=>{put(k,v);written=true;},step),reportFailure)&&written;});
         setSaving(true);
-        return lookStore.lock(async()=>{const before=await lookStore.read();if(!lookStore.matches(before,store.snapshot))throw Error('stale');let next;
+        return lookStore.lock(async()=>{const before=await lookStore.read();if(appearanceProtected()||!lookStore.matches(before,store.snapshot))throw Error('stale');let next;
           // Publish the list last: no other host failure can trigger a list rollback.
           return transaction((put,step)=>run((k,v)=>{if(k==='kayitlar')next=v;else put(k,v);},step,before.raw),reportFailure,
             async()=>{const result=await lookStore.write(before,next);setStore(showRecords(result));});
@@ -2480,7 +3312,7 @@ export default {
         const editsList=!!((entry&&(changeTheme||layoutDirty))||creating);
         const ok=await saveGroup((store,step,raw)=>{
           if(editsList){
-            if(creating){const res=saveRecord(raw.filter(sound).map(r=>({name:cleanName(r.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
+            if(creating){const res=saveRecord(raw.map(r=>({name:cleanName(r?.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
             else {const at=recordAt(raw,entry.name);if(at<0||entry.id!==raw[at].id||cleanName(raw[at].name)!==entry.name||lookState(readDraft(raw[at].draft))!==lookState(entry.draft))throw Error('stale');
               record={...raw[at],id:entry.id||globalThis.crypto.randomUUID(),draft:next,layout:layoutDraft};newRows=raw.slice();newRows[at]=record;}
             store('kayitlar',newRows);if(creating)return;}
@@ -2492,27 +3324,29 @@ export default {
           if(current){const switching=curr.theme!==target.theme;goal={...(switching?target:curr),scale:percent};
             const beforeScale=appearanceOK(ledger?.before)&&curr.scale===ledger.last?.scale?ledger.before.scale:curr.scale;
             if(switching||editedScale!==null){if(beforeScale!==percent)store('geri',{before:{...goal,scale:beforeScale},last:goal});else if(ledger)store('geri',undefined);}
-            if(editedType){const bold=Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label]));
-              type=okumaDuzeni.css(':scope',draft.readingLayout,draft.typeLayout||true)||Object.keys(bold).length?{theme:goal.theme,layout:draft.readingLayout,bold,...(draft.typeLayout?{explicit:draft.typeLayout}:{})}:null;store('current-type',type??undefined);}
+            if(editedType||stableJSON(currentType?.theme===goal.theme?currentType.unified:undefined)!==stableJSON(next.unified)){
+              const bold=Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label]));
+              type=okumaDuzeni.css(':scope',draft.readingLayout,draft.typeLayout||true)||Object.keys(bold).length||next.unified?{theme:goal.theme,layout:draft.readingLayout,bold,...(draft.typeLayout?{explicit:draft.typeLayout}:{}),...(next.unified?{unified:next.unified}:{})}:null;store('current-type',type??undefined);}
           }else{const slot=applied?.slot==='a'?'b':'a',inheritedType=baseline?.typography??(applied&&curr.theme===nameOf(applied.slot)?applied.inheritedType:undefined);
             newApplied={slot,draft:next,inheritedType,builtIn:!creating&&selected===family,native:nativeFor(target.theme)};goal={theme:nameOf(slot),mode,scale:percent};
             store('geri',{before:{...curr,...restorable(curr,ledger)},last:goal});store('uygulanan',newApplied);
-            if(type){type=null;store('current-type',undefined);}}
-          if(record)store('saved-look',{theme:goal.theme,id:record.id});else if(ctx.storage.get('saved-look',null))store('saved-look',undefined);
+            type=null;}
+          if(record)store('saved-look',{theme:goal.theme,id:record.id});else if(storage.get('saved-look',null))store('saved-look',undefined);
           if(customDraft&&!creating)store('custom-colors',customDraft);
           if(newApplied)step('theme registration',()=>{remove=publish(newApplied.slot,next,newApplied.inheritedType);},()=>remove?.());
           if(goal.theme!==curr.theme)step('theme',()=>appearance.setTheme(goal.theme),()=>appearance.setTheme(curr.theme));
           if(goal.scale!==curr.scale)changeScale(store,step,goal.scale);
           if(goal.mode!==curr.mode)step('mode',()=>appearance.setMode(goal.mode),()=>appearance.setMode(curr.mode));
-          if(currentType!==type){const before=currentType,show=v=>{currentType=v;displayType(v);displayDefaultWidth();};step('current-type',()=>show(type),()=>show(before));}
+          if(currentType!==type){if(newApplied)store('current-type',undefined);changeType(step,type);}
           if(layoutDirty)showLayout();
           if(newApplied&&removeApplied){const old=applied;step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(old.slot,old.draft,old.inheritedType);});}
         },editsList);
-        if(!ok)return false;
+        if(!ok){syncUnified(curr.theme);return false;}
         if(!creating)setBank(readPaletteBank());
         if(newRows){lookDrafts.delete(entry?.name);setActiveLook(cleanName(record.name));if(creating){setNaming(false);setTitle('');setHermesBase(null);setPinCustom(false);afterPaint(()=>focusIn('#savedList .rt-tile[aria-pressed=true]'));saySaved();return true;}}
         if(reason){say(t('savedBut')+': '+reason);return false;}
         if(newApplied){applied=newApplied;removeApplied=remove;}
+        if(changeTheme)syncUnified(goal.theme);
         if(changeTheme&&customDraft&&!creating){customColors=customDraft;setPendingCustom(null);}
         setEditedType(false);setEditedMode(false);setEditedScale(null);setFallback('');saySaved();return true;
       }
@@ -2541,7 +3375,7 @@ export default {
       const hermesColors=()=>({light:hermesPalette('light'),dark:hermesPalette('dark')});
       // Custom needs a stored family; Graphite stays valid in older versions and is never shown as a card.
       const toCustom=(d,colors)=>{const {typeLayout,...rest}=d;return {...rest,family:'Graphite',...colors};};
-      const backToHermes=d=>({...baseDraft(target.theme,target.mode),readingLayout:d.readingLayout,...(hermesBase.typeLayout?{typeLayout:hermesBase.typeLayout}:{})});
+      const backToHermes=d=>({...baseDraft(target.theme,target.mode),readingLayout:d.readingLayout,...(d.unified?{unified:d.unified}:{}),...(hermesBase.typeLayout?{typeLayout:hermesBase.typeLayout}:{})});
       const [colorEdits,setColorEdits]=useState(0);
       const commit=fn=>{say('');setPinCustom(false);set(d=>{const next=fn(d);return hermesBase&&samePalette(next,hermesBase)?backToHermes(next):next;});setColorEdits(n=>n+1);};
       const setColor=(k,v)=>{
@@ -2572,22 +3406,22 @@ export default {
       useEffect(()=>{if(colorEdits&&customDraft)setPendingCustom(customDraft);},[colorEdits]);
       // Each card shows three of the theme's colors as dots (background, text, accent) above its name; the frame marks the selected one.
       const disarm=()=>{globalThis.clearTimeout?.(deleteTimer);setArmed(null);};
-      const canRestore=supported&&(!!ledger||!!currentType);
+      const canRestore=supported&&!appearanceUnsafe&&(!!ledger||!!currentType);
       // One press restores at once; for 5 s Undo puts back the theme, mode, size, type edits and the open draft. Saved themes are never touched.
-      function pressRestore(){if(!canRestore)return;
+      function pressRestore(){if(!canRestore)return;return lockedAppearance(()=>{
         const state=restoreState(),snap={at:state.curr,after:state.target,ledger:state.ledger,type:currentType,fallback,ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,hermesBase,pinCustom]};
         if(!restoreOwned(state))return;disarm();rememberLook();set(baseDraft(state.target.theme,state.target.mode));setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(null);setColorKey(null);setHermesBase(null);setPinCustom(false);setFontEdit(null);
         globalThis.clearTimeout?.(undoTimer);setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-restore'));},5000);
         // Undo is at the far end of the panel; keyboard users get there at once, and back to Restore when it goes.
-        afterPaint(()=>focusIn('.rt-undo'));}
-      function undoRestore(){const s=undo;if(!s)return;globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};
+        afterPaint(()=>focusIn('.rt-undo'));});}
+      function undoRestore(){const s=undo;if(!s)return;return lockedAppearance(()=>{globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};
         for(const k of ['theme','mode','scale'])if(curr[k]===s.after[k])goal[k]=s.at[k];
         if(!transaction((store,step)=>{
-          for(const [key,value] of [['geri',s.ledger],['current-type',s.type]])if(value){if(ctx.storage.get(key,null)!==null)throw Error(key);store(key,value);}
+          for(const [key,value] of [['geri',s.ledger],['current-type',s.type]])if(value){if(storage.get(key,null)!==null)throw Error(key);store(key,value);}
           changeHost(store,step,appearance,curr,goal);if(s.type)changeType(step,s.type);
         },reportFailure))return;
-        setUndo(null);
-        const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));}
+        syncUnified(goal.theme);setUndo(null);
+        const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));});}
       async function pressDelete(name){
         globalThis.clearTimeout?.(deleteTimer);
         if(armed!==name){setArmed(name);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
@@ -2632,7 +3466,7 @@ export default {
         if(!await saveGroup((store,step,raw)=>{if(!name||stableJSON(raw[c.at])!==stableJSON(c.raw)||taken(raw,name,c.at))throw Error('stale');
           next=raw.slice();next[c.at]={...raw[c.at],name};store('kayitlar',next);}))return;
         setNaming(false);setTitle('');saySaved();}
-      const duplicate=!!naming&&[...store.rows,...store.conflicts].some(r=>r!==naming.conflict&&sameName(r.name,cleanName(title)));
+      const duplicate=!!naming&&!!store.snapshot&&taken(store.snapshot.raw,cleanName(title),naming.conflict?.at);
       const nameReady=!!cleanName(title)&&!duplicate&&(naming?.conflict||(!shapeBad&&scales.includes(percent)));
       // The appearance mode saved with the theme: three icons beside the Theme title.
       const modePick=()=>h('div',{className:'rt-seg rt-modes',role:'group','aria-label':uiText('Appearance mode')},[['system','System'],['light','Light'],['dark','Dark']].map(([v,name])=>
@@ -2667,7 +3501,7 @@ export default {
       };
       const typography=()=>h('div',{},section('Reading'),font('bodyFont','Body font',bodyFonts),range('Text size',percent,scales[0],scales.at(-1),5,'%',v=>setEditedScale(scales.includes(v)?v:v>percent?scales.find(s=>s>v):scales.findLast(s=>s<v))),range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'×',v=>changeLayout('paragraphEm',v)),setting('Reading width',seg('Reading width',layout.lineWidthCh,lineWidths,v=>changeLayout('lineWidthCh',v))),group('Code',true,font('codeFont','Code font',[...codeFonts.filter(x=>x[0]!=='custom'),['custom:JetBrains Mono','JetBrains Mono'],['menlo-system','Menlo'],['custom:Consolas','Consolas'],['system','Monospace']]),range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),toggle('Ligatures',layout.ligatures==='on',()=>changeLayout('ligatures',layout.ligatures==='on'?'off':'on'))));
       const tile=(id,name,d,click)=>{const p=d.family==='Current'?null:d[side],on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},h('span',{className:'swatch',style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i'),on&&h('span',{className:'check'},icon(14,'m5 12 4 4L19 6'))),h('span',{className:'personal-name'},name));};
-      const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
+      const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout,...(draft.unified?{unified:draft.unified}:{})});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
       const themes=()=>h('div',{className:'rt-view'},section('Appearance',seg('Appearance mode',mode,Object.keys(modePaths).map(v=>[v,icon(14,...modePaths[v]),,v[0].toUpperCase()+v.slice(1)]),v=>{setEditedMode(true);change('mode',v);})),h('button',{type:'button',className:'native-theme','aria-pressed':current,onClick:native},uiText('Hermes original')),h('div',{className:'themes rt-tiles'},[...themeTiles,...[...seenRetired].map(v=>[v,v])].map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)),damagedRow,conflictRows,h('hr',{className:'rule'}),h('div',{className:'inline-looks'},section('My themes',naming&&!naming.conflict?nameForm:h('button',{className:'new-theme rt-add',id:'saveLook',disabled:store.unavailable||store.loading,onClick:()=>{setNaming({draft,editedScale,editedType,editedMode,activeLook,hermesBase,pinCustom});setTitle('');}},uiText('+ New theme'))),h('div',{id:'savedList'},store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}),look?.name===r.name&&h('button',{className:'delete-theme','aria-label':uiText('Delete {0}',r.name),onClick:()=>pressDelete(r.name)},armed===r.name?uiText('Confirm'):'×'))))));
       const colorsView=()=>h('div',{},roleGroups.map(([title,a,b])=>h('div',{className:'color-group',key:title},h('h3',{},uiText(title)),h('div',{className:'rolegrid'},allRoles.slice(a,b).map(([k,n])=>h('button',{className:'role',key:k,'data-role':k,title:uiText(n)+' · '+roleColor(k),onClick:()=>openColor(k)},h('span',{className:'color-dot',style:{background:roleColor(k)}}),uiText(n)))))), (current||hardToRead.length>0)&&h('div',{className:'readability'},current?uiText('Native colors · Bold is editable'):uiText('{0} contrast checks need attention',hardToRead.length),hardToRead.length>0&&button('Fix all',fixAll)),h('hr',{className:'rule'}),!current&&setting('Code colors',seg('Code colors',draft.codeColors===false?'hermes':'theme',[['theme','Theme'],['hermes','Hermes']],v=>set(d=>{const {codeColors,...rest}=d;return v==='hermes'?{...rest,codeColors:false}:rest;}))));
       const layoutView=()=>h('div',{className:'rt-layout'},['Chat','Code','Tables','App'].map(sec=>group(sec,sec==='Chat',sec==='Chat'&&setting('Content spacing',seg('Content spacing',layout.spacing,spacings,v=>changeLayout('spacing',v))),layoutGroups.filter(g=>(g.section==='Code and tables'?['roundedRoomy','wrapCode'].includes(g.key)?'Code':'Tables':g.section)===sec).sort((a,b)=>Number(b.key==='tableLines')-Number(a.key==='tableLines')).map(g=>h('div',{key:g.key},toggle(({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[g.key]??t(g.key),layoutDraft[g.key],()=>{say('');setLayoutDraft(l=>({...l,[g.key]:!l[g.key]}));},g.key==='chatScrollbar'&&!layoutDraft.sidebarEdges))))),h('div',{className:'immediate'},h(ShortAnswers,{state:short})),h('div',{className:'layout-reset'},button('Reset layout',()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');},!layoutDirty&&layout.spacing==='normal','group-reset')),h('p',{className:'hint'},uiText('Layout compatibility may change after Hermes updates.')),!current&&draft.codexStyle&&button('Disable Codex style',()=>change('codexStyle',false)));
@@ -2725,10 +3559,15 @@ export default {
       // Giving up a new theme also takes back what was changed while it was being named, so the theme chosen before is selected again. naming holds the state New was pressed in.
       const stopNaming=()=>{const was=naming;setNaming(false);setTitle('');refocus('.rt-add');if(!was||was.conflict)return;set(was.draft);setEditedScale(was.editedScale);setEditedType(was.editedType);setEditedMode(was.editedMode);setActiveLook(was.activeLook);setHermesBase(was.hermesBase);setPinCustom(was.pinCustom);};
       // Another tab hides the color page and the name field, so they close instead of waiting for an Escape the user cannot see act.
-      const goTab=n=>{if(n!==tab){setColorKey(null);setHexDraft(null);if(naming)stopNaming();const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
-      // Compare is a toggle. It holds the draft it was pressed on, so any change to the settings turns it off by itself (no stale preview left on).
-      const compareKey=JSON.stringify([draft,layoutDraft,percent,mode]);
-      const showing=comparing===compareKey,shown=showing?saved:draft;
+      const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);if(naming)stopNaming();const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
+      const [root,setRoot]=useState(null),[search,setSearch]=useState(null),[destination,setDestination]=useState(null);
+      useEffect(()=>{
+        if(!destination||!root)return;
+        const {node,label,tab}=destination;
+        const target=node.isConnected?node:searchableSettings(root).find(r=>r.tab===tab&&r.label===label)?.node;
+        if(target)revealSetting(target);
+        setDestination(null);
+      },[destination,root]);
 
       const unsupported=supported?'':uiText('This version of Hermes does not support chat scaling.');
       // One hard-to-read color whose own page (with its Fix) is open needs no Fix all.
@@ -2739,20 +3578,10 @@ export default {
       // Only states that need attention are shown; an idle panel has an empty status line.
       const restoredNow=!!undo&&!undo.deleted&&!fallback,deletedNow=undo?.deleted?uiText('{0} deleted',undo.deleted.name):'';
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):restoredNow?uiText('Restored'):deletedNow||blocker||(savedNow||notice==='Command palette unavailable'||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||uiText(dirty?'Unsaved changes':'No changes');
-      const displayed=readingEnabled?shown:baseDraft(target.theme,target.mode),pvSide=displayed.family==='Current'?nativeMode:((showing?saved.mode:mode)==='system'?appearance.resolvedMode:(showing?saved.mode:mode)),pal=displayed[pvSide],pvNative=displayed.family==='Current',pvLayout=readingEnabled?(showing?appliedLayout:layoutDraft):Object.fromEntries(layoutGroups.map(g=>[g.key,false])),type=displayed.readingLayout;
-      const nativeTokens=pvNative&&tokensFor(pvSide),nativeMissing=pvNative&&!nativeTokens&&target.theme!==appearance.themeName;
-      const pvColor=k=>{if(pvNative){const token=liveToken[k],value=nativeTokens?.[token];
-        if(k==='label'&&pal?.textRoles?.label)return pal.textRoles.label;
-        if(k==='bg'&&!value)return 'var(--theme-background-seed,Canvas)';
-        return value||(nativeTokens?(k==='sidebar'?nativeTokens.background:k==='highlight'||k==='selection'?nativeTokens.ring:nativeTokens.foreground):`var(--dt-${token.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())},CanvasText)`);
-      }if(isTextRole(k))return pal.textRoles[k];return pal[k]??{sidebar:sidebarTone(pal),tableLine:tableLineColor(pal,pvSide==='dark'&&fixedGraphite(displayed,pvSide)),tableStripe:stripeColor(pal),highlight:highlightColor(pal),selection:pal.accent,error:colors(pal).destructive}[k];};
-      const mapped=['bg','card','sidebar','tablelines','tablerows','text','secondary','headings','bold','links','code','accent','highlight','selection','errors'];
-      const vars=Object.fromEntries(allRoles.map(([k],i)=>['--'+mapped[i],pvColor(k)]));
-      // Preserve the palette tokens; only glyphs and the chat surface receive Desktop paint.
-      if(pvNative)vars['--rt-body-fill']='color-mix(in srgb,currentColor 94%,transparent)';
-      if(hex(nativeTokens?.background))vars['--rt-painted-bg']=chromePaint(nativeTokens.background);
-      if(!pvNative){const paint=palettePaint(pal,displayed.family,pvSide);vars['--rt-painted-bg']=paint.ground;vars['--rt-row-ink']=paint.rowInk;}
-      const glassSurface=!!nativeTokens&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&globalThis.document.documentElement.hasAttribute('data-hermes-glass');
+      const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode),pvLayout=readingEnabled?layoutDraft:{},type=displayed.readingLayout;
+      const modelFor=(d,m,s)=>nativePreviewModel(d,m,s,{nativeMode,resolvedMode:appearance.resolvedMode,tokensFor,inheritedLine});
+      const pv=modelFor(displayed,mode,readingEnabled?percent:target.scale),nativeMissing=pv.native&&!pv.tokens&&target.theme!==appearance.themeName;
+      const glassSurface=!!pv.tokens&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&globalThis.document.documentElement.hasAttribute('data-hermes-glass');
       // The host paints glass chrome in a viewport-sized layer behind scrolling text.
       const alignSurface=clip=>{if(clip){const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');}};
       useEffect(()=>{if(!glassSurface)return;const clip=document.querySelector('#rt-preview > .rt-surface-clip');if(!clip)return;
@@ -2761,18 +3590,44 @@ export default {
         return ()=>{observer.disconnect();window.removeEventListener('resize',sync);document.removeEventListener('scroll',sync,true);};
       },[glassSurface]);
       const flags=Object.keys(pvLayout).filter(k=>pvLayout[k]).join(' ');
-      const fontFamily=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview','data-okuma-preview':'','data-layout-flags':flags,style:{...vars,'--rt-mono':fontFamily(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':type.codeSize*.91+'%','--rt-lig':type.ligatures==='off'?'none':'normal','--rt-syntax':displayed.codeColors===false?(pvSide==='dark'?'#8ada99':'#19653b'):'var(--code)','--rt-keyword':displayed.codeColors===false?(pvSide==='dark'?'#79baff':'#175a9a'):'var(--links)'}},glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),h('div',{className:'preview-label'},h('span',{className:'dot'}),uiText('Live preview'),h('span',{className:'modebadge'},!readingEnabled?uiText('Theme disabled'):''),h('button',{id:'compare',className:'quiet','aria-pressed':showing,onClick:()=>{if(colorKey)closeColor();setComparing(showing?null:compareKey);}},icon(13,'M3 5h18v14H3z','M12 5v14'),showing?uiText('Back to edits'):uiText('Compare'))),h('div',{className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(pvLayout.messageBubble?' round-bubbles':'')+(pvLayout.chatScrollbar?' show-scrollbar':''),style:{fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${(showing?scale:readingEnabled?percent:target.scale)/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:fontFamily(type.bodyFont,false),'--pg':type.paragraphEm+'em'},onClick:sampleClick,dangerouslySetInnerHTML:{__html:nativeMissing?uiText('Original palette unavailable for this mode.'):v9Sample(t('sampleLocale')==='tr',short.enabled)}}),h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6'))));
-      const tabs=h('div',{className:'tabs rt-tabs',role:'tablist','aria-label':uiText('Settings'),onKeyDown:e=>{const i=tabNames.indexOf(tab),to={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];if(to!=null){e.preventDefault();goTab(tabNames[to]);e.currentTarget.children[to].focus();}}},tabNames.map(n=>h('button',{key:n,role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-selected':tab===n,'aria-controls':'rt-tabpanel',tabIndex:tab===n?0:-1,onClick:()=>goTab(n)},uiText(n))));
-      return h('section',{'aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},h('style',{},v9CSS+hostPanelCSS),h('header',{},h('h1',{},'Readmorph'),h('button',{className:'switch',role:'switch','aria-label':uiText('Enable Readmorph'),'aria-checked':readingEnabled,disabled:showing,onClick:toggleReading}),h('span',{className:'spacer'}),h('button',{type:'button','aria-label':uiText('Open command menu'),className:'quiet rt-command',disabled:showing||typeof ctx.runAction!=='function',onClick:()=>{const result=ctx.runAction?.('nav.commandPalette');if(!result?.ok)say('Command palette unavailable');}},'⌘K'),h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:showing||!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW))),h('main',{className:'work rt-work'},preview,h('aside',{className:'inspector rt-side'+(showing?' is-comparing':''),onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},tabs,h('div',{id:'rt-tabpanel',className:'pane active rt-body',role:'tabpanel','aria-labelledby':'rt-tab-'+tab,inert:showing||undefined},fallback?fallbackView():tab==='Themes'?themes():tab==='Typography'?typography():tab==='Layout'?layoutView():colorKey?pickerView():colorsView()),h('div',{className:'foot rt-foot'},h('span',{className:'quiet','aria-live':'polite'},statusText),undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo'),button('Discard',discard,showing||!dirty,'rt-discard'),button('Save',saveChanges,showing||!dirty||!!blocker||!supported||applyWarning,'primary')))));
+      const [previewNode,setPreviewNode]=useState(null);
+      useEffect(()=>{
+        if(previewNode&&!saving&&!store.loading)return unifiedGeometry.apply(previewNode,displayed.unified,type.spacing);
+      },[previewNode,displayed.unified,type.spacing,saving,store.loading]);
+      useEffect(()=>bindSampleReading(previewNode,displayed.unified),[previewNode,displayed.unified,short.enabled,nativeMissing,t('sampleLocale')]);
+      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,refreshLooks:async()=>setStore(showRecords(await lookStore.read())),showRecords,
+        side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,previewNode,
+        themes,typography,layoutView,colorsView,pickerView,colorKey};
+      const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview',ref:setPreviewNode,'data-okuma-preview':'','data-layout-flags':flags,style:pv.style},
+
+        glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),
+        h('div',{className:'preview-label'},h('span',{className:'dot'}),uiText('Live preview'),h('span',{className:'modebadge'},!readingEnabled?uiText('Theme disabled'):''),
+          // This component owns the launcher, modal state and content lifetime; never wrap it in a second dialog.
+          h(unifiedCompareView,{...api,modelFor})),
+        // v9Sample only returns shipped markup. Never interpolate session or imported text here.
+        h('div',{'data-message-id':'readmorph-sample',className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(pvLayout.messageBubble?' round-bubbles':'')+(pvLayout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle,onClick:sampleClick,dangerouslySetInnerHTML:{__html:nativeMissing?uiText('Original palette unavailable for this mode.'):v9Sample(t('sampleLocale')==='tr',short.enabled)}}),
+        h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6'))));
+      const header=h('header',{},h('h1',{},'Readmorph'),h('button',{className:'switch',role:'switch','aria-label':uiText('Enable Readmorph'),'aria-checked':readingEnabled,onClick:toggleReading}),h('span',{className:'spacer'}),
+        h('button',{type:'button','aria-haspopup':'dialog','aria-label':uiText('Search settings'),title:uiText('Search settings'),onClick:e=>setSearch(e.currentTarget)},icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')),
+        h('button',{type:'button','aria-label':uiText('Open command menu'),className:'quiet rt-command',disabled:typeof ctx.runAction!=='function',onClick:()=>{const result=ctx.runAction?.('nav.commandPalette');if(!result?.ok)say('Command palette unavailable');}},'⌘K'),
+        h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW)));
+      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:'quiet','aria-live':'polite'},statusText)),
+        h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo'),button('Discard',discard,!dirty,'rt-discard'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning,'primary')));
+      const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),
+        tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
+          ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
+      return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
+        h('style',{},v9CSS+hostPanelCSS),header,h('main',{className:'work rt-work'},preview,inspector),
+
+        search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input[type="search"]',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));
     }
     // icon: a Codicon name for the Settings ▸ Plugins rail (Hermes shows a plug without it).
     ctx.registerSettingsPage?.({id:'ayarlar',title:'Readmorph',icon:'book',render:()=>h(Page)});
     if(typeof PALETTE_AREA==='string')ctx.register({id:'palette-open',area:PALETTE_AREA,data:{id:'okuma-temasi.open',
       get label(){return uiText('Readmorph: open settings');},keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')}});
     // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
-    const cleanup=()=>{stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
+    const cleanup=()=>{globalThis.window?.removeEventListener('storage',storageChanged);themeObserver?.disconnect();unifiedChat.dispose();stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
       for(const face of faces)globalThis.document?.fonts?.delete?.(face);
       // The panel's own short timers would otherwise fire into a page that is gone.

@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test'), A=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path');
+const desktop=require('node:module').createRequire(path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop/package.json'));
+const React=desktop('react'), {JSDOM}=desktop('jsdom');
+const bundle=fs.readFileSync(path.join(process.env.READMORPH_PACKAGE||path.join(__dirname,'..'),'desktop/plugin.js'),'utf8');
+const chat='<section data-chat-surface data-session-anchor="session-tile:A" data-composer-target="tile:A"><div data-slot="aui_thread-viewport"><div data-slot="aui_thread-content"></div></div></section>';
+function boot(t,initial={}){
+  const w=new JSDOM('<html data-hermes-theme="Native" style="--theme-foreground:#242424"><body>'+chat+'<main></main></body></html>',{url:'https://fixture.invalid/#/A',runScripts:'outside-only',pretendToBeVisual:true}).window;
+  global.window=w;global.document=w.document;global.IS_REACT_ACT_ENVIRONMENT=true;
+  w.CSS??={};w.CSS.escape=v=>v;w.navigator.locks={request:async(k,f)=>f()};
+  // Check real React mounts, not the modal focus management missing from jsdom.
+  w.HTMLDialogElement.prototype.showModal??=function(){this.open=true;};w.HTMLDialogElement.prototype.close??=function(){this.open=false;};
+  const d=w.document,raw=new Map(Object.entries(initial)),written=[],requests=[],timers=[],disposers=[];let page;
+  const theme={themeName:'Native',mode:'light',resolvedMode:'light',theme:{colors:{background:'#ffffff',foreground:'#222222',card:'#eeeeee'}},availableThemes:[{name:'Native'}],setTheme(n){this.themeName=n;d.documentElement.dataset.hermesTheme=n;return true;}};
+  const atom=v=>({get:()=>v}),storage={get:(k,f)=>raw.has(k)?raw.get(k):f,set:(k,v)=>{written.push(k);raw.set(k,v);},remove:k=>{written.push(k);raw.delete(k);}};
+  class Context{#storage=storage;get storage(){return this.#storage;}register(){A.equal(this,ctx);return ()=>{};}registerSettingsPage(p){page=p;}onDispose(f){disposers.push(f);}setTimeout(f){timers.push(f);return ()=>{};}rest(){A.equal(this,ctx);return Promise.resolve({enabled:false});}}
+  const ctx=Object.freeze(new Context());Object.assign(w,{h:React.createElement,useEffect:React.useEffect,useState:React.useState,useTheme:()=>theme,THEMES_AREA:'themes',host:{state:{focusedStoredSessionId:atom('A'),focusedSessionId:atom('runA'),focusedSessionOwner:atom({connectionId:'fixture',profile:'temp'})},settings:{get:()=>100,set(){},subscribe:()=>()=>{}}},requestTheme:n=>{requests.push(n);return theme.setTheme(n);}});
+  const plugin=w.eval(bundle.replace(/^import .*;$/gm,'').replace('export default {','globalThis.plugin={')+'\nplugin');plugin.register(ctx);
+  const root=desktop('react-dom/client').createRoot(d.querySelector('main'));
+  t.after(async()=>{await React.act(()=>root.unmount());for(const f of disposers)f();w.close();delete global.document;delete global.window;});
+  const render=()=>React.act(async()=>root.render(page.render()));const click=async selector=>{const el=d.querySelector(selector);A.ok(el,selector);A.equal(el.disabled,false,selector);await React.act(async()=>el.click());};
+  return {w,d,raw,written,requests,timers,render,click,disposers,theme};
+}
+test('bundle: registered React page saves only on Save; active chat follows off/on, Restore/Undo, redraw and disposal',async t=>{
+  const {d,w,raw,render,click,disposers}=boot(t,{kayitlar:[]});await render();
+  A.equal(d.querySelectorAll('[role=tab]').length,6);for(const n of ['Typography','Colors','Layout','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
+  await click('#compare');A.equal(d.querySelectorAll('dialog .rt-compare-paper').length,2);await click('dialog .rt-dialog-head button');
+  await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
+  const focus='[aria-label="Paragraph focus"]',root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!root().querySelector('[data-rm-reading]');
+  await click(focus);A.equal(active(),false);await click('.rt-discard');A.equal(d.querySelector(focus).getAttribute('aria-checked'),'false');
+  await click(focus);await click('#rt-tab-Layout');await click('[data-rt-geometry-group="radius"] button:nth-child(3)');await click('.rt-foot .primary');
+  A.equal(active(),true);A.ok(root().hasAttribute('data-rt-geometry-root'));A.ok(w.localStorage.getItem('readmorph.appearance.v1.current-type'));A.equal(raw.has('current-type'),false);
+  for(const [sel,on] of [['header [role=switch]',false],['header [role=switch]',true],['.rt-restore',false],['.rt-undo',true]]){await click(sel);A.equal(active(),on,sel);A.equal(root().hasAttribute('data-rt-geometry-root'),on,sel);}
+  const old=root(),next=d.createRange().createContextualFragment(chat); // Fixed test markup, not session content.
+  old.replaceWith(next);await new Promise(setImmediate);A.equal(old.hasAttribute('data-rt-geometry-root'),false);A.ok(root().hasAttribute('data-rt-geometry-root'));A.equal(active(),true);
+  root().dataset.sessionAnchor='session-tile:B';await new Promise(setImmediate);A.equal(root().hasAttribute('data-rt-geometry-root'),false);A.equal(active(),false);
+  root().dataset.sessionAnchor='session-tile:A';await new Promise(setImmediate);for(const f of disposers)f();A.equal(active(),false);A.equal(root().hasAttribute('data-rt-geometry-root'),false);
+});
+test('bundle: a refused theme switch rolls back storage and keeps the committed live effects',async t=>{
+  const type={theme:'Native',layout:{},unified:{radius:7,focus:true}},before=JSON.stringify(type);
+  const {d,raw,w,render,click,theme}=boot(t,{'current-type':type,kayitlar:[]});await render();
+  await click('[aria-label="Beacon"]');await click('#rt-tab-Reading');await click('[aria-label="Paragraph focus"]');
+  theme.setTheme=n=>n==='Native';await click('.rt-foot .primary');
+  A.match(d.querySelector('.rt-foot').textContent,/Not saved/);A.equal(JSON.stringify(raw.get('current-type')),before);A.equal(w.localStorage.length,0);
+  const root=d.querySelector('[data-chat-surface]');A.ok(root.hasAttribute('data-rm-scope'));A.ok(root.hasAttribute('data-rt-geometry-root'));
+});
+test('bundle: saved legacy appearance at boot; another window invalidates the live look',async t=>{
+  const type={theme:'Native',layout:{spacing:'wide'},unified:{outer:12,focus:true}};
+  const {d,w,render,click,raw,written}=boot(t,{'current-type':type,kayitlar:[]});const root=d.querySelector('[data-chat-surface]');
+  A.ok(root.hasAttribute('data-rt-geometry-root'));A.ok(root.hasAttribute('data-rm-scope'));A.deepEqual(written,[]);
+  A.ok(Array.from(d.head.querySelectorAll('style')).some(s=>s.textContent.includes('margin-block-end: 20px')));
+  await render();await click('#rt-tab-Reading');await click('[aria-label="Paragraph focus"]');
+  raw.set('current-type',{...type,unified:{radius:1}});w.dispatchEvent(new w.StorageEvent('storage'));
+  A.equal(root.hasAttribute('data-rt-geometry-root'),false);A.equal(root.hasAttribute('data-rm-scope'),false);
+  await click('.rt-foot .primary');A.deepEqual(written,[]);A.deepEqual(raw.get('current-type').unified,{radius:1});
+});
+for(const state of ['blocked','stale','fresh'])test('bundle: first-run timer and storage — '+state,t=>{
+  const {d,w,requests,written,raw,timers}=boot(t,state==='blocked'?{geri:{version:99}}:{});
+  if(state==='stale')raw.set('geri',{before:{theme:'Native',mode:'light',scale:100},last:{theme:'Native',mode:'light',scale:100}});
+  for(const f of timers.slice())f();A.deepEqual(written,[]);
+  A.equal(requests.length,state==='fresh'?1:0);A.equal(w.localStorage.length,state==='fresh'?2:0);
+  if(state==='blocked'){A.equal(d.getElementById('okuma-temasi-default-width'),null);A.deepEqual(raw.get('geri'),{version:99});}
+});

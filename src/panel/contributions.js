@@ -3,7 +3,7 @@
     if(typeof PALETTE_AREA==='string')ctx.register({id:'palette-open',area:PALETTE_AREA,data:{id:'okuma-temasi.open',
       get label(){return uiText('Readmorph: open settings');},keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')}});
     // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
-    const cleanup=()=>{stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
+    const cleanup=()=>{globalThis.window?.removeEventListener('storage',storageChanged);themeObserver?.disconnect();unifiedChat.dispose();stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
       for(const face of faces)globalThis.document?.fonts?.delete?.(face);
       // The panel's own short timers would otherwise fire into a page that is gone.

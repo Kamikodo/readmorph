@@ -46,6 +46,22 @@ const formerThemes = { Midnight: [{ dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 F7
 // a record from before that mark counts only while it holds a former palette exactly and no saved theme has those colors. Any other record keeps its colors.
 // JSON with object keys sorted: two values that differ only in key order give the same text.
 const stableJSON=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],rulerPos:[5,95]};
+const dataObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.prototype.toString.call(v)==='[object Object]';
+function normalizeUnified(raw){
+  if(raw===undefined)return {};
+  if(!dataObject(raw))throw Error('unified');
+  const result={};
+  for(const [k,v] of Object.entries(raw)){
+    let valid=false;
+    if(Object.hasOwn(unifiedRanges,k)){const [lo,hi,step=1]=unifiedRanges[k];valid=Number.isInteger(v)&&v>=lo&&v<=hi&&(v-lo)%step===0;}
+    else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
+    else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
+    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce'].includes(k))valid=typeof v==='boolean';
+    if(!valid)throw Error('unified');result[k]=v;
+  }
+  return result;
+}
 function appliedDraft(record, savedRows = []) {
   const d = readDraft(record?.draft), t = themes[d?.family];
   if (!t) return d;
@@ -79,6 +95,7 @@ function preset(family, scale=110, mode='system') {
 const oldFamilies = new Map(Object.entries({Grafit:'Graphite', Mürekkep:'Ink', Kum:'Sand', Adaçayı:'Sage',
   Leylak:'Lilac', 'Yüksek ayrım':'High Contrast', 'Okuma Rehberi':'Reading Guide'}));
 function readDraft(d) {
+  if(!storedDraftFieldsOK(d))return undefined;
   const family = oldFamilies.get(d?.family) ?? d?.family ?? 'Graphite';
   // Hermes' own theme has no palette to repair, but its reading layout is filled in like every other family's.
   if (d && family === 'Current') return {...d, readingLayout:okumaDuzeni.normalize(d.readingLayout ?? {lineWidthCh:65})};
@@ -124,6 +141,7 @@ const isDark=c=>{const [r,g,b]=rgbChannels(c).map(v=>v/255);return .2126*r+.7152
 // The same names the color list shows (panel colorRoles), so a message points at the field the user sees.
 const fieldNames = { bg: 'Background', surface: 'Card', text: 'Text', muted: 'Secondary', accent: 'Accent' };
 function shapeProblem(d, forApply=false, text=s=>s) {
+  try{normalizeUnified(d?.unified);}catch{return text('Layout')+': '+text('enter a valid value.');}
   if (!d || !scales.includes(d.scale) || !['system','light','dark'].includes(d.mode)) return text('Invalid chat scale or appearance mode.');
   if(d.family==='Current'&&['light','dark'].some(s=>d[s]!=null&&!hex(d[s]?.textRoles?.label)))return text('Bold')+': '+text('enter a #RRGGBB color.');
   for (const side of d.family==='Current' ? [] : ['light','dark']) {
@@ -196,14 +214,34 @@ function colors(p) {
 const cleanName=n=>typeof n==='string' && !/[\u0000-\u001f\u007f]/u.test(n) ? n.trim().normalize('NFC') : '';
 // Same name under the Turkish rule (İ/i, I/ı) or the general one (LIGHT/light): either way the user sees one name.
 const sameName=(a,b)=>a.toLowerCase()===b.toLowerCase()||a.toLocaleLowerCase('tr')===b.toLocaleLowerCase('tr');
-// Fields added after release: a stored value that is not valid marks the record damaged. Older fields are still repaired quietly.
-const newLayoutFields=['spacing','codeSize','ligatures'];
-const badNewLayout=l=>!!l&&typeof l==='object'&&newLayoutFields.some(k=>Object.hasOwn(l,k)&&okumaDuzeni.normalize(l)[k]!==l[k]);
+const dataKeys=(v,keys)=>dataObject(v)&&Object.keys(v).every(k=>keys.includes(k));
+const draftFields=['family','mode','scale','light','dark','readingLayout','codexStyle','typeLayout','codeColors','unified'];
+const paletteFields=[...roles,'textRoles','error','success','focus','selection','highlight','sidebar','tableLine','tableStripe'];
+const validFlags=(v,keys)=>dataKeys(v,keys)&&Object.values(v).every(x=>typeof x==='boolean');
+const layoutRecordOK=l=>validFlags(l,Object.keys(layoutDefaults));
+function storedDraftFieldsOK(d){
+  if(!dataKeys(d,[...draftFields,'sans','mono','base','leading']))return false;
+  if(Object.hasOwn(d,'family')&&typeof d.family!=='string'||Object.hasOwn(d,'codexStyle')&&typeof d.codexStyle!=='boolean')return false;
+  if(Object.hasOwn(d,'typeLayout')&&!validFlags(d.typeLayout,['lineWidth','paragraph']))return false;
+  if(Object.hasOwn(d,'readingLayout')){const l=d.readingLayout;if(!dataObject(l))return false;
+    const normalized=okumaDuzeni.normalize(l);if(!Object.entries(l).every(([k,v])=>Object.hasOwn(normalized,k)&&normalized[k]===v))return false;}
+  for(const s of ['light','dark'])if(Object.hasOwn(d,s)){
+    const p=d[s];if(!dataKeys(p,d.family==='Current'?['textRoles']:paletteFields))return false;
+    if(!Object.entries(p).every(([k,v])=>k==='textRoles'?dataKeys(v,d.family==='Current'?['label']:Object.keys(yaziRenkleri.fields))&&Object.values(v).every(hex):roleHex(k,v)))return false;
+  }
+  try{normalizeUnified(d.unified);return true;}catch{return false;}
+}
+function validAppearanceRecord(key,r){
+  if(key==='geri')return dataKeys(r,['before','last','off'])&&[r.before,r.last].every(a=>dataKeys(a,['theme','mode','scale'])&&appearanceOK(a))&&(!Object.hasOwn(r,'off')||typeof r.off==='boolean');
+  if(key==='current-type')return dataKeys(r,['theme','layout','bold','explicit','unified'])&&typeof r.theme==='string'&&storedDraftFieldsOK({readingLayout:r.layout,...(r.explicit===undefined?{}:{typeLayout:r.explicit}),unified:r.unified})&&(r.bold===undefined||dataKeys(r.bold,['light','dark'])&&Object.values(r.bold).every(hex));
+  return key==='uygulanan'&&dataKeys(r,['slot','draft','builtIn','inheritedType','native'])&&['a','b'].includes(r.slot)&&(!Object.hasOwn(r,'builtIn')||typeof r.builtIn==='boolean')&&[r.inheritedType,r.native].every(v=>v===undefined||dataObject(v))&&!shapeProblem(readDraft(r.draft))&&r.draft.family!=='Current';
+}
+
 function readRecords(raw){
   const rows=[],conflicts=[];let damaged=!Array.isArray(raw);
   for(const [at,r] of (Array.isArray(raw)?raw:[]).entries()){
-    const name=cleanName(r?.name),draft=readDraft(r?.draft);
-    if(!name||shapeProblem(draft)||badNewLayout(r?.draft?.readingLayout)){damaged=true;continue;}
+    if(!sound(r)){damaged=true;continue;}
+    const name=cleanName(r.name),draft=readDraft(r.draft);
     if(rows.some(item=>sameName(item.name,name))){conflicts.push({at,name,raw:r});continue;}
     rows.push({name,draft,...(r.id === undefined ? {} : {id:r.id}),...(r.layout?{layout:normalizeLayout(r.layout)}:{})});
   }
@@ -224,14 +262,16 @@ function saveRecord(records,n,draft,action){
 }
 // Works on the raw list so a delete never rewrites or drops records this version skipped as damaged.
 // Only the record the list shows (readRecords' pick: the first valid one with that name) is touched; a hidden record with the same name stays as it is.
-const sound=r=>!!cleanName(r?.name)&&!shapeProblem(readDraft(r?.draft))&&!badNewLayout(r?.draft?.readingLayout);
+function sound(r){return dataKeys(r,['id','name','draft','layout'])&&!!cleanName(r.name)&&(r.id===undefined||typeof r.id==='string'&&!!r.id)&&(!Object.hasOwn(r,'layout')||layoutRecordOK(r.layout))&&!shapeProblem(readDraft(r.draft));}
 const shownAt=(raw,name)=>raw.findIndex(r=>sound(r)&&sameName(cleanName(r.name),name));
 function removeRecord(raw,name){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.filter((_,i)=>i!==at);}
 // Where removeRecord takes the shown record from, so Undo can put the same object back there.
 const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
 // Only rows no version of this panel can read go; a valid record hidden behind one of the same name is kept.
-const removeDamaged=raw=>Array.isArray(raw)?raw.filter(sound):[];
-const hasDamaged=raw=>!Array.isArray(raw)||!raw.every(sound);
+// Unknown schema/fields may belong to a newer plugin. Never clean those up.
+const keepRow=r=>sound(r)||dataObject(r)&&(!dataKeys(r,['id','name','draft','layout'])||dataObject(r.draft)&&!storedDraftFieldsOK(r.draft)||dataObject(r.layout)&&!dataKeys(r.layout,Object.keys(layoutDefaults)));
+const removeDamaged=raw=>Array.isArray(raw)?raw.filter(keepRow):[];
+const hasDamaged=raw=>Array.isArray(raw)&&!raw.every(keepRow);
 function updateRecord(raw,name,draft){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.map((r,i)=>i===at?{...r,draft}:r);}
 const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
 function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}

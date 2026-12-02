@@ -5,8 +5,9 @@
       const [,setScale] = useState(readScale);
       const scale=readScale();
       const [editedScale,setEditedScale]=useState(null);
+      const nativeSaved=(theme,mode)=>({...baseDraft(theme,mode),...(currentType?.theme===theme&&currentType.unified?{unified:currentType.unified}:{})});
       const initial = () => applied && appearance.themeName===nameOf(applied.slot)
-        ? {...applied.draft,scale:readScale(),mode:appearance.mode} : baseDraft(appearance.themeName,appearance.mode);
+        ? {...applied.draft,scale:readScale(),mode:appearance.mode} : nativeSaved(appearance.themeName,appearance.mode);
       const [draft,set] = useState(initial),[bank,setBank]=useState(readPaletteBank);
       const [fontEdit,setFontEdit]=useState(null),[fontDraft,setFontDraft]=useState(''),[armed,setArmed]=useState(null),[undo,setUndo]=useState(null),[hermesBase,setHermesBase]=useState(null),[pinCustom,setPinCustom]=useState(false);
       const [colorKey,setColorKey]=useState(null),[pickState,setPickState]=useState(null),[hexDraft,setHexDraft]=useState(null);
@@ -20,8 +21,8 @@
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
       const [store,setStore]=useState(()=>({...readRecords([]),loading:true})),[saving,setSaving]=useState(false);
-      const showRecords=s=>({...readRecords(s.raw),snapshot:s});
-      const findLook=(d,rows=store.rows)=>{const identity=ctx.storage.get('saved-look',null);
+      const showRecords=showLookSnapshot;
+      const findLook=(d,rows=store.rows)=>{const identity=storage.get('saved-look',null);
         if(typeof identity?.id==='string'&&identity.theme===appearance.themeName){const hits=rows.filter(r=>r.id===identity.id);return hits.length===1?hits[0].name:null;}
         const hits=rows.filter(r=>lookState(r.draft)===lookState(d));return hits.length===1?hits[0].name:null;};
       const [activeLook,setActiveLook]=useState(()=>findLook(draft));
@@ -40,25 +41,24 @@
           changeHost(store,step,appearance,curr,target);
           if(currentType)changeType(step,null);
         },reportFailure))return false;
-        setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
+        syncUnified(target.theme);setFallback(missing?'select':'');say(missing?'Your previous theme is no longer available. Choose another from the list.':'');return true;
       }
       // On/Off acts at once, apart from the draft and Save. Off: Hermes gets its own theme, mode and size back and every page rule goes; nothing stored is deleted.
       // On picks up where Off left: geri.off marks that Off took the applied look off the screen, so only then does On put it back.
       const [,redrawReading]=useState(0),readingEnabled=readingOn;
-      function toggleReading(){
-        const on=!readingOn,curr=now(),ledger=ctx.storage.get('geri',null),slot=applied?nameOf(applied.slot):null,ownTheme=t=>t.startsWith('okuma-temasi-');let next=curr;
-        lostWrite=false;write('etkin',on);setEffects(on);
+      function toggleReading(){return lockedAppearance(()=>{
+        const previous=readingOn,on=!previous,curr=now(),ledger=storage.get('geri',null),slot=applied?nameOf(applied.slot):null,ownTheme=t=>t.startsWith('okuma-temasi-');let next=curr,newLedger;
         if(on&&ledger?.off&&slot&&appearanceOK(ledger.last)){next={theme:slot,mode:ledger.last.mode,scale:ledger.last.scale};
           // What Hermes shows now is what the next Off or Restore returns to: the user may have changed it while Off.
-          write('geri',{before:appearanceOK(curr)&&!ownTheme(curr.theme)?curr:ledger.before,last:next});}
-        else if(!on&&ledger&&slot&&curr.theme===slot&&curr.theme===ledger.last?.theme){next={...curr,...restorable(curr,ledger,appearance.availableThemes.map(t=>t.name))};write('geri',{...ledger,off:true});}
-        if(next.theme!==curr.theme)appearance.setTheme(next.theme);if(next.mode!==curr.mode)appearance.setMode(next.mode);if(supported&&next.scale!==curr.scale&&!transaction((store,step)=>changeScale(store,step,next.scale),reportFailure))return;
+          newLedger={before:appearanceOK(curr)&&!ownTheme(curr.theme)?curr:ledger.before,last:next};}
+        else if(!on&&ledger&&slot&&curr.theme===slot&&curr.theme===ledger.last?.theme){next={...curr,...restorable(curr,ledger,appearance.availableThemes.map(t=>t.name))};newLedger={...ledger,off:true};}
+        if(!transaction((put,step)=>{if(newLedger)put('geri',newLedger);put('etkin',on);step('etkin',()=>setEffects(on,next.theme),()=>setEffects(previous,curr.theme));changeHost(put,step,appearance,curr,supported?next:{...next,scale:curr.scale});},reportFailure))return;
         // Off with one of this plugin's themes still on screen (no earlier Hermes theme known, or it is gone): the user picks a Hermes theme.
         const stuck=!on&&ownTheme(next.theme);setFallback(stuck?'select':'');
         // An untouched draft follows the look now on screen; edits stay for Save.
-        if(!dirty){const d=next.theme===slot?{...applied.draft,mode:next.mode,scale:next.scale}:baseDraft(next.theme,next.mode);set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d));setHermesBase(null);setPinCustom(false);}
-        say(lostWrite?'Not saved':stuck?'Your previous theme is no longer available. Choose another from the list.':'');redrawReading(n=>n+1);
-      }
+        if(!dirty){const d=next.theme===slot?{...applied.draft,mode:next.mode,scale:next.scale}:nativeSaved(next.theme,next.mode);set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d));setHermesBase(null);setPinCustom(false);}
+        say(stuck?'Your previous theme is no longer available. Choose another from the list.':'');redrawReading(n=>n+1);
+      });}
       // Save would bring the look back while Off; the words match the status line's alert rule (cannot).
       const offSave=()=>{if(readingOn)return false;say('Readmorph is off, so Save cannot apply changes. Turn it on first.');return true;};
 
@@ -76,7 +76,8 @@
         fit();const watch=new ResizeObserver(fit);watch.observe(scroller);watch.observe(panel);
         return ()=>watch.disconnect();
       },[]);
-      const change = (k,v) => { set(d=>({...d,[k]:v})); say(''); };
+      const change = (k,v) => {if(k==='unified'){try{v=normalizeUnified(v);}catch{say('Not saved');return;}}
+        set(d=>{const next={...d,[k]:v};if(k==='unified'&&!Object.keys(v).length)delete next.unified;return next;});say('');};
       const family = draft.family || 'Graphite', current=family==='Current';
       const withCurrent=(b)=>{if(!themeNames.includes(family)||activeLook||hermesBase)return b;const n={...b};if(samePalette(draft,preset(family)))delete n[family];else n[family]={light:draft.light,dark:draft.dark};return n;};
       const rememberPalette=()=>{const n=withCurrent(bank);setBank(n);return n;};
@@ -96,16 +97,18 @@
       const hardToRead=shapeBad?[]:current?Object.entries(currentInks).filter(([s,c])=>hex(c)&&surfacesFor(s).some(bg=>contrast(c,bg)<4.5)).map(([s])=>s+':label')
         :['light','dark'].flatMap(s=>readabilityIssues(draft[s],family,s).map(k=>s+':'+k));
       const invalidEntry=colorKey&&hexDraft!==null&&!roleHex(colorKey,colorText(hexDraft,true));
-      const blocker=colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
+      const appearanceUnsafe=appearanceProtected();
+      const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
       const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
       const saveChanges=async()=>{if(await commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
       // Each step keeps its inverse until the last read-back and host change succeed.
       // If the host also refuses compensation, name the unconfirmed pieces instead of claiming a rollback.
       const reportFailure=failed=>say(failed.length?failureText(t,failed):'Not saved');
+      function lockedAppearance(fn){return lookStore.lock(()=>{if(appearanceProtected())throw Error('stale');return fn();}).catch(()=>{reportFailure([]);return false;});}
       function saveGroup(run,records=true){
-        if(!records){let written=false;return transaction((put,step)=>run((k,v)=>{put(k,v);written=true;},step),reportFailure)&&written;}
+        if(!records)return lockedAppearance(()=>{let written=false;return transaction((put,step)=>run((k,v)=>{put(k,v);written=true;},step),reportFailure)&&written;});
         setSaving(true);
-        return lookStore.lock(async()=>{const before=await lookStore.read();if(!lookStore.matches(before,store.snapshot))throw Error('stale');let next;
+        return lookStore.lock(async()=>{const before=await lookStore.read();if(appearanceProtected()||!lookStore.matches(before,store.snapshot))throw Error('stale');let next;
           // Publish the list last: no other host failure can trigger a list rollback.
           return transaction((put,step)=>run((k,v)=>{if(k==='kayitlar')next=v;else put(k,v);},step,before.raw),reportFailure,
             async()=>{const result=await lookStore.write(before,next);setStore(showRecords(result));});
@@ -122,7 +125,7 @@
         const editsList=!!((entry&&(changeTheme||layoutDirty))||creating);
         const ok=await saveGroup((store,step,raw)=>{
           if(editsList){
-            if(creating){const res=saveRecord(raw.filter(sound).map(r=>({name:cleanName(r.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
+            if(creating){const res=saveRecord(raw.map(r=>({name:cleanName(r?.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
             else {const at=recordAt(raw,entry.name);if(at<0||entry.id!==raw[at].id||cleanName(raw[at].name)!==entry.name||lookState(readDraft(raw[at].draft))!==lookState(entry.draft))throw Error('stale');
               record={...raw[at],id:entry.id||globalThis.crypto.randomUUID(),draft:next,layout:layoutDraft};newRows=raw.slice();newRows[at]=record;}
             store('kayitlar',newRows);if(creating)return;}
@@ -134,27 +137,29 @@
           if(current){const switching=curr.theme!==target.theme;goal={...(switching?target:curr),scale:percent};
             const beforeScale=appearanceOK(ledger?.before)&&curr.scale===ledger.last?.scale?ledger.before.scale:curr.scale;
             if(switching||editedScale!==null){if(beforeScale!==percent)store('geri',{before:{...goal,scale:beforeScale},last:goal});else if(ledger)store('geri',undefined);}
-            if(editedType){const bold=Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label]));
-              type=okumaDuzeni.css(':scope',draft.readingLayout,draft.typeLayout||true)||Object.keys(bold).length?{theme:goal.theme,layout:draft.readingLayout,bold,...(draft.typeLayout?{explicit:draft.typeLayout}:{})}:null;store('current-type',type??undefined);}
+            if(editedType||stableJSON(currentType?.theme===goal.theme?currentType.unified:undefined)!==stableJSON(next.unified)){
+              const bold=Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label]));
+              type=okumaDuzeni.css(':scope',draft.readingLayout,draft.typeLayout||true)||Object.keys(bold).length||next.unified?{theme:goal.theme,layout:draft.readingLayout,bold,...(draft.typeLayout?{explicit:draft.typeLayout}:{}),...(next.unified?{unified:next.unified}:{})}:null;store('current-type',type??undefined);}
           }else{const slot=applied?.slot==='a'?'b':'a',inheritedType=baseline?.typography??(applied&&curr.theme===nameOf(applied.slot)?applied.inheritedType:undefined);
             newApplied={slot,draft:next,inheritedType,builtIn:!creating&&selected===family,native:nativeFor(target.theme)};goal={theme:nameOf(slot),mode,scale:percent};
             store('geri',{before:{...curr,...restorable(curr,ledger)},last:goal});store('uygulanan',newApplied);
-            if(type){type=null;store('current-type',undefined);}}
-          if(record)store('saved-look',{theme:goal.theme,id:record.id});else if(ctx.storage.get('saved-look',null))store('saved-look',undefined);
+            type=null;}
+          if(record)store('saved-look',{theme:goal.theme,id:record.id});else if(storage.get('saved-look',null))store('saved-look',undefined);
           if(customDraft&&!creating)store('custom-colors',customDraft);
           if(newApplied)step('theme registration',()=>{remove=publish(newApplied.slot,next,newApplied.inheritedType);},()=>remove?.());
           if(goal.theme!==curr.theme)step('theme',()=>appearance.setTheme(goal.theme),()=>appearance.setTheme(curr.theme));
           if(goal.scale!==curr.scale)changeScale(store,step,goal.scale);
           if(goal.mode!==curr.mode)step('mode',()=>appearance.setMode(goal.mode),()=>appearance.setMode(curr.mode));
-          if(currentType!==type){const before=currentType,show=v=>{currentType=v;displayType(v);displayDefaultWidth();};step('current-type',()=>show(type),()=>show(before));}
+          if(currentType!==type){if(newApplied)store('current-type',undefined);changeType(step,type);}
           if(layoutDirty)showLayout();
           if(newApplied&&removeApplied){const old=applied;step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(old.slot,old.draft,old.inheritedType);});}
         },editsList);
-        if(!ok)return false;
+        if(!ok){syncUnified(curr.theme);return false;}
         if(!creating)setBank(readPaletteBank());
         if(newRows){lookDrafts.delete(entry?.name);setActiveLook(cleanName(record.name));if(creating){setNaming(false);setTitle('');setHermesBase(null);setPinCustom(false);afterPaint(()=>focusIn('#savedList .rt-tile[aria-pressed=true]'));saySaved();return true;}}
         if(reason){say(t('savedBut')+': '+reason);return false;}
         if(newApplied){applied=newApplied;removeApplied=remove;}
+        if(changeTheme)syncUnified(goal.theme);
         if(changeTheme&&customDraft&&!creating){customColors=customDraft;setPendingCustom(null);}
         setEditedType(false);setEditedMode(false);setEditedScale(null);setFallback('');saySaved();return true;
       }
@@ -183,7 +188,7 @@
       const hermesColors=()=>({light:hermesPalette('light'),dark:hermesPalette('dark')});
       // Custom needs a stored family; Graphite stays valid in older versions and is never shown as a card.
       const toCustom=(d,colors)=>{const {typeLayout,...rest}=d;return {...rest,family:'Graphite',...colors};};
-      const backToHermes=d=>({...baseDraft(target.theme,target.mode),readingLayout:d.readingLayout,...(hermesBase.typeLayout?{typeLayout:hermesBase.typeLayout}:{})});
+      const backToHermes=d=>({...baseDraft(target.theme,target.mode),readingLayout:d.readingLayout,...(d.unified?{unified:d.unified}:{}),...(hermesBase.typeLayout?{typeLayout:hermesBase.typeLayout}:{})});
       const [colorEdits,setColorEdits]=useState(0);
       const commit=fn=>{say('');setPinCustom(false);set(d=>{const next=fn(d);return hermesBase&&samePalette(next,hermesBase)?backToHermes(next):next;});setColorEdits(n=>n+1);};
       const setColor=(k,v)=>{
@@ -214,22 +219,22 @@
       useEffect(()=>{if(colorEdits&&customDraft)setPendingCustom(customDraft);},[colorEdits]);
       // Each card shows three of the theme's colors as dots (background, text, accent) above its name; the frame marks the selected one.
       const disarm=()=>{globalThis.clearTimeout?.(deleteTimer);setArmed(null);};
-      const canRestore=supported&&(!!ledger||!!currentType);
+      const canRestore=supported&&!appearanceUnsafe&&(!!ledger||!!currentType);
       // One press restores at once; for 5 s Undo puts back the theme, mode, size, type edits and the open draft. Saved themes are never touched.
-      function pressRestore(){if(!canRestore)return;
+      function pressRestore(){if(!canRestore)return;return lockedAppearance(()=>{
         const state=restoreState(),snap={at:state.curr,after:state.target,ledger:state.ledger,type:currentType,fallback,ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,hermesBase,pinCustom]};
         if(!restoreOwned(state))return;disarm();rememberLook();set(baseDraft(state.target.theme,state.target.mode));setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(null);setColorKey(null);setHermesBase(null);setPinCustom(false);setFontEdit(null);
         globalThis.clearTimeout?.(undoTimer);setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-restore'));},5000);
         // Undo is at the far end of the panel; keyboard users get there at once, and back to Restore when it goes.
-        afterPaint(()=>focusIn('.rt-undo'));}
-      function undoRestore(){const s=undo;if(!s)return;globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};
+        afterPaint(()=>focusIn('.rt-undo'));});}
+      function undoRestore(){const s=undo;if(!s)return;return lockedAppearance(()=>{globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};
         for(const k of ['theme','mode','scale'])if(curr[k]===s.after[k])goal[k]=s.at[k];
         if(!transaction((store,step)=>{
-          for(const [key,value] of [['geri',s.ledger],['current-type',s.type]])if(value){if(ctx.storage.get(key,null)!==null)throw Error(key);store(key,value);}
+          for(const [key,value] of [['geri',s.ledger],['current-type',s.type]])if(value){if(storage.get(key,null)!==null)throw Error(key);store(key,value);}
           changeHost(store,step,appearance,curr,goal);if(s.type)changeType(step,s.type);
         },reportFailure))return;
-        setUndo(null);
-        const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));}
+        syncUnified(goal.theme);setUndo(null);
+        const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));});}
       async function pressDelete(name){
         globalThis.clearTimeout?.(deleteTimer);
         if(armed!==name){setArmed(name);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
@@ -274,5 +279,5 @@
         if(!await saveGroup((store,step,raw)=>{if(!name||stableJSON(raw[c.at])!==stableJSON(c.raw)||taken(raw,name,c.at))throw Error('stale');
           next=raw.slice();next[c.at]={...raw[c.at],name};store('kayitlar',next);}))return;
         setNaming(false);setTitle('');saySaved();}
-      const duplicate=!!naming&&[...store.rows,...store.conflicts].some(r=>r!==naming.conflict&&sameName(r.name,cleanName(title)));
+      const duplicate=!!naming&&!!store.snapshot&&taken(store.snapshot.raw,cleanName(title),naming.conflict?.at);
       const nameReady=!!cleanName(title)&&!duplicate&&(naming?.conflict||(!shapeBad&&scales.includes(percent)));

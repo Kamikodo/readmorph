@@ -11,6 +11,9 @@
 // @part addons/color-extras.js
 // @part addons/table-code.js
 // @part addons/graphite-colors.js
+// @part addons/unified-chat-reading.js
+// @part addons/unified-chat.js
+// @part addons/unified-geometry.js
 
 // @part model.js
 // @part theme-css.js
@@ -28,10 +31,17 @@ const nameOf = s => `okuma-temasi-${s}`;
 const headerCSS = /* @template-css header.css */ null;
 // @part panel/messages.js
 // @part panel/controls.js
+// @part panel/native-shell.js
+// @part panel/unified-compare.js
 // @part panel/look-store.js
+// @part panel/unified-transfer.js
+// @part panel/unified-reading.js
+// @part panel/unified-geometry.js
 export default {
   id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
   register(ctx) {
+    const storage=createAppearanceStorage(ctx.storage);
+    const appearanceProtected=()=>storage.appearanceBlocked()||storage.appearanceStale();
     // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
     const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
     // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
@@ -42,11 +52,12 @@ export default {
       try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
-    const lookStore=createLookStore(ctx);
+    const lookStore=createLookStore(ctx,appearanceProtected);
+    const unifiedChat=createUnifiedChat(host,ctx);
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.
-    let readingOn = ctx.storage.get('etkin',true)!==false;
+    let readingOn = !appearanceProtected()&&storage.get('etkin',true)!==false;
 // @part panel/short-answers.js
 // @part panel/apply.js
     function Page() {
