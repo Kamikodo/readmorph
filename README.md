@@ -1,4 +1,4 @@
-# Readmorph
+<h1><img src="assets/open-morph.png" alt="" width="48" height="48" align="absmiddle"> Readmorph</h1>
 
 **Read on your terms.**
 
