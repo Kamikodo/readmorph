@@ -1,34 +1,75 @@
-# Readmorph for Hermes Desktop
+# Readmorph
 
 **Read on your terms.**
 
-Readmorph lets you set how a conversation reads: the width of a reply, the space between lines, the contrast of a code block, and the colors of a table. Preview a change before saving it, or save a named look and switch back to it later. The settings panel is available in English and Turkish.
+Give long replies in Hermes Desktop a typeface, palette and reading width that work for you.
 
-**Version 1.1.2** · Independent community plugin by Kamikodo · Repository: `Kamikodo/readmorph`. This is not an official Marketplace listing.
+**[Download 1.1.2](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/Readmorph-1.1.2.zip)** · [First installation](docs/INSTALL.md#first-installation) · [Release notes](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2)
 
-[Install, upgrade or roll back](docs/INSTALL.md) · [Security and data access](SECURITY.md) · [Changelog](CHANGELOG.md)
+Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English and Turkish.
 
-The [v1.1.2 release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2) is the download page for this edition.
+![Beacon selected among eight theme cards, with a live reply preview and Compare on the left](assets/screenshots/03-themes.png)
 
-## Before and after
+*Beacon in Live Preview. Start with one of eight presets or keep Hermes Original. Choose light or dark appearance; use Compare before you save.*
 
-The same conversation, at the same scroll position and crop, in Hermes Desktop:
+## The same reply, before and after
 
-| Hermes Original | Readmorph · Velvet |
-| --- | --- |
-| ![Original Hermes reply](assets/screenshots/01-hermes-original.png) | ![The same reply with Velvet applied](assets/screenshots/02-readmorph-velvet.png) |
+**Hermes Original**
 
-## Try a look
+![Unstyled sample reply in Hermes Desktop](assets/screenshots/01-hermes-original.png)
 
-1. Open **Settings → Plugins → Readmorph**. Choose a palette in [Themes](assets/screenshots/03-themes.png). Compare [light Ember](assets/screenshots/10-light-ember.png) with [dark Midnight](assets/screenshots/11-dark-midnight.png).
-2. In [Typography](assets/screenshots/04-typography.png), adjust the body font, size and line height. Use [Layout](assets/screenshots/06-layout.png) to change content spacing.
-3. Open [Colors](assets/screenshots/05-spectrum-opacity.png) to edit a role in HEX, RGB or HSL. Use the pointer or arrow keys in the Spectrum; hold Shift for larger steps. **Highlight**, **Table rows** and **Table lines** support opacity. Other roles remain opaque.
-4. Preview the result, then save. Use [Saved Looks](assets/screenshots/07-saved-looks.png) to keep a named combination or [Quick Settings](assets/screenshots/08-quick-settings.png) for a change from the title bar.
+**Velvet** — same words and crop, with colored headings and labels.
 
-[Short answers](assets/screenshots/09-short-answers.png) is a separate, optional setting under **Layout**, off by default. When on, the plugin adds a [fixed instruction](sabit-kural.txt) to supported Desktop model requests. It does not rewrite old chats or guarantee shorter replies. Turning off appearance changes alone does not disable it.
+![The same reply with Velvet’s purple heading and orange labels](assets/screenshots/02-readmorph-velvet.png)
 
-## Source and permissions
+## Tune the details
 
-The [build guide](DEVELOPMENT.md) explains how to check the generated Desktop entry and build a local install ZIP. The verified product source for this edition is `b0025372e83a1595636f891c1f2beed51d35fca3`; the publication documents and media are separate from that baseline.
+**Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply. Keep the combination in Saved Looks, or change width from Quick Settings.
 
-Readmorph’s own code is [GPL-3.0-only](LICENSE). Earlier MIT distributions keep their [original permissions](LICENSE-Reading-Theme-MIT). Font, icon and palette terms are listed in the [third-party notices](THIRD_PARTY_NOTICES) and [license texts](licenses/). The code license does not grant rights to the [screenshots](docs/MEDIA.md). See [project and fork naming](TRADEMARKS.md).
+**Colors.** Pick a shade in Spectrum or enter HEX, RGB or HSL. Check the contrast; adjust opacity for highlights, table rows and table lines. Other color roles stay opaque.
+
+![Spectrum color picker with a blue table row set to 48% opacity](assets/screenshots/05-spectrum-opacity.png)
+
+**Short Answers** is optional and off by default. It adds a [fixed instruction](sabit-kural.txt) to supported requests, not to existing replies. Turning off appearance changes does not turn it off.
+
+<details>
+<summary>Typography and Layout</summary>
+
+![Typography controls for font, size and line spacing](assets/screenshots/04-typography.png)
+
+![Layout controls for message spacing and the width of a reply](assets/screenshots/06-layout.png)
+
+</details>
+
+<details>
+<summary>Saved Looks and Quick Settings</summary>
+
+![Paper study selected under My themes](assets/screenshots/07-saved-looks.png)
+
+![Quick Settings popover with a layout shortcut and three width presets](assets/screenshots/08-quick-settings.png)
+
+</details>
+
+<details>
+<summary>Light Ember and dark Midnight</summary>
+
+![A sample reply with the light Ember appearance](assets/screenshots/10-light-ember.png)
+
+![The same reply with the dark Midnight appearance](assets/screenshots/11-dark-midnight.png)
+
+</details>
+
+<details>
+<summary>Short Answers</summary>
+
+![Short answers control in the Layout panel](assets/screenshots/09-short-answers.png)
+
+</details>
+
+## Get started
+
+New to Readmorph? [Find your profile folder and install](docs/INSTALL.md#first-installation). Already using it? [Back up your looks before upgrading](docs/INSTALL.md#upgrade-an-existing-installation). [Uninstall or roll back](docs/INSTALL.md#undo-an-installation-or-upgrade).
+
+Tested in an isolated Hermes Desktop environment on macOS; no minimum host version or cross-platform range is established. Readmorph also uses internal selectors, private React state and a non-SDK text-attachment bridge. See [security and data access](SECURITY.md) before enabling it.
+
+[Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/Kamikodo/readmorph/issues/new/choose) · [Earlier MIT license](LICENSE-Reading-Theme-MIT) · [Third-party notices](THIRD_PARTY_NOTICES) · [Media](docs/MEDIA.md) · [Trademarks](TRADEMARKS.md)

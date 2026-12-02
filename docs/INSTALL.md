@@ -1,19 +1,33 @@
 # Install Readmorph 1.1.2
 
-Start with a disposable profile and a trusted local install ZIP. If you have only this repository, [build the package from source](../DEVELOPMENT.md) first. Do not install a screenshot folder, the `src` tree or `desktop/plugin.js` on its own.
+**[Install ZIP](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/Readmorph-1.1.2.zip)** · [Checksums](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/SHA256SUMS) · [Build from source](../DEVELOPMENT.md)
 
-## Before you start
+Use the install ZIP, not the source archive. Start with a disposable profile. Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
 
-Read the [data-access notes](../SECURITY.md). Readmorph needs a Hermes build that loads a unified agent/Desktop plugin and supplies the Desktop SDK, React, the dashboard API and request middleware. Its editor can read a local text attachment through a host bridge. No minimum host version or general cross-platform compatibility is established.
+## Find the profile folder
 
-The verified original 1.1.2 install ZIP has SHA-256 `a00eab94bb235f9b261f4144a1e1300305724128247a67aa36d4037d0da86f8d`. This identifies that archive only; rebuilding with revised documentation produces a different ZIP. Verify a package against an independently trusted checksum, not just its filename.
+Note which profile you are using in Hermes Desktop. In a terminal on the **same machine**, run the following if its name is `default`:
 
-## Install or upgrade
+```sh
+hermes profile show default
+```
 
-1. Identify the active profile and its `plugins` directory. Record which Readmorph components were present, their enabled states, your selected and saved looks, and the Short answers setting. Fully quit Desktop and stop any host using that profile.
-2. For an upgrade, preserve a private backup outside **all** plugin discovery directories. Inspect the profile’s `plugins/okuma-temasi` and any app-level `desktop-plugins` copy. A former standalone copy may be named `reading-theme`; verify identity from the manifest or JavaScript, not the directory name. Move only confirmed old product directories into the backup and record their original locations. If a Desktop mirror has `.hermes-package.json`, identify its source; stop if it belongs to another profile or ownership is unclear. Keep pre-upgrade preferences for a possible downgrade: an older version cannot read a translucent 1.1.2 look.
-3. Extract the package into an empty staging directory. `plugin.yaml`, `__init__.py`, `dashboard/`, `sabit-kural.txt`, `desktop/plugin.js` and the license notices must belong to the same release. Place the complete package at `plugins/okuma-temasi` in the active profile, with `plugin.yaml` immediately inside that directory. Do not overlay a profile or merge old and new files. Hermes manages the Desktop mirror; **do not install a second copy** there.
-4. Restart the same profile. In **Capabilities → Plugins**, enable the agent and Desktop surfaces as needed. Open **Settings → Plugins → Readmorph** and check that only one panel and one set of actions appear. After another restart, confirm the expected saved looks and Short answers state. Separate agent and Desktop controls are normal; duplicate actions are not. If something is missing or duplicated, check the discovery locations instead of installing again.
+For a named profile, replace `default` with that exact profile name. The command **shows the named profile**; it does not tell you which profile a Desktop window is using or switch profiles. Read the `Path:` line. On a standard macOS default installation, it points to your home folder’s `.hermes` directory. In that example the destination is `~/.hermes/plugins/okuma-temasi/`. For any other `Path:`, append `plugins/okuma-temasi/` there instead. If you cannot match the profile to the window, stop before copying.
+
+## First installation
+
+Before copying files, [find the plugin folder for your active profile](#find-the-profile-folder).
+
+1. Download the install ZIP and compare its SHA-256 with [SHA256SUMS](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/SHA256SUMS). Extract it to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
+2. Fully quit Desktop and stop the host using the target profile. If Readmorph is already installed or a former `reading-theme` copy is present, use the **upgrade** section instead.
+3. Put the whole package in the profile folder identified above. The final path must end in `plugins/okuma-temasi/plugin.yaml`, with `dashboard/` and `desktop/` beside the manifest. Do not copy only `plugin.js` or install a second Desktop mirror.
+4. Reopen the same profile. In **Capabilities → Plugins**, enable the agent and Desktop components as needed. Open **Settings → Plugins → Readmorph**. One panel and one set of actions should appear; try Beacon in Live Preview before saving a change.
+
+## Upgrade an existing installation
+
+1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
+2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
+3. Place the verified complete 1.1.2 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. After a restart, check that your looks and Short Answers state are preserved and no duplicate actions appear.
 
 ## Undo an installation or upgrade
 
