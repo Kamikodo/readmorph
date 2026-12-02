@@ -28,7 +28,9 @@
     // Hermes' own theme list offers the same Graphite the panel's card applies.
     publish('grafit',preset('Graphite Gray'));
     let applied = ctx.storage.get('uygulanan',null), removeApplied;
-    if (applied) applied = {...applied,draft:appliedDraft(applied,readRecords(ctx.storage.get('kayitlar',[])).rows)};
+    if(applied){const legacy=ctx.storage.get('kayitlar',null);
+      // An unmarked older palette cannot be inferred to be built-in from unreadable records.
+      applied={...applied,draft:!Object.hasOwn(applied,'builtIn')&&!Array.isArray(legacy)?readDraft(applied.draft):appliedDraft(applied,readRecords(legacy).rows)};}
     if (applied && ['a','b'].includes(applied.slot) && !applyProblem(applied.draft) && applied.draft.family!=='Current') removeApplied = publish(applied.slot,applied.draft,applied.inheritedType);
     else applied = null;
 
@@ -75,14 +77,15 @@
     // A refused compensation is not a new baseline. Preserve the old value until a user retry,
     // but never overwrite a value another writer changed in the meantime.
     const priorValue=(k,fallback)=>{const actual=get(k),pending=pendingStores.get(k),v=pending&&stableJSON(actual)===stableJSON(pending.seen)?pending.old:actual;return v===absent?fallback:v;};
-    function transaction(run,report){
+    function transaction(run,report,finish){
       const undo=[];
       const step=(key,apply,revert)=>{undo.push([key,revert]);if(apply()===false)throw Error(key);};
       const put=(k,v)=>{if(v===absent)ctx.storage.remove(k);else ctx.storage.set(k,v);if(stableJSON(get(k))!==stableJSON(v))throw Error(k);};
       for(const [k,{old,seen}] of pendingStores)try{if(stableJSON(get(k))===stableJSON(seen))put(k,old);pendingStores.delete(k);}catch{report([...pendingStores.keys()]);return false;}
       const store=(k,v)=>{const old=get(k);step(k,()=>put(k,v===undefined?absent:v),()=>{if(stableJSON(get(k))!==stableJSON(old))try{put(k,old);}catch(e){pendingStores.set(k,{old,seen:get(k)});throw e;}});};
-      try{run(store,step);return true;}catch{const failed=[];for(const [key,back] of undo.reverse())try{if(back()===false)failed.push(key);}catch{failed.push(key);}
+      function rollback(error){const failed=error?.lookUnconfirmed?['kayitlar']:[];for(const [key,back] of undo.reverse())try{if(back()===false)failed.push(key);}catch{failed.push(key);}
         report(failed);return false;}
+      try{run(store,step);return finish?finish().then(()=>true,rollback):true;}catch(e){return rollback(e);}
     }
     const part=k=>uiText(({kayitlar:'Theme records','palette-bank':'Palette bank',duzen:'Layout',uygulanan:'Applied theme',geri:'Restore point','current-type':'Typography','saved-look':'Saved look','custom-colors':'Custom colors','theme registration':'Theme registration',theme:'Theme',scale:'Text scale',mode:'Appearance mode','previous theme':'Previous theme'})[k]??k);
     const failureText=(t,failed)=>failed.length?t('partialSave')+': '+failed.map(k=>`${k} (${part(k)})`).join(', '):t('notSaved');

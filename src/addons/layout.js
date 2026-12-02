@@ -445,19 +445,29 @@ const attach = (doc, insert) => {
     for (let f = key && el[key], i = 0; f && i < 4; f = f.return, i++) if (typeof f.memoizedProps?.text === 'string' && f.memoizedProps.text) return f.memoizedProps.text;
     return el.innerText ?? el.textContent ?? '';
   };
+  const copiedTimers = new Map();
+  let stopped = false;
   const copyBubble = (button, bubble) => {
     const text = bubbleText(bubble), clipboard = win.navigator?.clipboard;
     if (!text || !clipboard) return;
     const show = (name, copied) => { button.innerHTML = svg(ICONS[name]); button.toggleAttribute('data-copied', copied); };
     // A refused clipboard leaves the button as it was.
-    Promise.resolve(clipboard.writeText(text)).then(() => { show('check', true); win.setTimeout(() => show('copy', false), 1500); }, () => {});
+    Promise.resolve(clipboard.writeText(text)).then(() => {
+      if (stopped || !button.isConnected) return;
+      show('check', true);
+      win.clearTimeout(copiedTimers.get(button));
+      copiedTimers.set(button, win.setTimeout(() => {
+        copiedTimers.delete(button); show('copy', false);
+      }, 1500));
+    }, () => {});
   };
   // Hermes opens a message that was only a pasted-text chip for edit with an empty box (its edit draws typed text only). The box is filled here with the pasted text,
   // read from the file the chip names. The chips are read at the press: the bubble is gone once the edit is open.
   // Without the whole text (no way to read or to insert, a refused, empty or cut read) nothing is added and nothing is reported: the box opens as Hermes opens it.
   const PASTE = /(?:^|[\\/])pasted_content_[\w-]+\.txt$/; // Hermes: large-paste.ts
-  let fillRun = 0;
+  let fillRun = 0, editFrame = 0;
   const fillEdit = bubble => {
+    win.cancelAnimationFrame(editFrame);
     const surface = bubble.closest(rtSurface);
     const run = ++fillRun, ids = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")].map(c => c.getAttribute('data-directive-id'));
     const read = win.hermesDesktop?.readFileText;
@@ -471,10 +481,10 @@ const attach = (doc, insert) => {
       if (run !== fillRun) return;
       const box = surface?.isConnected && surface.querySelector("[data-slot='aui_edit-composer-root'] [role='textbox']");
       // Inserted text goes to the composer Hermes last focused: wait until that is the edit box, or the text would land in the main one.
-      if (!box || doc.activeElement !== box) { if (tries--) win.requestAnimationFrame(step); return; }
+      if (!box || doc.activeElement !== box) { if (tries--) editFrame = win.requestAnimationFrame(step); return; }
       text.then(value => { if (value && run === fillRun && doc.activeElement === box && !box.textContent) return insert(value); }).catch(() => {});
     };
-    win.requestAnimationFrame(step);
+    editFrame = win.requestAnimationFrame(step);
   };
   const onClick = e => {
     if (!e.target.closest?.(rtSurface)) return;
@@ -513,6 +523,11 @@ const attach = (doc, insert) => {
   if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['style'] });
   win.addEventListener?.('resize', scans.all);
   return () => {
+    stopped = true;
+    ++fillRun;
+    win.cancelAnimationFrame(editFrame);
+    for (const timer of copiedTimers.values()) win.clearTimeout(timer);
+    copiedTimers.clear();
     mo.disconnect();
     win.removeEventListener?.('resize', scans.all);
     doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); });

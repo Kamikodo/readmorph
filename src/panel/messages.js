@@ -1,5 +1,6 @@
 // English source labels, Turkish equivalents. Call only for plugin-owned copy, never stored values.
 const panelTR = {
+  'Saved themes are unavailable. Reopen settings after checking your backup.':'Kayıtlı temalar okunamıyor. Yedeğinizi kontrol ettikten sonra ayarları yeniden açın.',
   'Enter 0–100%.':'%0–100 arasında bir değer girin.',
   '{0} degrees':'{0} derece', '{0}% saturation, {1}% brightness':'%{0} doygunluk, %{1} parlaklık',
   'Left and right adjust saturation; up and down adjust brightness. Alternatively enter a HEX color.':'Sol ve sağ oklarla doygunluğu, yukarı ve aşağı oklarla parlaklığı ayarlayın. Alternatif olarak bir HEX rengi girin.',

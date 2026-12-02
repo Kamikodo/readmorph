@@ -20,11 +20,13 @@
       // "Saved" leaves the status line after 1.5 seconds; any notice that came after it stays.
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
-      const load=()=>readRecords(ctx.storage.get('kayitlar',[]));const [store,setStore]=useState(load);
+      const [store,setStore]=useState(()=>({...readRecords([]),loading:true})),[saving,setSaving]=useState(false);
+      const showRecords=s=>({...readRecords(s.raw),snapshot:s});
       const findLook=(d,rows=store.rows)=>{const identity=ctx.storage.get('saved-look',null);
         if(typeof identity?.id==='string'&&identity.theme===appearance.themeName){const hits=rows.filter(r=>r.id===identity.id);return hits.length===1?hits[0].name:null;}
         const hits=rows.filter(r=>lookState(r.draft)===lookState(d));return hits.length===1?hits[0].name:null;};
       const [activeLook,setActiveLook]=useState(()=>findLook(draft));
+      useEffect(()=>{let live=true;lookStore.read().then(s=>{if(live){const records=showRecords(s);setStore(records);setActiveLook(findLook(draft,records.rows));}},()=>{if(live)setStore({...readRecords([]),unavailable:true});});return ()=>{live=false;};},[]);
       const now=()=>({theme:appearance.themeName,mode:appearance.mode,scale:readScale()});
       // New never overwrites: a taken name becomes "Name (2)". Damaged rows stay in storage untouched.
       function createLook(){if(naming?.conflict){renameConflict(naming.conflict);return;}commitLook(null,true);}
@@ -98,12 +100,20 @@
       const invalidEntry=colorKey&&hexDraft!==null&&!roleHex(colorKey,colorText(hexDraft,true));
       const blocker=colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
       const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
-      const saveChanges=()=>{if(commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
+      const saveChanges=async()=>{if(await commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
       // Each step keeps its inverse until the last read-back and host change succeed.
       // If the host also refuses compensation, name the unconfirmed pieces instead of claiming a rollback.
       const reportFailure=failed=>say(failed.length?failureText(t,failed):'Not saved');
-      function saveGroup(run){let written=false;return transaction((store,step)=>run((k,v)=>{store(k,v);written=true;},step),reportFailure)&&written;}
-      function commitLook(entry,creating=false){
+      function saveGroup(run,records=true){
+        if(!records){let written=false;return transaction((put,step)=>run((k,v)=>{put(k,v);written=true;},step),reportFailure)&&written;}
+        setSaving(true);
+        return lookStore.lock(async()=>{const before=await lookStore.read();if(!lookStore.matches(before,store.snapshot))throw Error('stale');let next;
+          // Publish the list last: no other host failure can trigger a list rollback.
+          return transaction((put,step)=>run((k,v)=>{if(k==='kayitlar')next=v;else put(k,v);},step,before.raw),reportFailure,
+            async()=>{const result=await lookStore.write(before,next);setStore(showRecords(result));});
+        }).catch(()=>{reportFailure([]);return false;}).finally(()=>setSaving(false));
+      }
+      async function commitLook(entry,creating=false){
         if(!supported||blocker||offSave())return false;
         const next={...draft,mode,scale:percent},changeTheme=themeDirty||creating,curr=now();
         let newRows,record,newApplied,remove,type=currentType,goal={...curr},reason='';
@@ -111,8 +121,9 @@
           else if(current&&editedType&&!globalThis.document?.head)reason=t('typeReason');}
         globalThis.clearTimeout?.(undoTimer);setUndo(null);
         if(reason&&!entry&&!creating){say(t('notApplied')+': '+reason);return false;}
-        const ok=saveGroup((store,step)=>{
-          if((entry&&(changeTheme||layoutDirty))||creating){const raw=ctx.storage.get('kayitlar',[]);if(!Array.isArray(raw))throw Error('kayitlar');
+        const editsList=!!((entry&&(changeTheme||layoutDirty))||creating);
+        const ok=await saveGroup((store,step,raw)=>{
+          if(editsList){
             if(creating){const res=saveRecord(raw.filter(sound).map(r=>({name:cleanName(r.name)})),title,next);if(res.error||res.collision)throw Error('name');record={...res.rows.at(-1),layout:layoutDraft,id:globalThis.crypto.randomUUID()};newRows=[...raw,record];}
             else {const at=recordAt(raw,entry.name);if(at<0||entry.id!==raw[at].id||cleanName(raw[at].name)!==entry.name||lookState(readDraft(raw[at].draft))!==lookState(entry.draft))throw Error('stale');
               record={...raw[at],id:entry.id||globalThis.crypto.randomUUID(),draft:next,layout:layoutDraft};newRows=raw.slice();newRows[at]=record;}
@@ -140,10 +151,10 @@
           if(currentType!==type){const before=currentType,show=v=>{currentType=v;displayType(v);displayDefaultWidth();};step('current-type',()=>show(type),()=>show(before));}
           if(layoutDirty)showLayout();
           if(newApplied&&removeApplied){const old=applied;step('previous theme',()=>removeApplied(),()=>{removeApplied=publish(old.slot,old.draft,old.inheritedType);});}
-        });
+        },editsList);
         if(!ok)return false;
         if(!creating)setBank(readPaletteBank());
-        if(newRows){setStore(readRecords(newRows));lookDrafts.delete(entry?.name);setActiveLook(cleanName(record.name));if(creating){setNaming(false);setTitle('');setHermesBase(null);setPinCustom(false);afterPaint(()=>focusIn('#savedList .rt-tile[aria-pressed=true]'));saySaved();return true;}}
+        if(newRows){lookDrafts.delete(entry?.name);setActiveLook(cleanName(record.name));if(creating){setNaming(false);setTitle('');setHermesBase(null);setPinCustom(false);afterPaint(()=>focusIn('#savedList .rt-tile[aria-pressed=true]'));saySaved();return true;}}
         if(reason){say(t('savedBut')+': '+reason);return false;}
         if(newApplied){applied=newApplied;removeApplied=remove;}
         if(changeTheme&&customDraft&&!creating){customColors=customDraft;setPendingCustom(null);}
@@ -221,16 +232,16 @@
         },reportFailure))return;
         setUndo(null);
         const [d,type,mode,size,active,key,base,pin]=s.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setHermesBase(base);setPinCustom(pin);setFallback(s.fallback);say('');afterPaint(()=>focusIn('.rt-restore'));}
-      function pressDelete(name){
+      async function pressDelete(name){
         globalThis.clearTimeout?.(deleteTimer);
         if(armed!==name){setArmed(name);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
         setArmed(null);let before,at,raw;
-        if(!saveGroup(store=>{before=ctx.storage.get('kayitlar',[]);at=recordAt(before,name);const row=before?.[at];
+        if(!await saveGroup((store,step,list)=>{before=list;at=recordAt(before,name);const row=before?.[at];
           if(at<0||row.id!==look?.id||cleanName(row.name)!==name||lookState(readDraft(row.draft))!==lookState(look.draft))throw Error('stale');
           raw=removeRecord(before,name);store('kayitlar',raw);}))return;
         // Undo puts back the stored record itself at its own place and the panel as it was. The applied theme is never touched by a delete, so it is still applied after Undo.
-        const snap={deleted:{name,at,entry:before[at],kept:lookDrafts.get(name)},ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,orphan]};
-        lookDrafts.delete(name);setStore(readRecords(raw));
+        const snap={deleted:{name,at,entry:before[at],kept:lookDrafts.get(name),after:raw},ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,orphan]};
+        lookDrafts.delete(name);
         // Custom keeps its own colors: the panel returns to the applied look instead of adopting the deleted one.
         if(activeLook===name){setOrphan(look?paletteKey(look.draft):null);setColorKey(null);toApplied(readRecords(raw).rows);}
         say('');globalThis.clearTimeout?.(undoTimer);
@@ -239,31 +250,31 @@
         setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-tile[aria-pressed=true], .rt-panel .rt-add'));},5000);
         afterPaint(()=>focusIn('.rt-undo'));
       }
-      function undoDelete(){const s=undo?.deleted;if(!s)return;let next;
-        if(!saveGroup(store=>{const list=ctx.storage.get('kayitlar',[]);if(!Array.isArray(list))throw Error('kayitlar');next=[...list.slice(0,s.at),s.entry,...list.slice(s.at)];store('kayitlar',next);}))return;
+      async function undoDelete(){const s=undo?.deleted;if(!s)return;let next;
+        if(!await saveGroup((store,step,list)=>{if(stableJSON(list)!==stableJSON(s.after))throw Error('stale');next=[...list.slice(0,s.at),s.entry,...list.slice(s.at)];store('kayitlar',next);}))return;
         globalThis.clearTimeout?.(undoTimer);setUndo(null);
-        setStore(readRecords(next));if(s.kept)lookDrafts.set(s.name,s.kept);
+        if(s.kept)lookDrafts.set(s.name,s.kept);
         const [d,type,mode,size,active,key,orph]=undo.ui;set(d);setEditedType(type);setEditedMode(mode);setEditedScale(size);setActiveLook(active);setColorKey(key);setOrphan(orph);say('');
         afterPaint(()=>focusIn('.rt-tile[aria-pressed=true], .rt-panel .rt-add'));
       }
       // Two presses, as for a delete. Only rows no version can read leave storage (removeDamaged).
-      function pressRemoveDamaged(){
+      async function pressRemoveDamaged(){
         globalThis.clearTimeout?.(deleteTimer);
         if(armed!==DAMAGED){setArmed(DAMAGED);deleteTimer=globalThis.setTimeout?.(()=>setArmed(null),3000);return;}
         setArmed(null);
         // An open delete Undo would put its record back at a place this shifts, so that delete becomes final first.
         if(undo?.deleted){globalThis.clearTimeout?.(undoTimer);setUndo(null);}
-        let next;if(!saveGroup(store=>{next=removeDamaged(ctx.storage.get('kayitlar',[]));store('kayitlar',next);}))return;
-        setStore(readRecords(next));refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
+        if(!await saveGroup((store,step,raw)=>store('kayitlar',removeDamaged(raw))))return;
+        refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
       }
       const pickCustom=()=>{rememberLook();say('');setActiveLook(null);setPinCustom(true);
         const c=cardColors;setHermesBase(c.hermesBase??null);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:c.family,light:c.light,dark:c.dark};});};
       // Two rows of presets, then retired and custom themes before New.
       const paletteName=store.rows.some(r=>r.name==='Custom')?'Custom (palette)':'Custom';
       const taken=(raw,name,at)=>raw.some((r,i)=>i!==at&&sameName(cleanName(r?.name),name));
-      function renameConflict(c){let next;const name=cleanName(title);
-        if(!saveGroup(store=>{const raw=ctx.storage.get('kayitlar',[]);if(!name||!Array.isArray(raw)||stableJSON(raw[c.at])!==stableJSON(c.raw)||taken(raw,name,c.at))throw Error('stale');
+      async function renameConflict(c){let next;const name=cleanName(title);
+        if(!await saveGroup((store,step,raw)=>{if(!name||stableJSON(raw[c.at])!==stableJSON(c.raw)||taken(raw,name,c.at))throw Error('stale');
           next=raw.slice();next[c.at]={...raw[c.at],name};store('kayitlar',next);}))return;
-        setStore(readRecords(next));setNaming(false);setTitle('');saySaved();}
+        setNaming(false);setTitle('');saySaved();}
       const duplicate=!!naming&&[...store.rows,...store.conflicts].some(r=>r!==naming.conflict&&sameName(r.name,cleanName(title)));
       const nameReady=!!cleanName(title)&&!duplicate&&(naming?.conflict||(!shapeBad&&scales.includes(percent)));

@@ -15,7 +15,7 @@
 .font-picker{position:relative}
   .font-options{position:absolute;right:0;top:100%;z-index:2;width:100%;padding:3px;box-shadow:0 3px 12px #0004}
   .font-options [role=option]{cursor:pointer;text-align:left;padding:4px 6px}
-  .font-options [aria-selected=true],.font-options [role=option]:hover{background:var(--line)}
+  .font-options [aria-selected=true],.font-options [role=option]:hover{background:var(--active)}
 :scope{-webkit-font-smoothing:auto}
   .chat ul{list-style:disc outside}
   .chat li{display:list-item}
@@ -24,7 +24,8 @@
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
   .rt-quick .quiet,header .rt-command{padding:5px 7px}
-  .rt-quick dialog{color-scheme:light;--panel:var(--theme-background-seed,Canvas);--ink:var(--theme-foreground,CanvasText);--muted:var(--theme-muted-foreground,var(--ink));--line:var(--theme-border,currentColor)}
+  #rt-preview .rt-chat{box-sizing:content-box;width:stretch;max-width:var(--rt-preview-measure,none)!important}
+  .rt-quick dialog{inset:0;margin:auto;color-scheme:light;--panel:var(--theme-background-seed,Canvas);--ink:var(--theme-foreground,CanvasText);--muted:var(--theme-muted-foreground,var(--ink));--line:var(--theme-border,currentColor)}
   .rt-quick dialog .setting{color:var(--ink)}
   .rt-quick dialog .hint{color:var(--muted)}
   .rt-restore{margin-left:10px}

@@ -441,7 +441,7 @@ header{height:60px;padding:0 32px}
   .chat pre span:not(.long-code){color:var(--rt-syntax)}
   .chat pre i{color:var(--rt-keyword)}
   .preview[data-layout-flags~=roundedRoomy] pre{padding:16px 18px;border-radius:6px}
-  .preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap}
+  .preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap;overflow-wrap:anywhere}
   .preview:not([data-layout-flags~=messageBubble]) .question,.preview:not([data-layout-flags~=composer]) .composer{border-radius:3px}
   .preview[data-layout-flags~=composer] .composer{border-radius:12px;box-shadow:0 2px 8px #0002}
   .preview:not([data-layout-flags~=replyFooter]) .details{text-align:right}

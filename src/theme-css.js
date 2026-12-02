@@ -24,7 +24,8 @@ const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.pros
 const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
 const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
 // :where() adds no weight, so the rules rank exactly as they did in the separate layout plugin; the draft preview is kept out.
-const appLayoutCSS = value => `@scope (:root) to (${previewRoot}) {
+const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@scope (:root) to (${previewRoot}) {
 ${groupsCSS(':where(:scope)', value)}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}

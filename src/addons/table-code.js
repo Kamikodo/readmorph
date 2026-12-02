@@ -141,9 +141,9 @@ const tableHtml = wrap => '<table>' + [...wrap.querySelectorAll('tr')].map(tr =>
 }).join('') + '</tr>').join('') + '</table>';
 
 // The pending "copied" timer of each button: a second press starts the 1200 ms again.
-const copiedTimers = new WeakMap();
-function copyTable(button, wrap, win) {
+function copyTable(button, wrap, win, copiedTimers, stopped) {
   const done = () => {
+    if (stopped() || !button.isConnected) return;
     button.setAttribute('data-copied', ''); button.title = uiText('Copied'); button.setAttribute('aria-label', button.title);
     if (copiedTimers.has(button)) win.clearTimeout(copiedTimers.get(button));
     copiedTimers.set(button, win.setTimeout(() => { copiedTimers.delete(button); button.removeAttribute('data-copied'); button.title = uiText('Copy table'); button.setAttribute('aria-label', button.title); }, 1200));
@@ -153,8 +153,8 @@ function copyTable(button, wrap, win) {
   const clip = win.navigator.clipboard, Item = win.ClipboardItem;
   if (!clip?.write && !clip?.writeText) return Promise.resolve();
   const text = tableText(wrap);
-  const plain = () => clip.writeText(text);
-  const rich = () => clip.write([new Item({
+  const plain = () => !stopped() && clip.writeText(text);
+  const rich = () => !stopped() && clip.write([new Item({
     'text/plain': new win.Blob([text], { type: 'text/plain' }),
     'text/html': new win.Blob([tableHtml(wrap)], { type: 'text/html' }),
   })]);
@@ -195,6 +195,9 @@ const pin = wrap => {
 function attach(doc) {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
+  let active = true;
+  const stopped = () => !active;
+  const copiedTimers = new Map();
   // A window resize, or rows that widen the first column, change the room without a new table.
   const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected ? pin(target) : ro.unobserve(target))) : null;
   const make = () => {
@@ -224,12 +227,15 @@ function attach(doc) {
     const button = e.target.closest?.('[data-rt-table-tools] [data-rt-tool]'), wrap = button?.closest('.aui-md-table');
     if (!wrap?.closest(`${rtSurface}, [data-okuma-preview]`)) return;
     e.preventDefault(); e.stopPropagation();
-    copyTable(button, wrap, win);
+    copyTable(button, wrap, win, copiedTimers, stopped);
   };
   doc.addEventListener('click', onClick, true);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   scans.all();
   return () => {
+    active = false;
+    for (const timer of copiedTimers.values()) win.clearTimeout(timer);
+    copiedTimers.clear();
     mo.disconnect(); ro?.disconnect(); doc.removeEventListener('click', onClick, true); scans.stop();
     doc.querySelectorAll(TABLE).forEach(el => { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); el.removeAttribute('data-rt-pin'); });
     doc.querySelectorAll(`${TABLE} > [data-rt-table-tools]:not([data-okuma-preview] *)`).forEach(el => el.remove());

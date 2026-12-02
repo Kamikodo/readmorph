@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.1.2
+// Version: 1.1.3
 // @part addons/text-colors.js
 // @part addons/reading-layout.js
 // @part addons/codex-style.js
@@ -28,6 +28,7 @@ const nameOf = s => `okuma-temasi-${s}`;
 const headerCSS = /* @template-css header.css */ null;
 // @part panel/messages.js
 // @part panel/controls.js
+// @part panel/look-store.js
 export default {
   id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},
   register(ctx) {
@@ -41,6 +42,7 @@ export default {
       try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
+    const lookStore=createLookStore(ctx);
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.

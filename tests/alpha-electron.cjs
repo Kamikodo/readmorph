@@ -69,7 +69,7 @@ try{
         const v=gray(fg)+(a===255?'':byte(a));await type(v);const m=(await panel().locator('#ratio').innerText()).match(/^([\d.]+):1$/);A(m,'missing contrast: '+v);const want=wcag(blend(Array(3).fill(fg),painted,a),painted);A(Math.abs(Number(m[1])-want)<=0.055,`${v} on rendered ${painted}: expected ${want}, got ${m[1]}`);
       }
       await btn('Back to colors').click();await tab('Themes');await btn('Velvet').click();await btn(mode).click();await pick('highlight');await hex(side==='dark'?'#23456780':'#12345680');await btn('Back to colors').click();await save();await ex.poll(()=>p.locator('html').evaluate(e=>e.classList.contains('dark'))).toBe(side==='dark');A(await p.locator('html').evaluate(e=>getComputedStyle(e).getPropertyValue('--theme-foreground').trim()));
-      for(const n of [700,1400]){await size(n);await pick('tableStripe');await hex('#12345680');await ex(slider()).toBeInViewport();await slider().click({trial:true});A(await panel().evaluate(e=>e.scrollWidth<=e.clientWidth+1),'panel overflow');if(n===1400)await p.screenshot({path:path.join(qa,`readmorph-1.1.2-${side}.png`)});await btn('Back to colors').click();}
+      for(const n of [700,1400]){await size(n);await pick('tableStripe');await hex('#12345680');await ex(slider()).toBeInViewport();await slider().click({trial:true});A(await panel().evaluate(e=>e.scrollWidth<=e.clientWidth+1),'panel overflow');if(n===1400)await p.screenshot({path:path.join(qa,`readmorph-1.1.3-${side}.png`)});await btn('Back to colors').click();}
       await save();await close();await paint(false,128);await open();await paint(true,128);
       // Start from a known applied value, then compare/discard without saving.
       const before=await records();await set('tableStripe','#12345640');await paint(true,64);await btn('Compare').click();await paint(true,128);await btn('Back to edits').click();await paint(true,64);A.deepEqual(await records(),before);await btn('Discard').click();await paint(true,128);await close();await paint(false,128);await open();
@@ -80,12 +80,12 @@ try{
     await btn('Restore defaults').click();await ex(panel().locator('.rt-foot [aria-live]')).toHaveText('Restored');await btn('Undo').click();await paint(true,128);
     const prior=await records();const applied=JSON.parse(prior[0]),named=JSON.parse(prior[1]).find(r=>r.name===alphaName);for(const r of [applied,named])A.equal(r.draft.dark.tableStripe.toUpperCase(),'#12345680');await close();await paint(false,128);await c.close();
     p=await c.open();await open();A.deepEqual(await records(),prior);await btn(alphaName).click();await paint(true,128);await close();await paint(false,128);await c.close();
-    console.log('PASS 1.1.2 restart: exact applied + named alpha records, restored chat + preview; Restore/Undo');
+    console.log('PASS 1.1.3 restart: exact applied + named alpha records, restored chat + preview; Restore/Undo');
   }
   // Offline rollback, never ask an older parser to read the new representation.
   fs.renameSync(store,store+'-before-rollback');fs.cpSync(backup,store,{recursive:true,force:false,errorOnExist:true});fs.writeFileSync(plugin,oldJS);fs.writeFileSync(path.join(backend,'plugin.yaml'),old('plugin.yaml'));
   p=await c.open();await open();A.deepEqual(await records(),legacy);await btn(legacyName).click();await pick('tableStripe');await ex(field()).toHaveValue(/^#123456$/i);await btn('Back to colors').click();await paint(true,255);await close();await paint(false,255);
-  console.log(`PASS ${prep?'fixture rehearsal':'1.1.2 -> 1.1.1 rollback'}: restored pre-upgrade opaque records and named look on pinned 1.1.1`);
+  console.log(`PASS ${prep?'fixture rehearsal':'1.1.3 -> 1.1.1 rollback'}: restored pre-upgrade opaque records and named look on pinned 1.1.1`);
 }finally{try{if(c?.app)await c.close();}finally{server.closeAllConnections();server.close();}}}
 if(check)console.log(`PASS tests/fixtures/contrast-reference-srgb.csv: ${reference.length} sRGB vectors`);
 else run().catch(e=>{console.error(e.message);process.exitCode=1;});

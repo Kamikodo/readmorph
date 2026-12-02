@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from ruamel.yaml import YAML
-from candidate import assets, baseline, historical_js, BASE_COMMIT, PREVIOUS
+from candidate import assets, baseline, check_inventory, historical_js, BASE_COMMIT, PREVIOUS, RELEASE_112, CURRENT
 
 yaml = YAML(typ='safe')
 
@@ -32,21 +32,24 @@ def run(*args, data=b'', env=None):
 
 assert sys.argv[1:] in ([], ['--no-install'])
 historical_js(SRC)
-assets(SRC, '1.1.0', commit=BASE_COMMIT)
-assets(SRC, '1.1.1', commit=PREVIOUS)
+historical_files = {
+    BASE_COMMIT: assets(SRC, '1.1.0', commit=BASE_COMMIT),
+    PREVIOUS: assets(SRC, '1.1.1', commit=PREVIOUS),
+    RELEASE_112: assets(SRC, '1.1.2', commit=RELEASE_112),
+}
 build = SRC/'scripts/build.mjs'
 built = subprocess.check_output(['node', build, '--print-js'])
-expected = assets(SRC, '1.1.2', built=built)
+expected = assets(SRC, CURRENT, built=built)
 manifest = yaml.load((SRC/'plugin.yaml').read_bytes())
-assert manifest['name'] == ID and str(manifest['version']) == '1.1.2'
+assert manifest['name'] == ID and str(manifest['version']) == CURRENT
 assert manifest['author'] == 'Kamikodo' and manifest['license'] == 'GPL-3.0-only'
 assert manifest['repository'] == 'https://github.com/kamikodo/readmorph' and 'Readmorph' in manifest['description']
 assert manifest['provides_middleware'] == ['llm_request']
-print('PASS 1.1.0 allowlist; pinned 1.1.1; generated 1.1.2, B, backend, GPLv3, MIT, 12 notices')
+print(f'PASS 1.1.0 allowlist; pinned 1.1.1 and 1.1.2; generated {CURRENT}, backend and license pins')
 for stage in (HOME/'stage1', HOME/'stage2'):
     run('node', build, stage)
     run('node', build, '--check', stage)
-    assert {p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file()} == expected
+    check_inventory(stage, expected)
 print(f'PASS iki temiz üretim: kaynaktan JS ve {len(expected)} paket dosyası bayt eşit')
 print(run('node', SRC/'tests/bildirim.cjs', SRC/'desktop/plugin.js'))
 if sys.argv[1:] == ['--no-install']:
@@ -58,7 +61,7 @@ run('git', 'init', '--bare', '--initial-branch=main', GIT)
 def revision(commit=None):
     # Only immutable release payloads and the actual new build enter the fixture.
     command = bytearray(b'commit refs/heads/main\ncommitter QA <qa@example.invalid> 1600000000 +0000\ndata 2\nQA\n')
-    paths = [SRC/name for name in expected]
+    paths = [SRC/name for name in (expected if commit is None else historical_files[commit])]
     if commit != BASE_COMMIT:
         command.extend(b'from refs/heads/main^0\n')
     for path in sorted(paths):
@@ -107,10 +110,14 @@ assert previous != old
 plugin(a, 'update', ID)
 check(a, previous, '1.1.1')
 pref(a, 'true')
-new = revision()
-assert new not in (previous, old)
+published = revision(RELEASE_112)
 plugin(a, 'update', ID)
-check(a, new, '1.1.2')
+check(a, published, '1.1.2')
+pref(a, 'true')
+new = revision()
+assert new not in (published, previous, old)
+plugin(a, 'update', ID)
+check(a, new, CURRENT)
 pref(a, 'true')
 check(b, old, '1.1.0')
 pref(b, 'false')

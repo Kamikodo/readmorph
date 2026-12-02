@@ -1,6 +1,6 @@
-# Install Readmorph 1.1.2
+# Install Readmorph 1.1.3
 
-**[Install ZIP](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/Readmorph-1.1.2.zip)** · [Checksums](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/SHA256SUMS) · [Build from source](../DEVELOPMENT.md)
+Use `Readmorph-1.1.3.zip` and `SHA256SUMS` from the same 1.1.3 distribution. Do not substitute either file from the [previous release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2). If you build from source, use `DEVELOPMENT.md` in the matching source archive, not the [historical build guide](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/DEVELOPMENT.md).
 
 Use the install ZIP, not the source archive. Start with a disposable profile. Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
 
@@ -18,21 +18,25 @@ For a named profile, replace `default` with that exact profile name. The command
 
 Before copying files, [find the plugin folder for your active profile](#find-the-profile-folder).
 
-1. Download the install ZIP and compare its SHA-256 with [SHA256SUMS](https://github.com/Kamikodo/readmorph/releases/download/v1.1.2/SHA256SUMS). Extract it to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
+1. On macOS, run `shasum -a 256 Readmorph-1.1.3.zip` and compare the result with that filename’s entry in `SHA256SUMS`. Stop on a mismatch. Extract the verified ZIP to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
 2. Fully quit Desktop and stop the host using the target profile. If Readmorph is already installed or a former `reading-theme` copy is present, use the **upgrade** section instead.
 3. Put the whole package in the profile folder identified above. The final path must end in `plugins/okuma-temasi/plugin.yaml`, with `dashboard/` and `desktop/` beside the manifest. Do not copy only `plugin.js` or install a second Desktop mirror.
 4. Reopen the same profile. In **Capabilities → Plugins**, enable the agent and Desktop components as needed. Open **Settings → Plugins → Readmorph**. One panel and one set of actions should appear; try Beacon in Live Preview before saving a change.
 
 ## Upgrade an existing installation
 
+Use the same procedure for **1.1.1 → 1.1.3** and **1.1.2 → 1.1.3**. There is no need to install an intermediate version. With Desktop and the host stopped, back up Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep the backups with the previous package for rollback.
+
 1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
 2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
-3. Place the verified complete 1.1.2 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. After a restart, check that your looks and Short Answers state are preserved and no duplicate actions appear.
+3. Place the verified complete 1.1.3 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. After a restart, check that your looks and Short Answers state are preserved and no duplicate actions appear.
 
 ## Undo an installation or upgrade
 
 For a downgrade, use the preferences saved **before** upgrading rather than importing a translucent look into the older version. Restore only the settings you backed up for this plugin; if no backup exists, do not assume the previous looks can be recovered.
 
 Quit Desktop and stop the affected host. Move only the verified new package out of discovery. If a Desktop mirror remains, move it aside only after checking that its package marker points to this installation. For an upgrade, restore backed-up product directories to their exact original locations without merging; restore the previous enabled states. For a fresh install, leave previously absent components absent. Restart the same profile and check the panel, actions, named looks and Short answers against your notes. The same procedure applies if the first launch fails.
+
+**Saved looks:** A valid legacy list (including an empty list) stays in Desktop plugin storage. If the SDK cannot read a list, Readmorph leaves that key alone and saves new looks separately. This does not recover the unreadable looks. Back up all of the plugin’s `looks-v1-…` snapshots from its private Desktop data folder as well as its preferences, with Desktop closed. Readmorph normally retains the last two revisions; older verified snapshots go to the OS trash only after the next save is confirmed. If cleanup is unavailable, extra history remains. The SDK limits each snapshot to 4 MiB; an incomplete directory listing is never accepted. Restore them together to the same Desktop data context and renderer origin. Desktop profiles sharing that context share these looks just as they share the legacy list; different Desktop user-data directories do not. Older Readmorph versions do not read these files. If both a readable legacy list and file snapshots are present, or a snapshot cannot be read, named edits stop rather than choosing one copy. Reopen settings after resolving the backup mismatch. Do not edit storage from another version or a backup utility while Desktop is running.
 
 Uninstalling code need not erase settings. Appearance and named looks use Desktop plugin storage; theme and chat scale can affect host settings. Short answers uses a separate `okuma-temasi-short-answers.json` in the active profile root. If intentionally resetting that preference, back it up first; removing only that file while the host is stopped restores the default **off** state. Do not replace or delete the profile or Electron user data. **Restore defaults** is not a package rollback.

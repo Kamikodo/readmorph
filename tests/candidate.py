@@ -11,8 +11,11 @@ def sha(data):
 
 BASE_COMMIT = '2096f45cc9f69b94bf39f8d94a66131268a67b83'
 PREVIOUS = '4c9bcf24cadb9543113268e56eb6df21056db3c8'
+RELEASE_112 = '83c4206030348db0e0db539b6d63db560556814a'
+CURRENT = '1.1.3'
 JS_HASH = {'1.1.0': '19cde4eec319ef8f496d5e8aa2b8fc488b90048fcd195a7b926aef008362d82d',
-           '1.1.1': 'aa6c2d46b880d58acb8f26bb664adac19672af8df6541646bb5aca0e45edb432'}
+           '1.1.1': 'aa6c2d46b880d58acb8f26bb664adac19672af8df6541646bb5aca0e45edb432',
+           '1.1.2': 'e4a9c890a28c84520530b3a71490874587100e7ef8728200d12bd2678a1c6d7f'}
 
 
 def baseline(root, name, commit=BASE_COMMIT):
@@ -51,9 +54,9 @@ def assets(root, version, *, commit=None, built=None):
     def read(name):
         return baseline(root, name, commit) if commit else (root/name).read_bytes()
     js = read('desktop/plugin.js')
-    if version == '1.1.2':
+    if version == CURRENT:
         assert built is not None and js == built and sha(js) not in JS_HASH.values(), 'release != generated JS'
-        assert sha(js.replace(b'// Version: 1.1.2', b'// Version: 1.1.1', 1)) != JS_HASH['1.1.1'], 'only the version changed'
+        assert sha(js.replace(f'// Version: {CURRENT}'.encode(), b'// Version: 1.1.2', 1)) != JS_HASH['1.1.2'], 'only the version changed'
     else:
         assert sha(js) == JS_HASH[version]
     assert f'// Version: {version}'.encode() in js.splitlines()[:6]
@@ -69,7 +72,7 @@ def assets(root, version, *, commit=None, built=None):
         assert sha(read(name)) == digest, name
     notices = sorted(subprocess.check_output(['git', '-c', f'safe.directory={root}', '-C', root, 'ls-tree', '-r', '--name-only', commit, 'licenses']).decode().splitlines() if commit else (p.relative_to(root).as_posix() for p in (root/'licenses').iterdir()))
     historical = notices.copy()
-    if version == '1.1.2':
+    if version in ('1.1.2', CURRENT):
         extra = 'licenses/Gruvbox-MIT.txt'
         assert extra in historical and sha(read(extra)) == '3fa52447dc67e19b24b67a6e2d29a1af070fca9bb79b4804f9a0b6c1e150398b', extra
         historical.remove(extra)
@@ -77,7 +80,16 @@ def assets(root, version, *, commit=None, built=None):
     assert len(historical) == 12 and sha(sums.encode()) == '39a2dd1bb6a0347d0ef0c6f147dd1127ad1ab59fd05cbbceb4aa7d7fb82c97c3', 'third-party texts'
     assert json.loads(read('dashboard/manifest.json')) == {'name':'okuma-temasi','label':'Readmorph','tab':{'hidden':True},'api':'api.py'}
     assert read('VERSION').decode().strip() == version
-    return set(notices) | set(hashes) | {'plugin.yaml','VERSION','dashboard/manifest.json','desktop/plugin.js','README.md','CHANGELOG.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES'}
+    files = set(notices) | set(hashes) | {'plugin.yaml','VERSION','dashboard/manifest.json','desktop/plugin.js','README.md','CHANGELOG.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES'}
+    if version in ('1.1.2', CURRENT):
+        assert read('docs/INSTALL.md'), 'empty installation guide'
+        files.add('docs/INSTALL.md')
+    return files
+
+
+def check_inventory(stage, expected):
+    actual = {p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file()}
+    assert actual == expected, f'missing={sorted(expected - actual)}, extra={sorted(actual - expected)}'
 
 
 if __name__ == '__main__':
@@ -85,5 +97,6 @@ if __name__ == '__main__':
     historical_js(root)
     assets(root, '1.1.0', commit=BASE_COMMIT)
     assets(root, '1.1.1', commit=PREVIOUS)
-    assets(root, '1.1.2', built=subprocess.check_output(['node', 'scripts/build.mjs', '--print-js'], cwd=root))
-    print('PASS 1.1.0/1.1.1: immutable JS and 12 historical notices; 1.1.2: generated JS and 12 historical notices + pinned Gruvbox MIT; backend and manifest assets unchanged')
+    assets(root, '1.1.2', commit=RELEASE_112)
+    assets(root, CURRENT, built=subprocess.check_output(['node', 'scripts/build.mjs', '--print-js'], cwd=root))
+    print(f'PASS 1.1.0/1.1.1/1.1.2 immutable JS; {CURRENT} generated JS; backend, manifest and license pins')

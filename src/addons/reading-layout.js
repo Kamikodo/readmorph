@@ -18,9 +18,7 @@ const customFontName = value => typeof value === 'string' ? customFont.exec(valu
 const familyOf = (table, value, fallback) => table[value] ?? (customFontName(value) && `"${customFontName(value)}", ${fallback}`);
 const bodyStack = value => familyOf(bodyFamilies, value, 'var(--dt-font-sans, system-ui), sans-serif');
 const codeStack = value => familyOf(codeFamilies, value, 'var(--dt-font-mono, ui-monospace), monospace');
-// Character-based width changes with each font's digit; this one depends only on the text size.
-// 'max' has no em width: the text fills the chat column.
-const lineWidthEm = ch => ch === 'max' ? null : Number((ch * 0.6).toFixed(3));
+
 
 const number = (label, initial, limits) =>
   Object.freeze({ label, type: 'number', default: initial, ...limits });
@@ -71,7 +69,7 @@ function css(scope, value, typeOnly=false) {
   if (typeof scope !== 'string' || !scope.trim()) throw new TypeError('A theme or preview scope is required.');
   const { bodyPx, lineHeight, lineWidthCh, paragraphEm, textAlign, bodyFont, codeFont, spacing, codeSize, ligatures } = normalize(value);
   const chat = `:is(${scope}) [data-chat-surface]`;
-  // The prose's own text size (a code card has a smaller one, so its em would end short): ours when a size is saved, else Hermes'.
+  // Heading sizes follow the prose's saved size or Hermes' own size.
   const textSize = bodyPx ? 'var(--okuma-duzeni-body-size)' : 'var(--conversation-text-font-size, 13px)';
   // One heading scale (h1 1.5, h2 1.3, h3 1.15, h4 1 × the prose size) and a top gap in em, so both follow Size.
   // Hermes' own themes without a saved size keep Hermes' headings.
@@ -99,24 +97,25 @@ function css(scope, value, typeOnly=false) {
     // A share of the size the code block has today; the card's width stays tied to the prose size (rule below).
     codeSize !== 100 && `${chat} ${prose} pre code { font-size: ${codeSize / 100}em; }`,
     (!typeOnly || typeOnly.lineWidth) && `${chat} :is(${proseText}:not(:has(${structures.join(', ')})), ${proseHeadings}) {
-  max-width: ${lineWidthCh === 'max' ? '100%' : `min(100%, ${lineWidthEm(lineWidthCh)}em)`};
+  max-width: ${lineWidthCh === 'max' ? '100%' : `min(100%, ${lineWidthCh}ch)`};
   min-width: 0;
   overflow-wrap: anywhere;
 }`,
     // No percentage here: a fit-content box ignores a child's percentage cap when it sizes itself and would span the column.
     // The box's own max-width: 100% keeps the text inside narrow areas.
     (!typeOnly || typeOnly.lineWidth) && `${chat} ${userText} {
-  max-width: ${lineWidthCh === 'max' ? '100%' : `${lineWidthEm(lineWidthCh)}em`};
+  max-width: ${lineWidthCh === 'max' ? '100%' : `${lineWidthCh}ch`};
   min-width: 0;
   overflow-wrap: anywhere;
 }`,
     // The user's box hugs its text whatever Message bubble says, so a limited line width leaves no empty half (Hermes' box is w-full).
     (!typeOnly || typeOnly.lineWidth) && `${chat} :where([data-slot="aui_user-bubble-actions"] .composer-human-message) { width: fit-content; max-width: 100%; }`,
-    // Code cards end where the text ends; wide tables keep the full column (two right edges). The em is taken at the prose's text size.
-    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} [data-slot="code-card"] { max-width: min(100%, calc(${lineWidthEm(lineWidthCh)} * ${textSize})) !important;
-  min-width: min(var(--rt-code-width, 0px), 100%, calc(${lineWidthEm(lineWidthCh)} * ${textSize})) !important; }`,
+    // Resolve ch on the prose before the smaller code-card font inherits the length. Tables keep the full column.
+    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} { --rt-prose-width: ${lineWidthCh}ch; }
+${chat} ${prose} [data-slot="code-card"] { max-width: min(100%, var(--rt-prose-width)) !important;
+  min-width: min(var(--rt-code-width, 0px), 100%, var(--rt-prose-width)) !important; }`,
     // An alert box (> [!NOTE]) ends where the text ends, like a code card (its stripe is a color, so it lives in the theme's CSS).
-    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} [data-slot="aui_markdown-alert"] { max-width: min(100%, ${lineWidthEm(lineWidthCh)}em); }`,
+    (!typeOnly || typeOnly.lineWidth) && lineWidthCh !== 'max' && `${chat} ${prose} [data-slot="aui_markdown-alert"] { max-width: min(100%, var(--rt-prose-width)); }`,
     // A mermaid diagram (an svg picture) has no 33dvh height cap and starts on the text's left edge; a wide one may run past the text up to the full column, as wide tables do.
     (!typeOnly || typeOnly.lineWidth) && `${chat} ${prose} ${diagram} > button > div { padding-inline: 0; }
 ${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
@@ -126,7 +125,7 @@ ${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
     headings].filter(Boolean).join('\n');
 }
 
-const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName, lineWidthEm });
+const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName });
 
 return okumaDuzeni;
 })();

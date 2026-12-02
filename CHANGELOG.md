@@ -1,8 +1,23 @@
 # Changelog
 
+## Readmorph 1.1.3
+
+| Area | Fix |
+| --- | --- |
+| `RM-LAYOUT-01` | Chat now measures reading width in the paragraph font, matching Compare when space permits. A narrow window still constrains the column. |
+| `RM-LAYOUT-02` | In Compare, **Wrap** now breaks long unspaced code strings. With wrapping off, scroll horizontally to reach the end. |
+| `RM-LAYOUT-03` | Live Preview no longer subtracts panel padding from the requested paragraph width. |
+| `RM-UI-01` | The **Aa** Quick Settings dialog opens in the center instead of the top-left corner. |
+| `RM-UI-02` | Escape closes Quick Settings without closing the underlying settings panel and returns focus to **Aa**. |
+| `RM-UI-03` | The selected font is easier to read in both light and dark font lists. |
+| `RM-LIFE-01` | Reloading or disabling the plugin cancels pending attachment edits so an old operation cannot insert text into the new editor. |
+| `RM-LIFE-02` | Late copy feedback for chat bubbles and tables no longer updates detached buttons or leaves timers running after shutdown. |
+| `RM-DATA-01` | Saving a new look no longer overwrites an unreadable legacy list. Readable lists stay in place; new looks can use separate snapshots. Conflicting stores block edits. This does not recover damaged looks. |
+| `RM-DOC-01` | Images and guides omitted from the install ZIP now link to version-pinned repository files instead of missing local paths. |
+
 ## Readmorph 1.1.2
 
-Kamikodo published [v1.1.2 on GitHub](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2) as an independent release. See [Development](DEVELOPMENT.md) for the build source, public tag and release archives.
+Kamikodo published [v1.1.2 on GitHub](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2) as an independent release. See [Development](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/DEVELOPMENT.md) for the build source, public tag and release archives.
 
 - Colors now uses a single Spectrum with a hue strip. Edit or copy HEX, RGB or HSL; switching formats does not edit a look. The eyedropper changes RGB without replacing opacity.
 - Highlight, Table rows and Table lines support transparency. Their opacity is part of each mode's draft and saved look. Existing opaque colors keep their six-digit representation; Hermes theme tokens stay opaque.

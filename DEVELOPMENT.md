@@ -2,6 +2,8 @@
 
 This repository is a unified Hermes plugin, not an installer. `plugin.yaml`, the Python entry point, dashboard backend and `desktop/plugin.js` live in one repository root. The internal ID is `okuma-temasi`. Do not install just the `desktop` or `src` subdirectory. Users migrating from a manual installation must first follow the [install and rollback guide](docs/INSTALL.md) to avoid a duplicate Desktop plugin. Back up the old installation and preferences outside plugin discovery directories.
 
+## Historical release: 1.1.2
+
 Kamikodo published Readmorph 1.1.2 as an independent [GitHub release](https://github.com/Kamikodo/readmorph/releases/tag/v1.1.2), not through the official Marketplace. The release's `COMMIT` records the local production Git commit, `b0025372e83a1595636f891c1f2beed51d35fca3`, not the public commit tagged `v1.1.2`, `83c4206030348db0e0db539b6d63db560556814a`.
 
 The two ZIPs uploaded by Kamikodo are the install package and its matching editable source. Verify each against its entry in `SHA256SUMS`. GitHub’s automatic “Source code” archives are snapshots of the public tag, not either of the uploaded ZIPs. To install from the public repository, pin the tagged commit:
@@ -19,7 +21,7 @@ From a clean checkout, choose fresh output locations outside the repository. The
 ```sh
 node scripts/build.mjs --check
 node scripts/build.mjs ../readmorph-stage
-python3 scripts/zip.py ../readmorph-stage ../Readmorph-1.1.2.zip
+python3 scripts/zip.py ../readmorph-stage ../Readmorph-1.1.3.zip
 ```
 
 The generated Desktop file is checked against the modular sources and embedded font. The packager verifies the whole staged tree against an explicit runtime allowlist. Development tests, local repositories, accounts and private audit evidence do not belong in the install ZIP. To verify reproducibility, build into another new directory and compare the resulting ZIPs byte for byte. A matching SHA-256 is an integrity check, not a publisher signature.
