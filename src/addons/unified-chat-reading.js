@@ -66,8 +66,12 @@ ${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contras
   }
   function render(){
     const next=JSON.stringify(entries.map(d=>[d.key,d.label,d.ambiguous]));if(next===signature)return;signature=next;
-    const collapsed=new Set(Array.from(list.querySelectorAll('details')).filter(el=>!el.open).map(el=>el.dataset.branch));
-    const selected=doc.activeElement?.dataset.rmAction;list.replaceChildren();list.append(btn(T('Back','Geri'),back));
+    const groups=Array.from(list.querySelectorAll('details[data-branch]'));
+    const collapsed=new Set(groups.filter(el=>!el.open).map(el=>el.dataset.branch));
+    const focused=list.contains(doc.activeElement)?doc.activeElement:null,selected=focused?.dataset.rmAction;
+    const branch=focused?.matches('details[data-branch] > summary')?focused.parentElement.dataset.branch:null;
+    const restore=branch && groups.filter(el=>el.dataset.branch===branch).length===1;
+    list.replaceChildren();list.append(btn(T('Back','Geri'),back));
     let stack=[],lastId=null,sourceNeeded=true;
     function action(parent,d,label,fn){const b=btn(label,fn);b.dataset.rmAction=JSON.stringify([d.key,label]);parent.append(b);}
     for(const d of entries){
@@ -79,6 +83,8 @@ ${palette('[data-rm-colors]')} ${palette('[data-rm-contrast]')} [data-rm-contras
       else if(d.tag==='blockquote'||sourceNeeded){action(parent,d,T('Source passage','Kaynak pasajı'),()=>go(d));sourceNeeded=false;}
     }
     if(selected)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.rmAction===selected)?.focus({preventScroll:true});
+    if(restore){const matches=Array.from(list.querySelectorAll('details[data-branch] > summary')).filter(s=>s.parentElement.dataset.branch===branch);
+      if(matches.length===1)matches[0].focus({preventScroll:true});}
   }
   function refresh(){
     if(!active() || stream || busy())return;

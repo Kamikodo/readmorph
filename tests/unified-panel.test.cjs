@@ -32,6 +32,25 @@ test('search indexes each composite range once without merging independent setti
  const rows=run(fixture({root}),'searchableSettings(root)');
  A.deepEqual(Array.from(rows,r=>[r.tab,r.label,r.node.type]),[['Layout','Padding','range'],['Layout','Outer spacing','range'],['Layout','Column count','number'],['Reading','Padding','range']]);
 });
+test('NativeSettingsSearch uses the panel language for labels, queries and translated tabs',()=>{
+ const desktop=require('node:module').createRequire(path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop/package.json'));
+ const {JSDOM}=desktop('jsdom');
+ const {document}=new JSDOM(`<html lang="tr"><main data-rt-category="Layout"><div class="range"><label class="numeric"><input type="number" aria-label="İç boşluk değeri"></label><input type="range" aria-label="İç boşluk"></div><button>Isı</button></main><main data-rt-category="Accessibility"><button>Çizgi</button></main></html>`).window;
+ let query='',rows=[];
+ const env=fixture({document,root:document,navigator:{language:'en-US'},useState:initial=>Array.isArray(initial)?[rows,v=>{rows=v}]:[query,v=>{query=v}],useEffect:fn=>fn()});
+ env.code=source('messages')+'\n'+env.code;
+ const render=run(env,'() => NativeSettingsSearch({root})');
+ function results(value){
+   render().children[0].props.onChange({target:{value}});
+   const list=render().children[1];
+   return list.tag==='ul'?list.children.map(li=>li.children[0].children[0]):[];
+ }
+ for(const q of ['iç boşluk','İÇ BOŞLUK','I\u0307C\u0327 BOS\u0327LUK'])A.deepEqual(results(q),['İç boşluk'],q);
+ A.deepEqual(results('ısı'),['Isı']);A.deepEqual(results('isi'),[]);
+ A.deepEqual(results('ERİŞİLEBİLİRLİK'),['Çizgi']);
+ document.documentElement.lang='en';document.querySelector('button').textContent='Inner spacing';
+ A.deepEqual(results('INNER SPACING'),['Inner spacing']);A.deepEqual(results('ACCESSIBILITY'),['Çizgi']);
+});
 test('native category routes keep old settings and mount the feature views',()=>{
  const part=()=>'', fn=n=>()=>n, api={tab:'Themes',themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:fn('legacy layout')};
  const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part,unifiedReadingControls:part});run(env,'0');

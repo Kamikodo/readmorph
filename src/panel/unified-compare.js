@@ -62,7 +62,7 @@ function unifiedColumn(api,kind,content) {
     h('div',chat,content.text.split(/(?<=\n\n)/).map((s,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},s)));
   const scrollMode=d.unified?.scrollVisibility==='scroll';let detach;
   return h('section',{key:kind,'aria-label':label},h('h3',{},saved?unifiedCopy(api,'Saved','Kayıtlı'):label),
-    h('div',{className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
+    h('div',{className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rm-colors':d.unified?.systemColors?'':undefined,'data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
     ref:scrollMode?node=>{detach?.();if(node)detach=unifiedGeometry.apply(node,d.unified,type.spacing);}:undefined},
     !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),article));
 }

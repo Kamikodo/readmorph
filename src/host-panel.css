@@ -81,7 +81,8 @@
   .rt-compare-launch .rt-dialog{font-size:13px}
   .preview .copybtn{background:var(--card);color:var(--text)}
   #rt-preview{position:relative}
-  #rt-preview:is([data-rm-colors],[data-rm-contrast]){--bg:Canvas!important;--rt-painted-bg:Canvas!important;--text:CanvasText!important;--card:Canvas!important;--secondary:CanvasText!important;--bold:CanvasText!important;--headings:CanvasText!important;--links:LinkText!important;--code:CanvasText!important;--rt-keyword:CanvasText!important;--rt-syntax:CanvasText!important;--rt-row-ink:CanvasText!important;--rt-body-fill:currentColor!important}
+  #rt-preview:is([data-rm-colors],[data-rm-contrast]),.rt-compare-paper[data-rm-colors]{--bg:Canvas!important;--rt-painted-bg:Canvas!important;--text:CanvasText!important;--card:Canvas!important;--secondary:CanvasText!important;--bold:CanvasText!important;--headings:CanvasText!important;--links:LinkText!important;--code:CanvasText!important;--rt-keyword:CanvasText!important;--rt-syntax:CanvasText!important;--rt-row-ink:CanvasText!important;--rt-body-fill:currentColor!important}
+  .rt-compare-paper[data-rm-colors]{--rt-header:Canvas!important;--rt-header-ink:CanvasText!important;--rt-code-card:Canvas!important;--rt-selection-ink:HighlightText!important;--selection:Highlight!important}
   #rt-preview[data-rm-motion] *{animation:none;transition:none;scroll-behavior:auto}
   @container rt-panel (760px < width <= 1000px){
     .rt-work{grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:14px;padding-inline:12px}

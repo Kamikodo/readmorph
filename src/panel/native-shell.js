@@ -87,7 +87,8 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
 function NativeSettingsSearch({root,pick}){
   const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
   useEffect(()=>{setRows(searchableSettings(root));},[root]);
-  const text=query.trim().toLocaleLowerCase(), matches=rows.filter(r=>!text||r.label.toLocaleLowerCase().includes(text)||uiText(r.tab).toLocaleLowerCase().includes(text));
+  const locale=panelLocale(),normalize=value=>value.normalize('NFC').toLocaleLowerCase(locale);
+  const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
   return h('div',{},h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
     matches.length?h('ul',{className:'rt-results'},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button',onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
 }
