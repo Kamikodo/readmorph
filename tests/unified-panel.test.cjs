@@ -83,7 +83,8 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  let tree=render();A.equal(tree.props.dir,'ltr');A.ok(text(tree).includes('Özgün Hermes'));tree=tab('Tipografi');A.equal(walk(tree).find(n=>n.props['aria-label']==='Metin boyutu değeri').props.defaultValue,175);
  tree=tab('Renkler');A.equal(walk(tree).filter(n=>n.props['data-role']).length,15);
  tree=tab('Düzen');const geom=walk(tree).find(n=>n.tag?.name==='unifiedLayoutControls');let view=geom.tag(geom.props);walk(view).find(n=>n.props['aria-label']==='İç boşluk').props.onChange({target:{value:'21'}});
- tree=tab('Okuma');let part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');view=part.tag(part.props);walk(view).find(n=>n.props['aria-label']==='Paragraf odağı').props.onClick();
+ tree=tab('Okuma');let part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');view=part.tag(part.props);
+ const focus=walk(view).find(n=>n.props['aria-label']==='Paragraf odağı');A.equal(focus.props.type,'checkbox');A.equal(focus.props.checked,false);focus.props.onChange({target:{checked:true}});
  tree=tab('Erişilebilirlik');part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');A.equal(part.props.draft.unified.inner,21);A.equal(part.props.draft.unified.focus,true);A.ok(text(part.tag(part.props)).includes('Sistem renkleri'));
  const foot=walk(tree).find(n=>n.tag==='footer');A.ok(text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();

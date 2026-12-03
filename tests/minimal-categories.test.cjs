@@ -31,6 +31,9 @@ for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboa
   const setup=`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=preset(family),colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
   const view=vm.runInNewContext([prefix,'{',setup,src('views'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang}},setColor:(...a)=>changes.push(a),closeColor:()=>events.push('close')});
   const tree=nodes(view),fields=tree.find(n=>n.props.className==='hexrow');assert.equal(fields.props['aria-labelledby'],'roleName');
+  const wording=tree.flatMap(n=>n.children.filter(c=>typeof c==='string')).join(' ');
+  assert.match(wording,lang==='tr'?/Gövde metni \/ Tablo satırları/:/Body text \/ Table rows/);
+  assert.equal(wording.match(/\d+[.,]\d+:1/g).length,2,'one measured ratio plus the minimum');
   assert.ok(tree.find(n=>n.props.id==='closePicker').props.autoFocus);assert.ok(tree.find(n=>n.props.id==='roleName').children.includes(lang==='tr'?'Tablo satırları':'Table rows'));
   const alpha=tree.find(n=>n.props['aria-label']===(lang==='tr'?'Opaklık':'Opacity'));assert.equal(alpha.props.value,50);alpha.props.onChange({target:{value:'100'}});assert.deepEqual(changes.pop(),['tableStripe','#224466']);
   const plane=tree.find(n=>n.props.className==='spectrum');plane.props.onKeyDown({key:'ArrowUp',preventDefault(){}});assert.match(changes.pop()[1],/^#[0-9A-F]{6}80$/);
@@ -39,14 +42,14 @@ for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboa
 function panel(lang,extra={}) {
   const env={h,document:{documentElement:{lang}},naming:null,armed:null,DAMAGED:'damaged',store:{rows:[],conflicts:[]},hermesBase:null,look:null,current:true,
     tab:'Typography',folds:{},layout:{bodyFont:'keep',codeFont:'keep',lineHeight:1.5,paragraphEm:.75,codeSize:100,lineWidthCh:65,ligatures:'off'},line:1.5,percent:100,scales:[100,105],bodyFonts:[['keep','Default']],codeFonts:[['keep','Default']],lineWidths:[[55,'55ch'],[65,'65ch'],[75,'75ch']],fontEdit:null,...extra};
-  return vm.runInNewContext([src('messages'),src('native-controls'),src('views'),src('color-picker'),'const api={ui:nativeControls({h,range,toggle,setting,seg,group})};({themes,typography,colorsView,pickerView})'].join('\n'),env);
+  return vm.runInNewContext([src('messages'),src('native-controls'),src('views'),src('color-picker'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography,colorsView,pickerView})'].join('\n'),env);
 }
 for(const lang of ['en','tr'])test(lang+': Typography uses the shared switch and preserves the numeric editor and reading widths',()=>{
   const changes=[],changeLayout=(...a)=>changes.push(a),sdk={Switch:Symbol('Switch')};
   const tree=nodes(panel(lang,{sdk,changeLayout}).typography());
   const sw=tree.find(n=>n.type===sdk.Switch);assert.ok(sw,'SDK Switch');assert.equal(sw.props['aria-label'],lang==='tr'?'Bitişik harfler':'Ligatures');
   sw.props.onCheckedChange(true);assert.deepEqual(changes.pop(),['ligatures','on']);
-  const fallback=nodes(panel(lang,{changeLayout}).typography()).find(n=>n.props.role==='switch');fallback.props.onClick();assert.deepEqual(changes.pop(),['ligatures','on']);
+  const fallback=nodes(panel(lang,{changeLayout}).typography()).find(n=>n.props.role==='switch');fallback.props.onChange({target:{checked:true}});assert.deepEqual(changes.pop(),['ligatures','on']);
   const gap=tree.find(n=>n.props.type==='range'&&n.props['aria-label']===(lang==='tr'?'Paragraf aralığı':'Paragraph gap'));
   assert.equal(gap.props['aria-valuetext'],(lang==='tr'?'0,75':'0.75')+'em');gap.props.onChange({target:{value:'0.8'}});assert.deepEqual(changes.pop(),['paragraphEm',.8]);
   const num=tree.find(n=>n.props.type==='number'&&n.props.defaultValue===.75);num.props.onBlur({target:{valueAsNumber:9}});assert.deepEqual(changes.pop(),['paragraphEm',1.5]);

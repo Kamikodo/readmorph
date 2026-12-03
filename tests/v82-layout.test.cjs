@@ -18,7 +18,7 @@ async function mount(t,lang='en'){
   const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('panel/native-controls'),read('panel/native-shell'),read('panel/unified-geometry'),
     'const layoutGroups=duzen.groups,normalizeLayout=duzen.normalize,spacings=[["normal","Normal"],["wide","Wide"]];',read('panel/short-answers'),
     `({defaults:duzen.defaults,groups:duzen.groups,syncShort,searchableSettings,revealSetting,Page({api}){const tab='Layout',[folds,setFolds]=useState({});${widgets}
-      return unifiedLayoutControls({...api,h,t:fallbackText(),ui:nativeControls({h,range,toggle,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})});}})`].join('\n'));
+      return unifiedLayoutControls({...api,h,t:fallbackText(),ui:nativeControls({h,range,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})});}})`].join('\n'));
   const seed={nav:true,...Object.fromEntries(fields.flat().map(([k,,v])=>[k,v]))};
   const api={draft:{unified:{...seed},codexStyle:true},layout:{spacing:'wide',lineHeight:1.7},layoutDraft:{...model.defaults},layoutDirty:true,current:false,say(){},
     setLayoutDraft(next){api.layoutDraft=typeof next==='function'?next(api.layoutDraft):next;},change(k,v){api.draft={...api.draft,[k]:v};},changeLayout(k,v){api.layout={...api.layout,[k]:v};}};
@@ -58,4 +58,23 @@ test('Spacing, Codex, koşullu scrollbar, kapsamlı reset ve bağımsız Short A
   await click(by('Customize scrollbar'));A.ok(!d.querySelector('[aria-label="Scrollbar width"]'));A.equal(api.draft.unified.borderWidth,seed.borderWidth);
   const before=JSON.stringify([api.draft,api.layoutDraft,api.layout]);A.equal(requests.length,1);const short=by('Short answers');A.equal(short.closest('details'),null);await click(short);
   A.deepEqual(JSON.parse(JSON.stringify(requests[1])),['/short-answers',{method:'PUT',body:{enabled:true}}]);A.equal(JSON.stringify([api.draft,api.layoutDraft,api.layout]),before);
+});
+for(const native of [true,false])test(`Header, panel and immediate preference use ${native?'installed SDK Switch':'browser checkbox'}`,async t=>{
+  const {host,launch,expect}=require('./polish-visual-host.cjs'),lang=native?'tr':'en';
+  const bundle=require('node:child_process').execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
+  const browser=await launch();t.after(()=>browser.close());const {p,close}=await host(bundle,native)(browser,{lang});
+  try{
+    const tab=name=>p.getByRole('tab',{name,exact:true}).click(),sw=name=>p.getByRole('switch',{name,exact:true});
+    const expected=native?'[data-slot="switch"]':'input[type="checkbox"]',header=sw(native?'Readmorph’u etkinleştir':'Enable Readmorph');
+    A.ok(await header.evaluate((n,s)=>n.matches(s),expected));await expect(header).toBeChecked();
+    for(const name of (native?['Tipografi','Okuma','Erişilebilirlik','Düzen']:['Typography','Reading','Accessibility','Layout'])){
+      await tab(name);const switches=p.locator('.pane.active [role=switch]');A.ok(await switches.count());
+      A.ok(await switches.evaluateAll((nodes,s)=>nodes.every(n=>n.matches(s)&&n.getAttribute('aria-label')),expected));
+    }
+    const short=sw(native?'Kısa yanıtlar':'Short answers'),save=p.locator('.rt-foot .primary');await expect(short).not.toBeChecked();await expect(save).toBeDisabled();
+    const before=await p.evaluate(()=>{const rest=qa.ctx.rest;qa.ctx.rest=async(...args)=>{window.shortCall=args;await new Promise(r=>window.confirmShort=r);return rest(...args)};return qa.stored()});
+    await short.click();await expect(short).toBeDisabled();await expect(short).toHaveAttribute('aria-busy','true');await expect(short).not.toBeChecked();
+    A.deepEqual(await p.evaluate(()=>window.shortCall),['/short-answers',{method:'PUT',body:{enabled:true}}]);await p.evaluate(()=>window.confirmShort());
+    await expect(short).toBeChecked();await expect(short).toBeEnabled();await expect(save).toBeDisabled();A.equal(await p.evaluate(()=>qa.stored()),before);
+  }finally{await close()}
 });

@@ -12,12 +12,14 @@ function mount(lang,overrides={}){
     naming:null,armed:null,store:{rows:[row],conflicts:[]},hermesBase:null,look:null,current:true,family:'Calm',side:'light',mode:'dark',selected:null,
     seenRetired:new Set(),bank:{},lookDrafts:new Map(),roleColor:()=>'#fff',cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
     tab:'Typography',folds:{},fontEdit:null,fontDraft:'',setFontDraft(){},setFontEdit(){},percent:100,line:1.5,changeLayout:record,setEditedScale:record,...overrides,layout};
-  const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),'const api={ui:nativeControls({h,range,toggle,setting,seg,group})};({themes,typography});}'].join('\n'),ctx);
+  const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography});}'].join('\n'),ctx);
   return {themes:()=>nodes(view.themes()),type:()=>nodes(view.typography()),writes};
 }
 for(const lang of ['en','tr']){
   test(lang+': Original exposes the host mode and reason; palette modes still edit the draft',()=>{
     const native=mount(lang).themes(),group=native.find(n=>n.props.role==='group');
+    const visible=native.flatMap(n=>n.children.filter(c=>typeof c==='string'));
+    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[lang==='tr'?'Görünüm':'Appearance']);
     A.deepEqual(group.children.map(n=>n.props.disabled),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));
@@ -53,11 +55,12 @@ for(const lang of ['en','tr']){
     for(const key of ['bodyFont','codeFont']){
       const p=mount(lang,{fontEdit:key,layout}),tree=p.type(),field=tree.find(n=>n.props.id==='rt-font-'+key);
       A.equal(field.props.role,'combobox');const list=tree.find(n=>n.props.id===field.props['aria-controls']);A.equal(list.props.role,'listbox');
+      A.match(field.props.placeholder,lang==='tr'?/seç.*yaz/i:/choose.*type/i);
       const names=list.children.map(n=>n.children[0]);A.deepEqual(names,[lang==='tr'?'Varsayılan':'Default',...(key==='bodyFont'?['Arial','Georgia','Inter','System Serif','System Sans']:['Fira Code','JetBrains Mono','Menlo','Consolas','Monospace'])]);
       const status=tree.find(n=>n.props.id===field.props['aria-describedby']);A.deepEqual(status.children,[key==='bodyFont'?(lang==='tr'?'Yazı tipi kullanılabilir görünüyor':'Font appears available'):(lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used')]);
       field.props.onBlur({target:{value:'  Çağrı  Mono  '}});A.deepEqual(p.writes.pop(),[key,'custom:Çağrı Mono']);
       list.children[0].props.onClick();A.deepEqual(p.writes.pop(),[key,'keep']);
-      tree.find(n=>n.props.role==='switch').props.onClick();A.deepEqual(p.writes.pop(),['ligatures','off']);
+      tree.find(n=>n.props.role==='switch').props.onChange({target:{checked:false}});A.deepEqual(p.writes.pop(),['ligatures','off']);
     }
     const legacy=mount(lang,{fontEdit:'bodyFont',layout:{bodyFont:'custom:Arial'}});legacy.type().find(n=>n.props.id==='rt-font-bodyFont').props.onBlur({target:{value:'Arial'}});A.deepEqual(legacy.writes,[]);
   });

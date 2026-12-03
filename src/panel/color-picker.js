@@ -10,11 +10,11 @@
         const changeOpacity=raw=>{if(!validOpacity(raw))return;update(colorWithAlpha(color,Math.round(Number(raw)/100*255)));};
         const info=current&&k!=='label',surfaces=current?surfacesFor(side):[];
         // Original is owned by Hermes. Only report a known text ink on known opaque surfaces.
-        const pair=current?null:previewWorstPair(draft,side,typeof layoutDraft==='undefined'?undefined:layoutDraft,k);
-        const ratio=invalid||pickerDraftProblem(k,null,opacityDraft)||previewSystemColors(draft)?NaN:current?
-          (hex(stored)&&surfaces.length&&['text','muted','heading','label','link','inlineCode','error'].includes(k)?Math.min(...surfaces.map(bg=>contrast(stored,bg))):NaN):pair?.ratio??NaN;
+        const pair=!current?previewWorstPair(draft,side,typeof layoutDraft==='undefined'?undefined:layoutDraft,k):
+          hex(stored)&&['text','muted','heading','label','link','inlineCode','error'].includes(k)?surfaces.map((bg,i)=>({ink:k,bg:i?'surface':'bg',ratio:contrast(stored,bg)})).sort((a,b)=>a.ratio-b.ratio)[0]:null;
+        const ratio=invalid||pickerDraftProblem(k,null,opacityDraft)||previewSystemColors(draft)?NaN:pair?.ratio??NaN;
         const bad=info?ratio<4.5:(!current&&k!=='tableLine'&&ratio<4.5)||hardToRead.includes(side+':'+k)||(!current&&['bg','surface'].includes(k)&&hardToRead.some(x=>x.startsWith(side+':')));
-        const ratioText=!Number.isFinite(ratio)?uiText('Contrast unavailable'):k==='tableLine'?uiText('Contrast {0}:1 on the background (a line, no minimum)',ratio.toFixed(1)):uiText('{0} {1}:1 (needs 4.5:1), {2}',uiText(['bg','surface'].includes(k)?'Lowest contrast':'Contrast'),ratio.toFixed(1),uiText(ratio<4.5||bad?'Hard to read':ratio>=7?'Very easy to read':'Easy to read'));
+        const measured=Number.isFinite(ratio),hint=k==='tableLine'?uiText('Decorative line · no minimum'):uiText('Minimum 4.5:1')+' · '+uiText(ratio<4.5?'Hard to read':ratio>=7?'Very easy to read':'Easy to read');
         // Fix leaves the picker once the color passes; a keyboard press then lands on the field that shows the repaired value.
         const fixHere=e=>{say('');setHexDraft(null);if(current){setEditedType(true);set(d=>({...d,[side]:{textRoles:{label:fixInkOn(color,surfacesFor(side))}}}));}else repair([side],k);if(byKeys(e))refocus('#picker .hexrow input');};
         const baseValue=paletteBase?(isTextRole(k)?paletteBase[side]?.textRoles?.[k]:paletteBase[side]?.[k]):undefined;
@@ -42,5 +42,6 @@
             colorDrop(alpha,update,say,info),
             h('button',{'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1'))),
           invalid&&h('p',{id:'hexError',role:'alert'},uiText(hexError)),
-          h('div',{className:'contrast'},uiText(editableAlpha?'On the chat background':'Contrast'),h('span',{id:'ratio'},Number.isFinite(ratio)?ratio.toFixed(2)+':1':'—'),bad&&!info&&button('Fix',fixHere)),h('p',{className:'hint',id:'contrastHint'},ratioText,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
+          h('div',{className:'contrast'},measured?contrastPairLabel(pair):uiText('Contrast unavailable'),measured&&h('span',{id:'ratio'},ratio.toFixed(2)+':1'),bad&&!info&&button('Fix',fixHere)),
+          h('p',{className:'hint',id:'contrastHint'},measured&&hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
       };

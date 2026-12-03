@@ -81,6 +81,7 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await btn('Calm').click();await p.getByRole('tab',{name:'Colors'}).click();await expect(p.locator('[data-role]')).toHaveCount(15);
   const inspector=p.locator('aside #picker'),field=inspector.getByRole('textbox');
   await p.locator('[data-role="link"]').click();await field.fill('#12345Z');await expect(btn('Save')).toBeDisabled();await expect(field).toHaveAttribute('aria-invalid','true');
+  await expect(inspector).toContainText('Contrast unavailable');await expect(inspector.locator('#ratio')).toHaveCount(0);
   const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
   assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
   const draftPaper=p.locator('[data-rt-side="draft"] .rt-compare-paper');
@@ -88,8 +89,14 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
     if(action==='Fix all'){await btn('Back to colors').click();await btn('Hermes').click();await p.locator('[data-role="link"]').click();}
     await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
+    await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
     await btn('Compare').click();await expect(draftPaper.locator('.chat a').first()).toHaveCSS('color','rgb(248, 248, 248)');await expect(draftPaper).toHaveCSS('background-color','rgb(248, 248, 248)');await btn('Preview').click();
-    if(action==='Fix all')await btn('Back to colors').click();await btn(action).click();await expect(link).not.toHaveCSS('color','rgb(248, 248, 248)');
+    if(action==='Fix all'){
+      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 · Links / Background');
+      await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
+      assert.notEqual(await inspector.locator('#ratio').innerText(),'1.00:1');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,1);await btn('Back to colors').click();
+    }
+    await btn(action).click();await expect(link).not.toHaveCSS('color','rgb(248, 248, 248)');
   }
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;

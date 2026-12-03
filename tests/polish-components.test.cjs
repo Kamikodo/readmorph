@@ -2,11 +2,11 @@
 const test=require('node:test'), A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),os=require('node:os');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,'src',f),'utf8');
 const desktop=path.join(os.homedir(),'.hermes/hermes-agent/apps/desktop'),dist=path.resolve(root,'../audits/v1.1.3/compat/aa-fix/volume/Hermes Agent Canary.app/Contents/Resources/app.asar.unpacked/dist');
-function parts(){const views=read('panel/views.js');return [read('entry.mjs').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)$/gm,(_,f)=>read(f)),views.slice(views.indexOf('      const seg='),views.indexOf('      const font=')), 'const ui=nativeControls({h,t:()=>"en",range,toggle,setting,seg,group});'].join('\n');}
+function parts(){const views=read('panel/views.js');return [read('entry.mjs').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)$/gm,(_,f)=>read(f)),views.slice(views.indexOf('      const seg='),views.indexOf('      const font=')), 'const ui=nativeControls({h,range,setting,seg,group});'].join('\n');}
 test('fallback preserves typed values, disabled controls and named groups without SDK',()=>{
  const h=(tag,p,...kids)=>({tag,p,kids:kids.flat(Infinity)}),env={h,tab:'Layout',folds:{},setFolds(){},result:null};
  const ui=vm.runInNewContext(parts()+'\nui',env),options=[{value:0,label:'Zero'},{value:1,label:'One'}],onChange=v=>env.result=v;
- const sw=ui.switch({label:'Focus',checked:false,onChange});sw.kids.at(-1).p.onClick();A.equal(env.result,true);
+ const sw=ui.switch({label:'Focus',checked:false,onChange});sw.kids.at(-1).p.onChange({target:{checked:true}});A.equal(env.result,true);
  const select=ui.select({label:'Width',value:0,options,onChange,disabled:true}).kids.at(-1);A.equal(select.p.disabled,true);select.p.onChange({target:{value:'1'}});A.strictEqual(env.result,1);
  A.equal(ui.button({label:'Reset',disabled:true,pressed:false}).p['aria-pressed'],false);
  const range=ui.range({label:'Gap',value:1,min:0,max:2,step:.5,unit:'×',disabled:true,onChange});A.equal(range.kids.at(-1).p.disabled,true);A.equal(range.kids[0].kids.at(-1).kids[0].p.disabled,true);

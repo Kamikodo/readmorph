@@ -1,13 +1,15 @@
 // Module-scope @part after panel/controls.js. Both views are read-only projections.
 const unifiedCopy=(api,en,tr)=>api.t?.('sampleLocale')==='tr'?tr:en;
 const unifiedWorstPair=previewWorstPair;
+const contrastRole=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??k);
+const contrastPairLabel=pair=>contrastRole(pair.ink)+' / '+contrastRole(pair.bg);
 // Append beside colorsView(), not instead of it: the existing Fix all keeps its checks and handler.
 function unifiedContrastView(api) {
   const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
-  const label=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??unifiedCopy(api,k,{'Selection text':'Seçim metni','Button text':'Düğme metni','Hermes syntax':'Hermes sözdizimi','Inline code background':'Satır içi kod zemini'}[k]));
+
   return h('section',{'aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
-    h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+label(pair.ink)+' / '+label(pair.bg):uiText('Contrast unavailable')),
-    pair&&h('button',{type:'button',onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},unifiedCopy(api,'Edit color','Rengi düzenle')+' · '+label(pair.edit)));
+    h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+contrastPairLabel(pair):uiText('Contrast unavailable')),
+    pair&&h('button',{type:'button',onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},unifiedCopy(api,'Edit color','Rengi düzenle')+' · '+contrastRole(pair.edit)));
 }
 
 // Only shipped fixture variants are cached. Stable __html props keep the DOM

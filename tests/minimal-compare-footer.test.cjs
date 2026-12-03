@@ -20,6 +20,7 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   const save=el('.rt-foot .primary'),discard=el('.rt-discard'),status=el('.rt-foot [role=status]');
   assert.equal(save.textContent,tr?'Kaydet':'Save');assert.equal(discard.textContent,tr?'Vazgeç':'Discard');assert.ok(save.disabled&&discard.disabled);
   assert.equal(el('.rt-byline>span').textContent,'Designed by Kamikodo');assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
+  assert.equal(status.textContent,'');
   await click('[aria-label="Beacon"]');assert.equal(status.textContent,tr?'Kaydedilmemiş değişiklikler':'Unsaved changes');
   await click('#compare');const dialog=el('.rt-preview-workspace .rt-compare-content');assert.equal(dialog.closest('[data-okuma-preview]'),null);assert.equal(d.querySelector('dialog[open]'),null);
   assert.equal(el('.rt-compare-content select').getAttribute('aria-label'),tr?'İçerik kaynağı':'Content source');

@@ -5,12 +5,14 @@
   .rt-body .range{margin:4px 0 10px}
   .range .labels{min-height:30px;align-items:center;gap:8px}
 .rt-view>.sectionhead{margin-bottom:10px}
-  .rt-view>.sectionhead .seg svg{display:inline;vertical-align:middle}
+  .rt-view>.sectionhead .seg svg{display:inline;vertical-align:-.15em}
   .rt-mode-hint{margin:0 0 5px;color:var(--muted)}
   .native-theme::before{box-sizing:border-box;width:14px;height:14px;border-color:var(--muted)}
   .native-theme[aria-pressed=true]::before{border-color:var(--accent)}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
-.rt-layout>.rt-v9-fold:first-child{border-top:0;padding-top:0}
+  #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}
+  #rt-pane-Layout .rt-layout>.rt-v9-fold[open]{padding-bottom:8px;background:var(--well)}
+  #rt-pane-Layout .rt-v9-fold>summary{padding-inline:0;background:transparent}
   .layout-reset{border-top:1px solid var(--line);padding-top:9px;margin-top:14px}
   .immediate [role=alert]{display:block;margin:6px 0;color:var(--ink)}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
@@ -47,12 +49,13 @@
   #picker .opacity-row{min-height:28px}
   #picker .opacity-row input[type=number],#picker .hexrow :is(select,input,button){height:28px;min-width:28px}
   #picker .hexrow button{display:grid;place-items:center}
+  :is(header,#picker .sectionhead) button .rt-ic{display:block;width:16px;height:16px;margin:auto}
   :is(.rt-color-samples,.rt-picker-swatches){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px;text-align:center}
   :is(.rt-color-samples,.rt-picker-swatches) .rt-checker{display:block;width:100%;height:32px;border:1px solid var(--line);border-radius:5px}
   :is(.rt-color-samples,.rt-picker-swatches) small{display:block;color:var(--muted);margin-top:3px}
   #picker .hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
-  #picker .hexrow input{min-width:0;width:100%;color:var(--ink);background:var(--ui);border-color:var(--line)}
-  #picker .hexrow input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText)}
+  #picker .hexrow input{min-width:0;width:100%;color:var(--ink);background:var(--well);border-color:var(--line)}
+  :is(#picker .hexrow,#picker .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
   #picker #hexError{color:var(--dt-destructive,CanvasText)}
   .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button,#fixRole{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
@@ -62,7 +65,7 @@
   .theme .swatch .check{color:inherit}
   .rt-tiles{gap:10px 8px;margin-block:10px 16px}
   .rt-tile .swatch{height:48px;border-color:var(--line);border-radius:6px}
-  .rt-tile[aria-pressed=true] .swatch{outline:1.5px solid var(--accent);outline-offset:2px}
+  .rt-tile[aria-pressed=true] .swatch{outline:2px solid var(--ink);outline-offset:2px}
   .rt-color-row,.role{min-height:35px}
   .rt-color-value,.rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
   .rolegrid:has(.rt-color-value){grid-template-columns:minmax(0,1fr)}
@@ -74,10 +77,10 @@
   .foot .primary{background:var(--ink);color:var(--panel)!important}
   .foot .primary:disabled{background:var(--well);color:var(--muted)!important}
 
-  header{height:auto;min-height:46px;max-width:1440px;margin:auto;flex-wrap:wrap;padding:6px clamp(10px,2cqi,28px);gap:8px}
+  header{height:auto;min-height:46px;max-width:1500px;margin:auto;flex-wrap:wrap;padding:6px clamp(10px,1.5cqi,24px);gap:8px}
   header h1{font-size:19px;line-height:1.25}
   header .rt-restore{margin-inline-start:0}
-  .rt-work{max-width:1440px;padding:12px clamp(10px,2cqi,28px);gap:16px;grid-template-columns:minmax(0,1fr) clamp(330px,34%,410px);grid-template-rows:minmax(0,1fr);height:calc(min(100dvh - 100px,var(--rt-work-h,100dvh)) + 24px)}
+  .rt-work{max-width:1500px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,1fr) clamp(330px,34%,410px);grid-template-rows:minmax(0,1fr);height:calc(min(100dvh - 100px,var(--rt-work-h,100dvh)) + 24px)}
   .rt-work>:is(.rt-side,#rt-preview){height:auto;min-height:0;max-height:none}
   .rt-side{container:rt-inspector / inline-size;border-radius:8px;box-shadow:none}
   .rt-tabs{display:flex;flex-wrap:wrap;gap:0 4px;padding:0 9px}
@@ -126,9 +129,11 @@
     .rt-color-fields .hexrow input{flex:1 1 min(100%,24ch)}
   }
   .rt-layout .rt-hint{margin:4px 0 10px;line-height:1.45}
-  .switch{width:33px;height:18px;background:var(--well);border-color:var(--muted)}
-  .switch:after{width:12px;height:12px;background:var(--muted)}
-  .switch[aria-checked=true]:after{left:17px}
+  .setting [role=switch]{flex:none;margin-inline-start:auto}
+  :is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--ink)}
+  .switch{width:36px;height:20px;background:var(--well);border-color:var(--muted)}
+  .switch:after{inset:50% auto auto 2px;transform:translateY(-50%);width:14px;height:14px;background:var(--muted)}
+  .switch[aria-checked=true]:after{left:auto;right:2px}
   :is(header,.rt-side) .switch[aria-checked=true]{background:var(--ink);border-color:var(--ink)}
   :is(header,.rt-side) .switch[aria-checked=true]:after{background:var(--panel)}
   @media(prefers-reduced-motion:reduce){:scope *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -136,7 +141,9 @@
     :is(.rt-side,header,.rt-dialog){--muted:var(--ink);--line:var(--ink);--rt-focus:var(--ink)}
   }
   @media(forced-colors:active){
-    .rt-tabs button.active{border-color:Highlight}
+    .rt-tabs button.active,.native-theme[aria-pressed=true]::before{border-color:Highlight}
+    .rt-tile[aria-pressed=true] .swatch{outline-color:Highlight}
+    :is(#picker,.look-name,.rt-color-fields) input[aria-invalid=true]{border:2px dashed CanvasText}
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
     .range input[type=range]{appearance:auto;accent-color:auto}
     .range input[type=range]::-webkit-slider-thumb{appearance:auto}

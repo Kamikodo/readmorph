@@ -1,9 +1,14 @@
 // Public namespace only; no deep imports. Some older desktops ship only part of the UI kit.
-function nativeControls({h,range,toggle,setting,seg,group}){
+function nativeSwitch(h,{label,checked,onChange,disabled,busy,describedBy}){
+  const kit=typeof sdk==='undefined'?{}:sdk;
+  const props={'aria-label':uiText(label),'aria-describedby':describedBy,'aria-busy':busy||undefined,checked,disabled:disabled||busy};
+  return kit.Switch?h(kit.Switch,{...props,onCheckedChange:onChange}):h('input',{...props,type:'checkbox',role:'switch','aria-checked':checked,onChange:e=>onChange(e.target.checked)});
+}
+function nativeControls({h,range,setting,seg,group}){
   const kit=typeof sdk==='undefined'?{}:sdk;
   return {
     range:({label,value,min,max,step,unit,onChange,disabled})=>range(label,value,min,max,step,unit,onChange,disabled),
-    switch:({label,checked,onChange,disabled})=>kit.Switch?setting(label,h(kit.Switch,{'aria-label':uiText(label),checked,disabled,onCheckedChange:onChange})):toggle(label,checked,()=>onChange(!checked),disabled),
+    switch:props=>setting(props.label,nativeSwitch(h,props)),
     button:({label,onClick,disabled,pressed,className})=>h(kit.Button||'button',{type:'button',key:label,className,disabled,onClick,'aria-pressed':pressed,...(kit.Button?{size:'sm',variant:'ghost'}:{})},uiText(label)),
     group:({id,label,children,open=false})=>group({id,label},open,...(Array.isArray(children)?children:[children])),
     segment:({label,value,options,onChange})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label)},h(kit.SegmentedControl,{className:'rt-sdk-segment',value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label]),onChange),
