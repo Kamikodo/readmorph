@@ -10,7 +10,7 @@ const text = n => typeof n === 'string' ? n : n?.children?.map(text).join('') ||
 function subject(hooks={}) {
   const module = 'panel/unified-compare.js';
   assert.ok(fs.existsSync(path.join(__dirname,'../src',module)), 'compare and contrast module exists');
-  return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, unifiedContrastView};')(h,hooks.state,hooks.effect);
+  return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, UnifiedPaper, unifiedGeometry, unifiedContrastView};')(h,hooks.state,hooks.effect);
 }
 test('minimum measured text pair opens its own editor; invalid and system colors report no ratio', () => {
   const {preset, unifiedContrastView} = subject(); const draft = preset('Beacon',100,'light');
@@ -52,15 +52,16 @@ function mount() {
   let snap={sessionKey:'A',responses:[{id:'1',text:first},{id:'2',text:second}],selection:'<img src=x onerror=bad()>'};
   const api={h,ui:{select:props=>h('native-select',props,props.options.map(o=>o.label))}, saved:preset('Beacon',100,'dark'),draft:preset('Calm',125,'light'),unifiedChat:{snapshot:()=>snap},appearance:{resolvedMode:'light'},appliedLayout:{wrapCode:false},layoutDraft:{wrapCode:true}};
   api.saved.unified={radius:2};api.draft.unified={radius:16}; api.draft.readingLayout.bodyFont='georgia';
-  api.tokensFor=()=>null;api.inheritedLine=1.5;
-  const trigger={isConnected:true};function launcher(){index=0;return compare(api);}
-  const launch=nodes(launcher()).find(n=>n.type==='button'&&n.props['aria-haspopup']==='dialog');assert.ok(launch,'a single Compare launcher, not inline conversation text');
+  Object.assign(api,{mode:'light',percent:125,scale:100,t:()=> 'en',setComparing:c=>api.comparing=c,tokensFor:()=>null,inheritedLine:1.5});
+  const trigger={focus(){}};function launcher(){index=0;return compare(api);}
+  const launch=nodes(launcher()).find(n=>n.props.id==='compare');assert.ok(launch);assert.equal(nodes(launcher()).some(n=>n.type.name==='UnifiedCompareContent'),false);
   launch.props.onClick({currentTarget:trigger});
-  function render(){const wrapper=nodes(launcher()).find(n=>n.type.name==='NativeDialog');assert.equal(wrapper.props.trigger,trigger);const child=wrapper.children[0];return child.type(child.props);}
+  function render(){const child=nodes(launcher()).find(n=>n.type.name==='UnifiedCompareContent');assert.equal(child.props.initial.trigger,trigger);return child.type(child.props);}
   const source=()=>nodes(render()).find(n=>n.type==='native-select').props;
   const select=v=>source().onChange(v);
-  const columns=()=>nodes(render()).filter(n=>Object.hasOwn(n.props,'data-okuma-preview'));
-  return {snap,replace:v=>snap=v,api,first,second,render,source,select,columns};
+  const papers=()=>nodes(render()).filter(n=>n.type.name==='UnifiedPaper');
+  const columns=()=>papers().map(n=>n.type(n.props));
+  return {snap,replace:v=>snap=v,api,first,second,render,source,select,columns,papers};
 }
 test('native content selector and plain Saved / Draft headings follow the panel language',()=>{
   const ui=mount();
@@ -86,14 +87,20 @@ test('null or duplicate identity fails closed; a lost DOM selection belongs only
 test('explicit sample has local colors, typography, geometry and legacy flags; native dialog closes and restores focus',()=>{
   const ui=mount();ui.select('sample');const [a,b]=ui.columns();
   assert.equal(a.props.style.colorScheme,'dark');assert.equal(b.props.style.colorScheme,'light');assert.notEqual(a.props.style['--text'],b.props.style['--text']);
-  for(const [col,radius] of [[a,2],[b,16]]){assert.ok(text(col).includes('border-radius: '+radius+'px'));assert.ok(nodes(col).some(n=>n.props.dangerouslySetInnerHTML));}
+  for(const col of [a,b])assert.ok(nodes(col).some(n=>n.props.dangerouslySetInnerHTML));
+  // Geometry now installs scoped sheets via the paper's effect, not an inline <style> child.
+  const sheets=[];for(const {props} of ui.papers()){
+    let i=0;const effects=[],root={};const env=subject({state:()=>[i++===0?root:null,()=>{}],effect:f=>effects.push(f)});
+    env.unifiedGeometry.apply=(node,prefs,spacing)=>{assert.equal(node,root);sheets.push(env.unifiedGeometry.css('preview',prefs,spacing));};
+    env.UnifiedPaper(props);effects[0]();
+  }assert.match(sheets[0],/border-radius: 2px/);assert.match(sheets[1],/border-radius: 16px/);
   assert.doesNotMatch(a.props['data-layout-flags'],/wrapCode/);assert.match(b.props['data-layout-flags'],/wrapCode/);
   ui.api.draft.codexStyle=true;assert.ok(ui.columns()[1].props['data-rt-codex']);assert.ok(!ui.columns()[0].props['data-rt-codex']);
   const body=c=>nodes(c).find(n=>n.props.className?.includes('rt-chat'));assert.notEqual(body(a).props.style.fontSize,body(b).props.style.fontSize);assert.notEqual(body(a).props.style.fontFamily,body(b).props.style.fontFamily);
-  assert.equal(nodes(ui.render()).some(n=>n.type==='dialog'),false,'Compare must not open a second modal inside NativeDialog');
+  assert.equal(nodes(ui.render()).some(n=>n.type==='dialog'||n.type.name==='NativeDialog'),false,'Compare must not open a modal');
   let cleanup,dismissed=false;const events=[],dialog={showModal:()=>events.push('modal'),close:()=>events.push('close')};
   const {NativeDialog}=subject({state:()=>[dialog,()=>{}],effect:f=>cleanup=f()});
-  const wrapper=NativeDialog({title:'Compare',children:ui.render(),trigger:{isConnected:true,focus:()=>events.push('focus')},onDismiss:()=>dismissed=true});
+  const wrapper=NativeDialog({title:'Search settings',children:null,trigger:{isConnected:true,focus:()=>events.push('focus')},onDismiss:()=>dismissed=true});
   wrapper.props.onCancel({preventDefault(){}});assert.equal(dismissed,true);cleanup();assert.deepEqual(events,['modal','close','focus']);
 });
 

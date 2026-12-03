@@ -82,24 +82,39 @@ function fixInkOn(color,surfaces){
   for(let t=0;t<1;t+=.05){const c=mixHex(color,ink,t);if(surfaces.every(s=>contrast(c,s)>=4.5))return c;}
   return ink;
 }
-// Moves each failing color only as far as needed; surfaces move only when no ink can pass.
-function fixPalette(palette,only,family,side){
-  const q={...palette,textRoles:{...palette.textRoles}};
-  const inText=k=>Object.hasOwn(q.textRoles,k),get=k=>inText(k)?q.textRoles[k]:q[k],put=(k,v)=>{if(inText(k))q.textRoles[k]=v;else q[k]=v;};
-  for(let round=0;round<80;round++){
-    const bad=readabilityIssues(q,family,side).filter(k=>!only||k===only);if(!bad.length)break;
-    const ink=inkTarget([q.bg,q.surface]);let stuck=false;
-    for(const k of bad){
-      const start=get(k),transparent=alphaRole(k)&&alphaByte(start)!==255,paint=palettePaint(q,family,side);
-      const target=transparent?legibleInk(k==='tableStripe'?paint.rowInk:q.text):['highlight','sidebar','tableStripe'].includes(k)?q.bg:ink;let done=false;
-      for(let t=.05;t<=1.001&&!done;t+=.05){const mix=mixHex(start,target,Math.min(t,1));put(k,transparent?mix+start.slice(7):mix);done=!readabilityIssues(q,family,side).includes(k);}
-      if(!done&&transparent){put(k,start);continue;} // Changing opacity or the page behind the user's overlay is not a color fix.
-      if(!done)stuck=true;
+// Keep the seed guards as well as every failing painted pair (not just the current minimum).
+function repairChecks(d,side,layout){
+  const bad=new Map(readabilityIssues(d[side],d.family,side).map(edit=>[edit,{edit,ratio:0}]));
+  if(typeof previewWorstPair==='function')previewWorstPair(d,side,layout,null,pair=>{
+    const key=pair.ink+'/'+pair.bg;if(pair.ratio<Math.min(4.5,bad.get(key)?.ratio??Infinity))bad.set(key,pair);
+  });
+  return bad;
+}
+const relevantCheck=(c,k)=>!k||[c.edit,c.ink,c.bg].includes(k)||(!c.bg&&['bg','surface'].includes(k));
+function fixPalette(palette,only,family,side,d=preset(family),layout){
+  let p=palette,bad=repairChecks({...d,[side]:p},side,layout);
+  const base=themePart(family,side);
+  while(bad.size){
+    // A changed seed can flip the code card from light to dark while Calm's paper stays light.
+    const targets=Array.from(bad).filter(([,c])=>relevantCheck(c,only));if(!targets.length)break;
+    const surfaces=['bg','surface'],edits=targets.map(([,c])=>c.edit);
+    const keys=new Set(only?[only,...(surfaces.includes(only)?edits:[])]:[...surfaces.filter(k=>p[k]!==base[k]),...edits]);
+    let changed=false;
+    for(const k of keys){
+      const nested=Object.hasOwn(p.textRoles,k),start=nested?p.textRoles[k]:p[k]??({sidebar:sidebarTone,highlight:highlightColor,tableStripe:stripeColor,error:p=>colors(p).destructive,selection:p=>p.accent}[k]?.(p));
+      if(!rgbaColor(start))continue;
+      for(let step=1;step<=20&&!changed;step++)for(const end of ['#000000','#FFFFFF']){
+        const v=mixHex(start,end,step/20)+start.slice(7),q=nested?{...p,textRoles:{...p.textRoles,[k]:v}}:{...p,[k]:v};
+        const next=repairChecks({...d,[side]:q},side,layout);
+        // Termination: each accepted edit clears a check without creating or worsening another.
+        if(!targets.some(([id])=>!next.has(id))||Array.from(next).some(([id,c])=>!bad.has(id)||c.ratio<bad.get(id).ratio))continue;
+        p=q;bad=next;changed=true;break;
+      }
+      if(changed)break;
     }
-    if(stuck){only=undefined;const away=ink==='#FFFFFF'?'#000000':'#FFFFFF';q.surface=mixHex(mixHex(q.surface,q.bg,.25),away,.08);q.bg=mixHex(q.bg,away,.08);}
-    else if(bad.every(k=>alphaRole(k)&&get(k)===palette[k]))break;
+    if(!changed)break;
   }
-  return q;
+  return p;
 }
 // Hermes paints a theme through these mixes (applyTheme + styles.css); the preview needs the same result.
 const chromePaint=bg=>isDark(bg)?`color-mix(in srgb, ${bg} 74%, #0d0d0e)`:`color-mix(in srgb, ${bg} 92%, #f3f3f3)`;

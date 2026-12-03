@@ -89,18 +89,24 @@
       const side=current?nativeMode:(mode==='system'?appearance.resolvedMode:mode);
       const tokensFor=s=>nativeFor(target.theme)?.[s]??(baseline?.colors?(s==='dark'?{...baseline.colors,...baseline.darkColors}:baseline.colors):undefined);
       const liveColors=tokensFor(side);
-      const previewColor=(selector,property)=>{const node=globalThis.document?.querySelector?.(('[data-okuma-preview] '+selector).trim());return node?cssHex(globalThis.getComputedStyle(node)[property]):null;};
+      const previewColor=(selector,property)=>{const node=root?.querySelector(`[data-rt-side="draft"] ${selector}, #rt-preview ${selector}`);return node?cssHex(globalThis.getComputedStyle(node)[property]):null;};
       const currentInks=current?Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label])):{};
       const surfacesFor=s=>{const tokens=tokensFor(s);if(!hex(tokens?.background)||!hex(tokens?.card)||globalThis.document?.documentElement?.hasAttribute('data-hermes-glass'))return [];
         return [chatGround({bg:tokens.background}),codeCardBg({bg:tokens.background,surface:tokens.card})];};
       const shapeBad=!!shapeProblem(draft);
       const hardToRead=shapeBad?[]:current?Object.entries(currentInks).filter(([s,c])=>hex(c)&&surfacesFor(s).some(bg=>contrast(c,bg)<4.5)).map(([s])=>s+':label')
-        :['light','dark'].flatMap(s=>readabilityIssues(draft[s],family,s).map(k=>s+':'+k));
-      const invalidEntry=colorKey&&hexDraft!==null&&!roleHex(colorKey,colorText(hexDraft,true));
+        :['light','dark'].flatMap(s=>[...new Set(Array.from(repairChecks(draft,s,layoutDraft).values(),c=>s+':'+c.edit))]);
+      const entryProblem=pickerDraftProblem(colorKey,hexDraft,opacityDraft);
       const appearanceUnsafe=appearanceProtected();
-      const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):colorKey&&opacityDraft!==null&&!validOpacity(opacityDraft)?uiText('Enter 0–100%.'):invalidEntry?uiText('Enter a valid color.'):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
+      const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):entryProblem?uiText(entryProblem):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
       const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
-      const saveChanges=async()=>{if(await commitLook(look)&&colorKey)closeColor();refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
+      // A keyboard Save disables its own button and the panel is inert until the write settles, so the effect hands focus on once the panel is usable.
+      // The browser can still report the disabled Save as active for a frame; it is released first so the hand-off sees focus as nowhere.
+      const [handoff,setHandoff]=useState(null);
+      useEffect(()=>{if(handoff&&!saving&&!store.loading){setHandoff(null);const a=document.activeElement;if(a?.matches(':disabled'))a.blur();refocus(handoff);}},[handoff,saving,store.loading]);
+      const saveChanges=async e=>{const keys=byKeys(e),k=colorKey,ok=await commitLook(look);if(ok&&k)closeColor();
+        if(keys)setHandoff(ok&&k?`[data-role="${k}"]`:tab==='Themes'?'.rt-tile[aria-pressed=true], .rt-panel .rt-add':'[role=tab][aria-selected=true]');
+        else refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');};
       // Each step keeps its inverse until the last read-back and host change succeed.
       // If the host also refuses compensation, name the unconfirmed pieces instead of claiming a rollback.
       const reportFailure=failed=>say(failed.length?failureText(t,failed):'Not saved');
@@ -197,12 +203,21 @@
         commit(d0=>{const d=d0.family==='Current'?toCustom(d0,colors??hermesColors()):d0;return isTextRole(k)?{...d,[side]:{...d[side],textRoles:{...d[side].textRoles,[k]:v}}}:{...d,[side]:{...d[side],[k]:v}};});
       };
       // The picker is a page of its own in the panel; the settings page gets its scroll position back when the picker closes.
-      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
+      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel [data-rt-side="draft"] .chat, .rt-panel #rt-preview .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
       const closeColor=()=>{const k=colorKey;setColorKey(null);setHexDraft(null);
         // Focus goes back to the color's button only while it is nowhere: a field the user reached in the meantime keeps it.
         afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=mainScroll;const a=document.activeElement;if(!a||a===document.body||!a.isConnected)body?.querySelector(`[data-role="${k}"]`)?.focus({preventScroll:true});});};
-      const fixAll=()=>{say('');if(current){setEditedType(true);set(d=>{const n={...d};for(const s of ['light','dark'])if(hex(d[s]?.textRoles?.label))n[s]={textRoles:{label:fixInkOn(d[s].textRoles.label,surfacesFor(s))}};return n;});}
-        else commit(d=>({...d,light:fixPalette(d.light,undefined,d.family,'light'),dark:fixPalette(d.dark,undefined,d.family,'dark')}));};
+      const repair=(sides,only)=>{const next={...draft};let remaining=false;
+        for(const s of sides){next[s]=fixPalette(draft[s],only,family,s,draft,layoutDraft);
+          remaining||=Array.from(repairChecks(next,s,layoutDraft).values()).some(c=>relevantCheck(c,only));}
+        if(sides.some(s=>next[s]!==draft[s]))commit(()=>next);
+        const warning='Auto-fix cannot clear every contrast check; adjust the text or surface color.';
+        if(remaining)panelTR[warning]='Otomatik düzeltmeden sonra düşük kontrast kaldı; metin veya zemin rengini değiştirin.';
+        say(remaining?warning:'');};
+      const fixAll=e=>{say('');if(current){setEditedType(true);set(d=>{const n={...d};for(const s of ['light','dark'])if(hex(d[s]?.textRoles?.label))n[s]={textRoles:{label:fixInkOn(d[s].textRoles.label,surfacesFor(s))}};return n;});}
+        else repair(['light','dark']);
+        // Fix all leaves the page once every check passes; a keyboard press then lands on the first color it was offered for.
+        if(byKeys(e))refocus(`[data-role="${(hardToRead.find(x=>x.startsWith(side+':'))??hardToRead[0])?.split(':')[1]}"]`);};
 
       const onPreset=!current&&!look&&samePalette(draft,preset(family));
       // A deleted theme that is still applied keeps showing its colors but belongs to no card, so it never becomes Custom.

@@ -6,12 +6,14 @@ test('Saved and Draft scroll independently; only Draft paints its on-scroll thum
   const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});
   const open=host(bundle),browser=await launch();t.after(()=>browser.close());
   const {p,close}=await open(browser);try{
-    await p.getByRole('button',{name:'Beacon',exact:true}).click();await p.getByRole('tab',{name:'Layout'}).click();
-    await p.locator('#layout-appearance>summary').click();await p.locator('#geometry-scrollbar>summary').click();
+
+    await p.setViewportSize({width:1440,height:660});
+    await p.getByRole('button',{name:'Beacon',exact:true}).click();await p.getByRole('button',{name:'Dark',exact:true}).click();await p.getByRole('tab',{name:'Layout'}).click();
+    await p.locator('#layout-scrollbar>summary').click();
     await p.getByRole('switch',{name:'Customize scrollbar'}).click();await p.getByRole('switch',{name:'Show track'}).click();
     await p.getByRole('combobox',{name:'Visibility'}).selectOption('scroll');
     await p.getByRole('button',{name:'Compare',exact:true}).click();
-    const chats=p.locator('dialog .rt-compare-paper>.rt-chat');await expect(chats).toHaveCount(2);
+    const chats=p.locator('.rt-compare-content .rt-compare-paper>.rt-chat');await expect(chats).toHaveCount(2);
     const [saved,draft]=await chats.all();assert.equal(await saved.innerText(),await draft.innerText());
     const state=el=>({height:el.clientHeight,content:el.scrollHeight,top:el.scrollTop,marked:el.hasAttribute('data-rt-geometry-scrolling'),
       paper:getComputedStyle(el.parentElement).backgroundColor,thumb:getComputedStyle(el,'::-webkit-scrollbar-thumb').backgroundColor,track:getComputedStyle(el,'::-webkit-scrollbar-track').backgroundColor});

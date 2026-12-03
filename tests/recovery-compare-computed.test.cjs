@@ -18,7 +18,7 @@ test('Save and reverse System colors: only the matching Compare card changes pai
       const button=name=>p.getByRole('button',{name,exact:true});
       const save=async()=>{await button('Save').click();await expect(p.locator('.rt-foot [aria-live]')).toHaveText('Saved');};
       const cards=async()=>{
-        await button('Compare').click();const dialog=p.getByRole('dialog'),papers=dialog.locator('.rt-compare-paper');
+        await button('Compare').click();const dialog=p.locator('.rt-compare-content'),papers=dialog.locator('.rt-compare-paper');
         await expect(dialog.getByRole('combobox')).toHaveValue('sample');await expect(papers).toHaveCount(2);
         const [a,b]=await papers.all();assert.equal(await a.locator('.rt-chat').innerText(),await b.locator('.rt-chat').innerText());
         const colors=[await a.evaluate(paint),await b.evaluate(paint)];await p.keyboard.press('Escape');await expect(dialog).not.toBeVisible();return colors;

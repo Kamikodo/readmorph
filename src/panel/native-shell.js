@@ -20,12 +20,56 @@ function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inhe
   };
   const names=['bg','card','sidebar','tablelines','tablerows','text','secondary','headings','bold','links','code','accent','highlight','selection','errors'];
   const style=Object.fromEntries(allRoles.map(([k],i)=>['--'+names[i],color(k)]));
+  const fixed=!native&&fixedGraphite(d,side),fixedDark=fixed&&side==='dark',calm=d.family==='Calm';
+  const paint=native?null:palettePaint(p,d.family,side),ground=paint?.ground??(hex(tokens?.background)?chatGround({bg:tokens.background}):style['--bg']);
+  const band=side==='dark'?'#2B2E30':'#ECEEEF',card=fixedDark?graphiteRenkleri.codeCard:!native?codeCardBg(p):hex(tokens?.background)&&hex(tokens?.card)?codeCardBg({bg:tokens.background,surface:tokens.card}):style['--card'];
   if(native)style['--rt-body-fill']='color-mix(in srgb,currentColor 94%,transparent)';
-  if(hex(tokens?.background))style['--rt-painted-bg']=chromePaint(tokens.background);
-  if(!native){const paint=palettePaint(p,d.family,side);style['--rt-painted-bg']=paint.ground;style['--rt-row-ink']=paint.rowInk;}
-  Object.assign(style,{'--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':type.codeSize*.91+'%','--rt-lig':type.ligatures==='off'?'none':'normal','--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):'var(--code)','--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):'var(--links)'});
+  else {
+    if(calm&&p.text===themePart('Calm',side).text)style['--text']=paint.rowInk;
+    style['--tablerows']=p.tableStripe??(calm?band:mixHex(ground,fixedDark?'#FFFFFF':p.text,.05));
+    if(fixedDark)style['--sidebar']=p.sidebar??ground;
+    if(fixed)style['--selection']=side==='dark'?'#339CFF38':'#0285FF38';
+  }
+  Object.assign(style,{colorScheme:side,'--rt-painted-bg':ground,'--rt-row-ink':paint?.rowInk??style['--text'],
+    '--rt-code-card':card,'--rt-inline-bg':native?'var(--ui-inline-code-background,var(--card))':fixedDark?card:isDark(p.bg)?mixHex(ground,'#FFFFFF',.07):mixHex(ground,'#141414',.05),
+    '--rt-header':calm?band:style['--card'],'--rt-header-ink':calm?paint.rowInk:style['--headings'],
+    '--rt-selection-ink':native?(tokens?.midgroundForeground??'var(--dt-midground-foreground,HighlightText)'):fixed?p.text:legibleInk(style['--selection']),
+    '--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':'.91em','--rt-lig':type.ligatures==='off'?'none':'normal',
+    '--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):style['--code'],'--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):style['--links']});
+  if(previewSystemColors(d))Object.assign(style,{'--bg':'Canvas','--rt-painted-bg':'Canvas','--card':'Canvas','--rt-code-card':'Canvas','--rt-inline-bg':'Canvas','--rt-header':'Canvas','--tablerows':'Canvas','--sidebar':'Canvas',
+    '--text':'CanvasText','--secondary':'CanvasText','--headings':'CanvasText','--bold':'CanvasText','--code':'CanvasText','--rt-row-ink':'CanvasText','--rt-header-ink':'CanvasText','--rt-syntax':'CanvasText','--rt-keyword':'CanvasText','--rt-body-fill':'currentColor','--links':'LinkText','--accent':'Highlight','--selection':'Highlight','--rt-selection-ink':'HighlightText','--highlight':'Mark','--errors':'CanvasText','--tablelines':'CanvasText'});
   const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em'};
   return {style,chatStyle,native,tokens};
+}
+function previewSystemColors(d){return d.unified?.highContrast||d.unified?.systemColors||globalThis.matchMedia?.('(forced-colors: active)').matches;}
+function validPreviewPalette(p){return !!p&&yaziRenkleri.validate(p).canSave&&['highlight','selection','sidebar','tableStripe','tableLine'].every(k=>!(k in p)||roleHex(k,p[k]));}
+// Compare and the editor inspect the same paint tokens as the sample, not the palette seeds.
+function previewWorstPair(d,side,layout,role,visit){
+  if(d.family==='Current'||previewSystemColors(d)||!validPreviewPalette(d[side]))return null;
+  const {style:s}=nativePreviewModel(d,side,d.scale,{}),ground=s['--rt-painted-bg'],card=s['--rt-code-card'],text=s['--text'];
+  let worst=null;
+  const add=(ink,bg,fg,fill,edit=ink)=>{
+    if(role&&role!==ink&&role!==bg&&role!==edit)return;
+    const ratio=overlayRatio(fg,fill,ground);
+    if(!Number.isFinite(ratio))return;
+    const pair={ink,bg,ratio,edit};visit?.(pair);if(!worst||ratio<worst.ratio)worst=pair;
+  };
+  add('text','bg',text,ground);
+  add('text','bg',blend(d[side].text,ground,.94),ground);
+  add('text','surface',blend(d[side].text,card,.94),card);
+  for(const [k,v] of [['muted','--secondary'],['heading','--headings'],['label','--bold'],['link','--links'],['error','--errors']])add(k,'bg',s[v],ground);
+  add('heading','surface',s['--rt-header-ink'],s['--rt-header']);
+  add('inlineCode','Inline code background',s['--code'],s['--rt-inline-bg']);
+  if(d.codeColors!==false){for(const [k,v] of [['heading','--headings'],['label','--bold'],['link','--links'],['inlineCode','--code'],['muted','--secondary']])add(k,'surface',s[v],card);}
+  else for(const v of ['--rt-syntax','--rt-keyword'])add('Hermes syntax','surface',s[v],card,'surface');
+  add('text','sidebar',text,s['--sidebar'],'sidebar');
+  add('text','highlight',text,s['--highlight'],'highlight');
+  if(layout?.stripedRows!==false)add('text','tableStripe',s['--rt-row-ink'],s['--tablerows'],'tableStripe');
+  add('Selection text','selection',s['--rt-selection-ink'],s['--selection'],'selection');
+  add('Button text','accent',legibleInk(s['--accent']),s['--accent'],'accent');
+  // Decorative lines have a ratio in their own editor, never a text minimum.
+  if(role==='tableLine')add(role,'bg',s['--tablelines'],ground);
+  return worst;
 }
 function NativeReadingPane(api){return unifiedReadingControls(api,api.tab);}
 function nativePane(api,tab){
@@ -33,7 +77,7 @@ function nativePane(api,tab){
     case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
     case 'Typography': return api.typography();
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
-    case 'Layout': return [api.layoutView('Conversation'),h(unifiedLayoutControls,{...api,key:'geometry'}),api.layoutView('Behavior'),api.layoutView('actions')];
+    case 'Layout': return api.layoutView(api.ui);
     default: return h(NativeReadingPane,{...api,tab});
   }
 }

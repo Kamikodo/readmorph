@@ -9,20 +9,26 @@ const make=(env,body)=>Function(...Object.keys(env),body)(...Object.values(env))
 for(const lang of ['en','tr'])test('Layout: complete, unique control groups and independent drafts ('+lang+')',()=>{
   const groups=Function(read('addons/layout')+';return duzen.groups')(),draft={unified:{nav:true,scrollWidth:10,trackVisible:true},codexStyle:true};
   let flags={sidebarEdges:false,wrapCode:false,messageBubble:true};
-  const env={h,t:k=>k==='sampleLocale'?lang:k,uiText:v=>v,group:(spec,open,...kids)=>ui.group({label:spec.label??spec,open,children:kids}),
-    toggle:(label,checked,onClick,disabled)=>h('switch',{label,checked,onClick,disabled}),setting:(label,child)=>h('label',{label},child),seg:()=>h('segment'),button:label=>h('button',{label}),
-    layoutGroups:groups,layout:{spacing:'normal'},spacings:[],layoutDraft:flags,setLayoutDraft:fn=>{flags=fn(flags)},say:()=>{},short:{},ShortAnswers:()=>{},layoutDirty:false,current:false,draft};
+  // V8.2: the registered layoutView mounts one owner, eight sibling groups. Group labels are translated by the real widget, so ids identify them here.
+  const shared={uiText:v=>v,spacings:[],normalizeLayout:()=>({})};
+  const controls=make(shared,read('addons/unified-geometry')+read('panel/unified-geometry')+';return unifiedLayoutControls');
+  const env={h:(tag,props,...kids)=>tag===controls?tag(props):h(tag,props,...kids),t:k=>k==='sampleLocale'?lang:k,unifiedLayoutControls:controls,
+    layout:{spacing:'normal'},changeLayout:(key,value)=>{env.layout[key]=value},layoutDraft:flags,setLayoutDraft:fn=>{flags=fn(flags)},say:()=>{},short:{},ShortAnswers:()=>{},layoutDirty:false,current:false,draft,change:(key,value)=>{draft[key]=value}};
   const views=read('panel/views'),layoutView=make(env,views.slice(views.indexOf('const layoutView='))+';return layoutView');
-  const controls=Function(read('addons/unified-geometry')+read('panel/unified-geometry')+';return unifiedLayoutControls')();
-  const nativePane=make({unifiedLayoutControls:controls,h:(tag,props)=>tag(props)},read('panel/native-shell')+';return nativePane');
-  const tree=walk(nativePane({...env,layoutView,ui,change:(key,value)=>{draft[key]=value}},'Layout'));
-  const labels=lang==='tr'?['Sohbet','Görünüm','Davranış']:['Conversation','Appearance','Behavior'];
-  const sections=tree.filter(n=>labels.includes(n.props.label));A.deepEqual(sections.map(n=>n.props.label),labels);
+  const nativePane=make({},read('panel/native-shell')+';return nativePane');
+  const tree=walk(nativePane({layoutView,ui},'Layout'));
+  const ids=['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id);
+  const sections=tree.filter(n=>n.tag==='group');A.deepEqual(sections.map(n=>n.props.id),ids);A.deepEqual(sections.map(n=>n.props.open),ids.map(id=>id==='layout-chat'));
+  A.deepEqual(sections.slice(5).map(n=>n.props.label),lang==='tr'?['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']:['Corners & borders','Shadows','Scrollbar']);
   const switches=tree.filter(n=>n.tag==='switch'),byLabel=l=>switches.find(n=>n.props.label===l);
-  for(const {key} of groups){const label=({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??key;A.equal(switches.filter(n=>n.props.label===label).length,1,key);}
-  A.ok(walk(sections[0]).some(n=>n.props.label==='Content spacing'));A.ok(walk(sections[2]).some(n=>n.tag===env.ShortAnswers));
-  A.deepEqual(walk(sections[1]).map(n=>n.props['data-rt-geometry-group']).filter(Boolean),['radius','border','shadow','density','scrollbar']);
-  A.ok(byLabel('Chat scrollbar').props.disabled);byLabel('wrapCode').props.onClick();A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
+  const legacy=key=>({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??key,names=groups.map(g=>legacy(g.key));
+  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,1,key);
+  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='switch'&&names.includes(n.props.label)).map(n=>n.props.label)),
+    [['messageBubble','composer','smallImages','replyFooter'],['wrapCode'],['tableLines','stripedRows','tableCopy','wideTables'],['Sidebar styling','Menus & dialogs'],[],['roundedRoomy'],[],['Chat scrollbar']]);
+  A.ok(walk(sections[4]).some(n=>n.props.label==='Content spacing'));
+  A.equal(tree.filter(n=>n.tag===env.ShortAnswers).length,1);A.ok(!sections.some(s=>walk(s).some(n=>n.tag===env.ShortAnswers)));
+  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,0,0,2,3,3,3]);
+  A.ok(byLabel('Chat scrollbar').props.disabled);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
   tree.find(n=>n.tag==='range'&&n.props.label===(lang==='tr'?'Köşe yarıçapı':'Corner radius')).props.onChange(17);
   A.deepEqual(draft.unified,{radius:17,nav:true,scrollWidth:10,trackVisible:true});
   for(const label of ['Reset layout','Disable Codex style'])A.equal(tree.filter(n=>n.props.label===label).length,1);

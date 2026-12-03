@@ -33,6 +33,14 @@ function colorText(raw,short=false){
  }
  return rgbaHex([...rgb,Math.round(a*255)]);
 }
+// The input and the Save action use the same verdict; closing the editor discards only unfinished input.
+function pickerDraftProblem(key,raw,opacity){
+  if(!key)return '';
+  if(opacity!==null&&!validOpacity(opacity))return 'Enter 0–100%.';
+  if(raw===null)return '';
+  const value=colorText(raw,true);
+  return roleHex(key,value)?'':value?'This role requires an opaque color.':'Enter a valid color.';
+}
 function formatColor(c,format){
  if(format==='HEX')return c.toUpperCase();
  const rgb=rgbChannels(c),a=alphaByte(c),fmt=n=>Number(n.toFixed(4));

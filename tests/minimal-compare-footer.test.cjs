@@ -21,10 +21,10 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   assert.equal(save.textContent,tr?'Kaydet':'Save');assert.equal(discard.textContent,tr?'Vazgeç':'Discard');assert.ok(save.disabled&&discard.disabled);
   assert.equal(el('.rt-byline>span').textContent,'Designed by Kamikodo');assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
   await click('[aria-label="Beacon"]');assert.equal(status.textContent,tr?'Kaydedilmemiş değişiklikler':'Unsaved changes');
-  await click('#compare');const dialog=el('dialog[open]');assert.equal(dialog.closest('[data-okuma-preview]'),null);
-  assert.equal(el('dialog select').getAttribute('aria-label'),tr?'İçerik kaynağı':'Content source');
+  await click('#compare');const dialog=el('.rt-preview-workspace .rt-compare-content');assert.equal(dialog.closest('[data-okuma-preview]'),null);assert.equal(d.querySelector('dialog[open]'),null);
+  assert.equal(el('.rt-compare-content select').getAttribute('aria-label'),tr?'İçerik kaynağı':'Content source');
   assert.deepEqual([...dialog.querySelectorAll('.rt-compare-grid h3')].map(h=>h.textContent),tr?['Kayıtlı','Taslak']:['Saved','Draft']);
   const papers=dialog.querySelectorAll('.rt-compare-paper>.rt-chat');assert.equal(papers.length,2);assert.ok(papers[0].textContent);assert.equal(papers[0].textContent,papers[1].textContent);
-  await click('dialog .rt-dialog-head button');assert.equal(d.activeElement,el('#compare'));await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);
+  await React.act(async()=>el('.rt-compare-content select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(d.activeElement,el('#compare'));await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);
   await click('[aria-label="Beacon"]');await click('.rt-foot .primary');assert.equal(status.textContent,tr?'Kaydedilmedi':'Not saved');assert.ok(status.hasAttribute('data-save-error'));
 });

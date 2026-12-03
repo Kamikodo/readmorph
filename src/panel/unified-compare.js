@@ -1,71 +1,45 @@
 // Module-scope @part after panel/controls.js. Both views are read-only projections.
 const unifiedCopy=(api,en,tr)=>api.t?.('sampleLocale')==='tr'?tr:en;
-function unifiedPalette(d,side) {
-  const p=d[side];
-  if (!p || !yaziRenkleri.validate(p).canSave || ['highlight','selection','sidebar','tableStripe','tableLine'].some(k=>k in p&&!roleHex(k,p[k]))) return null;
-  const {ground,rowInk}=palettePaint(p,d.family,side), fixed=fixedGraphite(d,side), dark=side==='dark', calm=d.family==='Calm';
-  const band=dark?'#2B2E30':'#ECEEEF';
-  return {p,ground,rowInk,card:fixed&&dark?graphiteRenkleri.codeCard:codeCardBg(p),
-    body:calm&&p.text===themePart('Calm',side).text?rowInk:p.text,
-    link:calm?(dark?'#A9C7D6':'#395B70'):p.textRoles.link,
-    sidebar:fixed&&dark?(p.sidebar??'#181818'):sidebarTone(p),
-    header:calm?band:p.surface,headerInk:calm?rowInk:p.textRoles.heading,
-    stripe:p.tableStripe??(calm?band:mixHex(ground,fixed&&dark?'#FFFFFF':p.text,.05)),
-    mark:highlightColor(p), selection:fixed?(dark?'#339CFF38':'#0285FF38'):(p.selection??p.accent),
-    selectionInk:fixed?p.text:legibleInk(p.selection??p.accent),line:tableLineColor(p,fixed&&dark),error:colors(p).destructive};
-}
-// Only modeled text/background pairs. A decorative table hairline has no text minimum.
-function unifiedWorstPair(d,side,layout) {
-  if (d.family==='Current'||d.unified?.systemColors||d.unified?.highContrast||globalThis.matchMedia?.('(forced-colors: active)').matches) return null;
-  const q=unifiedPalette(d,side); if(!q)return null;
-  const {p,ground,card}=q;
-  let worst=null;
-  const add=(ink,bg,fg,fill,edit=ink)=>{const ratio=overlayRatio(fg,fill,ground);if(Number.isFinite(ratio)&&(!worst||ratio<worst.ratio))worst={ink,bg,ratio,edit};};
-  add('text','bg',q.body,ground);
-  add('text','bg',blend(p.text,ground,.94),ground);
-  add('text','surface',blend(p.text,card,.94),card);
-  for(const [k,c] of [['muted',p.muted],['heading',p.textRoles.heading],['label',p.textRoles.label],['link',q.link],['error',q.error]])add(k,'bg',c,ground);
-  add('heading','surface',q.headerInk,q.header);
-  const inline=isDark(p.bg)?mixHex(ground,'#FFFFFF',.07):mixHex(ground,'#141414',.05);
-  add('inlineCode','surface',p.textRoles.inlineCode,fixedGraphite(d,side)&&side==='dark'?card:inline);
-  if(d.codeColors!==false)for(const k of ['heading','label','link','inlineCode','muted'])add(k,'surface',p.textRoles[k]??p[k],card);
-  add('text','sidebar',p.text,q.sidebar,'sidebar');
-  add('text','highlight',p.text,q.mark,'highlight');
-  if(layout?.stripedRows!==false)add('text','tableStripe',q.rowInk,q.stripe,'tableStripe');
-  add('Selection text','selection',q.selectionInk,q.selection,'selection');
-  add('Button text','accent',legibleInk(p.accent),p.accent,'accent');
-  return worst;
-}
+const unifiedWorstPair=previewWorstPair;
 // Append beside colorsView(), not instead of it: the existing Fix all keeps its checks and handler.
 function unifiedContrastView(api) {
   const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
-  const label=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??(k==='Selection text'?unifiedCopy(api,k,'Seçim metni'):unifiedCopy(api,k,'Düğme metni')));
+  const label=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??unifiedCopy(api,k,{'Selection text':'Seçim metni','Button text':'Düğme metni','Hermes syntax':'Hermes sözdizimi','Inline code background':'Satır içi kod zemini'}[k]));
   return h('section',{'aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
-    pair?h('p',{},pair.ratio.toFixed(2)+':1 · '+label(pair.ink)+' / '+label(pair.bg)):h('p',{},uiText('Contrast unavailable')),
+    h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+label(pair.ink)+' / '+label(pair.bg):uiText('Contrast unavailable')),
     pair&&h('button',{type:'button',onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},unifiedCopy(api,'Edit color','Rengi düzenle')+' · '+label(pair.edit)));
 }
 
-function unifiedColumn(api,kind,content) {
-  const {h}=api,d=api[kind],saved=kind==='saved',label=saved?unifiedCopy(api,'Saved look','Kayıtlı görünüm'):unifiedCopy(api,'Draft','Taslak');
-  const mode=saved?d.mode:api.mode??d.mode,side=mode==='system'?api.appearance?.resolvedMode:mode,original=d.family==='Current';
-  const heading=saved?unifiedCopy(api,'Saved','Kayıtlı'):label;
-  const q=!original&&unifiedPalette(d,side),missing=()=>h('section',{key:kind,'aria-label':label},h('h3',{},heading),uiText('Original palette unavailable for this mode.'));
-  if(!['dark','light'].includes(side)||(!original&&!q))return missing();
-  const type=d.readingLayout,layout=normalizeLayout(saved?api.appliedLayout:api.layoutDraft),scale=(saved?api.scale:api.percent)??d.scale;
-  const {style,chatStyle:body,tokens}=nativePreviewModel(d,mode,scale,{nativeMode:side,resolvedMode:side,tokensFor:api.tokensFor,inheritedLine:api.inheritedLine});if(original&&!tokens)return missing();
-  const paint={...style,...(q?{'--text':q.body,'--links':q.link,'--tablerows':q.stripe,'--sidebar':q.sidebar,'--selection':q.selection}:{}),colorScheme:side,
-    '--rt-selection-ink':q?.selectionInk??tokens?.midgroundForeground,'--rt-header':q?.header??'var(--card)','--rt-header-ink':q?.headerInk??'var(--headings)',
-    '--rt-code-card':q?.card??'var(--card)','--ink':'var(--text)','--muted':'var(--secondary)','--panel':'var(--card)','--line':'var(--tablelines)',
-    color:'var(--text)'};
-  const flags=Object.keys(layout).filter(key=>layout[key]).join(' '), chat={className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:body};
-  // This HTML branch accepts ONLY the shipped bilingual fixture. Real text is always a React child.
-  const article=content.sample?h('div',{...chat,onClick:api.sampleClick,dangerouslySetInnerHTML:{__html:v9Sample(api.t?.('sampleLocale')==='tr',api.short?.enabled).replace(/id="rt-v9-([\w]+)"/g,'data-rt-example="$1"')}}):
-    h('div',chat,content.text.split(/(?<=\n\n)/).map((s,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},s)));
-  const scrollMode=d.unified?.scrollVisibility==='scroll';let detach;
-  return h('section',{key:kind,'aria-label':label},h('h3',{},heading),
-    h('div',{className:'preview rt-compare-paper'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rm-colors':d.unified?.systemColors?'':undefined,'data-layout-flags':flags,'data-rt-codex':d.codexStyle?'true':undefined,style:paint,
-    ref:scrollMode?node=>{detach?.();if(node)detach=unifiedGeometry.apply(node,d.unified,type.spacing);}:undefined},
-    !scrollMode&&h('style',{},unifiedGeometry.css('preview',d.unified,type.spacing)),article));
+// Only shipped fixture variants are cached. Stable __html props keep the DOM
+// (including reading targets and selections) intact while the inspector edits a draft.
+const previewFixtures=new Map();
+function previewFixture(tr,short,card){
+  const key=[tr,short,card].join(':');
+  if(!previewFixtures.has(key)){const html=v9Sample(tr,short);previewFixtures.set(key,{__html:card?html.replace(/id="rt-v9-(\w+)"/g,'data-rt-example="$1"'):html});}
+  return previewFixtures.get(key);
+}
+function UnifiedPaper({api,kind,content,children}){
+  const {h}=api,card=kind!=='preview',saved=kind==='saved',d=card?api[kind]:api.displayed;
+  const layout=saved?normalizeLayout(api.appliedLayout):card?api.layoutDraft:api.previewLayout;
+  const mode=saved?d.mode:card?api.mode:api.previewMode,scale=saved?api.scale:card?api.percent:api.previewScale,side=mode==='system'?api.appearance.resolvedMode:mode;
+  const env={nativeMode:saved?side:api.nativeMode,resolvedMode:api.appearance.resolvedMode,tokensFor:saved?api.savedTokensFor:api.tokensFor,inheritedLine:api.inheritedLine};
+  const valid=d.family==='Current'||validPreviewPalette(d[side]),pv=valid?nativePreviewModel(d,mode,scale,env):{},prefs=d.unified,prefsKey=JSON.stringify(prefs),spacing=d.readingLayout.spacing;
+  const missing=!valid||(pv.native&&!pv.tokens&&(saved||api.nativeMissing)),html=content.sample&&!missing?previewFixture(api.t('sampleLocale')==='tr',api.short?.enabled,card):null;
+  const [node,setNode]=useState(null),[clip,setClip]=useState(null);
+  useEffect(()=>{if(node&&!api.busy)return unifiedGeometry.apply(node,prefs,spacing);},[node,prefsKey,spacing,api.busy]);
+  useEffect(()=>{if(html)return bindSampleReading(node,prefs);
+    // A source switch disposes the sample reader (and its marks). Plain text only needs the marks.
+    if(node)for(const [key,attr] of [['systemColors','colors'],['highContrast','contrast'],['reduceMotion','motion']])node.toggleAttribute('data-rm-'+attr,!!prefs?.[key]);
+  },[node,prefsKey,html]);
+  useEffect(()=>{if(!clip)return;const align=()=>{const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
+    align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
+    return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);
+  const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
+  const chat={className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
+  return h('section',{id:card?undefined:'rt-preview',ref:setNode,className:'preview'+(card?' rt-compare-paper':'')+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,
+    style:pv.style},
+    glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),
+    html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,missing?uiText('Original palette unavailable for this mode.'):h('p',{style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},content.text)),children);
 }
 
 // No history reads: an invalid/ambiguous identity is not a request to display another response.
@@ -76,18 +50,27 @@ function unifiedSnapshot(chat){
   return s;
 }
 function unifiedCompareView(api) {
-  const {h}=api,[opened,setOpened]=useState(null);
+  const {h,comparing,setComparing,root}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(false);
+  useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=650));observer.observe(root);return ()=>observer.disconnect();},[root]);
+  const visible=!mobile||expanded;
   const open=e=>{
+    if(comparing){setExpanded(true);return;}
     const snap=unifiedSnapshot(api.unifiedChat);
     const last=snap?.responses.at(-1),passage=snap?.selection||'',owners=passage?snap.responses.filter(r=>r.text.includes(passage)):[];
-    setOpened({trigger:e.currentTarget,initial:{key:snap?.sessionKey,source:passage?'selection':last?'r:'+last.id:'sample',passage,owner:owners.length===1?owners[0].id:null}});
+    setExpanded(true);e.currentTarget.focus();setComparing({trigger:e.currentTarget,key:snap?.sessionKey,source:passage?'selection':last?'r:'+last.id:'sample',passage,owner:owners.length===1?owners[0].id:null});
   };
-  return h('div',{className:'rt-compare-launch'},h('button',{type:'button',id:'compare',className:'quiet','aria-haspopup':'dialog',onMouseDown:e=>e.preventDefault(),onClick:open},uiText('Compare')),
-    opened&&h(NativeDialog,{title:'Compare',trigger:opened.trigger,onDismiss:()=>setOpened(null)},h(UnifiedCompareContent,{...api,initial:opened.initial})));
+  const preview=unifiedCopy(api,'Preview','Önizleme');
+  return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
+    h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
+      h('button',{type:'button','aria-pressed':!comparing,onClick:()=>{setComparing(null);setExpanded(true);}},preview),
+      h('button',{type:'button',id:'compare','aria-pressed':!!comparing,onMouseDown:e=>e.preventDefault(),onClick:open},uiText('Compare')),
+      mobile&&h('button',{type:'button',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')),
+      !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled'))),
+    comparing?h(UnifiedCompareContent,{...api,initial:comparing,visible}):visible&&h(UnifiedPaper,{api,kind:'preview',content:{sample:true}},api.composer));
 }
-// Only the modal owns the selected content; unmounting it releases the transient passage.
+// Source identity is ephemeral and separate from the look's save/export model.
 function UnifiedCompareContent(api) {
-  const {h,unifiedChat}=api,snap=unifiedSnapshot(unifiedChat),[,refresh]=useState(0),[choice,setChoice]=useState(api.initial);
+  const {h,unifiedChat}=api,snap=unifiedSnapshot(unifiedChat),[,refresh]=useState(0),[choice,setChoice]=useState(api.initial),[active,setActive]=useState('draft');
   useEffect(()=>{
     const update=()=>refresh(v=>v+1),stops=[];
     for(const key of ['focusedStoredSessionId','focusedSessionId','focusedSessionOwner','activeSessionId','busyBySession']){
@@ -103,9 +86,10 @@ function UnifiedCompareContent(api) {
   const options=[...(!content?[{value:'unavailable',label:unifiedCopy(api,'Unavailable','Kullanılamıyor')}]:[]),
     {value:'sample',label:unifiedCopy(api,'Built-in sample','Yerleşik örnek')},...(passage?[{value:'selection',label:unifiedCopy(api,'Selected passage','Seçili pasaj')}]:[]),
     ...(live?.responses??[]).map((r,i)=>({value:'r:'+r.id,label:unifiedCopy(api,'Response','Yanıt')+' '+(i+1)}))];
-  return h('div',{className:'rt-compare-content'},
+  return h('div',{className:'rt-compare-content',style:api.visible?undefined:{display:'none'}},
     api.ui.select({label:unifiedCopy(api,'Content source','İçerik kaynağı'),value:content?source:'unavailable',options,onChange:v=>{if(v!=='unavailable')setChoice({...choice,source:v});}}),
     !live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
     !content&&live&&h('p',{role:'status'},unifiedCopy(api,'Selected content is no longer available.','Seçilen içerik artık kullanılamıyor.')),
-    content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>unifiedColumn(api,k,content))));
+    content&&h('div',{className:'rt-compare-sides',role:'group','aria-label':uiText('Compare')},['saved','draft'].map(k=>h('button',{type:'button',key:k,'aria-pressed':active===k,onClick:()=>setActive(k)},k==='saved'?unifiedCopy(api,'Saved','Kayıtlı'):unifiedCopy(api,'Draft','Taslak')))),
+    content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>{const label=k==='saved'?unifiedCopy(api,'Saved','Kayıtlı'):unifiedCopy(api,'Draft','Taslak');return h('section',{key:k,'data-rt-side':k,'data-rt-active':active===k,'aria-label':label},h('h3',{},label),h(UnifiedPaper,{api,kind:k,content}));})));
 }

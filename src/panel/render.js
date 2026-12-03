@@ -23,36 +23,16 @@
       // Only states that need attention are shown; an idle panel has an empty status line.
       const restoredNow=!!undo&&!undo.deleted&&!fallback,deletedNow=undo?.deleted?uiText('{0} deleted',undo.deleted.name):'';
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):restoredNow?uiText('Restored'):deletedNow||blocker||(savedNow||notice==='Command palette unavailable'||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||uiText(dirty?'Unsaved changes':'No changes');
-      const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode),pvLayout=readingEnabled?layoutDraft:{},type=displayed.readingLayout;
-      const modelFor=(d,m,s)=>nativePreviewModel(d,m,s,{nativeMode,resolvedMode:appearance.resolvedMode,tokensFor,inheritedLine});
-      const pv=modelFor(displayed,mode,readingEnabled?percent:target.scale),nativeMissing=pv.native&&!pv.tokens&&target.theme!==appearance.themeName;
-      const glassSurface=!!pv.tokens&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&globalThis.document.documentElement.hasAttribute('data-hermes-glass');
-      // The host paints glass chrome in a viewport-sized layer behind scrolling text.
-      const alignSurface=clip=>{if(clip){const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');}};
-      useEffect(()=>{if(!glassSurface)return;const clip=document.querySelector('#rt-preview > .rt-surface-clip');if(!clip)return;
-        const sync=()=>alignSurface(clip);
-        sync();const observer=new ResizeObserver(sync);observer.observe(clip);window.addEventListener('resize',sync);document.addEventListener('scroll',sync,true);
-        return ()=>{observer.disconnect();window.removeEventListener('resize',sync);document.removeEventListener('scroll',sync,true);};
-      },[glassSurface]);
-      const flags=Object.keys(pvLayout).filter(k=>pvLayout[k]).join(' ');
+      const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode);
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const [previewNode,setPreviewNode]=useState(null);
-      useEffect(()=>{
-        if(previewNode&&!saving&&!store.loading)return unifiedGeometry.apply(previewNode,displayed.unified,type.spacing);
-      },[previewNode,displayed.unified,type.spacing,saving,store.loading]);
-      useEffect(()=>bindSampleReading(previewNode,displayed.unified),[previewNode,displayed.unified,short.enabled,nativeMissing,t('sampleLocale')]);
       const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,refreshLooks:async()=>setStore(showRecords(await lookStore.read())),showRecords,
-        side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,previewNode,
-        themes,typography,layoutView,colorsView,pickerView,colorKey,ui:nativeControls({h,t,range,toggle,setting,seg,group})};
-      const preview=h('section',{className:'preview'+(pvLayout.sidebarEdges?' sidebar-styled':'')+(pvLayout.menusDialogs?' menus-styled':''),id:'rt-preview',ref:setPreviewNode,'data-okuma-preview':'','data-layout-flags':flags,style:pv.style},
-
-        glassSurface&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:alignSurface}),
-        h('div',{className:'preview-label'},uiText('Live preview'),!readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled'))),
-        // v9Sample only returns shipped markup. Never interpolate session or imported text here.
-        h('div',{'data-message-id':'readmorph-sample',className:'chat rt-chat'+(type.spacing==='wide'?' wide-spacing':'')+(pvLayout.messageBubble?' round-bubbles':'')+(pvLayout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle,onClick:sampleClick,dangerouslySetInnerHTML:{__html:nativeMissing?uiText('Original palette unavailable for this mode.'):v9Sample(t('sampleLocale')==='tr',short.enabled)}}),
-        h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6'))));
+        side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,
+        themes,typography,layoutView,colorsView,pickerView,colorKey,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,shortAnswers:h(ShortAnswers,{state:short}),ui:nativeControls({h,t,range,toggle,setting,seg,group})};
+      const preview=h(unifiedCompareView,{...api,root,comparing,setComparing,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
+        previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
+        savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
+        composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
       const header=h('header',{},h('h1',{},'Readmorph'),h('button',{className:'switch',role:'switch','aria-label':uiText('Enable Readmorph'),'aria-checked':readingEnabled,onClick:toggleReading}),h('span',{className:'spacer'}),
-        h(unifiedCompareView,api),
         h('button',{type:'button','aria-haspopup':'dialog','aria-label':uiText('Search settings'),title:uiText('Search settings'),onClick:e=>setSearch(e.currentTarget)},icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')),
         h('button',{type:'button','aria-label':uiText('Open command menu'),className:'quiet rt-command',disabled:typeof ctx.runAction!=='function',onClick:()=>{const result=ctx.runAction?.('nav.commandPalette');if(!result?.ok)say('Command palette unavailable');}},'⌘K'),
         h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW)));
@@ -61,6 +41,11 @@
       const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
+      useEffect(()=>{if(!comparing||!root)return;const doc=root.ownerDocument;
+        // A control that leaves the page can drop focus to body; Escape still belongs to this page then.
+        const escape=e=>{if(e.key!=='Escape'||e.defaultPrevented||(!root.contains(e.target)&&e.target!==doc.body)||e.target.closest('dialog,[role="dialog"],[role="listbox"]'))return;
+          e.preventDefault();e.stopPropagation();setComparing(null);comparing.trigger.focus();};
+        doc.addEventListener('keydown',escape);return ()=>doc.removeEventListener('keydown',escape);},[root,comparing]);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
         h('style',{},v9CSS+hostPanelCSS),header,h('main',{className:'work rt-work'},preview,inspector),
 

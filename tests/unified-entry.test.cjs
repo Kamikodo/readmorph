@@ -2,7 +2,8 @@
 const test=require('node:test'), A=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path');
 const desktop=require('node:module').createRequire(path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop/package.json'));
 const React=desktop('react'), {JSDOM}=desktop('jsdom');
-const bundle=fs.readFileSync(path.join(process.env.READMORPH_PACKAGE||path.join(__dirname,'..'),'desktop/plugin.js'),'utf8');
+// Without an explicit package, derive the bundle from the current sources; the checked-in desktop/plugin.js may be stale.
+const bundle=process.env.READMORPH_PACKAGE?fs.readFileSync(path.join(process.env.READMORPH_PACKAGE,'desktop/plugin.js'),'utf8'):require('node:child_process').execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
 const chat='<section data-chat-surface data-session-anchor="session-tile:A" data-composer-target="tile:A"><div data-slot="aui_thread-viewport"><div data-slot="aui_thread-content"></div></div></section>';
 function boot(t,initial={}){
   const w=new JSDOM('<html data-hermes-theme="Native" style="--theme-foreground:#242424"><body>'+chat+'<main></main></body></html>',{url:'https://fixture.invalid/#/A',runScripts:'outside-only',pretendToBeVisual:true}).window;
@@ -24,11 +25,15 @@ function boot(t,initial={}){
 test('bundle: registered React page saves only on Save; active chat follows off/on, Restore/Undo, redraw and disposal',async t=>{
   const {d,w,raw,render,click,disposers}=boot(t,{kayitlar:[]});await render();
   A.equal(d.querySelectorAll('[role=tab]').length,6);for(const n of ['Typography','Colors','Layout','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
-  await click('#compare');A.equal(d.querySelectorAll('dialog .rt-compare-paper').length,2);await click('dialog .rt-dialog-head button');
+  // Compare is inline in the preview workspace: no modal, the single preview steps aside, Escape hands focus back.
+  await click('#compare');A.equal(d.querySelectorAll('.rt-preview-workspace .rt-compare-content .rt-compare-paper').length,2);A.equal(d.querySelector('dialog[open]'),null);A.equal(d.querySelector('#rt-preview'),null);
+  A.deepEqual(Array.from(d.querySelectorAll('.rt-compare-grid > [data-rt-side]'),n=>n.dataset.rtSide),['saved','draft']);
+  await React.act(async()=>d.querySelector('.rt-compare-content select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+  A.equal(d.querySelector('.rt-compare-content'),null);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));A.equal(d.activeElement,d.querySelector('#compare'));
   await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
   const focus='[aria-label="Paragraph focus"]',root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!root().querySelector('[data-rm-reading]');
   await click(focus);A.equal(active(),false);await click('.rt-discard');A.equal(d.querySelector(focus).getAttribute('aria-checked'),'false');
-  await click(focus);await click('#rt-tab-Layout');await click('[data-rt-geometry-group="radius"] button:nth-child(3)');await click('.rt-foot .primary');
+  await click(focus);await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');
   A.equal(active(),true);A.ok(root().hasAttribute('data-rt-geometry-root'));A.ok(w.localStorage.getItem('readmorph.appearance.v1.current-type'));A.equal(raw.has('current-type'),false);
   for(const [sel,on] of [['header [role=switch]',false],['header [role=switch]',true],['.rt-restore',false],['.rt-undo',true]]){await click(sel);A.equal(active(),on,sel);A.equal(root().hasAttribute('data-rt-geometry-root'),on,sel);}
   const old=root(),next=d.createRange().createContextualFragment(chat); // Fixed test markup, not session content.

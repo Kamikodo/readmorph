@@ -23,18 +23,29 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       await p.goto('http://localhost/');await p.addScriptTag({content:app});
       const tabs=p.getByRole('tab'),side=p.locator('.rt-side'),byline=p.locator('.rt-byline');
       await p.locator('.rt-panel:not([inert])').waitFor();assert.equal(await tabs.count(),6);
+      // `top` is what sits beside (wide) or above (compact) the inspector: the inline preview, or only its bar while collapsed.
+      const measure=top=>p.locator('.rt-panel').evaluate((el,top)=>{
+        const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box(top),side=box('.rt-side');
+        const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=side.right+1};
+        return {panel:el.clientWidth,width:el.scrollWidth,wide:preview.right<=side.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits)};
+      },top);
+      const preview=p.locator('#rt-preview'),collapse=p.locator('.rt-preview-collapse');
       for(const [width,panel] of [[1440,1200],[1024,800],[1024,600],[768,740],[390,370],[320,300]]){
         await p.setViewportSize({width,height:680});await p.locator('.rt-panel').evaluate((el,w)=>el.parentElement.style.width=w+'px',panel);
-        const geometry=await p.locator('.rt-panel').evaluate(el=>{
-          const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box('#rt-preview'),side=box('.rt-side');
-          const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=side.right+1};
-          return {panel:el.clientWidth,width:el.scrollWidth,wide:preview.right<=side.left&&preview.width>side.width,compact:preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits)};
-        });
-        assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide:geometry.compact),JSON.stringify({width,...geometry}));
+        const check=async top=>{const geometry=await measure(top);assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide:geometry.compact),JSON.stringify({width,top,...geometry}));};
+        // At 650px and below the product starts with the inline preview collapsed behind its own Show/Hide button.
+        if(panel<=650){
+          await collapse.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'false');assert.equal(await preview.count(),0);await check('.rt-preview-bar');
+          await collapse.click();await preview.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');
+        }else{await collapse.waitFor({state:'detached'});await preview.waitFor();}
+        await check('#rt-preview');
+        if(panel<=650){await collapse.click();await preview.waitFor({state:'detached'});}
       }
       const tr=lang==='tr',clickTab=n=>p.getByRole('tab',{name:n,exact:true}).click();
       await clickTab(tr?'Okuma':'Reading');const pane=p.getByRole('tabpanel'),range=pane.getByRole('slider'),number=pane.getByRole('spinbutton');
-      assert.match(await pane.innerText(),/Tab.*Alt.*←.*Escape/s);assert.ok(await number.isDisabled()&&await range.isDisabled());
+      // Shortcuts live in a closed fold; the ruler position exists only once focus and the ruler are on.
+      const shortcuts=pane.locator('#reading-shortcuts');assert.equal(await shortcuts.evaluate(d=>d.open),false);await shortcuts.locator('summary').click();
+      assert.match(await pane.innerText(),/Tab.*Alt.*←.*Escape/s);assert.equal(await number.count()+await range.count(),0);
       await pane.getByRole('switch',{name:tr?'Paragraf odağı':'Paragraph focus'}).click();await pane.getByRole('switch',{name:tr?'Okuma cetveli':'Reading ruler'}).click();
       await number.fill('80');await number.press('Enter');assert.equal(await range.inputValue(),'80');
       const [signature,status]=await byline.locator('span').all();assert.equal(await signature.innerText(),'Designed by Kamikodo');assert.ok(await status.innerText());
@@ -42,7 +53,7 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       await clickTab(tr?'Erişilebilirlik':'Accessibility');assert.equal(await pane.getByRole('switch').count(),4);
       await clickTab(tr?'Temalar':'Themes');await p.getByRole('button',{name:'Beacon',exact:true}).click();await clickTab(tr?'Renkler':'Colors');await p.locator('[data-role=tableStripe]').click();
       const field=p.locator('#picker .hexrow input'),format=p.locator('#picker .hexrow select');
-      for(const f of ['HEX','RGB','HSL']){await format.selectOption(f);await field.focus();const box=await field.boundingBox(),bounds=await side.boundingBox();assert.ok(box.width>=150&&box.x>=bounds.x&&box.x+box.width<=bounds.x+bounds.width);assert.ok(await field.inputValue());}
+      for(const f of ['HEX','RGB','HSL']){await format.selectOption(f);await field.focus();const box=await field.boundingBox(),bounds=await side.boundingBox();assert.ok(box.width>=150&&box.x>=bounds.x&&box.x+box.width<=bounds.x+bounds.width,JSON.stringify({f,box,bounds}));assert.ok(await field.inputValue());}
       await p.emulateMedia({forcedColors:'active'});await p.keyboard.press('Tab');assert.ok(await p.locator('#picker :focus-visible').count());
       assert.deepEqual(errors,[]);
     }finally{await p.close()}

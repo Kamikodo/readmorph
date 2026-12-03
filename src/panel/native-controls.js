@@ -39,7 +39,7 @@ function colorDrop(alpha,update,say,disabled){
 function NativeColor({label,value,onChange,disabled,kit}){
   const [node,ref]=useState(null),[open,setOpen]=useState(false);
   const popup=kit.Popover&&kit.PopoverContent&&kit.PopoverTrigger&&node&&!node.closest('dialog');
-  const trigger=h('button',{type:'button',className:'rt-color-trigger','aria-label':uiText(label),disabled,'aria-expanded':!disabled&&open,...(!popup?{onClick:()=>setOpen(!open)}:{})},h('i',{'aria-hidden':true,style:{background:value}}),value);
+  const trigger=h('button',{type:'button',className:'rt-color-trigger','aria-label':uiText(label),disabled,'aria-expanded':!disabled&&open,...(!popup?{onClick:()=>setOpen(!open)}:{})},h('i',{className:'rt-checker','aria-hidden':true,style:{'--overlay':value}}),value);
   const editor=open&&!disabled&&h(NativeColorFields,{value,onChange});
   const inlineEscape=e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false);node.querySelector('button').focus();}};
   return h('div',{className:'rt-color-row',ref},h('span',{},uiText(label)),

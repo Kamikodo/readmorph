@@ -27,11 +27,8 @@ const liveToken={bg:'background',surface:'card',sidebar:'sidebarBackground',tabl
 const isTextRole=k=>Object.hasOwn(yaziRenkleri.fields,k);
 const bodyFonts=[['keep','Default'],['arial','Arial'],['georgia','Georgia'],['custom:Inter','Inter'],['serif','System Serif'],['system','System Sans']];
 // Saved as custom:<name>, so a version without the bundled files still reads the record.
-const codeFonts=[['keep','Default'],['custom:Fira Code','Fira Code'],['custom','Other…']];
-// JetBrains Mono (the same face as Default, saved as custom:JetBrains Mono), Menlo and Courier left the list; a saved one stays exactly as saved and shows on Custom under its font name.
-const retiredCodeFonts={'menlo-system':'Menlo',courier:'Courier New'};
-const fontOptions={bodyFont:bodyFonts,codeFont:codeFonts};
-const customShown=(key,value)=>fontOptions[key].some(o=>o[0]===value)?undefined:okumaDuzeni.customFontName(value)??(key==='codeFont'?retiredCodeFonts[value]:undefined);
+const codeFonts=[['keep','Default'],['custom:Fira Code','Fira Code'],['custom:JetBrains Mono','JetBrains Mono'],['menlo-system','Menlo'],['custom:Consolas','Consolas'],['system','Monospace']];
+const retiredCodeFonts={courier:'Courier New'};
 const spacings=[['normal','Normal'],['wide','Wide']],ligatureModes=[['on','On'],['off','Off']],codeColorModes=[['theme','From theme'],['hermes','Hermes']];
 
 const lineWidths=[[55,'55ch',,'Narrow, 55 characters'],[65,'65ch',,'Medium, 65 characters'],[75,'75ch',,'Wide, 75 characters'],['max','Max',,'Max, full chat width']];
@@ -53,6 +50,8 @@ const panelBody=()=>globalThis.document?.querySelector?.('.rt-panel .rt-body');
 const focusIn=selector=>globalThis.document?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});
 // A control that leaves the page hands focus on, but only while focus is nowhere (same rule as closeColor).
 const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.activeElement;if(!a||a===doc.body||!a.isConnected)doc?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});});
+// A click with detail 0 came from Enter, Space or assistive technology rather than a pointer.
+const byKeys=e=>e?.detail===0;
 let sideTimer;
 // The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
 const DAMAGED='\u0000damaged';

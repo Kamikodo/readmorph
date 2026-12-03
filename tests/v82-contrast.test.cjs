@@ -1,0 +1,99 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const src=f=>fs.readFileSync(path.join(__dirname,'../src',f),'utf8');
+const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','model.js','theme-css.js','picker.js','panel/messages.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
+const h=(type,props,...children)=>({type,props:props??{},children:children.flat(Infinity)});
+const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
+const load=(result,env={})=>Function(...Object.keys(env),parts.map(src).join('\n')+'\n'+result)(...Object.values(env));
+const {preset,model,worst,fixPalette,codeCardBg,allRoles}=load('return {preset,model:nativePreviewModel,worst:previewWorstPair,fixPalette,codeCardBg,allRoles}');
+test('Integrated view: announced minimum and edit action use the same role in both code modes',()=>{
+  const view=Function('h',parts.map(src).join('\n')+'\nreturn unifiedContrastView')(h);
+  const d=preset('Calm');d.light.textRoles.link='#F8F8F8';
+  for(const codeColors of [undefined,false]){d.codeColors=codeColors;let target;
+    const tree=nodes(view({h,draft:d,side:'light',openColor:k=>target=k}));
+    assert.deepEqual(tree.find(n=>n.props.role==='status').children,['1.00:1 · Links / Background']);
+    tree.find(n=>n.type==='button').props.onClick();assert.equal(target,'link');
+  }
+});
+const paint=(d,side='light',scale=100)=>model(d,side,scale,{nativeMode:side,resolvedMode:side,inheritedLine:1.5});
+for(const mode of ['Theme','Hermes'])test('Calm light: '+mode+' code colors do not hide an unreadable edited link',()=>{
+  const d=preset('Calm',100,'light');if(mode==='Hermes')d.codeColors=false;
+  d.light.textRoles.link='#F8F8F8';const s=paint(d).style;
+  assert.equal(s['--links'],s['--rt-painted-bg']);
+  const p=worst(d,'light');assert.equal(p.ratio,1);assert.deepEqual([p.ink,p.bg,p.edit],['link','bg','link']);
+  for(const k of ['link',undefined]){const q={...d,light:fixPalette(d.light,k,d.family,'light')};assert.ok(worst(q,'light').ratio>=4.5);}
+});
+test('Beacon painted code card, inline size and chat scale follow their separate controls',()=>{
+  const d=preset('Beacon');for(const side of ['light','dark']){
+    assert.equal(paint(d,side).style['--rt-code-card'],codeCardBg(d[side]));
+    assert.notEqual(codeCardBg(d[side]),d[side].surface);
+    d.readingLayout.codeSize=80;const a=paint(d,side);d.readingLayout.codeSize=125;const b=paint(d,side);
+    assert.equal(a.style['--rt-inline-size'],b.style['--rt-inline-size']);assert.notEqual(a.style['--rt-code-size'],b.style['--rt-code-size']);
+    assert.notEqual(b.chatStyle.fontSize,paint(d,side,175).chatStyle.fontSize);
+  }
+});
+test('system inks belong to their own model; Original and invalid paint have no numeric minimum',()=>{
+  const saved=preset('Beacon');for(const flag of ['systemColors','highContrast']){
+    const d={...saved,unified:{[flag]:true}};assert.equal(worst(d,'dark'),null);
+    assert.equal(paint(d,'dark').style['--links'],'LinkText');assert.equal(paint(d,'dark').style['--rt-code-card'],'Canvas');
+    assert.equal(paint(saved,'dark').style['--links'],saved.dark.textRoles.link);
+  }
+  assert.equal(worst({family:'Current'},'light'),null);saved.light.highlight='red';assert.equal(worst(saved,'light'),null);
+});
+test('stripe alpha reads once on Calm paper; decorative hairline is never a text failure',()=>{
+  const d=preset('Calm');d.light.tableStripe='#000000D0';d.light.tableLine='#00000000';
+  const p=worst(d,'light');assert.deepEqual([p.ink,p.bg,p.edit],['text','tableStripe','tableStripe']);
+  assert.equal(p.ratio.toFixed(2),'1.02');assert.equal(worst(d,'light',{},'tableLine').ratio,1);
+  assert.notEqual(worst(d,'light',{stripedRows:false}).edit,'tableStripe');
+  assert.equal(worst(d,'light',{stripedRows:false},'tableStripe'),null);
+});
+const pickerEnv=(k,d,extra={})=>({h,draft:d,side:'light',family:d.family,current:d.family==='Current',colorKey:k,roleColor:()=> '#F8F8F8',previousColor:'#224466',hexDraft:null,opacityDraft:null,colorFormat:'HEX',pickState:null,paletteBase:null,hardToRead:[],layoutDraft:{},surfacesFor:()=>[],say(){},closeColor(){},setColorFormat(){},section:(title,c)=>h('header',{},title,c),...extra});
+function picker(env){return nodes(load(src('panel/native-controls.js')+'\n'+src('panel/color-picker.js')+'\nreturn pickerView()',{lucideRotateCCW:[],...env}));}
+test('picker shows the same 1:1 as the minimum pair, with two labelled swatches',()=>{
+  const d=preset('Calm');d.light.textRoles.link='#F8F8F8';const tree=picker(pickerEnv('link',d,{hardToRead:['light:link']}));
+  assert.deepEqual(tree.find(n=>n.props.id==='ratio').children,['1.00:1']);
+  assert.deepEqual(tree.filter(n=>n.type==='small').flatMap(n=>n.children),['Previous color','Current color']);
+  assert.ok(tree.some(n=>n.type==='button'&&n.children.includes('Fix')));
+});
+test('all fifteen Original inspectors are read-only except Bold',()=>{
+  assert.equal(allRoles.length,15);
+  for(const [k] of allRoles){const tree=picker(pickerEnv(k,{family:'Current'}));
+    assert.equal(tree.find(n=>n.props['aria-label']==='HEX color').props.readOnly,k!=='label');
+    assert.equal(tree.some(n=>n.props.className==='spectrum'),k==='label');
+  }
+});
+test('invalid hex or opacity blocks Save, while allowed alpha and valid format round trips pass',()=>{
+  const check=load('return pickerDraftProblem');
+  for(const k of ['highlight','tableStripe','tableLine'])for(const alpha of ['00','38','80','FE','FF']){
+    const c='#476B99'+alpha;for(const f of ['HEX','RGB','HSL']){
+      const raw=load('return formatColor(c,f)',{c,f});assert.equal(check(k,raw,null),'');
+    }
+  }
+  assert.ok(check('link','#F8F8F880',null));assert.ok(check('highlight','#12345Z',null));
+  for(const x of ['',-1,101])assert.ok(check('tableStripe',null,x));assert.equal(check(null,null,101),'');
+});
+test('offline inspector: painted Calm link, aligned swatches, invalid Save and both repair actions',async t=>{
+  const {host,launch,expect}=require('./polish-visual-host.cjs');
+  const bundle=require('node:child_process').execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
+  const browser=await launch();let close;t.after(async()=>{try{await close?.();}finally{await browser.close();}});
+  const fixture=await host(bundle,true)(browser),p=fixture.p;close=fixture.close;
+  const btn=name=>p.getByRole('button',{name,exact:true}),link=p.locator('#rt-preview .chat a').first();
+  await btn('Calm').click();await p.getByRole('tab',{name:'Colors'}).click();await expect(p.locator('[data-role]')).toHaveCount(15);
+  const inspector=p.locator('aside #picker'),field=inspector.getByRole('textbox');
+  await p.locator('[data-role="link"]').click();await field.fill('#12345Z');await expect(btn('Save')).toBeDisabled();await expect(field).toHaveAttribute('aria-invalid','true');
+  const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
+  assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
+  const draftPaper=p.locator('[data-rt-side="draft"] .rt-compare-paper');
+  for(const action of ['Fix','Fix all']){
+    if(action==='Fix all'){await btn('Back to colors').click();await btn('Hermes').click();await p.locator('[data-role="link"]').click();}
+    await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
+    await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
+    await btn('Compare').click();await expect(draftPaper.locator('.chat a').first()).toHaveCSS('color','rgb(248, 248, 248)');await expect(draftPaper).toHaveCSS('background-color','rgb(248, 248, 248)');await btn('Preview').click();
+    if(action==='Fix all')await btn('Back to colors').click();await btn(action).click();await expect(link).not.toHaveCSS('color','rgb(248, 248, 248)');
+  }
+  await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
+  const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
+  const liveCard=await p.locator('#rt-preview '+cardSelector).first().evaluate(bg);
+  const expected=codeCardBg(preset('Beacon').light).slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ');
+  assert.equal(liveCard,`rgb(${expected})`);await btn('Compare').click();await expect(draftPaper.locator(cardSelector).first()).toHaveCSS('background-color',liveCard);
+});

@@ -18,19 +18,23 @@ test('absent, invalid and unrelated settings generate no host or preview rules',
 
 const scratch = process.env.TMPDIR || require('node:os').tmpdir();
 
-test('five localized groups edit a flat draft, pair density presets, reset only owned fields',()=>{
-  const controls=Function(source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return unifiedLayoutControls')();
-  const draft={unified:{nav:true}}, writes=[];
+test('eight sibling groups own the geometry fields; a flat draft, paired density presets and resets touch only owned fields',()=>{
+  const controls=Function('uiText','spacings','normalizeLayout',source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return unifiedLayoutControls')(v=>v,[],()=>({}));
+  const draft={unified:{nav:true}}, writes=[], legacy=[];
   const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(Infinity)});
   // Test the panel/kit boundary without reimplementing the shared widgets in this fixture.
   const ui=Object.fromEntries(['button','range','select','switch','color','group','segment'].map(tag=>[tag,props=>h(tag,props,props.children)]));
-  function nodes(lang='en') {const list=[];function visit(n){if(n && typeof n==='object'){list.push(n);n.children.forEach(visit)}}visit(controls({h,ui,t:()=>lang,draft,change:(key,v)=>{assert.equal(key,'unified');writes.push(v);draft.unified=v}}));return list;}
-  const field=(tag,name)=>nodes().find(n=>n.tag===tag && n.props.label===name)?.props;
+  const shell={layout:{spacing:'normal'},layoutDraft:{},layoutDirty:false,current:true,say(){},setLayoutDraft:f=>legacy.push(f({})),changeLayout:(...a)=>legacy.push(a)};
+  function nodes(lang='en') {const list=[];function visit(n){if(n && typeof n==='object'){list.push(n);n.children.forEach(visit)}}visit(controls({...shell,h,ui,t:k=>k==='sampleLocale'?lang:k,draft,change:(key,v)=>{assert.equal(key,'unified');writes.push(v);draft.unified=v}}));return list;}
+  const field=(tag,name)=>nodes().find(n=>n.tag===tag && (n.props.label===name||n.props['aria-label']===name))?.props;
   const button=name=>{const b=field('button',name);assert.ok(!b.disabled,name);b.onClick()};
   function preset(group,name){const s=field('segment',group),val=s.options.find(o=>o.label===name).value;s.onChange(val);assert.equal(field('segment',group).value,val);}
-  assert.deepEqual(nodes().filter(n=>n.tag==='group').map(n=>n.props.label),['Corner Radius','Border Control','Shadow Control','Interface Density','Advanced Scrollbar']);
-  assert.deepEqual(nodes().map(n=>n.props['data-rt-geometry-group']).filter(Boolean),['radius','border','shadow','density','scrollbar']);assert.equal(writes.length,0);
-  assert.ok(nodes('tr').some(n=>n.tag==='group'&&n.props.label==='Köşe yarıçapı'));
+  const groups=lang=>nodes(lang).filter(n=>n.tag==='group'),inside=g=>{const list=[];(function visit(n){if(n&&typeof n==='object'){list.push(n);n.children.forEach(visit)}})(g);return list.filter(n=>['range','color'].includes(n.tag)).map(n=>n.props.label)};
+  assert.deepEqual(groups().map(n=>n.props.label),['Chat','Code','Tables','App','Spacing','Corners & borders','Shadows','Scrollbar']);
+  assert.deepEqual(groups().map(n=>n.props.id),['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id));
+  assert.deepEqual(groups().map(inside),[[],[],[],[],['Padding','Outer spacing'],['Corner radius','Border width','Border color','Border opacity'],['Shadow blur','Shadow distance','Shadow opacity'],[]]);assert.equal(writes.length,0);
+  assert.deepEqual(groups('tr').slice(5).map(n=>n.props.label),['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']);
+  field('switch','messageBubble').onChange(true);assert.deepEqual(legacy,[{messageBubble:true}]);assert.equal(writes.length,0);
   for(const [name,inner,outer] of [['Compact',6,12],['Default',12,20],['Comfortable',16,26],['Spacious',20,32]]) {preset('Interface density presets',name);assert.deepEqual(draft.unified,{nav:true,inner,outer});}
   for(const [name,radius] of [['Square',0],['Soft',6],['Rounded',14]]){preset('Corner radius presets',name);assert.equal(draft.unified.radius,radius);}
   function edit(name,value,key){const spec=engine().ranges[key],p=field(spec?'range':key==='scrollVisibility'?'select':'color',name);

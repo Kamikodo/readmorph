@@ -52,15 +52,16 @@ test('NativeSettingsSearch uses the panel language for labels, queries and trans
  A.deepEqual(results('INNER SPACING'),['Inner spacing']);A.deepEqual(results('ACCESSIBILITY'),['Çizgi']);
 });
 test('native category routes keep old settings and mount the feature views',()=>{
- const part=()=>'', fn=n=>()=>n, api={tab:'Themes',themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:fn('legacy layout')};
+ // V8.2: Layout has one owner; the route hands the shared kit to layoutView and adds no sibling view.
+ const part=()=>'', fn=n=>()=>n, kit={}, api={tab:'Themes',ui:kit,themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:ui=>{A.equal(ui,kit);return 'unified layout'}};
  const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part,unifiedReadingControls:part});run(env,'0');
- for(const [tab,label] of [['Themes','legacy themes'],['Typography','font and scale'],['Colors','picker roles'],['Layout','legacy layout']]){env.tab=tab;const view=vm.runInContext('nativePane(api,tab)',env);A.ok([view].flat(Infinity).some(v=>v===label));if(tab!=='Typography')A.ok(view.some(v=>v?.tag===part));}
+ for(const [tab,label] of [['Themes','legacy themes'],['Typography','font and scale'],['Colors','picker roles'],['Layout','unified layout']]){env.tab=tab;const view=vm.runInContext('nativePane(api,tab)',env);A.ok([view].flat(Infinity).some(v=>v===label));if(tab==='Themes'||tab==='Colors')A.ok(view.some(v=>v?.tag===part));if(tab==='Layout')A.equal(view,label);}
  for(const tab of ['Reading','Accessibility']){env.tab=tab;const v=vm.runInContext('nativePane(api,tab)',env);A.equal(v.props.tab,tab);}
 });
 test('modal uses the native focus boundary, Escape dismisses and close restores the opener',()=>{
  const log=[],node={showModal:()=>log.push('modal'),close:()=>log.push('close')},trigger={isConnected:true,focus:()=>log.push('return')};let cleanup;
  const env=fixture({trigger,useState:()=>[node,()=>{}],useEffect:fn=>{cleanup=fn()},dismiss:()=>log.push('dismiss')});
- const dialog=run(env,'NativeDialog({title:"Compare",trigger,onDismiss:dismiss})');A.equal(dialog.tag,'dialog');A.equal(dialog.props['aria-modal'],true);dialog.props.onCancel({preventDefault(){}});cleanup();A.deepEqual(log,['modal','dismiss','close','return']);
+ const dialog=run(env,'NativeDialog({title:"Search settings",trigger,onDismiss:dismiss})');A.equal(dialog.tag,'dialog');A.equal(dialog.props['aria-modal'],true);dialog.props.onCancel({preventDefault(){}});cleanup();A.deepEqual(log,['modal','dismiss','close','return']);
 });
 test('preview reading adapter never reads the host and disposes its one sample binding',()=>{
  const chat={isConnected:true},root={isConnected:true,querySelector:s=>s===':scope > .rt-chat'?chat:null},calls=[];
@@ -73,7 +74,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  const helpers=['addons/unified-geometry.js','addons/unified-chat-reading.js','addons/unified-chat.js','panel/unified-reading.js','panel/unified-geometry.js','panel/unified-transfer.js','panel/unified-compare.js','panel/native-shell.js'];
  const extra=helpers.filter(f=>!entry.includes('// @part '+f+'\n')).map(read).join('\n');
  entry=entry.replace(/^\/\/ @part (.+)$/gm,(_,f)=>read(f)+(f==='panel/controls.js'?'\n'+extra:'')).replace(/^import .*$/gm,'').replace('export default {','globalThis.plugin={');
- let cursor=0,page;const state=[],noop=()=>{},env={h,unifiedChat:{snapshot:()=>null},navigator:{language:'tr'},host:{settings:{get:()=>175,set:noop,subscribe:()=>noop}},THEMES_AREA:'themes',useTheme:()=>({themeName:'host',mode:'light',resolvedMode:'light',availableThemes:[]}),useState:init=>{const i=cursor++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v}]},useEffect:noop};
+ let cursor=0,page;const state=[],noop=()=>{},env={h,navigator:{language:'tr'},host:{settings:{get:()=>175,set:noop,subscribe:()=>noop}},THEMES_AREA:'themes',useTheme:()=>({themeName:'host',mode:'light',resolvedMode:'light',availableThemes:[]}),useState:init=>{const i=cursor++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v}]},useEffect:noop};
  const hostTheme=env.useTheme();hostTheme.theme={colors:{background:'#fafafa',foreground:'#202020',card:'#eeeeee',primary:'#8833bb'}};env.useTheme=()=>hostTheme;
  vm.runInNewContext(entry,env);env.plugin.register({storage:{get:(k,f)=>f},register:()=>noop,registerSettingsPage:p=>page=p.render().tag});
  const walk=n=>n&&typeof n==='object'?[n,...n.children.flatMap(walk)]:[];
@@ -87,11 +88,18 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  const foot=walk(tree).find(n=>n.tag==='footer');A.ok(text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();
  const launcher=()=>{const comp=walk(render()).find(n=>n.tag?.name==='unifiedCompareView');return comp.tag(comp.props)};
- let reads=0;env.unifiedChat.snapshot=()=>{reads++;return null};let launch=launcher();A.equal(reads,0,'do not capture session text while Compare is closed');
- walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:{isConnected:true}});launch=launcher();
- const modal=walk(launch).find(n=>n.tag?.name==='NativeDialog'),content=modal.children[0];A.equal(content.props.scale,175);
- const columns=walk(content.tag(content.props)).filter(n=>n.props.className?.includes('rt-compare-paper'));A.equal(columns.length,2);A.notEqual(columns[0].props.style['--bg'],columns[1].props.style['--bg']);
- modal.props.onDismiss();A.ok(!walk(launcher()).some(n=>n.tag?.name==='NativeDialog'));
+ // The Page closes over its own unifiedChat (entry.mjs); count on the object the mounted Compare view receives, not on a VM global it never reads.
+ let reads=0;walk(render()).find(n=>n.tag?.name==='unifiedCompareView').props.unifiedChat.snapshot=()=>{reads++;return null};let launch=launcher();A.equal(reads,0,'do not capture session text while Compare is closed');
+ const named=(tree,name)=>walk(tree).filter(n=>n.tag?.name===name),paper=tree=>named(tree,'UnifiedPaper').map(n=>n.props.kind);
+ A.equal(launch.props.className,'rt-preview-workspace');A.deepEqual(paper(launch),['preview']);
+ const focused=[],trigger={isConnected:true,focus:()=>focused.push('compare')};
+ walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:trigger});launch=launcher();A.deepEqual(focused,['compare']);
+ // Inline Compare replaces the single preview inside the workspace; it is never a modal.
+ const [content]=named(launch,'UnifiedCompareContent');A.equal(named(launch,'NativeDialog').length,0);A.deepEqual(paper(launch),[]);A.equal(content.props.initial.trigger,trigger);A.equal(content.props.percent,175);
+ const grid=content.tag(content.props),sides=walk(grid).filter(n=>n.props['data-rt-side']);A.deepEqual(sides.map(n=>[n.props['data-rt-side'],n.props['data-rt-active']]),[['saved',false],['draft',true]]);
+ const columns=named(grid,'UnifiedPaper').map(n=>n.tag(n.props));A.equal(columns.length,2);A.ok(columns.every(n=>n.props.className.includes('rt-compare-paper')&&n.props.id===undefined));A.notEqual(columns[0].props.style['--bg'],columns[1].props.style['--bg']);
+ walk(launch).find(n=>n.tag==='button'&&n.props['aria-pressed']===false).props.onClick();launch=launcher();
+ A.equal(named(launch,'UnifiedCompareContent').length,0);A.deepEqual(paper(launch),['preview']);A.ok(reads>0);const closed=reads;launcher();A.equal(reads,closed,'no capture after Compare closes');
 });
 test('saved and draft preview styles resolve independently including native colors and type scale',()=>{
  const model=(bg,bodyFont)=>({family:'Current',mode:'light',readingLayout:{bodyFont,codeFont:'system',codeSize:100,lineWidthCh:65,paragraphEm:1},light:{textRoles:{label:bg}}});

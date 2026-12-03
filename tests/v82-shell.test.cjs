@@ -1,0 +1,52 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {execFileSync}=require('node:child_process'),{host,launch}=require('./polish-visual-host.cjs');
+
+async function compareLayout(p,wide){
+  await p.locator('#compare').click();const grid=p.locator('.rt-compare-grid'),sides=p.locator('.rt-compare-sides');await grid.waitFor();
+  const widths=()=>grid.locator('>[data-rt-side]').evaluateAll(es=>es.map(e=>e.offsetWidth));
+  const initial=await widths();assert.equal(await sides.isVisible(),!wide);assert.equal(await p.locator('dialog[open]').count(),0);
+  const g=await p.locator('.rt-panel').evaluate(geometry);assert.ok(g.foot&&g.tabs,JSON.stringify(g));
+  if(wide)assert.ok(initial.length===2&&initial[0]>0&&Math.abs(initial[0]-initial[1])<=1,JSON.stringify(initial));
+  else{assert.ok(initial[0]===0&&initial[1]>0,JSON.stringify(initial));await sides.getByRole('button').first().click();assert.deepEqual(await widths(),initial.slice().reverse())}
+  const chat=k=>grid.locator(`[data-rt-side="${k}"] .rt-chat`);
+  assert.equal(await chat('saved').evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);assert.equal(await chat('draft').evaluate(e=>e.scrollTop),0);
+  await p.locator('.rt-preview-bar button').first().click();return initial;
+}
+function geometry(el){
+  const box=e=>e.getBoundingClientRect(),hit=e=>{const r=box(e);return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+  const side=box(el.querySelector('.rt-side')),preview=box(el.querySelector('.rt-preview-workspace')||el.querySelector('#rt-preview'));
+  const tabs=[...el.querySelectorAll('[role=tab]')],foot=el.querySelector('.rt-foot'),save=foot.querySelector('.primary');
+  const search=el.querySelector('header>button[aria-haspopup=dialog]'),s=box(search);
+  const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=box(e);return t.width>0&&t.left>=b.left-1&&t.right<=b.right+1};
+  return {w:el.clientWidth,overflow:el.scrollWidth-el.clientWidth,preview:Math.round(preview.width),inspector:Math.round(side.width),stacked:preview.bottom<=side.top,
+    sideBySide:preview.right<=side.left,search:hit(search)&&s.width>=28&&s.height>=30,tabs:tabs.length===6&&tabs.every(e=>hit(e)&&textFits(e)),
+    foot:hit(save)&&box(foot).bottom<=innerHeight&&foot.textContent.includes('Designed by Kamikodo')};
+}
+test('V8.2 source shell and CSS Compare contract',async t=>{
+  const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});
+  const open=host(bundle),browser=await launch();t.after(()=>browser.close());
+  for(const lang of ['tr','en'])for(const scheme of ['dark','light'])await t.test(`${lang}/${scheme}`,async t=>{
+    const {p,close}=await open(browser,{lang,scheme});try{
+      for(const width of [320,820,1440]){
+        await p.setViewportSize({width,height:720});const shell=p.locator('.rt-panel');
+        const g=await shell.evaluate(geometry);assert.equal(g.w,width);assert.ok(g.overflow<=1&&g.search&&g.tabs&&g.foot,JSON.stringify(g));
+        if(width===320)assert.ok(g.stacked&&g.preview===g.inspector,JSON.stringify(g));
+        else assert.ok(g.sideBySide&&g.preview>g.inspector&&(width===1440?g.inspector===410:Math.abs(g.inspector-(width-28)*.42)<1),JSON.stringify(g));
+        const cards=await compareLayout(p,width===1440);
+        await p.locator('#rt-tab-Typography').click();const values=await p.locator('.rt-body .numeric input:visible').evaluateAll(es=>es.map(e=>({x:e.offsetWidth,right:e.getBoundingClientRect().right})));
+        assert.ok(values.length>=3&&values.every(v=>v.x===(g.inspector<=375?54:58)&&Math.abs(v.right-values[0].right)<=1),JSON.stringify(values));
+        await p.locator('#rt-tab-Themes').click();const tile=p.getByRole('button',{name:'Beacon',exact:true});await tile.click();
+        assert.equal(await tile.locator('.swatch').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+        await p.locator('#rt-tab-Colors').click();await p.locator('[data-role=tableStripe]').click();
+        for(const id of ['previousSwatch','currentSwatch']){
+          const r=await p.locator('#'+id).boundingBox();assert.ok(r.width>=28&&r.height>=27,JSON.stringify({id,r}));
+        }
+        await p.locator('#closePicker').click();await p.locator('#rt-tab-Themes').click();
+        t.diagnostic(`${width}px: preview=${g.preview}, inspector=${g.inspector}, compare=${cards.join('/')}`);
+      }
+      await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
+      assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+    }finally{await close()}
+  });
+});

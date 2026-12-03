@@ -49,13 +49,14 @@ const unifiedGeometry = (() => {
       const bar=scope+(sample?' > .rt-chat':' [data-slot="aui_thread-viewport"]'), mode=v.scrollVisibility ?? 'hover';
       const thumb=tint('scrollThumb','scrollOpacity'), track=v.trackVisible?(v.scrollTrack ?? colors.scrollTrack):'transparent';
       const shown=bar+(mode==='hover'?':is(:hover,:focus-within)':mode==='scroll'?`[${scrolling}]`:'');
+      // Blink does not re-resolve a scrollbar part when :hover/:focus-within of its scroll container changes, so the state
+      // switches plain custom properties on the container and the parts only read them.
       lines.push(`@supports selector(::-webkit-scrollbar) {
-${bar} {scrollbar-width:auto;scrollbar-color:auto}
+${bar} {scrollbar-width:auto;scrollbar-color:auto;--rm-scroll-thumb:transparent;--rm-scroll-track:transparent}
+${shown} {--rm-scroll-thumb:${thumb};--rm-scroll-track:${track}}
 ${bar}::-webkit-scrollbar {display:block;width:${get('scrollWidth')}px;height:${get('scrollWidth')}px}
-${bar}::-webkit-scrollbar-thumb {border-radius:${get('scrollRadius')}px;background:transparent}
-${bar}::-webkit-scrollbar-track {background:transparent}
-${shown}::-webkit-scrollbar-thumb {background:${thumb}}
-${shown}::-webkit-scrollbar-track {background:${track}}
+${bar}::-webkit-scrollbar-thumb {border-radius:${get('scrollRadius')}px;background:var(--rm-scroll-thumb)}
+${bar}::-webkit-scrollbar-track {background:var(--rm-scroll-track)}
 }
 @supports not selector(::-webkit-scrollbar) {
 ${bar} {scrollbar-width:${get('scrollWidth')<=6?'thin':'auto'};scrollbar-color:transparent transparent}
@@ -68,7 +69,11 @@ ${shown} {scrollbar-color:${thumb} ${track}}
   const noop=()=>{};
   function apply(root, raw, spacing) {
     attached.get(root)?.();
-    if (!root?.ownerDocument?.head || root.closest(excluded)) return noop;
+    if (!root?.ownerDocument?.head) return noop;
+    // An open SDK list marks everything outside it aria-hidden. Only the panel's own sample keeps its owner under such an
+    // ancestor: the stylesheet above still withholds paint until the mark lifts, and nothing re-applies afterwards.
+    const own=root.matches(preview) && !root.closest(chat) && root.closest('.rt-panel');
+    if (own ? root.matches(excluded) || root.closest('[hidden],[inert]') : root.closest(excluded)) return noop;
     const target=root.matches(preview)?'preview':root.matches(chat) && !root.closest(`.rt-panel,${preview}`)?'chat':null;
     const text=css(target,raw,spacing);
     if (!text || root.hasAttribute(owner)) return noop;
