@@ -6,15 +6,15 @@
         const pick=next=>{const value=colorWithAlpha(fromHsv(next),alpha);setPickState({...next,key:scaleKey,hex:value});update(value);};
         const onHex=e=>setHexDraft(e.target.value);
         const leaveHex=()=>{if(hexDraft!==null){const v=colorText(hexDraft,true);if(roleHex(k,v))update(v);}};
-        const hexError=pickerDraftProblem(k,hexDraft,null),invalid=!!hexError;
+        const hexError=pickerDraftProblem(k,hexDraft,null),invalid=!!hexError,opacityError=pickerDraftProblem(k,null,opacityDraft);
         const changeOpacity=raw=>{if(!validOpacity(raw))return;update(colorWithAlpha(color,Math.round(Number(raw)/100*255)));};
         const info=current&&k!=='label',surfaces=current?surfacesFor(side):[];
         // Original is owned by Hermes. Only report a known text ink on known opaque surfaces.
         const pair=!current?previewWorstPair(draft,side,typeof layoutDraft==='undefined'?undefined:layoutDraft,k):
           hex(stored)&&['text','muted','heading','label','link','inlineCode','error'].includes(k)?surfaces.map((bg,i)=>({ink:k,bg:i?'surface':'bg',ratio:contrast(stored,bg)})).sort((a,b)=>a.ratio-b.ratio)[0]:null;
-        const ratio=invalid||pickerDraftProblem(k,null,opacityDraft)||previewSystemColors(draft)?NaN:pair?.ratio??NaN;
+        const ratio=invalid||opacityError||previewSystemColors(draft)?NaN:pair?.ratio??NaN;
         const bad=info?ratio<4.5:(!current&&k!=='tableLine'&&ratio<4.5)||hardToRead.includes(side+':'+k)||(!current&&['bg','surface'].includes(k)&&hardToRead.some(x=>x.startsWith(side+':')));
-        const measured=Number.isFinite(ratio),hint=k==='tableLine'?uiText('Decorative line · no minimum'):uiText('Minimum 4.5:1')+' · '+uiText(ratio<4.5?'Hard to read':ratio>=7?'Very easy to read':'Easy to read');
+        const measured=Number.isFinite(ratio),hint=k==='tableLine'?uiText('Decorative line · no minimum'):ratio<4.5?uiText('Minimum 4.5:1')+' · '+uiText('Hard to read'):'';
         // Fix leaves the picker once the color passes; a keyboard press then lands on the field that shows the repaired value.
         const fixHere=e=>{say('');setHexDraft(null);if(current){setEditedType(true);set(d=>({...d,[side]:{textRoles:{label:fixInkOn(color,surfacesFor(side))}}}));}else repair([side],k);if(byKeys(e))refocus('#picker .hexrow input');};
         const baseValue=paletteBase?(isTextRole(k)?paletteBase[side]?.textRoles?.[k]:paletteBase[side]?.[k]):undefined;
@@ -31,9 +31,9 @@
           section(h('span',{id:'roleName'},uiText(name)),[h('button',{key:'back',id:'closePicker',autoFocus:true,'aria-label':uiText('Back to colors'),onClick:closeColor},icon(14,'m15 6-6 6 6 6')),h('button',{key:'reset',id:'resetRole','aria-label':uiText('Restore preset color'),disabled:info||atBase,onClick:resetColor},icon(14,...lucideRotateCCW))]),
           !info&&h('div',{className:'picker-area'},colorPlane(color,hsv,pick)),
           !info&&colorHue(hsv,pick),
-          !info&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,disabled:!editableAlpha,onChange:e=>changeOpacity(e.target.value)})),
-            h('input',{type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':opacityDraft!==null&&!validOpacity(opacityDraft),min:0,max:100,step:'any',value:opacityDraft??opacity,disabled:!editableAlpha,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
-          !info&&!editableAlpha&&h('p',{className:'hint'},uiText('This role requires an opaque color.')),
+          editableAlpha&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,onChange:e=>changeOpacity(e.target.value)})),
+            h('input',{type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':!!opacityError,'aria-describedby':opacityError?'opacityError':undefined,min:0,max:100,step:'any',value:opacityDraft??opacity,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
+          editableAlpha&&opacityError&&h('p',{id:'opacityError',role:'alert',tabIndex:0},uiText(opacityError)),
           info&&h('p',{className:'hint'},uiText('Native colors · Bold is editable')),
           h('div',{className:'rt-picker-swatches'},swatch('previousSwatch','Previous color',previousColor),swatch('currentSwatch','Current color',stored)),
           h('div',{className:'hexrow',role:'group','aria-labelledby':'roleName'},
@@ -41,7 +41,7 @@
             h('input',{'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
             colorDrop(alpha,update,say,info),
             h('button',{'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1'))),
-          invalid&&h('p',{id:'hexError',role:'alert'},uiText(hexError)),
+          invalid&&h('p',{id:'hexError',role:'alert',tabIndex:0},uiText(hexError)),
           h('div',{className:'contrast'},measured?contrastPairLabel(pair):uiText('Contrast unavailable'),measured&&h('span',{id:'ratio'},ratio.toFixed(2)+':1'),bad&&!info&&button('Fix',fixHere)),
-          h('p',{className:'hint',id:'contrastHint'},measured&&hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
+          measured&&hint&&h('p',{className:'hint',id:'contrastHint'},hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
       };

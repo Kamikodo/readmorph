@@ -82,7 +82,8 @@ test('null or duplicate identity fails closed; a lost DOM selection belongs only
   const ui=mount();ui.render();ui.replace({...ui.snap,selection:''});assert.equal(ui.columns().length,2);
   ui.replace({...ui.snap,selection:'',responses:[{id:'99',text:ui.first}]});assert.equal(ui.columns().length,0);
   ui.replace({...ui.snap,responses:[ui.snap.responses[0],ui.snap.responses[0]]});assert.equal(ui.columns().length,0);
-  ui.replace(null);assert.equal(ui.columns().length,0);ui.select('sample');assert.equal(ui.columns().length,2);assert.match(text(ui.render()),/Built-in sample/);
+  ui.replace(null);assert.equal(ui.columns().length,0);assert.match(text(ui.render()),/Focused conversation unavailable/);
+  ui.select('sample');assert.equal(ui.columns().length,2);assert.equal(ui.source().value,'sample');assert.equal(nodes(ui.render()).some(n=>n.props.role==='status'),false);
 });
 test('explicit sample has local colors, typography, geometry and legacy flags; native dialog closes and restores focus',()=>{
   const ui=mount();ui.select('sample');const [a,b]=ui.columns();

@@ -4,11 +4,17 @@
   .rt-v9-fold[open]>summary{background:var(--well);border-radius:6px;margin-bottom:5px}
   .rt-body .range{margin:4px 0 10px}
   .range .labels{min-height:30px;align-items:center;gap:8px}
+  @container rt-inspector (width > 375px){
+    .rt-body .range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;min-height:30px}
+    .range .labels{display:contents}
+    .range input[type=range]{grid-area:1/2;min-width:0}
+    .range .numeric{grid-area:1/3}
+  }
 .rt-view>.sectionhead{margin-bottom:10px}
-  .rt-view>.sectionhead .seg svg{display:inline;vertical-align:-.15em}
+  .rt-view>.seg button{min-height:30px}
   .rt-mode-hint{margin:0 0 5px;color:var(--muted)}
   .native-theme::before{box-sizing:border-box;width:14px;height:14px;border-color:var(--muted)}
-  .native-theme[aria-pressed=true]::before{border-color:var(--accent)}
+  .native-theme[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
   #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}
   #rt-pane-Layout .rt-layout>.rt-v9-fold[open]{padding-bottom:8px;background:var(--well)}
@@ -61,11 +67,11 @@
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active)}
   .rule,.rt-v9-fold,header{border-color:var(--line)}
-  .tabs button.active,.theme.active .swatch{border-color:var(--accent)}
+  .tabs button.active{border-color:var(--accent)}
   .theme .swatch .check{color:inherit}
   .rt-tiles{gap:10px 8px;margin-block:10px 16px}
   .rt-tile .swatch{height:48px;border-color:var(--line);border-radius:6px}
-  .rt-tile[aria-pressed=true] .swatch{outline:2px solid var(--ink);outline-offset:2px}
+  .rt-tile[aria-pressed=true] .swatch{border:2px solid var(--ink)}
   .rt-color-row,.role{min-height:35px}
   .rt-color-value,.rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
   .rolegrid:has(.rt-color-value){grid-template-columns:minmax(0,1fr)}
@@ -142,7 +148,7 @@
   }
   @media(forced-colors:active){
     .rt-tabs button.active,.native-theme[aria-pressed=true]::before{border-color:Highlight}
-    .rt-tile[aria-pressed=true] .swatch{outline-color:Highlight}
+    .rt-tile[aria-pressed=true] .swatch{border-color:Highlight}
     :is(#picker,.look-name,.rt-color-fields) input[aria-invalid=true]{border:2px dashed CanvasText}
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
     .range input[type=range]{appearance:auto;accent-color:auto}

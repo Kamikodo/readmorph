@@ -52,22 +52,22 @@ function unifiedSnapshot(chat){
   return s;
 }
 function unifiedCompareView(api) {
-  const {h,comparing,setComparing,root}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(false);
+  const {h,comparing,setComparing,root}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true);
   useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=650));observer.observe(root);return ()=>observer.disconnect();},[root]);
   const visible=!mobile||expanded;
-  const open=e=>{
-    if(comparing){setExpanded(true);return;}
+  const toggle=e=>{
+    setExpanded(true);
+    if(comparing){setComparing(null);e.currentTarget.focus();return;}
     const snap=unifiedSnapshot(api.unifiedChat);
     const last=snap?.responses.at(-1),passage=snap?.selection||'',owners=passage?snap.responses.filter(r=>r.text.includes(passage)):[];
-    setExpanded(true);e.currentTarget.focus();setComparing({trigger:e.currentTarget,key:snap?.sessionKey,source:passage?'selection':last?'r:'+last.id:'sample',passage,owner:owners.length===1?owners[0].id:null});
+    e.currentTarget.focus();setComparing({trigger:e.currentTarget,key:snap?.sessionKey,source:passage?'selection':last?'r:'+last.id:'sample',passage,owner:owners.length===1?owners[0].id:null});
   };
-  const preview=unifiedCopy(api,'Preview','Önizleme');
+
   return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
-      h('button',{type:'button','aria-pressed':!comparing,onClick:()=>{setComparing(null);setExpanded(true);}},preview),
-      h('button',{type:'button',id:'compare','aria-pressed':!!comparing,onMouseDown:e=>e.preventDefault(),onClick:open},uiText('Compare')),
+      !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled')),
       mobile&&h('button',{type:'button',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')),
-      !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled'))),
+      h('button',{type:'button',id:'compare','aria-pressed':!!comparing,onMouseDown:e=>e.preventDefault(),onClick:toggle},uiText('Compare'))),
     comparing?h(UnifiedCompareContent,{...api,initial:comparing,visible}):visible&&h(UnifiedPaper,{api,kind:'preview',content:{sample:true}},api.composer));
 }
 // Source identity is ephemeral and separate from the look's save/export model.
@@ -90,7 +90,7 @@ function UnifiedCompareContent(api) {
     ...(live?.responses??[]).map((r,i)=>({value:'r:'+r.id,label:unifiedCopy(api,'Response','Yanıt')+' '+(i+1)}))];
   return h('div',{className:'rt-compare-content',style:api.visible?undefined:{display:'none'}},
     api.ui.select({label:unifiedCopy(api,'Content source','İçerik kaynağı'),value:content?source:'unavailable',options,onChange:v=>{if(v!=='unavailable')setChoice({...choice,source:v});}}),
-    !live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
+    !sample&&!live&&h('p',{role:'status'},unifiedCopy(api,'Focused conversation unavailable.','Odaktaki sohbet kullanılamıyor.')),
     !content&&live&&h('p',{role:'status'},unifiedCopy(api,'Selected content is no longer available.','Seçilen içerik artık kullanılamıyor.')),
     content&&h('div',{className:'rt-compare-sides',role:'group','aria-label':uiText('Compare')},['saved','draft'].map(k=>h('button',{type:'button',key:k,'aria-pressed':active===k,onClick:()=>setActive(k)},k==='saved'?unifiedCopy(api,'Saved','Kayıtlı'):unifiedCopy(api,'Draft','Taslak')))),
     content&&h('div',{className:'rt-compare-grid'},['saved','draft'].map(k=>{const label=k==='saved'?unifiedCopy(api,'Saved','Kayıtlı'):unifiedCopy(api,'Draft','Taslak');return h('section',{key:k,'data-rt-side':k,'data-rt-active':active===k,'aria-label':label},h('h3',{},label),h(UnifiedPaper,{api,kind:k,content}));})));

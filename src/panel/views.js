@@ -30,7 +30,7 @@
         const open=fontEdit===key,id='rt-font-'+key,storedText=value==='keep'?'':display,text=open?fontDraft:storedText,at=opts.findIndex(([,s])=>s.toLowerCase()===(text||'Default').toLowerCase());
         const begin=()=>{if(!open){setFontDraft(storedText);setFontEdit(key);}};
         const finish=raw=>{const s=cleanFontName(raw).trim(),v=s===storedText?value:opts.find(([,n])=>n.toLowerCase()===s.toLowerCase())?.[0]??(s?'custom:'+s:'keep');if(v!==value)changeLayout(key,v);setFontEdit(null);};
-        return h('div',{},setting(h('label',{htmlFor:id},uiText(label)),h('div',{className:'font-picker'},h('input',{id,className:'font-name',role:'combobox','aria-autocomplete':'list','aria-expanded':open,'aria-controls':open?id+'-list':undefined,'aria-activedescendant':open&&at>=0?id+'-'+at:undefined,'aria-describedby':value!=='keep'?id+'-status':undefined,autoComplete:'off',placeholder:uiText(open?'Choose or type':'Default'),title:uiText('Choose or type'),value:text,
+        return h('div',{},setting(h('label',{htmlFor:id},uiText(label)),h('div',{className:'font-picker'},h('input',{id,className:'font-name',role:'combobox','aria-autocomplete':'list','aria-expanded':open,'aria-controls':open?id+'-list':undefined,'aria-activedescendant':open&&at>=0?id+'-'+at:undefined,'aria-describedby':value!=='keep'?id+'-status':undefined,autoComplete:'off',placeholder:uiText('Select or type'),title:uiText('Select or type'),value:text,
           onFocus:begin,onClick:begin,onChange:e=>{setFontDraft(cleanFontName(e.target.value));setFontEdit(key);},onBlur:e=>{if(open)finish(e.target.value);},onKeyDown:e=>{
             if(e.nativeEvent?.isComposing)return;
             if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setFontEdit(key);const [v,n]=opts[e.key==='ArrowDown'?(at+1)%opts.length:(at<=0?opts.length-1:at-1)];setFontDraft(v==='keep'?'':n);}
@@ -43,13 +43,13 @@
         range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),
         range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'em',v=>changeLayout('paragraphEm',v)),
         setting('Reading width',seg('Reading width',layout.lineWidthCh,lineWidths,v=>changeLayout('lineWidthCh',v))),
-        group('Code',true,font('codeFont','Code font',codeFonts),
+        group('Code',false,font('codeFont','Code font',codeFonts),
           range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),
           api.ui.switch({label:'Ligatures',checked:layout.ligatures==='on',onChange:on=>changeLayout('ligatures',on?'on':'off')})));
       const tile=(id,name,d,click)=>{const p=d.family==='Current'?null:d[side],on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},h('span',{className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),on&&h('span',{className:'check'},icon(14,'m5 12 4 4L19 6'))),h('span',{className:'personal-name'},name));};
       const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout,...(draft.unified?{unified:draft.unified}:{})});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
       const themes=()=>h('div',{className:'rt-view'},
-        setting('Appearance',seg('Appearance mode',mode,Object.keys(modePaths).map(v=>[v,icon(14,...modePaths[v]),,v[0].toUpperCase()+v.slice(1)]),v=>{setEditedMode(true);change('mode',v);},current&&'rt-original-mode')),
+        seg('Appearance mode',mode,Object.keys(modePaths).map(v=>[v,v[0].toUpperCase()+v.slice(1)]),v=>{setEditedMode(true);change('mode',v);},current&&'rt-original-mode'),
         current&&h('p',{id:'rt-original-mode',className:'hint rt-mode-hint'},panelLocale()==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.'),
         api.ui.button({label:'Hermes original',className:'native-theme',pressed:current&&selected===null,onClick:native}),
         h('div',{className:'themes rt-tiles'},[...themeTiles,...[...seenRetired].map(v=>[v,v])].map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)),damagedRow,conflictRows,

@@ -33,13 +33,14 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       for(const [width,panel] of [[1440,1200],[1024,800],[1024,600],[768,740],[390,370],[320,300]]){
         await p.setViewportSize({width,height:680});await p.locator('.rt-panel').evaluate((el,w)=>el.parentElement.style.width=w+'px',panel);
         const check=async top=>{const geometry=await measure(top);assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide:geometry.compact),JSON.stringify({width,top,...geometry}));};
-        // At 650px and below the product starts with the inline preview collapsed behind its own Show/Hide button.
+        // Narrow starts expanded; collapse and restore it before the next independent width check.
         if(panel<=650){
-          await collapse.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'false');assert.equal(await preview.count(),0);await check('.rt-preview-bar');
+          await collapse.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');await preview.waitFor();await check('#rt-preview');
+          await collapse.click();await preview.waitFor({state:'detached'});assert.equal(await collapse.getAttribute('aria-expanded'),'false');await check('.rt-preview-bar');
           await collapse.click();await preview.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');
         }else{await collapse.waitFor({state:'detached'});await preview.waitFor();}
         await check('#rt-preview');
-        if(panel<=650){await collapse.click();await preview.waitFor({state:'detached'});}
+
       }
       const tr=lang==='tr',clickTab=n=>p.getByRole('tab',{name:n,exact:true}).click();
       await clickTab(tr?'Okuma':'Reading');const pane=p.getByRole('tabpanel'),range=pane.getByRole('slider'),number=pane.getByRole('spinbutton');

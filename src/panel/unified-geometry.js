@@ -59,6 +59,6 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),
     h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:!layoutDirty&&layout.spacing==='normal',
       onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');}})),
-    h('p',{className:'rt-hint'},uiText('Layout compatibility may change after Hermes updates.')),
+    h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),
     h('div',{className:'immediate'},shortAnswers));
 }

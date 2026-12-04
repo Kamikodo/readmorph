@@ -11,15 +11,15 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   return h('div',{className:'rt-layout'},reading?[
     section('Navigation','Gezinme',toggle('nav','Heading map and navigation','Başlık haritası ve gezinme'),
     ui.group({id:'reading-shortcuts',label:T('Keyboard shortcuts','Klavye kısayolları'),open:false,children:[
-      note('After saving, Tab to the chat. Alt + ↑ / ↓ changes response; Alt + ← goes back. Escape closes the reader.',
-        'Kaydettikten sonra Tab ile sohbete geçin. Alt + ↑ / ↓ yanıtı değiştirir; Alt + ← geri döner. Escape okuyucuyu kapatır.'),
-      note('In focus mode, click a paragraph or press ↑ / ↓. Shortcuts are off while typing.',
-        'Odak modunda paragrafa tıklayın veya ↑ / ↓ tuşlarına basın. Yazarken kısayollar çalışmaz.')]})),
+      note('Save, then Tab to chat. Alt + ↑ / ↓: change response. Alt + ←: back. Escape: close reader.',
+        'Kaydedip Tab ile sohbete geçin. Alt + ↑ / ↓: yanıt değiştir. Alt + ←: geri. Escape: okuyucuyu kapat.'),
+      note('In focus mode, click a paragraph or use ↑ / ↓. No shortcuts while typing.',
+        'Odak modunda paragrafa tıklayın veya ↑ / ↓ kullanın. Yazarken kısayollar kapalıdır.')]})),
     section('Focus','Odak',toggle('focus','Paragraph focus','Paragraf odağı'),
       values.focus===true && toggle('ruler','Reading ruler','Okuma cetveli'),
       values.focus===true && values.ruler===true && ui.range({label:T('Ruler position','Cetvel konumu'),value:values.rulerPos??50,min:5,max:95,step:1,unit:'%',onChange:value=>put('rulerPos',value)}))
-  ]:[section('Display','Görünüm',toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket')),
-    section('Screen reader','Ekran okuyucu',toggle('announce','Announce the end of a response','Yanıt bitişini duyur'),
-      note('Only completion is announced, not the response text.','Yanıt metni değil, yalnızca yanıtın bittiği duyurulur.'))],
+  ]:h('div',{},toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
+    ui.switch({label:T('Announce the end of a response','Yanıt bitişini duyur'),checked:values.announce===true,onChange:on=>put('announce',on),describedBy:'rt-completion-note'}),
+    h('p',{className:'rt-hint',id:'rt-completion-note'},T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))),
     h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),onClick:reset})));
 }

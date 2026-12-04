@@ -34,9 +34,9 @@ test('ruler coordinates stay inside preview and only the active chat surface',as
   await other.evaluate(el=>{el.style.cssText='position:relative;width:381px;height:207px';location.hash='/A';qa.focusChat('A');});await expect(other.locator('[data-rm-ruler]')).toHaveCount(1);await measure(other,'host-relative workspace');await expect(tile).toHaveCSS('position','static');await expect(tile.locator('[data-rm-ruler]')).toHaveCount(0);
   await p.evaluate(()=>qa.focusChat('B'));await expect(other.locator('[data-rm-ruler]')).toHaveCount(0);await expect(other).toHaveCSS('position','relative');
 });
-for(const [lang,labels] of [['en',['Navigation','Focus','Accessibility','Display','Screen reader']],['tr',['Gezinme','Odak','Erişilebilirlik','Görünüm','Ekran okuyucu']]])test('direct reading and accessibility sections: '+lang,async t=>{
+for(const [lang,labels] of [['en',['Navigation','Focus']],['tr',['Gezinme','Odak']]])test('direct reading and accessibility sections: '+lang,async t=>{
   const h=(tag,props,...children)=>({tag,children:children.flat(Infinity)}),ui={group:({children})=>children,switch:()=>h('switch'),button:()=>h('button')};
   const render=Function('unifiedReadingText',source('panel/unified-reading')+';return unifiedReadingControls')((en,tr)=>lang==='en'?en:tr);
   function all(n){return [n,...(n?.children??[]).flatMap(all)];}
-  for(const [tab,expected] of [['Reading',labels.slice(0,2)],['Accessibility',labels.slice(3)]]){const tree=all(render({h,ui,draft:{}},tab));assert.deepEqual(tree.filter(n=>/^h[1-6]$/.test(n?.tag)).map(n=>n.children[0]),expected);assert.equal(tree.filter(n=>n?.tag==='switch').length,tab==='Reading'?2:4);}
+  for(const [tab,expected] of [['Reading',labels],['Accessibility',[]]]){const tree=all(render({h,ui,draft:{}},tab));assert.deepEqual(tree.filter(n=>/^h[1-6]$/.test(n?.tag)).map(n=>n.children[0]),expected);assert.equal(tree.filter(n=>n?.tag==='switch').length,tab==='Reading'?2:4);}
 });

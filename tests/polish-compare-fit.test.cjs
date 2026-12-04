@@ -31,7 +31,8 @@ test('Compare fits the complete sample in Saved and Draft without changing the m
     try{
       const button=name=>p.getByRole('button',{name,exact:true});
       await button('Beacon').click();await button(tr?'Koyu':scheme==='dark'?'Dark':'Light').click();
-      if(tr)await button('Önizleme').click();
+      await expect(button(tr?'Önizleme':'Preview')).toHaveCount(0);
+      if(tr){const hide=button('Önizlemeyi gizle');await expect(hide).toHaveAttribute('aria-expanded','true');await hide.click();await expect(p.locator('#rt-preview')).toHaveCount(0);await button('Önizlemeyi göster').click();}
       if(!tr&&scheme==='dark'){await p.getByRole('tab',{name:'Typography',exact:true}).click();const scale=p.getByRole('spinbutton',{name:'Text size value'});await scale.fill('175');await scale.press('Enter');await expect(scale).toHaveValue('175');}
       const main=p.locator('#rt-preview > .rt-chat table'),before=await main.evaluate(tableState);
       const mainPre=p.locator('#rt-preview > .rt-chat pre'),code=await mainPre.textContent(),wrap=await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace);
@@ -55,7 +56,9 @@ test('Compare fits the complete sample in Saved and Draft without changing the m
         const jpg=await p.screenshot({path:path.join(out,name),type:'jpeg',quality:76,animations:'disabled'});
         hashes.push(`${sha(jpg)}  ${name}`);
       }
-      await p.keyboard.press('Escape');assert.deepEqual(await main.evaluate(tableState),before);
+      const trigger=p.locator('.rt-preview-bar #compare');await expect(trigger).toHaveAttribute('aria-pressed','true');
+      if(tr)await trigger.click();else await p.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();await expect(trigger).toHaveAttribute('aria-pressed','false');assert.deepEqual(await main.evaluate(tableState),before);
       assert.equal(await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace),wrap);
       console.log(`${width} ${lang} ${scheme}: Saved + Draft: complete code, no copy overlap, four columns; main preview unchanged`);
     }finally{await close()}

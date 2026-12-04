@@ -93,13 +93,16 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  let reads=0;walk(render()).find(n=>n.tag?.name==='unifiedCompareView').props.unifiedChat.snapshot=()=>{reads++;return null};let launch=launcher();A.equal(reads,0,'do not capture session text while Compare is closed');
  const named=(tree,name)=>walk(tree).filter(n=>n.tag?.name===name),paper=tree=>named(tree,'UnifiedPaper').map(n=>n.props.kind);
  A.equal(launch.props.className,'rt-preview-workspace');A.deepEqual(paper(launch),['preview']);
+ const toggles=view=>walk(view).filter(n=>n.tag==='button').map(n=>[n.props.id,n.props['aria-pressed']]);
+ A.deepEqual(toggles(launch),[['compare',false]]);
  const focused=[],trigger={isConnected:true,focus:()=>focused.push('compare')};
  walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:trigger});launch=launcher();A.deepEqual(focused,['compare']);
  // Inline Compare replaces the single preview inside the workspace; it is never a modal.
  const [content]=named(launch,'UnifiedCompareContent');A.equal(named(launch,'NativeDialog').length,0);A.deepEqual(paper(launch),[]);A.equal(content.props.initial.trigger,trigger);A.equal(content.props.percent,175);
  const grid=content.tag(content.props),sides=walk(grid).filter(n=>n.props['data-rt-side']);A.deepEqual(sides.map(n=>[n.props['data-rt-side'],n.props['data-rt-active']]),[['saved',false],['draft',true]]);
  const columns=named(grid,'UnifiedPaper').map(n=>n.tag(n.props));A.equal(columns.length,2);A.ok(columns.every(n=>n.props.className.includes('rt-compare-paper')&&n.props.id===undefined));A.notEqual(columns[0].props.style['--bg'],columns[1].props.style['--bg']);
- walk(launch).find(n=>n.tag==='button'&&n.props['aria-pressed']===false).props.onClick();launch=launcher();
+ A.deepEqual(toggles(launch),[['compare',true]]);const beforeClose=reads;
+ walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:trigger});launch=launcher();A.deepEqual(toggles(launch),[['compare',false]]);A.equal(reads,beforeClose);
  A.equal(named(launch,'UnifiedCompareContent').length,0);A.deepEqual(paper(launch),['preview']);A.ok(reads>0);const closed=reads;launcher();A.equal(reads,closed,'no capture after Compare closes');
 });
 test('saved and draft preview styles resolve independently including native colors and type scale',()=>{

@@ -11,7 +11,13 @@ async function compareLayout(p,wide){
   else{assert.ok(initial[0]===0&&initial[1]>0,JSON.stringify(initial));await sides.getByRole('button').first().click();assert.deepEqual(await widths(),initial.slice().reverse())}
   const chat=k=>grid.locator(`[data-rt-side="${k}"] .rt-chat`);
   assert.equal(await chat('saved').evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);assert.equal(await chat('draft').evaluate(e=>e.scrollTop),0);
-  await p.locator('.rt-preview-bar button').first().click();return initial;
+  await p.locator('#compare').click();await p.locator('#rt-preview').waitFor();return initial;
+}
+function rangeGeometry(row){
+  const box=s=>row.querySelector(s).getBoundingClientRect(),l=box('label'),r=box('[type=range]'),n=box('[type=number]'),u=box('.unit');
+  const level=(a,b)=>Math.abs(a.top+a.height/2-b.top-b.height/2)<=1;
+  return {width:n.width,right:n.right,hit:r.height>=24&&n.height>=26,units:level(n,u)&&n.right<=u.left,
+    single:level(l,r)&&level(r,n)&&l.right<=r.left&&r.right<=n.left,double:level(l,n)&&l.right<=n.left&&r.top>=n.bottom&&r.width>=n.right-l.left};
 }
 function geometry(el){
   const box=e=>e.getBoundingClientRect(),hit=e=>{const r=box(e);return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
@@ -33,11 +39,18 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         const g=await shell.evaluate(geometry);assert.equal(g.w,width);assert.ok(g.overflow<=1&&g.search&&g.tabs&&g.foot,JSON.stringify(g));
         if(width===320)assert.ok(g.stacked&&g.preview===g.inspector,JSON.stringify(g));
         else assert.ok(g.sideBySide&&g.preview>g.inspector&&(width===1440?g.inspector===410:Math.abs(g.inspector-(width-28)*.42)<1),JSON.stringify(g));
+        if(width===320){await p.locator('.rt-preview-collapse').waitFor();assert.equal(await p.locator('.rt-preview-collapse').getAttribute('aria-expanded'),'true')}
+        await p.locator('#rt-preview').waitFor();const rightGap=await p.locator('#compare').evaluate(e=>e.parentElement.getBoundingClientRect().right-e.getBoundingClientRect().right);assert.ok(rightGap>=0&&rightGap<=12,String(rightGap));
         const cards=await compareLayout(p,width===1440);
-        await p.locator('#rt-tab-Typography').click();const values=await p.locator('.rt-body .numeric input:visible').evaluateAll(es=>es.map(e=>({x:e.offsetWidth,right:e.getBoundingClientRect().right})));
-        assert.ok(values.length>=3&&values.every(v=>v.x===(g.inspector<=375?54:58)&&Math.abs(v.right-values[0].right)<=1),JSON.stringify(values));
+        await p.locator('#rt-tab-Typography').click();const code=p.locator('#rt-pane-Typography details'),summary=code.locator('summary');
+        assert.equal(await code.evaluate(d=>d.open),false);await summary.click();assert.equal(await p.locator('#rt-font-codeFont').isVisible(),true);
+        const values=[];for(const row of await p.locator('#rt-pane-Typography .range:visible').all())values.push(await row.evaluate(rangeGeometry));
+        assert.ok(values.length===4&&values.every(v=>v.hit&&v.units&&(g.inspector<=375?v.double:v.single)&&v.width===(g.inspector<=375?54:58)&&Math.abs(v.right-values[0].right)<=1),JSON.stringify(values));
+        await summary.click();
         await p.locator('#rt-tab-Themes').click();const tile=p.getByRole('button',{name:'Beacon',exact:true});await tile.click();
-        assert.equal(await tile.locator('.swatch').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+        assert.equal(await tile.locator('.check').isVisible(),true);
+        const selected=e=>{const s=getComputedStyle(e.querySelector('.swatch'));return [s.borderWidth,s.outlineStyle,getComputedStyle(e).boxShadow]};
+        assert.deepEqual(await tile.evaluate(selected),['2px','none','none']);
         await p.locator('#rt-tab-Colors').click();await p.locator('[data-role=tableStripe]').click();
         for(const id of ['previousSwatch','currentSwatch']){
           const r=await p.locator('#'+id).boundingBox();assert.ok(r.width>=28&&r.height>=27,JSON.stringify({id,r}));
@@ -47,6 +60,8 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
       }
       await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+      await p.keyboard.press('ArrowLeft');const beacon=p.getByRole('button',{name:'Beacon',exact:true});await beacon.focus();assert.equal(await beacon.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'),true);
+      assert.equal(await beacon.locator('.check').isVisible(),true);assert.equal(await beacon.locator('.swatch').evaluate(e=>getComputedStyle(e).borderWidth),'2px');
     }finally{await close()}
   });
 });

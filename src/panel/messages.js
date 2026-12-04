@@ -1,6 +1,6 @@
 // English source labels, Turkish equivalents. Call only for plugin-owned copy, never stored values.
 const panelTR = {
-  'Choose or type':'Seçin veya yazın', 'Selection text':'Seçim metni', 'Button text':'Düğme metni', 'Hermes syntax':'Hermes sözdizimi', 'Inline code background':'Satır içi kod zemini',
+  'Select or type':'Seç veya yaz', 'Selection text':'Seçim metni', 'Button text':'Düğme metni', 'Hermes syntax':'Hermes sözdizimi', 'Inline code background':'Satır içi kod zemini',
   'Minimum 4.5:1':'Alt sınır 4,5:1', 'Decorative line · no minimum':'Dekoratif çizgi · alt sınır yok',
   'Saved themes are unavailable. Reopen settings after checking your backup.':'Kayıtlı temalar okunamıyor. Yedeğinizi kontrol ettikten sonra ayarları yeniden açın.',
   'Enter 0–100%.':'%0–100 arasında bir değer girin.',

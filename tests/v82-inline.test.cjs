@@ -6,6 +6,8 @@ const paper=side=>`[data-rt-side="${side}"] .rt-compare-paper`;
 test('Inline Saved survives inspector edits; Draft follows live paint, scale and narrow selection',async t=>{
   const browser=await launch();const {p,close}=await host(bundle)(browser);t.after(async()=>{try{await close();}finally{await browser.close();}});
   const button=name=>p.getByRole('button',{name,exact:true}),panel=p.locator('.rt-preview-workspace');
+  // The compact sample fits at 900px; use a short viewport to exercise real scroll retention.
+  await p.setViewportSize({width:1440,height:660});
   const stored=await p.evaluate(()=>qa.stored());await button('Calm').click();await button('Compare').click();
   await expect(panel.locator('.rt-compare-grid')).toBeVisible();await expect(p.getByRole('dialog')).toHaveCount(0);
   const saved=p.locator(paper('saved')),draft=p.locator(paper('draft'));

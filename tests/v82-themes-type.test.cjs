@@ -13,13 +13,18 @@ function mount(lang,overrides={}){
     seenRetired:new Set(),bank:{},lookDrafts:new Map(),roleColor:()=>'#fff',cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
     tab:'Typography',folds:{},fontEdit:null,fontDraft:'',setFontDraft(){},setFontEdit(){},percent:100,line:1.5,changeLayout:record,setEditedScale:record,...overrides,layout};
   const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography});}'].join('\n'),ctx);
-  return {themes:()=>nodes(view.themes()),type:()=>nodes(view.typography()),writes};
+  ctx.setFolds=update=>{ctx.folds=update(ctx.folds)};
+  const type=()=>nodes(view.typography());
+  const openCode=()=>{const fold=type().find(n=>n.type==='details');A.equal(fold.props.open,false);fold.children[0].props.onClick({preventDefault(){}});A.equal(type().find(n=>n.type==='details').props.open,true)};
+  return {themes:()=>nodes(view.themes()),type,openCode,writes};
 }
 for(const lang of ['en','tr']){
   test(lang+': Original exposes the host mode and reason; palette modes still edit the draft',()=>{
     const native=mount(lang).themes(),group=native.find(n=>n.props.role==='group');
     const visible=native.flatMap(n=>n.children.filter(c=>typeof c==='string'));
-    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[lang==='tr'?'Görünüm':'Appearance']);
+    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[]);
+    A.equal(group.props['aria-label'],lang==='tr'?'Görünüm modu':'Appearance mode');
+    A.deepEqual(group.children.map(n=>n.children[0]),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
     A.deepEqual(group.children.map(n=>n.props.disabled),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));
@@ -35,7 +40,7 @@ for(const lang of ['en','tr']){
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);
   });
   test(lang+': labelled range and numeric inputs preserve units, real steps and scale gap',()=>{
-    const p=mount(lang,{percent:150}),rows=p.type().filter(n=>n.props.className==='range').map(nodes);
+    const p=mount(lang,{percent:150});p.openCode();const rows=p.type().filter(n=>n.props.className==='range').map(nodes);
     const controls=rows.map(row=>{
       const slider=row.find(n=>n.props.type==='range').props,num=row.find(n=>n.props.type==='number').props;
       A.ok(row.some(n=>n.type==='label'&&n.props.htmlFor===slider.id&&n.children.includes(slider['aria-label'])));
@@ -53,9 +58,11 @@ for(const lang of ['en','tr']){
   test(lang+': custom body and code editors, font hints and ligatures retain their distinct targets',()=>{
     const layout={bodyFont:'custom:Fixture Serif',codeFont:'custom:Missing Mono'};
     for(const key of ['bodyFont','codeFont']){
-      const p=mount(lang,{fontEdit:key,layout}),tree=p.type(),field=tree.find(n=>n.props.id==='rt-font-'+key);
+      const empty=mount(lang);empty.openCode();const blank=empty.type().find(n=>n.props.id==='rt-font-'+key);
+      A.equal(blank.props.value,'');A.equal(blank.props.placeholder,lang==='tr'?'Seç veya yaz':'Select or type');
+      const p=mount(lang,{fontEdit:key,layout});p.openCode();const tree=p.type(),field=tree.find(n=>n.props.id==='rt-font-'+key);
       A.equal(field.props.role,'combobox');const list=tree.find(n=>n.props.id===field.props['aria-controls']);A.equal(list.props.role,'listbox');
-      A.match(field.props.placeholder,lang==='tr'?/seç.*yaz/i:/choose.*type/i);
+      A.equal(field.props.placeholder,blank.props.placeholder);
       const names=list.children.map(n=>n.children[0]);A.deepEqual(names,[lang==='tr'?'Varsayılan':'Default',...(key==='bodyFont'?['Arial','Georgia','Inter','System Serif','System Sans']:['Fira Code','JetBrains Mono','Menlo','Consolas','Monospace'])]);
       const status=tree.find(n=>n.props.id===field.props['aria-describedby']);A.deepEqual(status.children,[key==='bodyFont'?(lang==='tr'?'Yazı tipi kullanılabilir görünüyor':'Font appears available'):(lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used')]);
       field.props.onBlur({target:{value:'  Çağrı  Mono  '}});A.deepEqual(p.writes.pop(),[key,'custom:Çağrı Mono']);

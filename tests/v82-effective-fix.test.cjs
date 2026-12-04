@@ -31,6 +31,16 @@ test('Fix keeps an unrepairable transparent fill, its measurement and its warnin
   await btn('Fix').click();assert.equal(await field.inputValue(),'#12345600');await expect(p.locator('#ratio')).toHaveText('1.00:1');
   await expect(btn('Fix')).toBeVisible();await expect(p.locator('.rt-foot [role=status]')).toContainText('cannot');
 });
+test('source bundle: opacity at 100%, one local error and an independent save blocker',async t=>{
+  const {p,btn,tab,role}=await fixture(t),status=p.locator('.rt-foot [role=status]');
+  await btn('Calm').click();await tab('Colors');await role('link');
+  await expect(p.getByRole('slider',{name:'Opacity',exact:true})).toHaveCount(0);await btn('Back to colors').click();await role('highlight');
+  const value=p.getByRole('spinbutton',{name:'Opacity (%)'}),slider=p.getByRole('slider',{name:'Opacity',exact:true});
+  await value.fill('100');await value.press('Enter');await expect(slider).toHaveValue('100');await slider.press('ArrowLeft');await expect(value).toHaveValue('99');
+  await value.fill('101');await expect(value).toHaveAccessibleDescription('Enter 0–100%.');await expect(p.getByText('Enter 0–100%.',{exact:true})).toHaveCount(1);await expect(btn('Save')).toBeDisabled();
+  await p.evaluate(()=>localStorage.setItem('readmorph.appearance.v1.geri','invalid fixture record'));await value.fill('102');
+  await expect(status).toContainText('The record is protected.');await expect(btn('Save')).toBeDisabled();
+});
 test('Compare: Original Bold reset reads Draft, never the first (Saved) paper',async t=>{
   const {p,btn,tab,role,field,enter}=await fixture(t);
   await p.evaluate(async()=>{const {nous}=await import('/runtime.js');qa.ctx.register({area:'themes',data:{...nous,name:'rgb-host',colors:{...nous.colors,foreground:'rgb(10, 20, 30)'}}});qa.sdk.requestTheme('rgb-host');});

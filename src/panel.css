@@ -67,7 +67,7 @@
   .swatch strong{font-size:18px;line-height:1.1;font-weight:600;letter-spacing:-.5px}
   .swatch i{display:block;width:70%;height:1px;background:currentColor;opacity:.55;margin-top:4px}
   .swatch i:last-child{width:48%}
-  .theme.active .swatch{outline:1px solid #b5c8e3;border-color:#b5c8e3}
+
   .theme.active{color:var(--ink)}
   .check{position:absolute;top:4px;right:6px;font-size:10px}
   .actionline{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--muted)}
@@ -356,7 +356,7 @@ header{height:60px;padding:0 32px}
   .native-theme small{margin-left:auto;font-size:11px}
   .native-theme:hover{color:var(--ink)}
   .swatch{height:46px;border-radius:4px}
-  .theme.active .swatch{outline:0;border-color:#a8bcd6}
+
   .theme{font-size:11px}
   .new-theme{font-size:19px!important;line-height:24px;width:28px;text-align:center;color:var(--ink)!important;border-radius:4px}
   .new-theme:hover{background:#292b30}
@@ -481,7 +481,7 @@ header{height:60px;padding:0 32px}
   .rt-preview-bar{display:flex;flex:none;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
   .rt-preview-bar :is(button,select),.rt-compare-sides button{min-height:30px;padding:3px 7px;border-radius:5px}
   :is(.rt-preview-bar,.rt-compare-sides) button[aria-pressed=true]{background:var(--active);font-weight:550}
-  .rt-preview-collapse{margin-inline-start:auto}
+  .rt-preview-bar #compare{margin-inline-start:auto}
   .rt-compare-sides{display:none}
   .rt-compare-content{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:auto}
   .rt-compare-content>.setting{flex-wrap:wrap}

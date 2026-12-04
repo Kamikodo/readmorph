@@ -62,6 +62,14 @@ test('all fifteen Original inspectors are read-only except Bold',()=>{
     assert.equal(tree.some(n=>n.props.className==='spectrum'),k==='label');
   }
 });
+test('opacity is present and editable at 100% only for the three alpha roles',()=>{
+  const d=preset('Calm');for(const [k] of allRoles)for(const theme of [d,{family:'Current'}]){
+    const tree=picker(pickerEnv(k,theme)),controls=tree.filter(n=>['Opacity','Opacity (%)'].includes(n.props['aria-label']));
+    assert.equal(controls.length,theme===d&&['highlight','tableStripe','tableLine'].includes(k)?2:0,k);
+    for(const c of controls){assert.equal(c.props.value,100);assert.ok(!c.props.disabled);}
+    assert.ok(!tree.some(n=>n.children.includes('This role requires an opaque color.')));
+  }
+});
 test('invalid hex or opacity blocks Save, while allowed alpha and valid format round trips pass',()=>{
   const check=load('return pickerDraftProblem');
   for(const k of ['highlight','tableStripe','tableLine'])for(const alpha of ['00','38','80','FE','FF']){
@@ -82,6 +90,9 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   const inspector=p.locator('aside #picker'),field=inspector.getByRole('textbox');
   await p.locator('[data-role="link"]').click();await field.fill('#12345Z');await expect(btn('Save')).toBeDisabled();await expect(field).toHaveAttribute('aria-invalid','true');
   await expect(inspector).toContainText('Contrast unavailable');await expect(inspector.locator('#ratio')).toHaveCount(0);
+  const status=p.locator('.rt-foot [role=status]');await expect(status).toHaveAttribute('aria-live','polite');
+  await expect(field).toHaveAccessibleDescription('Enter a valid color.');await expect(p.getByText('Enter a valid color.',{exact:true})).toHaveCount(1);
+  await inspector.getByRole('alert').focus();await expect(inspector.getByRole('alert')).toBeFocused();
   const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
   assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
   const draftPaper=p.locator('[data-rt-side="draft"] .rt-compare-paper');
@@ -90,14 +101,23 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
     await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
     await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
-    await btn('Compare').click();await expect(draftPaper.locator('.chat a').first()).toHaveCSS('color','rgb(248, 248, 248)');await expect(draftPaper).toHaveCSS('background-color','rgb(248, 248, 248)');await btn('Preview').click();
+    await btn('Compare').click();await expect(draftPaper.locator('.chat a').first()).toHaveCSS('color','rgb(248, 248, 248)');await expect(draftPaper).toHaveCSS('background-color','rgb(248, 248, 248)');await p.locator('#compare').click();
     if(action==='Fix all'){
       await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 · Links / Background');
       await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
       assert.notEqual(await inspector.locator('#ratio').innerText(),'1.00:1');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,1);await btn('Back to colors').click();
     }
-    await btn(action).click();await expect(link).not.toHaveCSS('color','rgb(248, 248, 248)');
+    await btn(action).press('Enter');await expect(link).not.toHaveCSS('color','rgb(248, 248, 248)');
+    if(action==='Fix'){await expect(field).toBeFocused();await expect(inspector.locator('#contrastHint')).toHaveCount(0);}
+    else await expect(p.locator('.pane.active .rolegrid [data-role]:focus')).toBeVisible();
   }
+  const before=await p.evaluate(()=>qa.stored());await btn('Save').press('Enter');await expect(status).toHaveText('Saved');
+  const saved=await p.evaluate(()=>qa.stored());assert.notEqual(saved,before);
+  await btn('Restore defaults').press('Enter');await expect(status).toHaveText('Restored');await expect(btn('Undo')).toBeFocused();
+  await btn('Undo').press('Enter');await expect(btn('Restore defaults')).toBeFocused();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
+  await expect(p.locator('.rt-foot')).toContainText('Designed by Kamikodo');
+  await p.locator('[data-role="link"]').click();await field.fill('#003377');await field.press('Enter');await btn('Discard').press('Enter');
+  await expect(btn('Save')).toBeDisabled();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
   const liveCard=await p.locator('#rt-preview '+cardSelector).first().evaluate(bg);
