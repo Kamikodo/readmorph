@@ -4,6 +4,16 @@
 
 Appearance settings move exclusively to **Settings → Plugins → Readmorph**. The chat Aa menu and the panel's Quick Settings dialog are not part of the candidate interface. Use Typography for font, size and width, and Themes for presets and appearance mode. Save applies the draft; Short Answers remains a separate, immediate preference.
 
+The panel is quieter and has six tabs: Themes, Typography, Colors, Layout, Reading and Accessibility.
+
+- The separate Preview tab is gone. One **Compare** button shows Saved beside Draft; in a narrow panel it shows one at a time with a Saved / Draft switch.
+- Layout keeps its eight groups and opens with Chat only. Its labels are shorter: **Rounded messages**, **Rounded composer** and **Compact images**.
+- Typography opens with text settings; Code settings start collapsed. Sizes accept a typed number as well as the slider, and the font field accepts a custom font name.
+- Colors shows the lowest contrast pair in two lines with an **Edit color** shortcut. Opacity is offered only for Highlight, Table rows and Table lines.
+- Reading lists **Heading navigation**, Keyboard shortcuts and Paragraph focus without sub-headings. The reading ruler appears once Paragraph focus is on.
+- Accessibility renames the end-of-response option to **Completion announcement**. It announces that a reply finished, not its text.
+- A selected theme under My themes shows a visible check that no longer sits under the delete button.
+
 Classic → Redesigned → Classic, upgrade persistence and restart are pending acceptance on the final build. Older screenshots and the 1.1.3 Classic checks are not candidate results.
 
 ## Readmorph 1.1.3
