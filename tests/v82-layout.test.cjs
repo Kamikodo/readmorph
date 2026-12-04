@@ -73,11 +73,11 @@ for(const native of [true,false])test(`Header, panel and immediate preference us
       A.ok(await switches.evaluateAll((nodes,s)=>nodes.every(n=>n.matches(s)&&n.getAttribute('aria-label')),expected));
       if(name==='Reading'||name==='Okuma'){
         const fold=p.locator('#reading-shortcuts');A.equal(await fold.evaluate(d=>d.open),false);await fold.locator('summary').click();
-        await expect(fold).toContainText(/Tab.*Alt.*←.*Escape/s);await expect(fold).toContainText(native?'Yazarken':'typing');
+        await expect(fold).toContainText(/Tab.*Alt.*←.*Escape/s);await expect(fold).toContainText(native?'Yazarken':'typing');await expect(p.locator('.pane.active h3')).toHaveCount(0);await expect(sw(native?'Başlık gezintisi':'Heading navigation')).toBeVisible();
         await expect(p.locator('.pane.active [type=range]')).toHaveCount(0);
       }else if(name==='Accessibility'||name==='Erişilebilirlik'){
         await expect(switches).toHaveCount(4);await expect(p.locator('.pane.active h3')).toHaveCount(0);
-        await expect(sw(native?'Yanıt bitişini duyur':'Announce the end of a response')).toHaveAccessibleDescription(native?'Yanıt metni değil, yalnızca bitişi duyurulur.':'Announces completion, not response text.');
+        await expect(sw(native?'Bitiş duyurusu':'Completion announcement')).toHaveAccessibleDescription(native?'Yanıt metni değil, yalnızca bitişi duyurulur.':'Announces completion, not response text.');
       }else if(name==='Layout'||name==='Düzen'){
         const folds=p.locator('.pane.active details');A.deepEqual(await folds.evaluateAll(els=>els.map(e=>e.open)),[true,false,false,false,false,false,false,false]);
         await expect(p.locator('.pane.active')).toContainText(native?'Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.':'Hermes updates may affect layout compatibility.');

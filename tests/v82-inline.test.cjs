@@ -39,7 +39,7 @@ test('Focused response stays literal, never enters look storage, and is not repl
 test('Original glass and high contrast are scoped to the paper, including reading cleanup',async t=>{
   const browser=await launch();const {p,close}=await host(bundle)(browser,{scheme:'dark'});t.after(async()=>{try{await close();}finally{await browser.close();}});
   await p.evaluate(()=>{const el=document.documentElement;el.setAttribute('data-hermes-glass','');el.dataset.hermesGlassScope='sidebar';});
-  await p.getByRole('tab',{name:'Reading',exact:true}).click();await p.getByRole('switch',{name:'Heading map and navigation'}).click();
+  await p.getByRole('tab',{name:'Reading',exact:true}).click();await p.getByRole('switch',{name:'Heading navigation'}).click();
   const live=p.locator('#rt-preview');await expect(live.locator('[data-rm-map]')).toHaveCount(1);await expect(live.locator('.rt-surface-clip')).toHaveCount(1);
   const original=await live.evaluate(e=>e.style.getPropertyValue('--rt-painted-bg'));assert.ok(original);
   await p.getByRole('button',{name:'Compare',exact:true}).click();const saved=p.locator(paper('saved')),draft=p.locator(paper('draft'));

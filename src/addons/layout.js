@@ -2,9 +2,9 @@ const duzen = (() => {
 // The layout features of an earlier private plugin, grouped behind ten switches, Row lines and Striped rows, plus Chat scrollbar, which only keeps one rule of Sidebar and edges away. A switched-off group emits nothing,
 // so Hermes' own look stays. Storage, the settings panel and the <style> element belong to the caller.
 const groups = [
-  ['messageBubble','Chat','Round message bubbles','Balonları yuvarla','Places action icons under the rounded bubble.','İşlem simgelerini yuvarlak balonun altına alır.'],
-  ['composer','Chat','Round the composer','Mesaj kutusunu yuvarla','Rounds the message box and adds a shadow.','Mesaj kutusuna yuvarlak köşeler ve gölge ekler.'],
-  ['smallImages','Chat','Shrink message images','Mesaj resimlerini küçült','Shows images in messages as small squares.','Mesajlardaki resimleri küçük kareler olarak gösterir.'],
+  ['messageBubble','Chat','Rounded messages','Yuvarlak mesajlar','Places action icons under the rounded bubble.','İşlem simgelerini yuvarlak balonun altına alır.'],
+  ['composer','Chat','Rounded composer','Yuvarlak mesaj kutusu','Rounds the message box and adds a shadow.','Mesaj kutusuna yuvarlak köşeler ve gölge ekler.'],
+  ['smallImages','Chat','Compact images','Küçük resimler','Shows images in messages as small squares.','Mesajlardaki resimleri küçük kareler olarak gösterir.'],
   ['replyFooter','Chat','Left-align reply details','Yanıt ayrıntılarını sola hizala','Aligns the time and action icons under each reply.','Her yanıtın altındaki saati ve işlem simgelerini hizalar.'],
   ['roundedRoomy','Code and tables','Round code cards','Kod kartlarını yuvarla','Adds rounded corners and more space inside code cards.','Kod kartlarına yuvarlak köşeler ve iç boşluk ekler.'],
   ['wrapCode','Code and tables','Wrap code','Kod satırlarını kaydır','Wraps long lines instead of scrolling sideways.','Uzun satırları yatay kaydırmak yerine alt satıra geçirir.'],

@@ -7,9 +7,11 @@ const contrastPairLabel=pair=>contrastRole(pair.ink)+' / '+contrastRole(pair.bg)
 function unifiedContrastView(api) {
   const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
 
-  return h('section',{'aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
+  const edit=pair&&unifiedCopy(api,'Edit color','Rengi düzenle');
+  return h('section',{className:'rt-lowest','aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
     h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+contrastPairLabel(pair):uiText('Contrast unavailable')),
-    pair&&h('button',{type:'button',onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},unifiedCopy(api,'Edit color','Rengi düzenle')+' · '+contrastRole(pair.edit)));
+    // Two rows: heading and action, then the measurement. The edited role stays in the button's name and tooltip.
+    pair&&h('button',{type:'button','aria-label':edit+' · '+contrastRole(pair.edit),title:edit+' · '+contrastRole(pair.edit),onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},edit));
 }
 
 // Only shipped fixture variants are cached. Stable __html props keep the DOM

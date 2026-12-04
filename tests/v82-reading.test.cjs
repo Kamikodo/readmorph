@@ -34,7 +34,7 @@ test('ruler coordinates stay inside preview and only the active chat surface',as
   await other.evaluate(el=>{el.style.cssText='position:relative;width:381px;height:207px';location.hash='/A';qa.focusChat('A');});await expect(other.locator('[data-rm-ruler]')).toHaveCount(1);await measure(other,'host-relative workspace');await expect(tile).toHaveCSS('position','static');await expect(tile.locator('[data-rm-ruler]')).toHaveCount(0);
   await p.evaluate(()=>qa.focusChat('B'));await expect(other.locator('[data-rm-ruler]')).toHaveCount(0);await expect(other).toHaveCSS('position','relative');
 });
-for(const [lang,labels] of [['en',['Navigation','Focus']],['tr',['Gezinme','Odak']]])test('direct reading and accessibility sections: '+lang,async t=>{
+for(const [lang,labels] of [['en',[]],['tr',[]]])test('reading and accessibility have no subheadings: '+lang,async t=>{
   const h=(tag,props,...children)=>({tag,children:children.flat(Infinity)}),ui={group:({children})=>children,switch:()=>h('switch'),button:()=>h('button')};
   const render=Function('unifiedReadingText',source('panel/unified-reading')+';return unifiedReadingControls')((en,tr)=>lang==='en'?en:tr);
   function all(n){return [n,...(n?.children??[]).flatMap(all)];}
