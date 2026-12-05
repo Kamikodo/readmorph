@@ -33,7 +33,7 @@ for(const lang of ['en','tr']){
     A.ok(group.children.every(n=>!n.props.onClick));
     // The reason is a visible note linked to the locked group; its line is kept (empty) when a palette is chosen, so nothing moves.
     const reason=lang==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.',note=tree=>tree.find(n=>n.props.id==='rt-original-mode');
-    A.deepEqual(note(native).children,[reason]);A.equal(group.props['aria-describedby'],'rt-original-mode');
+    A.deepEqual(note(native).children.map(n=>[n.props['aria-hidden']??n.props.className,...n.children]),[[true,lang==='tr'?'Modu Hermes belirler':'Mode set by Hermes'],['rt-sr',reason]]);A.equal(note(native).props.title,reason);A.equal(group.props['aria-describedby'],'rt-original-mode');
     const palette=mount(lang,{current:false,selected:'Calm'}).themes();A.deepEqual(note(palette).children,['']);A.equal(palette.find(n=>n.props.role==='group').props['aria-describedby'],undefined);
     A.equal(native.find(n=>n.props.className==='native-theme').props['aria-pressed'],true);
     const p=mount(lang,{current:false,selected:'Calm',cardColors:{family:'Current'}}),tree=p.themes();

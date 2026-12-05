@@ -14,7 +14,7 @@
   .wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
-  header>button:is([aria-haspopup=dialog],.rt-restore):not([data-slot]){min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:var(--rt-icon-radius)}
+  header>button:is([aria-haspopup=dialog],.rt-restore):not([data-slot]){min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch}
 
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}

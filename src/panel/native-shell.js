@@ -138,7 +138,7 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
     if(edge&&node.ownerDocument.activeElement===edge){e.preventDefault();(e.shiftKey?last:first).focus();}
   }
   return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
-    h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),sdkButton({size:'icon-xs','aria-label':uiText('Close'),onClick:onDismiss,children:icon(14,'M18 6 6 18','m6 6 12 12')})),children);
+    h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),sdkButton({size:'icon-xs','aria-label':uiText('Close'),onClick:onDismiss,children:icon(16,'M18 6 6 18','m6 6 12 12')})),children);
 }
 // extra: settings that only the active category draws (its reset icon, Themes' mode), listed for every category; picking one opens it there.
 function NativeSettingsSearch({root,pick,extra=[]}){

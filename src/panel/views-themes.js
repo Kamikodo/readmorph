@@ -14,8 +14,9 @@
       // Monitor/Sun/Moon sit at the right of the Themes title row (the shell draws it); the lock reason shares that row, so neither state adds or removes a line.
       // Locked segments stay focusable (aria-disabled) so keyboard and tooltip users still meet the reason.
       const modeIcons={system:'monitor',light:'sun',dark:'moon'};
-      const themeMode=()=>{const originalNote=current?(panelLocale()==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.'):'';
-        return [h('p',{key:'note',id:'rt-original-mode',className:'hint rt-mode-hint',title:originalNote||undefined},originalNote),
+      // One short visible line; the full reason is the tooltip and, via the hidden span, the group's description.
+      const themeMode=()=>{const tr=panelLocale()==='tr',originalNote=current?(tr?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.'):'';
+        return [h('p',{key:'note',id:'rt-original-mode',className:'hint rt-mode-hint',title:originalNote||undefined},current?[h('span',{key:'short','aria-hidden':true},tr?'Modu Hermes belirler':'Mode set by Hermes'),h('span',{key:'full',className:'rt-sr'},originalNote)]:''),
           h('div',{key:'mode',role:'group',className:'rt-mode-seg','aria-label':uiText('Appearance mode'),'aria-describedby':current?'rt-original-mode':undefined},
             Object.keys(modePaths).map(v=>iconButton({key:v,icon:modeIcons[v],label:v[0].toUpperCase()+v.slice(1),size:'xs',pressed:mode===v,'aria-disabled':current||undefined,onClick:current?undefined:()=>{setEditedMode(true);change('mode',v);}})))];};
       const themes=()=>{

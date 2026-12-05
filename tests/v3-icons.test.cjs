@@ -13,8 +13,20 @@ test('every icon name draws a 24-grid outline without the SDK set',()=>{
 });
 test('Hermes icons win when the SDK has them; icon buttons are named, pressed and sized',()=>{
   const Palette=()=>null,{icon,iconButton}=load({icons:{Palette}});
-  const el=icon('palette',{size:20});A.equal(el.type,Palette);A.equal(el.props.size,20);A.equal(el.props.className,'rt-ic');
+  const el=icon('palette',{size:20});A.equal(el.type,Palette);A.equal(el.props.size,20);A.equal(el.props.className,'rt-ic rt-size-20');
   A.equal(icon('type').type,'svg');
   const b=iconButton({icon:'trash',label:'Delete',pressed:true,onClick(){}});
   A.equal(b.props['aria-label'],'Delete');A.equal(b.props['aria-pressed'],true);A.match(b.props.className,/rt-icon-button/);A.equal(b.props.title,'Delete');A.equal(b.children[0].props.width,16);
+});
+// Hermes' Button (apps/desktop/src/components/ui/button.tsx) shrinks inner SVGs via [&_svg:not([class*='size-'])]:size-3.5, icon-xs to size-3.
+// Every panel glyph must carry 'size-' in its class so that rule skips it and the requested size stands.
+test("icon button glyphs escape Hermes' Button svg shrink rule and keep the size family",()=>{
+  const shrunk=svg=>!String(svg.props.className??'').includes('size-');
+  for(const sdk of [undefined,{icons:{Trash2:()=>null,Search:()=>null}}]){
+    const {icon,iconButton}=load(sdk);
+    for(const [b,px] of [[iconButton({icon:'trash',label:'Delete',size:'xs'}),16],[iconButton({icon:'reset',label:'Reset'}),16],[iconButton({icon:'search',label:'Search',iconSize:18}),18]]){
+      const svg=b.children[0];A.equal(shrunk(svg),false);A.equal(svg.props.width??svg.props.size,px);
+    }
+    A.equal(shrunk(icon(14,'M6 9l6 6l6-6')),false,'raw-path icons too');
+  }
 });

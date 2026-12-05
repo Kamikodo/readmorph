@@ -19,7 +19,7 @@ function nativeControls({h,range,setting,seg,group}){
     switch:props=>setting(props.label,nativeSwitch(h,props),props.hint,props.describedBy),
     // reset: an icon-only reset whose label becomes its name and tooltip.
     button:({label,onClick,disabled,pressed,className,variant,reset})=>sdkButton({label,key:label,className,disabled,onClick,'aria-pressed':pressed,variant:pressed?'secondary':variant,
-      ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(14,...lucideRotateCCW)}:{})}),
+      ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(16,...lucideRotateCCW)}:{})}),
     group:({id,label,children,open=false})=>group({id,label},open,...(Array.isArray(children)?children:[children])),
     // disabledReason: id of the note that says why the choice is locked.
     segment:({label,value,options,onChange,disabledReason,sizing})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},h(kit.SegmentedControl,{className:'rt-sdk-segment',sizing,disabled:!!disabledReason,value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label,,o.description]),onChange,disabledReason),
@@ -61,7 +61,7 @@ function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip'},h('inp
 function colorDrop(alpha,update,say,disabled){
   const available=typeof globalThis.EyeDropper==='function';
   // iconButton's box and look; the tooltip says when this desktop has no EyeDropper.
-  return sdkButton({className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Eyedropper'),tip:available?'Eyedropper':'Eyedropper unavailable',disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}},children:icon('pipette',{size:14})});
+  return sdkButton({className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Eyedropper'),tip:available?'Eyedropper':'Eyedropper unavailable',disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}},children:icon('pipette',{size:16})});
 }
 function NativeColor({label,value,onChange,disabled,kit}){
   const [node,ref]=useState(null),[open,setOpen]=useState(false);

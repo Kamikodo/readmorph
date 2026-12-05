@@ -1,23 +1,19 @@
 @scope (.rt-panel){
   header{gap:var(--rt-space-2)}
-  /* Search and Restore speak the navigation's icon language: 32px ghost box, 18px glyph, one stroke. Set here so Hermes' Button sizing (14px) does not shrink them. */
-  header .rt-icon-button{width:32px;height:32px;padding:0;border:0;border-radius:var(--rt-radius-icon);color:var(--rt-text-muted);background:transparent}
-  header .rt-icon-button:not(:disabled):hover{color:var(--rt-text);background:var(--rt-hover)}
-  header .rt-icon-button:disabled{opacity:var(--rt-disabled,.5)}
-  header .rt-icon-button .rt-ic{width:18px;height:18px}
+  /* Search and Restore speak the navigation's icon language: 32px ghost box, 18px glyph (iconSize), one stroke. */
+  header .rt-icon-button{width:32px;height:32px}
 
   /* Icon navigation: six equal columns across the inspector, each a 32px-high target with its 18px glyph centered. */
   .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--rt-space-1);padding:var(--rt-space-2) var(--rt-space-2) 0}
-  .rt-tabs button{display:grid;place-items:center;justify-self:center;width:100%;max-width:48px;height:32px;min-width:0;padding:0;border:0;border-radius:var(--rt-radius-icon);color:var(--rt-text-muted);background:transparent}
+  .rt-tabs button{display:grid;place-items:center;justify-self:center;width:100%;max-width:48px;height:32px;min-width:0;padding:0;border:0;border-radius:var(--rt-radius-control);color:var(--rt-text-muted);background:transparent}
   .rt-tabs button:hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-tabs button.active{color:var(--rt-text);background:var(--rt-selected)}
   .rt-tabs button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:-2px}
-  .rt-tabs .rt-ic{display:block;width:18px;height:18px}
+  .rt-tabs .rt-ic{display:block}
 
   /* Only the active category is titled; its reset (or Themes' mode) sits at the right. 36px in every category, so switching never moves the body. */
   .rt-category-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:var(--rt-space-2) var(--rt-space-3) 0 var(--rt-space-4)}
   .rt-category-head h2{margin:0;font-size:var(--rt-text-lg);font-weight:600;line-height:1.3;color:var(--rt-text)}
-  .rt-category-head .rt-icon-button .rt-ic{width:16px;height:16px}
   .rt-body{scrollbar-gutter:stable;padding:var(--rt-space-2) var(--rt-space-4) var(--rt-space-4)}
 
   /* Footer: byline, Discard, Save. Both buttons share one 28px height and 6px corners; Save is the filled primary, Discard a hairline secondary. Routine status is for screen readers only. */

@@ -4,7 +4,8 @@ const test=require('node:test'), A=require('node:assert/strict'), {boot}=require
 
 test('Typography and Colors category resets: draft-only, scoped, disabled when clean or on Hermes original',async t=>{
   const {w,d,raw,render,click,type}=boot(t,{kayitlar:[]});w.Element.prototype.scrollIntoView??=function(){};await render();
-  const head=()=>d.querySelector('.rt-category-head button');
+  // Themes' title row also holds the appearance-mode buttons; the category reset is the other button there.
+  const head=()=>d.querySelector('.rt-category-head button:not(.rt-mode-seg button)');
   const act=f=>require('node:module').createRequire(require('node:path').join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop/package.json'))('react').act(async()=>f());
   const press=async el=>{A.ok(el);A.equal(el.disabled,false);await act(()=>el.click());};
   const byLabel=(sel,name)=>[...d.querySelectorAll(sel)].find(b=>b.getAttribute('aria-label')===name||b.textContent.trim()===name);

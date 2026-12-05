@@ -28,15 +28,16 @@ const iconSet={
 };
 Object.assign(iconSet,{restore:iconSet.reset,import:iconSet.upload,export:iconSet.download,hide:iconSet.eyeOff,show:iconSet.eye});
 // icon('palette',{size:16}) by name; icon(14,'M…',…) with raw paths stays for the older call sites.
+// The rt-size-N class carries 'size-' so Hermes' Button rule [&_svg:not([class*='size-'])] (12/14px) leaves the requested size alone.
 function icon(name,...rest){
-  if(typeof name!=='string')return h('svg',{'aria-hidden':'true',className:'rt-ic',width:name,height:name,viewBox:'0 0 24 24'},rest.map(d=>h('path',{key:d,d})));
+  if(typeof name!=='string')return h('svg',{'aria-hidden':'true',className:'rt-ic rt-size-'+name,width:name,height:name,viewBox:'0 0 24 24'},rest.map(d=>h('path',{key:d,d})));
   const {size=16,className}=rest[0]??{},entry=iconSet[name];
   if(!entry)throw Error('Unknown icon: '+name);
-  const [hermes,...paths]=entry,Native=hermes&&sdkKit().icons?.[hermes],cls='rt-ic'+(className?' '+className:'');
+  const [hermes,...paths]=entry,Native=hermes&&sdkKit().icons?.[hermes],cls='rt-ic rt-size-'+size+(className?' '+className:'');
   return Native?h(Native,{size,className:cls,'aria-hidden':true}):h('svg',{'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
 }
-// Icon-only button: the label is its accessible name and tooltip. size 'sm' is the 32px native box, 'xs' a 24px glyph box kept at 28px by .rt-icon-button.
+// Icon-only button: the label is its accessible name and tooltip; 16px glyph. size 'sm' is the 32px native box, 'xs' a 24px box kept at 28px by .rt-icon-button.
 function iconButton({icon:name,label,onClick,pressed,disabled,size='sm',className,iconSize,...props}){
   return sdkButton({...props,className:'rt-icon-button'+(className?' '+className:''),size:size==='xs'?'icon-xs':'icon-sm',variant:pressed?'secondary':'ghost',
-    'aria-label':uiText(label),'aria-pressed':pressed,tip:label,disabled,onClick,children:icon(name,{size:iconSize??(size==='xs'?14:16)})});
+    'aria-label':uiText(label),'aria-pressed':pressed,tip:label,disabled,onClick,children:icon(name,{size:iconSize??16})});
 }

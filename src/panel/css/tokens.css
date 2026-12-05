@@ -3,9 +3,9 @@
   :scope{
     --rt-space-1:calc(4px * var(--spacing-mul,1));--rt-space-2:calc(8px * var(--spacing-mul,1));--rt-space-3:calc(12px * var(--spacing-mul,1));
     --rt-space-4:calc(16px * var(--spacing-mul,1));--rt-space-6:calc(24px * var(--spacing-mul,1));
-    --rt-row-height:32px;--rt-setting-height:calc(var(--rt-field-height,28px) + 2 * var(--rt-space-1));--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
-    /* Fields and segmented tracks share one soft 6px corner; icon buttons and segments inside a track keep 4px; cards follow Hermes' radius scale. */
-    --rt-radius-control:6px;--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:var(--radius-2xl,5px);
+    --rt-row-height:calc(var(--rt-field-height,28px) + 2 * var(--rt-space-1));--rt-setting-height:var(--rt-row-height);--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
+    /* Radius family: controls (fields, segmented tracks, buttons, icon-button and row hover surfaces) 6px; small samples, strips and segments inside a track 4px; cards 8px. */
+    --rt-radius-control:6px;--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:8px;
     --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;--rt-text-lg:.9375rem;
     --rt-text:var(--ink);--rt-text-muted:var(--muted);--rt-text-faint:var(--ui-text-tertiary,var(--muted));
     --rt-divider:var(--ui-stroke-quaternary,var(--line));--rt-hover:var(--ui-row-hover-background,var(--well));--rt-selected:var(--active)}
@@ -20,6 +20,9 @@
   .setting>:last-child{flex:none}
   .rt-setting-label{display:grid;gap:2px;min-width:0}
   .rt-setting-hint{font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
+  /* Color setting rows (Layout) read like every other setting row: ink label, row height; the value stays muted. */
+  .rt-color-row{min-height:var(--rt-row-height);font-size:var(--rt-text-md);color:var(--rt-text)}
+  .rt-color-row .rt-color-trigger{color:var(--rt-text-muted)}
 
   /* Range: label, slider and value on one row when the inspector is wide enough; label and value over the slider when it is narrow. */
   .range{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "slider slider";align-items:center;column-gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md)}
@@ -33,17 +36,13 @@
 
   /* Group: a plain disclosure, no divider or card; groups are 8px apart. Any number may be open. */
   .rt-v9-fold:not(:first-child){margin-top:var(--rt-space-2)}
-  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text);border-radius:var(--rt-radius-icon)}
+  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text);border-radius:var(--rt-radius-control)}
   .rt-v9-fold>summary::-webkit-details-marker{display:none}
   .rt-v9-fold[open]{padding-bottom:var(--rt-space-2)}
   .rt-caret{flex:none;color:var(--rt-text-muted)}
   .rt-v9-fold>summary>svg.rt-caret{transition:transform .12s}
   .rt-v9-fold[open]>summary>svg.rt-caret{transform:rotate(90deg)}
 
-  /* Icon-only buttons: at least a 28px target, a visible keyboard ring. */
-  .rt-icon-button{display:inline-grid;place-items:center;min-width:var(--rt-hit);min-height:var(--rt-hit);flex:none;border-radius:var(--rt-radius-icon)}
-  .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
-  .rt-icon-button .rt-ic{display:block}
   @media (prefers-reduced-motion:reduce){.rt-v9-fold>summary>svg.rt-caret{transition:none}}
 }
 /* One field look everywhere, also in the color editor when it is portalled out of the panel. */
@@ -72,6 +71,13 @@
   :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px)}
   :is(.rt-sdk-segment,.seg) button:not(.active,[aria-pressed=true]){background:transparent;color:var(--rt-text-muted,var(--ui-text-secondary))}
   :is(.rt-sdk-segment,.seg) button:is(.active,[aria-pressed=true]){background:var(--rt-segment-selected);color:var(--rt-text,var(--ui-text-primary));box-shadow:none}
+  /* Icon-only buttons, panel and color editor alike: a 28px ghost box (at least), 6px hover surface, muted glyph, visible keyboard ring.
+     Areas only add a fixed box (header 32px) or a pressed look; the glyph size comes from icon() (see icons.js). */
+  .rt-icon-button{display:inline-grid;place-items:center;flex:none;min-width:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0;border:0;border-radius:var(--rt-radius-control,6px);color:var(--rt-text-muted,var(--ui-text-secondary,currentColor));background:transparent;box-shadow:none}
+  .rt-icon-button:not(:disabled,[aria-disabled=true],[aria-pressed=true]):hover{color:var(--rt-text,var(--ui-text-primary,currentColor));background:var(--rt-hover,var(--ui-row-hover-background))}
+  .rt-icon-button:disabled{opacity:var(--rt-disabled,.5)}
+  .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:1px}
+  .rt-icon-button .rt-ic{display:block}
   @media (prefers-reduced-motion:reduce){:is([data-slot=input-group],input[data-slot=input]){transition:none}}
   @media (prefers-contrast:more){:scope{--rt-field-edge:var(--ink,CanvasText);--rt-field-edge-hover:var(--ink,CanvasText)}}
 }
