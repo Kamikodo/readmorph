@@ -48,8 +48,10 @@ test('shared code width follows growing, shrinking, added and removed cards fram
 // by another streamed line. Every frame must be what a fresh measurement gives. The setting rules go into the plugin's own layout sheet, rewritten
 // whole as a Save rewrites it. gauntlet-kabul-2 started no sweep for such a sheet change, so the frame right after one (marked `sheet`) was stale
 // there (fixed in cycle 4); every other frame must still equal the base.
-test('shared code width after settings, look, window and header changes matches a fresh measurement and the base',{skip,timeout:180000},async()=>{
-  let baseBundle;try{baseBundle=execFileSync('git',['show','gauntlet-kabul-2:desktop/plugin.js'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']});}catch{return;}
+const bundleAt=tag=>{try{return execFileSync('git',['show',tag+':desktop/plugin.js'],{cwd:root,encoding:'utf8',maxBuffer:1e8,stdio:['ignore','pipe','ignore']});}catch{return null;}};
+const kabul2=bundleAt('gauntlet-kabul-2'),baseline0=bundleAt('gauntlet-baseline-0');
+test('shared code width after settings, look, window and header changes matches a fresh measurement and the base',{skip:skip||(!kabul2&&'needs the gauntlet-kabul-2 tag'),timeout:180000},async()=>{
+  const baseBundle=kabul2;
   const A0=lib.assets(),now=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'}),browser=await lib.launch();
   const run=async bundle=>{
     const pg=await lib.openPage(browser,{...A0,files:{...A0.files,'/plugin.js':bundle}}),res=[];
@@ -97,5 +99,52 @@ test('shared code width after settings, look, window and header changes matches 
     // Non-vacuous: the changes moved the width, and the base itself was stale right after a sheet change.
     A.ok(new Set(out.map(s=>s.want)).size>=4,'the width barely moved; the scenarios test nothing');
     A.ok(base.some(s=>s.sheet&&s.set!==s.want),'the base was never stale after a sheet change; the sheet frames test nothing');
+  }finally{await browser.close();}
+});
+
+// A streamed line and another change in the same frame, in both orders: html style (chat text scale, letter spacing), a head sheet, the chat column, an ancestor class,
+// a window resize, a look switch and a header change. Each frame must equal a fresh measurement and gauntlet-baseline-0, which has no kept width.
+test('shared code width when a streamed line and another change land in the same frame',{skip:skip||(!baseline0&&'needs the gauntlet-baseline-0 tag'),timeout:180000},async()=>{
+  const A0=lib.assets(),now=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'}),browser=await lib.launch();
+  const run=async bundle=>{
+    const pg=await lib.openPage(browser,{...A0,files:{...A0.files,'/plugin.js':bundle}}),res=[];
+    try{
+      await pg.p.evaluate(()=>bench.load(true));
+      await pg.p.waitForFunction(()=>document.documentElement.dataset.hermesTheme?.startsWith('okuma-temasi-'));
+      await pg.p.evaluate(()=>qa.openChat('A',1));
+      await pg.p.evaluate(async()=>{
+        const card=h=>`<div data-slot="code-card"><div data-slot="code-card-header"><span>${h}</span></div><div data-slot="code-card-body"><div class="overflow-y-auto" style="max-height:121px;overflow-y:auto"><pre><code></code></pre></div><div><button type="button" aria-expanded="false">Expand</button></div></div></div>`;
+        const msg=document.createElement('div');
+        msg.innerHTML=`<div data-slot="aui_assistant-message-root" data-role="assistant" data-message-id="w"><div data-slot="aui_assistant-message-content"><div class="aui-md prose">${card('js')}${card('json')}</div></div></div>`;
+        bench.content().append(msg.firstChild);await bench.frames(2);const codes=[...document.querySelectorAll('[data-message-id="w"] code')];
+        for(let i=0;i<20;i++)await bench.step(()=>codes[i%2].append(`const value_${i} = compute(${'x'.repeat(i)});\n`));
+        // The widest card gets the streamed line; the other change comes before or after it in the same task.
+        window.__line=()=>codes[0].append('\nx');
+        window.__check=async()=>{await bench.frames(3);const md=document.querySelector('[data-message-id="w"] .aui-md'),cards=[...md.querySelectorAll('[data-slot="code-card"]')],set=md.style.getPropertyValue('--rt-code-width');
+          md.style.removeProperty('--rt-code-width');const want=Math.ceil(Math.max(...cards.map(c=>c.getBoundingClientRect().width)))+'px';md.style.setProperty('--rt-code-width',set);return {set,want};};
+      });
+      const same=async(name,change)=>{for(const order of ['line first','change first'])res.push({name:name+', '+order,...await pg.p.evaluate(async([change,first])=>{
+        const fn=new Function(change);await bench.step(()=>{if(first)__line();fn();if(!first)__line();});return __check();},[change,order==='line first'])});};
+      await same('chat text scale down','const s=document.documentElement.style;s.setProperty("--chat-text-scale",s.fontSize==="10px"?"1":"0.7");s.fontSize=s.fontSize==="10px"?"":"10px";');
+      await same('html letter spacing','const s=document.documentElement.style;s.letterSpacing=s.letterSpacing?"":"2px";');
+      await same('head sheet letter spacing',"let st=document.getElementById('t-ls');if(!st){st=document.createElement('style');st.id='t-ls';document.head.append(st);}st.textContent=st.textContent?'':\"[data-slot='code-card'] pre{letter-spacing:3px}\";");
+      await same('chat column narrows or widens (no resize, no html change)','const c=bench.content().style;c.maxWidth=c.maxWidth?"":"330px";');
+      // A class on a chat ancestor (no html, head or resize event): only the measured code style tells the change.
+      await pg.p.evaluate(async()=>{const st=document.createElement('style');st.textContent=".t-small [data-slot='code-card'] pre{font-size:9px}";document.head.append(st);await bench.step(()=>__line());await bench.frames(2);});
+      await same('chat ancestor class shrinks the code font','bench.content().classList.toggle("t-small");');
+      await same('look switch','qa.sdk.requestTheme(document.documentElement.dataset.hermesTheme==="okuma-temasi-grafit"?"okuma-temasi-a":"okuma-temasi-grafit");');
+      await same('header grows or shrinks',"const h=document.querySelector('[data-message-id=\"w\"] [data-slot=\"code-card-header\"] span');h.textContent=h.textContent.length>5?'js':'javascript '+'a long language label wider than the code '.repeat(3);");
+      for(const [w,h] of [[420,800],[1440,900],[600,800],[1440,900]])for(const capture of [true,false]){
+        await pg.p.evaluate(capture=>addEventListener('resize',()=>__line(),{once:true,capture}),capture);await pg.p.setViewportSize({width:w,height:h});
+        await pg.p.waitForTimeout(200);res.push({name:`window ${w}px, line ${capture?'before':'after'} the resize sweep is queued`,...await pg.p.evaluate(()=>__check())});}
+      if(pg.issues.length)throw Error('page issues: '+pg.issues.slice(0,3).join(' | '));
+      return res;
+    }finally{await pg.close();}
+  };
+  try{
+    const base=await run(baseline0),out=await run(now);
+    A.equal(out.length,base.length);
+    out.forEach((s,i)=>{A.equal(s.set,s.want,s.name+': not a fresh measurement');A.equal(s.set,base[i].set,s.name+': differs from gauntlet-baseline-0');});
+    A.ok(new Set(out.map(s=>s.want)).size>=4,'the width barely moved; the scenarios test nothing');
   }finally{await browser.close();}
 });
