@@ -46,7 +46,7 @@ test('eight sibling groups own the geometry fields; a flat draft, paired density
   button('Reset: Border color');assert.ok(!Object.hasOwn(draft.unified,'borderColor'));assert.equal(draft.unified.borderOpacity,0);
   button('Reset border');assert.ok(!Object.hasOwn(draft.unified,'borderOpacity'));assert.equal(draft.unified.shadowBlur,22);
   button('Reset shadow');assert.ok(!Object.hasOwn(draft.unified,'shadowBlur'));assert.equal(draft.unified.radius,27);
-  edit('Border width',2,'borderWidth');edit('Shadow opacity',0,'shadowOpacity');preset('Corner radius presets','Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
+  edit('Border width',2,'borderWidth');edit('Shadow opacity',0,'shadowOpacity');preset('Corner radius presets','Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38,borderWidth:2,shadowOpacity:0});button('Reset border');button('Reset shadow');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
   field('switch','Customize scrollbar').onChange(true);
   for(const [name,value,key] of [['Scrollbar width',11,'scrollWidth'],['Thumb color','#223344','scrollThumb'],['Thumb radius',12,'scrollRadius'],['Thumb opacity',25,'scrollOpacity'],['Visibility','scroll','scrollVisibility']]) {edit(name,value,key);assert.equal(draft.unified[key],value);}
   assert.equal(field('color','Track color'),undefined);field('switch','Show track').onChange(true);edit('Track color','#445566','scrollTrack');assert.equal(draft.unified.scrollTrack,'#445566');
