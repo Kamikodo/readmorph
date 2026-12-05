@@ -7,3 +7,7 @@
         group('Code',false,font('codeFont','Code font',codeFonts),
           range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),
           api.ui.switch({label:'Ligatures',checked:layout.ligatures==='on',onChange:on=>changeLayout('ligatures',on?'on':'off')})));
+      // Category reset for the title: the fields on this tab back to the model defaults, in the draft only. Text size is Hermes' own scale, not a model field, so it stays.
+      const typeKeys=['bodyFont','lineHeight','paragraphEm','lineWidthCh','codeFont','codeSize','ligatures'];
+      const typographyReset=()=>({label:'Reset typography',disabled:current||typeKeys.every(k=>okumaDuzeni.normalize(layout)[k]===okumaDuzeni.defaults[k]),
+        run:()=>{setEditedType(true);say('');setFontEdit(null);set(d=>({...d,readingLayout:{...d.readingLayout,...Object.fromEntries(typeKeys.map(k=>[k,okumaDuzeni.defaults[k]]))}}));}});

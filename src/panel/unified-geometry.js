@@ -23,7 +23,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
   const group=(id,label,...children)=>ui.group({id:'layout-'+id,label,children,open:id==='chat'});
   // Chat scrollbar only works with sidebar styling: hidden while that is off, its value kept.
   const legacy=key=>!(key==='chatScrollbar'&&!layoutDraft.sidebarEdges)&&ui.switch({label:({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??t(key),
-    checked:layoutDraft[key],...(key==='sidebarEdges'&&{hint:t('scrollIdle'),describedBy:'rt-hint-sidebarEdges'}),
+    checked:layoutDraft[key],...(key==='sidebarEdges'&&{hint:t('sidebarHint'),describedBy:'rt-hint-sidebarEdges'}),
     onChange:on=>{say('');setLayoutDraft(l=>({...l,[key]:on}));}});
   const field=(key,label,control)=>{
     const name=text('Reset: ','Sıfırla: ')+label;

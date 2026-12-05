@@ -10,7 +10,7 @@
   .opacity-row input[type=number]{flex:none;width:4.5em;text-align:end}
   .opacity-row:has(:disabled) .opacity-strip{opacity:.5}
   /* Previous and Current: two small samples, each with its label beside it. */
-  .rt-picker-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--rt-space-3)}
+  .rt-picker-swatches{display:flex;flex-wrap:wrap;gap:var(--rt-space-2) var(--rt-space-4)}
   .rt-swatch{display:flex;align-items:center;gap:var(--rt-space-2);min-width:0}
   .rt-swatch .rt-checker{flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:var(--rt-radius-icon)}
   .rt-swatch small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-sm);color:var(--rt-text-muted)}

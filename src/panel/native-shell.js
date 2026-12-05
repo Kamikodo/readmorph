@@ -11,10 +11,11 @@ function nativeTabs(tab,pick){
   }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n])),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Reading:'bookOpen',Accessibility:'accessibility'};
-// Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes, Typography and Colors have none.
-const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):null;
+// Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
+const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
+// data-rt-category lets Search index the reset icon with its category.
 function CategoryHead({tab,reset}){
-  return h('div',{className:'rt-category-head'},h('h2',{},uiText(tab)),reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
+  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){
@@ -114,6 +115,7 @@ function searchableSettings(root){
     const controls='summary,button:not(:disabled),input:not(:disabled),select:not(:disabled),a[download]';
     for(const node of pane.querySelectorAll(controls+',section[aria-label],[role="group"][aria-label]')){
       const hidden=node.closest('[hidden]');if(hidden&&hidden!==pane)continue;
+      if(node.closest('[data-rt-category]')!==pane)continue; // a nested category (the head) indexes its own controls
       // The numeric editor and slider in a range change the same setting.
       if(node.type==='number'&&node.matches('.range .numeric input')&&node.closest('.range').querySelector(':scope > input[type=range]:enabled'))continue;
       const target=node.matches(controls)?node:node.querySelector(controls);
@@ -138,9 +140,10 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
   return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
     h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),sdkButton({size:'icon-xs','aria-label':uiText('Close'),onClick:onDismiss,children:icon(14,'M18 6 6 18','m6 6 12 12')})),children);
 }
-function NativeSettingsSearch({root,pick}){
+// extra: settings that only the active category draws (its reset icon), listed for every category; picking one opens it there.
+function NativeSettingsSearch({root,pick,extra=[]}){
   const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
-  useEffect(()=>{setRows(searchableSettings(root));},[root]);
+  useEffect(()=>{const found=searchableSettings(root);setRows([...found,...extra.filter(e=>!found.some(r=>r.tab===e.tab&&r.label===e.label))]);},[root]);
   const locale=panelLocale(),normalize=value=>value.normalize('NFC').toLocaleLowerCase(locale);
   const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
   const Field=sdkKit().SearchField;

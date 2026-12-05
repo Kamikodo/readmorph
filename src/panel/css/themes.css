@@ -37,7 +37,9 @@
   /* My themes and Theme files: one heading row each, actions as icons on the right. */
   .inline-looks>.sectionhead,.rt-theme-files>.sectionhead{flex-wrap:wrap;min-height:var(--rt-row-height);margin:var(--rt-space-4) 0 0}
   .rt-look-actions{display:flex;align-items:center;gap:var(--rt-space-1);margin-inline-start:auto}
-  .rt-look-actions .rt-icon-button{border:0;color:var(--rt-text-muted)}
+  /* Import, Export, New and Delete: one plain icon-button look in every state; disabled is faint. */
+  .rt-look-actions .rt-icon-button{border:0;background:transparent;color:var(--rt-text-muted)}
+  .rt-look-actions .rt-icon-button:disabled{opacity:.5}
   .rt-look-actions .rt-icon-button:not(:disabled,.rt-armed):hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-look-actions .rt-armed,.rt-look-actions .rt-armed:hover{color:var(--dt-destructive,MarkText);background:var(--rt-hover)}
   .rt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

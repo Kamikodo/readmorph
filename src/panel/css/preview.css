@@ -1,6 +1,9 @@
 @scope (.rt-panel){
   /* Preview bar: no band of its own; it sits on the panel ground above the paper. */
   .rt-preview-bar{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:var(--rt-space-1) var(--rt-space-2);padding:0 0 var(--rt-space-2)}
+  /* Narrow panel: the preview's Hide/Show icon is a plain icon button on the same bar as Hold to compare. */
+  .rt-preview-collapse{border:0;background:transparent;color:var(--muted)}
+  .rt-preview-collapse:hover{color:var(--ink);background:var(--rt-hover)}
   .rt-compare-hold{display:flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:auto}
   /* Same 1px border in every state, so the width never changes; only fill and ink do. No long-press menu or text selection on touch. */
   .rt-compare-toggle{display:inline-flex;align-items:center;gap:var(--rt-space-1);min-height:var(--rt-hit);padding:0 var(--rt-space-2);border:1px solid var(--line);border-radius:var(--rt-radius-icon);background:var(--well);color:var(--ink);font-size:var(--rt-text-sm);font-weight:500;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

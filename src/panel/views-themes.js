@@ -23,7 +23,7 @@
         h('div',{className:'themes rt-tiles'},[...themeTiles,...[...seenRetired].map(v=>[v,v])].map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)),damagedRow,conflictRows,
         h('div',{className:'inline-looks'},section('My themes',naming&&!naming.conflict?nameForm:h('div',{className:'rt-look-actions'},
             // Delete acts on the open personal theme; it is laid out whenever there are themes, so opening one moves nothing.
-            store.rows.length>0&&iconButton({key:'delete',icon:'trash',label:deleteLabel,size:'xs',className:'delete-theme'+(deleteArmed?' rt-armed':''),disabled:!open,onClick:()=>pressDelete(open.name)}),
+            store.rows.length>0&&iconButton({key:'delete',icon:'trash',label:deleteLabel,size:'xs',className:'delete-theme'+(deleteArmed?' rt-armed':''),disabled:!open||!!naming,onClick:()=>pressDelete(open.name)}),
             iconButton({key:'new',icon:'plus',label:'New theme',size:'xs',id:'saveLook',className:'new-theme rt-add',disabled:store.unavailable||store.loading,onClick:()=>{setNaming({draft,editedScale,editedType,editedMode,activeLook,hermesBase,pinCustom});setTitle('');}}),
             h('span',{key:'status',role:'status',className:'rt-sr'},deleteArmed?deleteLabel:''))),
           h('div',{id:'savedList'},store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}))))))};

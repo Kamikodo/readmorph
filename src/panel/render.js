@@ -9,7 +9,7 @@
       useEffect(()=>{
         if(!destination||!root)return;
         const {node,label,tab}=destination;
-        const target=node.isConnected?node:searchableSettings(root).find(r=>r.tab===tab&&r.label===label)?.node;
+        const target=node?.isConnected?node:searchableSettings(root).find(r=>r.tab===tab&&r.label===label)?.node;
         if(target)revealSetting(target);
         setDestination(null);
       },[destination,root]);
@@ -26,7 +26,7 @@
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
       const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
-        themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
+        themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,typographyReset,colorsReset,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
@@ -44,4 +44,4 @@
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
         h('style',{},v9CSS+hostPanelCSS+v3CSS),header,h('main',{className:'work rt-work'},preview,inspector),
 
-        search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));
+        search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,extra:tabNames.flatMap(n=>{const r=categoryReset(api,n);return r&&!r.disabled?[{tab:n,label:uiText(r.label)}]:[];}),pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));

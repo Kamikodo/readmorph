@@ -11,7 +11,8 @@ test('Integrated view: announced minimum and edit action use the same role in bo
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';
   for(const codeColors of [undefined,false]){d.codeColors=codeColors;let target;
     const tree=nodes(view({h,draft:d,side:'light',openColor:k=>target=k}));
-    assert.deepEqual(tree.find(n=>n.props.role==='status').children,['1.00:1 · Links / Background']);
+    const text=n=>typeof n==='string'?n:[].concat(n?.children??[]).flat(Infinity).map(text).join('');
+    assert.equal(text(tree.find(n=>n.props.role==='status')),'1.00:1 Links / Background');
     tree.find(n=>n.type==='button').props.onClick();assert.equal(target,'link');
   }
 });
@@ -101,7 +102,7 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
     await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
     if(action==='Fix all'){
-      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 · Links / Background');
+      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 Links / Background');
       await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
       assert.notEqual(await inspector.locator('#ratio').innerText(),'1.00:1');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,1);await btn('Back to colors').click();
     }

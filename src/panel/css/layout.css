@@ -7,10 +7,10 @@
   /* Preset rows wrap under their label in a narrow inspector and stay right-aligned. */
   .rt-layout :is(.rt-density-presets,.rt-geometry-presets){flex-wrap:wrap;row-gap:var(--rt-space-1)}
   .rt-layout :is(.rt-density-presets,.rt-geometry-presets)>:last-child{margin-inline-start:auto}
-  /* Short answers: one more row after the groups, same faint divider. */
-  .immediate{border-top:1px solid var(--rt-divider)}
+  /* Short answers: one more row after the groups, the same 8px apart. */
+  .immediate{margin-top:var(--rt-space-2)}
   .immediate [role=alert]{display:block;margin-block:var(--rt-space-1);color:var(--rt-text)}
-  /* Compatibility note and Reset layout share one quiet row, no rule above it. */
-  .rt-layout .layout-reset{justify-content:space-between;align-items:center;gap:var(--rt-space-3);margin:var(--rt-space-3) 0 0;padding-top:0;border-top:0}
-  .rt-layout .layout-reset .rt-hint{margin:0;line-height:1.45}
+  /* Compatibility note: one faint small line at the end, not a block. */
+  .rt-layout .layout-reset{display:block;margin:var(--rt-space-2) 0 0;padding-top:0;border-top:0}
+  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-faint)}
 }

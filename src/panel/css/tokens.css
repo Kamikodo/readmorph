@@ -6,13 +6,14 @@
     --rt-row-height:32px;--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
     /* Native Button and Input use fixed radii (2.5px controls, 4px icon buttons); cards follow Hermes' radius scale. */
     --rt-radius-control:var(--rt-control-radius);--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:var(--radius-2xl,5px);
-    --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;
+    --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;--rt-text-lg:.9375rem;
     --rt-text:var(--ink);--rt-text-muted:var(--muted);--rt-text-faint:var(--ui-text-tertiary,var(--muted));
     --rt-divider:var(--ui-stroke-quaternary,var(--line));--rt-hover:var(--ui-row-hover-background,var(--well));--rt-selected:var(--active)}
 
-  /* Section: a small quiet heading, no rule. */
-  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);margin:var(--rt-space-4) 0 var(--rt-space-2);font-size:var(--rt-text-sm);font-weight:600;color:var(--rt-text)}
+  /* Section and group headings share one look (13px, 600, text ink); the category title above them is one step larger. */
+  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);margin:var(--rt-space-4) 0 var(--rt-space-2);font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text)}
   .sectionhead:first-child{margin-top:0}
+  .sectionhead :is(h2,h3){margin:0;font:inherit;color:inherit}
 
   /* Setting row: label left, control right, one line; the optional hint sits small and faint under the label. */
   .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-row-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md);color:var(--rt-text)}
@@ -30,10 +31,9 @@
     .range{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;grid-template-areas:"label slider value"}
   }
 
-  /* Group: a plain disclosure. One faint divider between groups, no filled card; any number may be open. */
-  .rt-v9-fold{border-top:1px solid var(--rt-divider)}
-  .rt-v9-fold:first-child{border-top:0}
-  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:550;color:var(--rt-text);border-radius:var(--rt-radius-icon)}
+  /* Group: a plain disclosure, no divider or card; groups are 8px apart. Any number may be open. */
+  .rt-v9-fold:not(:first-child){margin-top:var(--rt-space-2)}
+  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text);border-radius:var(--rt-radius-icon)}
   .rt-v9-fold>summary::-webkit-details-marker{display:none}
   .rt-v9-fold[open]{padding-bottom:var(--rt-space-2)}
   .rt-caret{flex:none;color:var(--rt-text-muted)}
@@ -49,5 +49,7 @@
   .rt-icon-button{display:inline-grid;place-items:center;min-width:var(--rt-hit);min-height:var(--rt-hit);flex:none;border-radius:var(--rt-radius-icon)}
   .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
   .rt-icon-button .rt-ic{display:block}
+  /* SDK number field: value (or its localized copy) and unit stay inside the box on one line. */
+  .numeric [data-slot=input-group]{display:flex;align-items:center}
   @media (prefers-reduced-motion:reduce){.rt-v9-fold>summary>svg.rt-caret{transition:none}}
 }

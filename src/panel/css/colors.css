@@ -2,8 +2,8 @@
   /* Role list: three groups under the shared section head, one two-column grid of equal rows. */
   .color-group{margin:0 0 var(--rt-space-4)}
   .color-group h3{margin:0;font:inherit;color:inherit}
-  /* Rows bleed by their own padding so every swatch lines up with the group heading. */
-  .rolegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--rt-space-2);margin-inline:calc(-1 * var(--rt-space-2))}
+  /* Row surfaces stay inside the content edge. */
+  .rolegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--rt-space-2)}
   .role{display:flex;align-items:center;gap:var(--rt-space-2);min-width:0;min-height:var(--rt-row-height);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);text-align:start;font-size:var(--rt-text-md);color:var(--rt-text);background:none}
   .role:hover{background:var(--rt-hover)}
   /* Focus returns here when the editor closes, so the last edited role stays marked. */
@@ -17,7 +17,9 @@
   .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:var(--rt-space-2);row-gap:var(--rt-space-1);padding-block:var(--rt-space-1);font-size:var(--rt-text-sm)}
   .rt-lowest :is(h3,.rt-contrast-warning){grid-column:1/3;margin:0;font:inherit;color:var(--rt-text-muted)}
   .rt-lowest .rt-fix-all{grid-column:3}
-  .rt-lowest .rt-contrast-pair{grid-row:2;grid-column:1;margin:0;min-width:0;font-size:var(--rt-text-md);color:var(--rt-text);overflow-wrap:anywhere}
+  .rt-lowest .rt-contrast-pair{grid-row:2;grid-column:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--rt-space-2);margin:0;min-width:0;font-size:var(--rt-text-md);color:var(--rt-text)}
+  .rt-lowest .rt-ratio{font-weight:600;font-variant-numeric:tabular-nums}
+  .rt-lowest-empty p{margin:0;font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
   .rt-lowest .rt-contrast-level{grid-row:2;grid-column:2}
   .rt-lowest .rt-contrast-edit{grid-row:2;grid-column:3}
   .rt-contrast-level{padding-inline:var(--rt-space-1);font-size:var(--rt-text-xs);font-weight:600;color:var(--rt-text-muted)}

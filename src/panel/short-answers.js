@@ -3,8 +3,8 @@
       tr:{shortAnswers:'Kısa yanıtlar',lookHint:'Sohbetinizin görünümünü değiştirir.',shortHint:'Sonraki yanıtlara hemen uygulanır.',unknown:'Bilinmiyor',reading:'Okunuyor…',readError:'Kısa yanıtlar ayarı okunamadı.',saveError:'Kısa yanıtlar değişikliği doğrulanamadı.',retry:'Yeniden oku'}
     };
     for(const g of layoutGroups){shortMessages.en[g.key]=g.label;shortMessages.tr[g.key]=g.trLabel;shortMessages.en[g.key+'Hint']=g.hint;shortMessages.tr[g.key+'Hint']=g.trHint;}
-    Object.assign(shortMessages.en,{sampleLocale:'en',scrollIdle:'Available when Soften sidebar edges is on.'});
-    Object.assign(shortMessages.tr,{sampleLocale:'tr',scrollIdle:'Kenar çubuğunu yumuşat açıkken kullanılabilir.'});
+    Object.assign(shortMessages.en,{sampleLocale:'en',sidebarHint:'Also shows the Chat scrollbar setting.'});
+    Object.assign(shortMessages.tr,{sampleLocale:'tr',sidebarHint:'Sohbet kaydırma çubuğu ayarını da gösterir.'});
     Object.assign(shortMessages.en,{savedBut:'Saved, not applied',notApplied:'Not applied',partialSave:'Rollback not confirmed',contrastReason:'Main text and background are below 3:1.',missingReason:'Your previous theme is no longer available.',typeReason:'This host cannot apply type changes.',rename:'Rename',conflict:'Conflicting name',notSaved:'Not saved'});
     Object.assign(shortMessages.tr,{savedBut:'Kaydedildi, uygulanmadı',notApplied:'Uygulanmadı',partialSave:'Geri alındığı doğrulanamadı',contrastReason:'Ana metin ve arka plan kontrastı 3:1 altında.',missingReason:'Önceki tema artık kullanılamıyor.',typeReason:'Bu sürüm yazı ayarlarını uygulayamıyor.',rename:'Yeniden adlandır',conflict:'Çakışan ad',notSaved:'Kaydedilmedi'});
     ctx.i18n?.register?.(shortMessages);
