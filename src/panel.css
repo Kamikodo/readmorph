@@ -141,7 +141,6 @@
   /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
   .rt-side{top:16px}
-  .rt-tabs{grid-template-columns:repeat(4,1fr)}
   @container rt-panel (max-width:800px){.rt-side{width:100%}}
   @container rt-panel (max-width:760px){.rt-side{top:auto}}
 

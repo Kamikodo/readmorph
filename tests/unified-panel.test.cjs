@@ -79,7 +79,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  vm.runInNewContext(entry,env);env.plugin.register({storage:{get:(k,f)=>f},register:()=>noop,registerSettingsPage:p=>page=p.render().tag});
  const walk=n=>n&&typeof n==='object'?[n,...n.children.flatMap(walk)]:[];
  const text=n=>typeof n==='string'?n:n?.children?.map(text).join('')||'';
- const render=()=>{cursor=0;return page()},tab=name=>{let r=render();walk(r).find(n=>n.props.role==='tab'&&text(n)===name).props.onClick();return render()};
+ const render=()=>{cursor=0;return page()},tab=name=>{let r=render();walk(r).find(n=>n.props.role==='tab'&&n.props['aria-label']===name).props.onClick();return render()};
  let tree=render();A.equal(tree.props.dir,'ltr');A.ok(text(tree).includes('Özgün Hermes'));tree=tab('Tipografi');A.equal(walk(tree).find(n=>n.props['aria-label']==='Metin boyutu değeri').props.defaultValue,175);
  tree=tab('Renkler');A.equal(walk(tree).filter(n=>n.props['data-role']).length,15);
  tree=tab('Düzen');const geom=walk(tree).find(n=>n.tag?.name==='unifiedLayoutControls');let view=geom.tag(geom.props);walk(view).find(n=>n.props['aria-label']==='İç boşluk').props.onChange({target:{value:'21'}});
