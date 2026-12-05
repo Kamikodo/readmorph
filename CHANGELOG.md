@@ -14,6 +14,14 @@ The panel is quieter and has six tabs: Themes, Typography, Colors, Layout, Readi
 - Accessibility renames the end-of-response option to **Completion announcement**. It announces that a reply finished, not its text.
 - A selected theme under My themes shows a visible check that no longer sits under the delete button.
 
+Reliability:
+
+- After a settings Save, code cards measure their shared width and edge fade again instead of keeping the old values until the chat changes.
+- Turning the plugin off no longer leaves empty `style` or `class` attributes on chat elements.
+- When one shutdown step fails, the remaining steps still run, and a later shutdown no longer removes styles of the plugin's next start.
+- If the plugin fails partway through starting, Desktop's cleanup removes what it had already added.
+- An install ZIP now carries real file dates, so Desktop replaces its copy of an older build after an upgrade. Each build names itself on the `// Build:` line of `desktop/plugin.js`.
+
 Classic → Redesigned → Classic, upgrade persistence and restart are pending acceptance on the final build. Older screenshots and the 1.1.3 Classic checks are not candidate results.
 
 ## Readmorph 1.1.3

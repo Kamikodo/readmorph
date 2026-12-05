@@ -80,7 +80,10 @@ def assets(root, version, *, commit=None, built=None):
         historical.remove(extra)
     sums = ''.join(f'{sha(read(name))}  {name}\n' for name in historical)
     assert len(historical) == 12 and sha(sums.encode()) == '39a2dd1bb6a0347d0ef0c6f147dd1127ad1ab59fd05cbbceb4aa7d7fb82c97c3', 'third-party texts'
-    assert json.loads(read('dashboard/manifest.json')) == {'name':'okuma-temasi','label':'Readmorph','tab':{'hidden':True},'api':'api.py'}
+    manifest = {'name':'okuma-temasi','label':'Readmorph','tab':{'hidden':True},'api':'api.py'}
+    if version == CURRENT:
+        manifest['version'] = CURRENT  # released manifests before 1.1.4 carry no version
+    assert json.loads(read('dashboard/manifest.json')) == manifest
     assert read('VERSION').decode().strip() == version
     files = set(notices) | set(hashes) | {'plugin.yaml','VERSION','dashboard/manifest.json','desktop/plugin.js','README.md','CHANGELOG.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES'}
     if version in ('1.1.2', '1.1.3', CURRENT):

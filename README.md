@@ -6,7 +6,7 @@ Give long replies in Hermes Desktop a typeface, palette and reading width that w
 
 **Readmorph 1.1.4 candidate** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
 
-Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English and Turkish.
+Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English; Turkish text appears only when Hermes Desktop offers a Turkish interface language.
 
 In 1.1.3, Chat and Compare measure paragraph width in the selected font and narrow it to fit the window. If Desktop cannot read your Saved Looks list, new looks are saved separately without overwriting it. This protects the original data; it does not repair damaged looks.
 
