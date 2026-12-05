@@ -7,12 +7,10 @@
   :is(button,input,select,summary,.spectrum):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   button:hover{color:var(--ink)}
   button:disabled{cursor:default;opacity:.4}
-  header{display:flex;align-items:center;border-bottom:1px solid #24262a;position:relative}
   h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}
   header .spacer{flex:1}
   .quiet{font-size:12px;color:var(--muted)}
-  .work{display:grid;margin:auto;align-items:stretch}
-  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px}
+  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
   .chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}
   .question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}
   .meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}
@@ -43,10 +41,6 @@
   .examples span{padding:3px 6px;border-radius:3px}
   .composer{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--tablelines);border-radius:12px;color:var(--secondary);font-size:13px;margin-top:8px;padding:7px 10px;flex:none}
   .send{border-radius:50%;width:27px;height:27px;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px}
-  .inspector{background:var(--panel);border:1px solid var(--line);min-width:0;height:calc(100dvh - 100px);max-height:700px;min-height:440px;display:flex;flex-direction:column;position:sticky;top:16px}
-  .tabs{grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);flex:none}
-  .tabs button{color:var(--muted);border-bottom:2px solid transparent}
-  .tabs button.active{color:var(--ink);font-weight:600}
   .pane{display:none;min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:16px}
   .pane.active{display:block}
   .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-weight:500;font-size:12px;color:var(--muted)}
@@ -70,7 +64,6 @@
   input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}
   input[type=range]::-moz-range-track{height:2px;background:#55575f}
   input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}
-  .foot{flex:none;display:flex;align-items:center;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
   .rt-byline,.rt-actions{flex-wrap:wrap}
   .rt-byline [data-save-error]{color:var(--dt-destructive,CanvasText)}
   .primary{background:#e1e4eb;font-weight:550;padding:5px 14px;border-radius:5px}
@@ -78,8 +71,12 @@
   .rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}
   .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
   .color-dot{width:15px;height:15px;border:1px solid #777c86;border-radius:50%;flex-shrink:0}
-  /* The color editor sits in the page; these inert values are all that is left of its old floating layer. */
+  /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
+  .rt-side{top:16px}
+  .rt-tabs{grid-template-columns:repeat(4,1fr)}
+  @container rt-panel (max-width:800px){.rt-side{width:100%}}
+  @container rt-panel (max-width:760px){.rt-side{top:auto}}
   .picker-area{height:145px;position:relative;margin:13px 0;display:grid;place-items:center}
   .spectrum{width:100%;height:140px;border-radius:4px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(211 100% 50%));position:relative;cursor:crosshair;touch-action:none}
   .point{width:11px;height:11px;border:2px solid white;border-radius:50%;position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 2px black;pointer-events:none}
@@ -103,7 +100,6 @@
   .rt-v9-fold[open] summary::after{content:'⌄'}
   .hint{font-size:11px;line-height:1.45;margin:3px 0 10px}
   .copybtn{float:right;font-size:11px;color:var(--secondary)}
-  @container rt-panel (max-width:800px){.inspector{width:100%}}
 
 /* V4: stable workspace and density */
   .pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}
@@ -121,13 +117,9 @@
   .picker-area:focus-within{outline:0}
   .spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}
 
-@container rt-panel (max-width:900px){.preview{padding:0 4px}
-  .inspector{height:calc(100dvh - 90px)}}
-  @container rt-panel (max-width:760px){.inspector{top:auto}
-  .preview{padding:0 4px}
-  .chat{overflow-wrap:anywhere}}
+  @container rt-panel (max-width:900px){.preview{padding:0 4px}}
+  @container rt-panel (max-width:760px){.chat{overflow-wrap:anywhere}}
 /* V5 refinements */
-  .preview{max-height:700px;min-height:440px;overflow:hidden;height:calc(100dvh - 96px)}
 
   .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:11px;color:var(--muted)}
   .numeric input{grid-area:1/1;width:100%;min-height:26px;text-align:right;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-variant-numeric:tabular-nums;appearance:textfield}
@@ -163,7 +155,6 @@
   .group-reset:disabled,#resetRole:disabled{opacity:.35;cursor:default}
 
   .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
-@media(max-height:520px){.inspector,.preview{min-height:360px}}
 
 
   .native-theme{display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;border:0;border-radius:4px;padding:7px 0;gap:8px;justify-content:flex-start;margin-top:6px}
@@ -236,7 +227,6 @@
   .preview .chat{scrollbar-gutter:stable}
 
 @media(max-height:560px){#picker .spectrum{height:110px}}
-@container rt-panel (width > 760px){.preview,.inspector{max-height:none;height:min(calc(100dvh - 100px),var(--rt-work-h,100dvh));min-height:240px;position:static}}
 
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
@@ -270,10 +260,8 @@
   .rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}
   .rt-color-trigger i{display:inline-block;width:18px;height:18px;border:1px solid var(--line);border-radius:var(--rt-control-radius)}
   .rt-color-row>.rt-color-layer{flex-basis:100%}
-  @container rt-panel (max-width:760px){.inspector,.preview{position:static;height:560px;min-height:0;max-height:none}
-  .preview{height:550px}}
   .rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}
-  .rt-preview-workspace > #rt-preview{flex:1;min-height:0;height:auto;max-height:none}
+  .rt-preview-workspace > #rt-preview{flex:1;min-height:0}
   .rt-preview-bar,.rt-compare-sides{align-items:center;flex-wrap:wrap;gap:4px 8px}
   .rt-preview-bar{display:flex;flex:none;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
   .rt-preview-bar :is(button,select),.rt-compare-sides button{min-height:30px;padding:3px 7px;border-radius:5px}
@@ -290,7 +278,7 @@
     .rt-compare-sides{display:flex}
     .rt-compare-grid>section>h3{display:none}}
   .rt-compare-grid>section>h3{color:var(--ink);font-size:inherit;font-weight:600;margin:0;padding:4px 8px;background:var(--well)}
-  .preview.rt-compare-paper{flex:1;height:auto;min-height:0;max-height:none;padding:8px;border:1px solid var(--line);overflow:hidden}
+  .preview.rt-compare-paper{flex:1;min-height:0;padding:8px;border:1px solid var(--line);overflow:hidden}
   .rt-compare-paper>.chat{flex:1;min-width:0;overflow:auto}
   .rt-compare-paper .chat pre{white-space:pre-wrap;overflow-wrap:anywhere}
   .rt-compare-paper .chat table{min-width:0;overflow-wrap:anywhere}
