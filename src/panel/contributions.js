@@ -12,6 +12,6 @@
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
       for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
       // The panel's own short timers would otherwise fire into a page that is gone.
-      for(const t of [sideTimer,deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
+      for(const t of [deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
       if(failure)throw failure;};
     ctx.onDispose?.(cleanup);
