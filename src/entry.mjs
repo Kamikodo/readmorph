@@ -49,7 +49,8 @@ export default {
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
     const faces=[];
     if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
-      try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
+      // fromBase64 decodes natively (~0.1 ms vs ~3 ms for the per-character copy); same bytes, older engines take the fallback.
+      try{const face=new FontFace(family,Uint8Array.fromBase64?.(file)??Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
     const lookStore=createLookStore(ctx,appearanceProtected);

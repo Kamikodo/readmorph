@@ -15,8 +15,6 @@
       },[destination,root]);
 
       const unsupported=supported?'':uiText('This version of Hermes does not support chat scaling.');
-      // One hard-to-read color whose own page (with its Fix) is open needs no Fix all.
-      const fixOnPage=!!colorKey&&hardToRead.length===1&&(hardToRead[0]===side+':'+colorKey||(!current&&['bg','surface'].includes(colorKey)&&hardToRead[0].startsWith(side+':')));
       const applyWarning=notice.startsWith(t('savedBut')+':'),saveError=notice==='Not saved'||notice.startsWith(t('partialSave')+':');
       const savedNow=notice==='Saved'||saveError||applyWarning||notice.startsWith(t('notApplied')+':');
       const alertNotice=/cannot|no longer|Enter a name/.test(notice)?notice.split(/(?<=\.)\s/)[0]:'';

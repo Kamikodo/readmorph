@@ -99,7 +99,6 @@
       const entryProblem=pickerDraftProblem(colorKey,hexDraft,opacityDraft);
       const appearanceUnsafe=appearanceProtected();
       const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):entryProblem?uiText(entryProblem):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
-      const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
       // A keyboard Save disables its own button and the panel is inert until the write settles, so the effect hands focus on once the panel is usable.
       // The browser can still report the disabled Save as active for a frame; it is released first so the hand-off sees focus as nowhere.
       const [handoff,setHandoff]=useState(null);
