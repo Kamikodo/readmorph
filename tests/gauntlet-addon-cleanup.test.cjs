@@ -50,8 +50,8 @@ for(const name of Object.keys(cases)){
     has(html(d).replace(/--rt-chart-colors:[^;"]*;?/,''),RESIDUE,false); // the chart palette is the host's, not ours
     same(emptyAttrs(html(d)),emptyAttrs(html(twin.d)));
   });
-  // Finding: a removed property or class leaves an empty attribute behind. Harmless to the eye, but the page is not the one it was.
-  test(`${name}: dispose gives the DOM back exactly, with no empty style="" or class=""`,{todo:'finding: the addon leaves an empty style/class attribute on the elements it touched'},async()=>{
+  // A removed property or class must not leave an empty attribute behind: the page is the one it was.
+  test(`${name}: dispose gives the DOM back exactly, with no empty style="" or class=""`,async()=>{
     const {d,twin,stop}=await run(name);stop();await settle();
     same(html(d),html(twin.d));
   });

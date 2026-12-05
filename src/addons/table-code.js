@@ -197,7 +197,7 @@ function attach(doc) {
   if (!win?.MutationObserver || !doc.body) return () => {};
   let active = true;
   const stopped = () => !active;
-  const copiedTimers = new Map();
+  const copiedTimers = new Map(), observed = new WeakSet();
   // A window resize, or rows that widen the first column, change the room without a new table.
   const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected ? pin(target) : ro.unobserve(target))) : null;
   const make = () => {
@@ -214,7 +214,9 @@ function attach(doc) {
       // and the width below which a column would fall under Hermes' own floor or cut its header.
       if (cols) { wrap.style.setProperty('--rt-cols', cols); wrap.style.setProperty('--rt-fixed-min', fixedMin(table, win) + 'px'); }
       else if (wrap.style.getPropertyValue('--rt-cols')) { wrap.style.removeProperty('--rt-cols'); wrap.style.removeProperty('--rt-fixed-min'); }
-      pin(wrap); ro?.observe(wrap);
+      // A new box is pinned by the observer's first report, after the frame's own layout and before it is painted; measured here it laid the page out once more.
+      if (!ro || observed.has(wrap)) pin(wrap); else observed.add(wrap);
+      ro?.observe(wrap);
       if (wrap.closest('[data-okuma-preview]') || wrap.querySelector(':scope > [data-rt-table-tools]')) return;
       wrap.prepend(make());
     });
@@ -237,7 +239,10 @@ function attach(doc) {
     for (const timer of copiedTimers.values()) win.clearTimeout(timer);
     copiedTimers.clear();
     mo.disconnect(); ro?.disconnect(); doc.removeEventListener('click', onClick, true); scans.stop();
-    doc.querySelectorAll(TABLE).forEach(el => { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); el.removeAttribute('data-rt-pin'); });
+    doc.querySelectorAll(TABLE).forEach(el => {
+      if (el.style.getPropertyValue('--rt-cols')) { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); rtDropEmpty(el, 'style'); }
+      el.removeAttribute('data-rt-pin');
+    });
     doc.querySelectorAll(`${TABLE} > [data-rt-table-tools]:not([data-okuma-preview] *)`).forEach(el => el.remove());
   };
 }
