@@ -44,6 +44,7 @@
             colorDrop(alpha,update,say,info),
             iconButton({icon:'copy',label:'Copy color',size:'xs',disabled:!rgbaColor(stored)||invalid,onClick:copy}))),
           invalid&&h('p',{id:'hexError',role:'alert',tabIndex:0},uiText(hexError)),
-          h('div',{className:'contrast'},measured?contrastPairLabel(pair):uiText('Contrast unavailable'),measured&&h('span',{id:'ratio'},ratio.toFixed(2)+':1'),bad&&!info&&button('Fix',fixHere)),
+          // Same order as the Colors contrast block: ratio, then the pair; Fix at the row end.
+          h('div',{className:'contrast'},measured?[h('span',{key:'r',id:'ratio',className:'rt-ratio'},ratio.toFixed(2)+':1'),h('span',{key:'p'},contrastPairLabel(pair))]:uiText('Contrast unavailable'),bad&&!info&&button('Fix',fixHere)),
           measured&&hint&&h('p',{className:'hint',id:'contrastHint'},hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));
       };
