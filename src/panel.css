@@ -72,11 +72,8 @@
   #themes .sectionhead{margin-bottom:10px}
   .inline-looks{padding:0;margin:0}
   .inline-looks .hint{margin:4px 0 10px}
-  .rt-v9-fold .group-reset{margin-left:auto}
   #hexError{margin:5px 0}
   #resetRole:disabled{opacity:.35;cursor:default}
-  .rt-geometry-field{display:flex;align-items:center;gap:4px}
-  .rt-geometry-field>:first-child{flex:1;min-width:0}
   .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
   .native-theme{margin-top:6px}
   .native-theme:not([data-slot]){display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;border-radius:var(--rt-icon-radius);padding:7px 0;gap:8px}
@@ -88,8 +85,6 @@
   .personal-card .check{top:auto;bottom:4px}
   .inline-looks #savedList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
   .inline-looks #savedList:empty{display:none}
-  .immediate{border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
-  .immediate .hint{margin:0 0 10px}
   .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin:12px 0}
   .readability button{border-bottom:1px solid #777;font-size:11px}
   .contrast #ratio{margin-left:auto}
@@ -112,7 +107,6 @@
   .popover .rt-hue-strip{margin-block:12px 16px}
   .popover #contrastHint{font-size:11px}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .rt-switch{display:flex;justify-content:space-between;width:100%;align-items:center;text-align:left}
   .rt-hint{display:block;color:var(--muted);font-size:11px}
   .range input[type=number]{appearance:textfield}
   .rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}
