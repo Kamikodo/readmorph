@@ -15,12 +15,14 @@ test('Hermes original keeps every Themes box in place; held Compare keeps the pr
   await button('Hermes original').click();await expect(button('Hermes original')).toHaveAttribute('aria-pressed','true');
   const original=await boxes();await shot('themes-hermes-original-selected.png');
   t.diagnostic(`${theme.length} boxes compared`);assert.deepEqual(original,theme);
-  const group=p.getByRole('group',{name:'Appearance mode'});await expect(group).toHaveAttribute('title','Hermes controls the mode for its original theme.');
+  const group=p.getByRole('group',{name:'Appearance mode'});await expect(group).toHaveAccessibleDescription('Hermes controls the mode for its original theme.');await expect(p.locator('#rt-original-mode')).toBeVisible();
   await button('Beacon').click();assert.deepEqual(await boxes(),theme);
 
-  const preview=()=>p.locator('.rt-preview-workspace').evaluate(w=>[w,w.querySelector('#compare'),w.querySelector('#rt-preview')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].join(',')}));
+  const preview=()=>p.locator('.rt-preview-workspace').evaluate(w=>[w,w.querySelector('#compare'),w.querySelector('.rt-saved-tag'),w.querySelector('#rt-preview')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].join(',')}));
   const released=await preview();await shot('compare-released-draft.png');
-  const r=await button('Compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
+  const r=await button('Hold to compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
   await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(1);assert.deepEqual(await preview(),released);await shot('compare-held-saved.png');
   await p.mouse.up();await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(0);
+  if(shots){await p.setViewportSize({width:390,height:844});const n=await button('Hold to compare').boundingBox();await p.mouse.move(n.x+n.width/2,n.y+n.height/2);await p.mouse.down();
+    await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(1);await shot('compare-held-saved-dar.png');await p.mouse.up();}
 });

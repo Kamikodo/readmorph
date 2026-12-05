@@ -28,9 +28,10 @@ for(const lang of ['en','tr']){
     A.deepEqual(group.children.map(n=>n.props.disabled),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));
-    // The reason is the locked group's tooltip and description: no note appears above Hermes original and pushes it down.
-    const reason=lang==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.';
-    A.deepEqual([group.props.title,group.props['aria-description']],[reason,reason]);A.equal(native.some(n=>n.type==='p'),false);
+    // The reason is a visible note linked to the locked group; its line is kept (empty) when a palette is chosen, so nothing moves.
+    const reason=lang==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.',note=tree=>tree.find(n=>n.props.id==='rt-original-mode');
+    A.deepEqual(note(native).children,[reason]);A.equal(group.props['aria-describedby'],'rt-original-mode');
+    const palette=mount(lang,{current:false,selected:'Calm'}).themes();A.deepEqual(note(palette).children,['']);A.equal(palette.find(n=>n.props.role==='group').props['aria-describedby'],undefined);
     A.equal(native.find(n=>n.props.className==='native-theme').props['aria-pressed'],true);
     const p=mount(lang,{current:false,selected:'Calm',cardColors:{family:'Current'}}),tree=p.themes();
     const tiles=tree.filter(n=>n.props.className?.startsWith('theme rt-tile'));

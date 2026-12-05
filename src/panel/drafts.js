@@ -89,7 +89,7 @@
       const side=current?nativeMode:(mode==='system'?appearance.resolvedMode:mode);
       const tokensFor=s=>nativeFor(target.theme)?.[s]??(baseline?.colors?(s==='dark'?{...baseline.colors,...baseline.darkColors}:baseline.colors):undefined);
       const liveColors=tokensFor(side);
-      const previewColor=(selector,property)=>{const node=root?.querySelector(`[data-rt-side="draft"] ${selector}, #rt-preview ${selector}`);return node?cssHex(globalThis.getComputedStyle(node)[property]):null;};
+      const previewColor=(selector,property)=>{const node=root?.querySelector(`#rt-preview:not([data-rt-saved]) ${selector}`);return node?cssHex(globalThis.getComputedStyle(node)[property]):null;};
       const currentInks=current?Object.fromEntries(['light','dark'].filter(s=>draft[s]).map(s=>[s,draft[s].textRoles?.label])):{};
       const surfacesFor=s=>{const tokens=tokensFor(s);if(!hex(tokens?.background)||!hex(tokens?.card)||globalThis.document?.documentElement?.hasAttribute('data-hermes-glass'))return [];
         return [chatGround({bg:tokens.background}),codeCardBg({bg:tokens.background,surface:tokens.card})];};
@@ -202,7 +202,7 @@
         commit(d0=>{const d=d0.family==='Current'?toCustom(d0,colors??hermesColors()):d0;return isTextRole(k)?{...d,[side]:{...d[side],textRoles:{...d[side].textRoles,[k]:v}}}:{...d,[side]:{...d[side],[k]:v}};});
       };
       // The picker is a page of its own in the panel; the settings page gets its scroll position back when the picker closes.
-      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel [data-rt-side="draft"] .chat, .rt-panel #rt-preview .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
+      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel #rt-preview:not([data-rt-saved]) .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
       const closeColor=()=>{const k=colorKey;setColorKey(null);setHexDraft(null);
         // Focus goes back to the color's button only while it is nowhere: a field the user reached in the meantime keeps it.
         afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=mainScroll;const a=document.activeElement;if(!a||a===document.body||!a.isConnected)body?.querySelector(`[data-role="${k}"]`)?.focus({preventScroll:true});});};

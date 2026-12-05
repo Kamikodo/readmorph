@@ -62,7 +62,7 @@ function mount() {
 test('Compare is one button: no Saved / Draft switch, no content source, no response picker',()=>{
   const ui=mount();
   for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';const tree=nodes(ui.view()),all=text(ui.view());
-    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(ui.button().props['aria-description'],tr?'Kayıtlı görünümü görmek için basılı tut':'Hold to see the saved look');
+    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(ui.button().children[0],tr?'Basılı tutup karşılaştır':'Hold to compare');
     assert.equal(tree.some(n=>n.type==='select'||n.type==='native-select'||n.type==='h3'),false);
     assert.doesNotMatch(all,/Built-in sample|Selected passage|Response|Content source|Yerleşik örnek|Yanıt|Draft|Taslak/);
     assert.equal(tree.filter(n=>n.type.name==='UnifiedPaper').length,1);
@@ -75,7 +75,7 @@ test('holding shows Saved; pointer up, cancel, lost capture and blur all return 
   for(const end of ['onPointerUp','onPointerCancel','onLostPointerCapture','onBlur']){
     const down=ui.event();props().onPointerDown(down);assert.equal(down.captured,7,'the press keeps its pointer');
     assert.equal(props()['aria-pressed'],true);assert.equal(ui.paper().props.saved,true);assert.equal(ui.shown().props['data-rt-saved'],true);
-    assert.equal(text(ui.shown()).includes('Saved'),true,'a small Saved tag says which look is shown');
+    assert.equal(text(nodes(ui.view()).find(n=>n.props.role==='status')),'Saved','the Saved tag beside Compare says which look is shown');
     props()[end](ui.event());assert.equal(props()['aria-pressed'],false,end);assert.equal(ui.paper().props.saved,false,end);
   }
   props().onPointerDown(ui.event({button:2}));assert.equal(props()['aria-pressed'],false,'a right press does not hold');
@@ -95,6 +95,7 @@ test('Space and Enter hold while down; repeats do nothing; keyup and window blur
 });
 test('with nothing unsaved Compare is disabled and a hold cannot show Saved',()=>{
   const ui=mount();ui.api.dirty=false;assert.equal(ui.button().props.disabled,true);
+  const wrap=nodes(ui.view()).find(n=>n.props.className==='rt-compare-hold');assert.equal(wrap.props.title,'No unsaved changes to compare');assert.equal(ui.button().props['aria-description'],'No unsaved changes to compare');
   ui.button().props.onPointerDown(ui.event());assert.equal(ui.button().props['aria-pressed'],false);assert.equal(ui.paper().props.saved,false);
   ui.api.dirty=true;ui.view();assert.equal(ui.button().props['aria-pressed'],false,'the hold ended when nothing was left to compare');assert.equal(ui.button().props.disabled,false);
 });

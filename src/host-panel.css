@@ -12,6 +12,11 @@
   }
 .rt-view>.sectionhead{margin-bottom:10px}
   .rt-view>.seg button{min-height:30px}
+  .rt-mode-hint{margin:0 0 5px;color:var(--muted);min-height:1lh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Hermes original speaks the cards' selection language: accent ring inside the box and a check. The check is always laid out, so the width stays. */
+  .native-theme[data-slot]::after{content:'✓' / '';margin-inline-start:2px;line-height:1;opacity:0}
+  .native-theme[data-slot][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+  .native-theme[data-slot][aria-pressed=true]::after{opacity:1;color:var(--accent)}
   .native-theme:not([data-slot])[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
   #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}

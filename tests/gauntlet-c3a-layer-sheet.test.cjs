@@ -21,9 +21,10 @@ const rich=`<div data-slot="aui_assistant-message-root" data-role="assistant" da
 // In the page: one string per element, every computed property but the --rt-yr-* vars, then ::marker (list items) and ::selection.
 function snapInPage(name){
   // Sorted: Chrome lists custom properties in no fixed order.
-  const line=cs=>{const n=[];for(let i=0;i<cs.length;i++)if(!cs[i].startsWith('--rt-yr-'))n.push(cs[i]);return n.sort().map(p=>p+':'+cs.getPropertyValue(p)).join(';')};
-  // The Compare control and its Saved tag were redesigned after the base (hold-to-compare); they are not part of the text-role layer.
-  const out=[];for(const el of document.querySelectorAll('body *')){if(el.closest('.rt-preview-bar,.rt-saved-tag'))continue;let s=el.tagName+'|'+line(getComputedStyle(el));
+  const line=(cs,sized=true)=>{const n=[];for(let i=0;i<cs.length;i++)if(!cs[i].startsWith('--rt-yr-')&&(sized||!/^(block-size|height|perspective-origin|transform-origin)$/.test(cs[i])))n.push(cs[i]);return n.sort().map(p=>p+':'+cs.getPropertyValue(p)).join(';')};
+  // The note line's reserved height makes the Themes view one line taller: only that height (and the origins derived from it) is left out for the view and its ancestors (both bundles alike).
+  // The Compare button, its Saved tag (one wrapper) and the always-present Hermes original note line and the Hermes original button (selection ring and check) were redesigned after the base (hold-to-compare); they are not part of the text-role layer.
+  const out=[];for(const el of document.querySelectorAll('body *')){if(el.closest('.rt-compare-hold,#compare,#rt-original-mode,.native-theme'))continue;let s=el.tagName+'|'+line(getComputedStyle(el),!(el.matches('#rt-pane-Themes>.rt-view')||el.querySelector('#rt-pane-Themes>.rt-view')));
     if(el.tagName==='LI')s+='|marker|'+line(getComputedStyle(el,'::marker'));s+='|selection|'+line(getComputedStyle(el,'::selection'));out.push(s);}
   (window.__snaps??={})[name]=out;
   let h=0x811c9dc5;const hashes=out.map(s=>{h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h});

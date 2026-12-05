@@ -25,9 +25,9 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   // Held Compare shows the saved look in the same preview, with a small tag; release goes back to the draft. Mouse and keyboard.
   const compare=el('#compare'),fire=async(type,init={})=>React.act(async()=>compare.dispatchEvent(new w.MouseEvent(type,{bubbles:true,button:0,...init}))),key=async(type,k)=>React.act(async()=>compare.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true})));
   const state=()=>[compare.getAttribute('aria-pressed'),el('#rt-preview').hasAttribute('data-rt-saved'),el('.rt-saved-tag').textContent];
-  assert.equal(compare.textContent,tr?'Karşılaştır':'Compare');assert.equal(compare.disabled,false);assert.deepEqual(state(),['false',false,'']);
+  assert.equal(compare.textContent,tr?'Basılı tutup karşılaştır':'Hold to compare');assert.equal(compare.disabled,false);assert.deepEqual(state(),['false',false,'']);
   assert.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);assert.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
-  await fire('pointerdown');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);assert.equal(el('.rt-saved-tag').getAttribute('role'),'status');
+  await fire('pointerdown');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);assert.equal(el('.rt-saved-tag [role=status]').textContent,tr?'Kayıtlı':'Saved');
   await fire('pointerup');assert.deepEqual(state(),['false',false,'']);
   await key('keydown',' ');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);await key('keyup',' ');assert.deepEqual(state(),['false',false,'']);
   await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);assert.equal(compare.disabled,true);

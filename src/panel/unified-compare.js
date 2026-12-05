@@ -44,9 +44,7 @@ function UnifiedPaper({api,saved,children}){
   return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,
     style:pv.style},
     glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),
-    html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),
-    // Always present (empty when released) so the live region announces the switch.
-    h('span',{className:'rt-saved-tag',role:'status'},saved?unifiedCopy(api,'Saved','Kayıtlı'):''),children);
+    html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),children);
 }
 
 // Must equal the single-column breakpoint in host-panel.css: @container rt-panel (max-width:760px).
@@ -59,14 +57,17 @@ function unifiedCompareView(api) {
   useEffect(()=>{if(!held)return;const win=root?.ownerDocument?.defaultView,release=()=>setHeld(false);win?.addEventListener('blur',release);return ()=>win?.removeEventListener('blur',release);},[held,root]);
   useEffect(()=>{if(!dirty)setHeld(false);},[dirty]);
   const visible=!mobile||expanded,saved=held&&!!dirty,press=()=>{setExpanded(true);setHeld(true);},release=()=>setHeld(false);
-  const tip=unifiedCopy(api,'Hold to see the saved look','Kayıtlı görünümü görmek için basılı tut');
+  const label=unifiedCopy(api,'Saved','Kayıtlı'),idle=!dirty&&unifiedCopy(api,'No unsaved changes to compare','Karşılaştıracak kaydedilmemiş değişiklik yok');
   return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
       !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled')),
       mobile&&h('button',{type:'button',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')),
-      withTip(tip,h('button',{type:'button',id:'compare',className:'rt-compare-toggle','aria-pressed':saved,'aria-description':tip,...tipProps(tip),disabled:!dirty,
-        onPointerDown:e=>{if(e.button)return;e.currentTarget.setPointerCapture?.(e.pointerId);press();},
-        onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release,onBlur:release,onContextMenu:e=>e.preventDefault(),
-        onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},uiText('Compare')))),
+      // The wrapper carries the disabled reason (a disabled button gets no hover). The tag keeps its width while empty, so nothing moves.
+      h('span',{className:'rt-compare-hold',title:idle||undefined},
+        h('span',{className:'rt-saved-tag','data-label':label},h('span',{role:'status'},saved?label:'')),
+        h('button',{type:'button',id:'compare',className:'rt-compare-toggle','aria-pressed':saved,'aria-description':idle||undefined,disabled:!dirty,
+          onPointerDown:e=>{if(e.button)return;e.currentTarget.setPointerCapture?.(e.pointerId);press();},
+          onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release,onBlur:release,onContextMenu:e=>e.preventDefault(),
+          onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
     visible&&h(UnifiedPaper,{api,saved},api.composer));
 }

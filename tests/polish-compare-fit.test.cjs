@@ -9,6 +9,25 @@ function tableState(table){
     width:table.offsetWidth,available:table.parentElement.clientWidth,minWidth:getComputedStyle(table).minWidth};
 }
 
+function codeState(pre){
+  const box=pre.getBoundingClientRect(),button=pre.querySelector('button').getBoundingClientRect();
+  const walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT),range=document.createRange();
+  for(let node;node=walker.nextNode();){
+    if(node.parentElement.closest('button'))continue;
+    range.selectNodeContents(node);
+    const rects=[...range.getClientRects()];
+    if(!rects.length || rects.some(r=>r.bottom>box.bottom || r.top<box.top))return 'clipped: '+node.data;
+    // Wrap off scrolls horizontally (RM-LAYOUT-02): text past the right edge must be reachable by scrolling to the end, never cut off.
+    if(rects.some(r=>r.left<box.left || r.right>box.right)){
+      const scrolls=/auto|scroll/.test(getComputedStyle(pre).overflowX)&&pre.scrollWidth>pre.clientWidth;if(!scrolls)return 'clipped: '+node.data;
+      pre.scrollLeft=pre.scrollWidth;const end=Math.max(...[...range.getClientRects()].map(r=>r.right)),edge=pre.getBoundingClientRect().right;pre.scrollLeft=0;
+      if(end>edge+1)return 'unreachable: '+node.data;
+    }
+    if(rects.some(r=>r.left<button.right && r.right>button.left && r.top<button.bottom && r.bottom>button.top))return 'copy button overlaps: '+node.data;
+  }
+  return pre.querySelector('.long-code').innerText.trim();
+}
+
 test('Held Compare shows the complete sample as Saved and release restores the draft preview',async()=>{
   const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});
   const open=host(bundle),browser=await launch();
@@ -31,6 +50,7 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       await expect(trigger).toHaveAttribute('aria-pressed','true');await expect(p.locator('.rt-preview-workspace .preview')).toHaveCount(1);
       const card=p.locator('#rt-preview[data-rt-saved]'),table=card.locator('table'),pre=card.locator('pre');
       assert.equal(await pre.textContent(),code);
+      assert.equal(await pre.evaluate(codeState),tr?'// Her bölümde tek bir fikre odaklanın.':'// Keep each section focused on a single idea.');
       await expect(table).toBeVisible();const state=await table.evaluate(tableState);
       // Saved is shown as the real preview: a saved Wide tables layout keeps its 640px table and scrolls, as the draft preview does.
       assert.deepEqual(state.rows,before.rows);assert.ok(state.available>0 && (state.width<=state.available||state.minWidth==='640px'),`${scheme}: table ${state.width}px, card space ${state.available}px`);
@@ -42,7 +62,7 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       if(tr)await p.keyboard.up(' ');else await p.mouse.up();
       await expect(trigger).toHaveAttribute('aria-pressed','false');assert.deepEqual(await main.evaluate(tableState),before);
       assert.equal(await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace),wrap);
-      console.log(`${width} ${lang} ${scheme}: held Saved: complete code, no copy overlap, four columns; released draft unchanged`);
+      console.log(`${width} ${lang} ${scheme}: held Saved: complete code (scrolls when wrap is off), no copy overlap, four columns; released draft unchanged`);
     }finally{await close()}
   }}finally{await browser.close()}
   console.log(`bundle SHA-256 (--print-js): ${sha(bundle)}`);

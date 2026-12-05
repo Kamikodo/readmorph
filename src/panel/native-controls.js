@@ -22,8 +22,8 @@ function nativeControls({h,range,setting,seg,group}){
     button:({label,onClick,disabled,pressed,className,variant,reset})=>sdkButton({label,key:label,className,disabled,onClick,'aria-pressed':pressed,variant:pressed?'secondary':variant,
       ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(14,...lucideRotateCCW)}:{})}),
     group:({id,label,children,open=false})=>group({id,label},open,...(Array.isArray(children)?children:[children])),
-    // disabledReason: why the choice is locked; a tooltip and description, so no note appears and pushes the page down.
-    segment:({label,value,options,onChange,disabledReason,sizing})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label),title:disabledReason||undefined,'aria-description':disabledReason||undefined},h(kit.SegmentedControl,{className:'rt-sdk-segment',sizing,disabled:!!disabledReason,value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label,,o.description]),onChange,disabledReason),
+    // disabledReason: id of the note that says why the choice is locked.
+    segment:({label,value,options,onChange,disabledReason,sizing})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},h(kit.SegmentedControl,{className:'rt-sdk-segment',sizing,disabled:!!disabledReason,value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label,,o.description]),onChange,disabledReason),
     select:({label,value,options,onChange,disabled,placeholder})=>{
       const choose=id=>{const option=options.find(o=>String(o.value)===id);if(option)onChange(option.value);};
       const plain=h('select',{'aria-label':uiText(label),value,disabled,onChange:e=>choose(e.target.value)},[...(placeholder?[{value:'',label:placeholder}]:[]),...options].map(o=>h('option',{key:o.value,value:o.value},uiText(o.label))));
