@@ -45,60 +45,71 @@ test('94% body ink is judged on the mixed chat ground, not a raw seed',()=>{
 });
 
 function mount() {
-  let index=0; const slots=[];
-  const hooks={state(initial){const i=index++; if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial; return [slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},effect(){}};
+  let index=0; const slots=[],effects=[];
+  const hooks={state(initial){const i=index++; if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial; return [slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},effect(f){effects.push(f);}};
   const {compare,preset}=subject(hooks);
-  const first='first\n\n<img src=x onerror=bad()>', second='different response';
-  let snap={sessionKey:'A',responses:[{id:'1',text:first},{id:'2',text:second}],selection:'<img src=x onerror=bad()>'};
-  const api={h,ui:{select:props=>h('native-select',props,props.options.map(o=>o.label))}, saved:preset('Beacon',100,'dark'),draft:preset('Calm',125,'light'),unifiedChat:{snapshot:()=>snap},appearance:{resolvedMode:'light'},appliedLayout:{wrapCode:false},layoutDraft:{wrapCode:true}};
-  api.saved.unified={radius:2};api.draft.unified={radius:16}; api.draft.readingLayout.bodyFont='georgia';
-  Object.assign(api,{mode:'light',percent:125,scale:100,t:()=> 'en',setComparing:c=>api.comparing=c,tokensFor:()=>null,inheritedLine:1.5});
-  const trigger={focus(){}};function launcher(){index=0;return compare(api);}
-  const launch=nodes(launcher()).find(n=>n.props.id==='compare');assert.ok(launch);assert.equal(nodes(launcher()).some(n=>n.type.name==='UnifiedCompareContent'),false);
-  launch.props.onClick({currentTarget:trigger});
-  function render(){const child=nodes(launcher()).find(n=>n.type.name==='UnifiedCompareContent');assert.equal(child.props.initial.trigger,trigger);return child.type(child.props);}
-  const source=()=>nodes(render()).find(n=>n.type==='native-select').props;
-  const select=v=>source().onChange(v);
-  const papers=()=>nodes(render()).filter(n=>n.type.name==='UnifiedPaper');
-  const columns=()=>papers().map(n=>n.type(n.props));
-  return {snap,replace:v=>snap=v,api,first,second,render,source,select,columns,papers};
+  const api={h,saved:preset('Beacon',100,'dark'),appearance:{resolvedMode:'light'},appliedLayout:{wrapCode:false},previewLayout:{wrapCode:true},dirty:true};
+  api.displayed=preset('Calm',125,'light');api.saved.unified={radius:2};api.displayed.unified={radius:16};api.displayed.readingLayout.bodyFont='georgia';
+  Object.assign(api,{previewMode:'light',previewScale:125,scale:100,t:()=>'en',tokensFor:()=>null,inheritedLine:1.5});
+  const view=()=>{index=0;effects.length=0;const tree=compare(api);for(const f of effects)f();return tree;};
+  const button=()=>nodes(view()).find(n=>n.props.id==='compare');
+  const paper=()=>nodes(view()).find(n=>n.type.name==='UnifiedPaper');
+  // Rendered paper: the section the preview shows, Saved while held.
+  const shown=()=>{const n=paper();index=0;return n.type(n.props);};
+  const event=(extra={})=>{const e={button:0,pointerId:7,key:'',repeat:false,prevented:false,captured:null,preventDefault(){this.prevented=true;},currentTarget:{setPointerCapture:id=>e.captured=id},...extra};return e;};
+  return {api,view,button,paper,shown,event};
 }
-test('native content selector and plain Saved / Draft headings follow the panel language',()=>{
+test('Compare is one button: no Saved / Draft switch, no content source, no response picker',()=>{
   const ui=mount();
-  for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';
-    assert.equal(ui.source().label,tr?'İçerik kaynağı':'Content source');assert.equal(ui.source().value,'selection');
-    assert.deepEqual(nodes(ui.render()).filter(n=>n.type==='h3').map(text),tr?['Kayıtlı','Taslak']:['Saved','Draft']);
+  for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';const tree=nodes(ui.view()),all=text(ui.view());
+    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(ui.button().props['aria-description'],tr?'Kayıtlı görünümü görmek için basılı tut':'Hold to see the saved look');
+    assert.equal(tree.some(n=>n.type==='select'||n.type==='native-select'||n.type==='h3'),false);
+    assert.doesNotMatch(all,/Built-in sample|Selected passage|Response|Content source|Yerleşik örnek|Yanıt|Draft|Taslak/);
+    assert.equal(tree.filter(n=>n.type.name==='UnifiedPaper').length,1);
+    assert.equal(ui.button().props.type,'button');
   }
 });
-test('one verified passage or chosen response goes to both panes as literal text; session/id loss never substitutes another response',()=>{
-  const ui=mount();const assertBoth=value=>{const cols=ui.columns(); assert.equal(cols.length,2);for(const c of cols){assert.ok(text(c).includes(value));assert.equal(nodes(c).some(n=>n.props.dangerouslySetInnerHTML),false);}};
-  assertBoth(ui.snap.selection);assert.ok(!text(ui.render()).includes('first\n'));
-  const {options}=ui.source();ui.select(options.find(n=>n.label==='Response 1').value);assertBoth(ui.first);
-  ui.select(options.find(n=>n.label==='Response 2').value);assertBoth(ui.second);
-  ui.replace({...ui.snap,responses:[ui.snap.responses[0]]});assert.equal(ui.columns().length,0);
-  ui.replace({...ui.snap,sessionKey:'B'});assert.equal(ui.columns().length,0);assert.ok(!text(ui.render()).includes(ui.second));
+test('holding shows Saved; pointer up, cancel, lost capture and blur all return to Draft',()=>{
+  const ui=mount();const props=()=>ui.button().props;
+  assert.equal(props()['aria-pressed'],false);assert.equal(ui.paper().props.saved,false);assert.equal(ui.shown().props['data-rt-saved'],undefined);
+  for(const end of ['onPointerUp','onPointerCancel','onLostPointerCapture','onBlur']){
+    const down=ui.event();props().onPointerDown(down);assert.equal(down.captured,7,'the press keeps its pointer');
+    assert.equal(props()['aria-pressed'],true);assert.equal(ui.paper().props.saved,true);assert.equal(ui.shown().props['data-rt-saved'],true);
+    assert.equal(text(ui.shown()).includes('Saved'),true,'a small Saved tag says which look is shown');
+    props()[end](ui.event());assert.equal(props()['aria-pressed'],false,end);assert.equal(ui.paper().props.saved,false,end);
+  }
+  props().onPointerDown(ui.event({button:2}));assert.equal(props()['aria-pressed'],false,'a right press does not hold');
+  const menu=ui.event();props().onContextMenu(menu);assert.ok(menu.prevented,'no long-press menu');
 });
-test('null or duplicate identity fails closed; a lost DOM selection belongs only to the verified original response',()=>{
-  const ui=mount();ui.render();ui.replace({...ui.snap,selection:''});assert.equal(ui.columns().length,2);
-  ui.replace({...ui.snap,selection:'',responses:[{id:'99',text:ui.first}]});assert.equal(ui.columns().length,0);
-  ui.replace({...ui.snap,responses:[ui.snap.responses[0],ui.snap.responses[0]]});assert.equal(ui.columns().length,0);
-  ui.replace(null);assert.equal(ui.columns().length,0);assert.match(text(ui.render()),/Focused conversation unavailable/);
-  ui.select('sample');assert.equal(ui.columns().length,2);assert.equal(ui.source().value,'sample');assert.equal(nodes(ui.render()).some(n=>n.props.role==='status'),false);
+test('Space and Enter hold while down; repeats do nothing; keyup and window blur release',()=>{
+  const ui=mount();const props=()=>ui.button().props;
+  for(const key of [' ','Enter']){
+    const down=ui.event({key});props().onKeyDown(down);assert.ok(down.prevented);assert.equal(props()['aria-pressed'],true);
+    props().onKeyDown(ui.event({key,repeat:true}));assert.equal(props()['aria-pressed'],true);
+    const up=ui.event({key});props().onKeyUp(up);assert.ok(up.prevented);assert.equal(props()['aria-pressed'],false);
+  }
+  props().onKeyDown(ui.event({key:'a'}));assert.equal(props()['aria-pressed'],false);
+  // Window blur: the effect listens only while held, on the panel's window.
+  const listeners={};ui.api.root={ownerDocument:{defaultView:{addEventListener:(t,f)=>listeners[t]=f,removeEventListener(){}}}};
+  props().onPointerDown(ui.event());ui.view();assert.equal(typeof listeners.blur,'function');listeners.blur();assert.equal(props()['aria-pressed'],false);
 });
-test('explicit sample has local colors, typography, geometry and legacy flags; native dialog closes and restores focus',()=>{
-  const ui=mount();ui.select('sample');const [a,b]=ui.columns();
-  assert.equal(a.props.style.colorScheme,'dark');assert.equal(b.props.style.colorScheme,'light');assert.notEqual(a.props.style['--text'],b.props.style['--text']);
-  for(const col of [a,b])assert.ok(nodes(col).some(n=>n.props.dangerouslySetInnerHTML));
-  // Geometry now installs scoped sheets via the paper's effect, not an inline <style> child.
-  const sheets=[];for(const {props} of ui.papers()){
+test('with nothing unsaved Compare is disabled and a hold cannot show Saved',()=>{
+  const ui=mount();ui.api.dirty=false;assert.equal(ui.button().props.disabled,true);
+  ui.button().props.onPointerDown(ui.event());assert.equal(ui.button().props['aria-pressed'],false);assert.equal(ui.paper().props.saved,false);
+  ui.api.dirty=true;ui.view();assert.equal(ui.button().props['aria-pressed'],false,'the hold ended when nothing was left to compare');assert.equal(ui.button().props.disabled,false);
+});
+test('Saved and Draft papers keep their own colors, typography, geometry and legacy flags',()=>{
+  const ui=mount();const draft=ui.shown();ui.button().props.onPointerDown(ui.event());const saved=ui.shown();
+  assert.equal(saved.props.style.colorScheme,'dark');assert.equal(draft.props.style.colorScheme,'light');assert.notEqual(saved.props.style['--text'],draft.props.style['--text']);
+  for(const col of [saved,draft]){assert.ok(nodes(col).some(n=>n.props.dangerouslySetInnerHTML));assert.equal(col.props.id,'rt-preview');}
+  const sheets=[];for(const on of [true,false]){
     let i=0;const effects=[],root={};const env=subject({state:()=>[i++===0?root:null,()=>{}],effect:f=>effects.push(f)});
     env.unifiedGeometry.apply=(node,prefs,spacing)=>{assert.equal(node,root);sheets.push(env.unifiedGeometry.css('preview',prefs,spacing));};
-    env.UnifiedPaper(props);effects[0]();
+    env.UnifiedPaper({api:ui.api,saved:on});effects[0]();
   }assert.match(sheets[0],/border-radius: 2px/);assert.match(sheets[1],/border-radius: 16px/);
-  assert.doesNotMatch(a.props['data-layout-flags'],/wrapCode/);assert.match(b.props['data-layout-flags'],/wrapCode/);
-  ui.api.draft.codexStyle=true;assert.ok(ui.columns()[1].props['data-rt-codex']);assert.ok(!ui.columns()[0].props['data-rt-codex']);
-  const body=c=>nodes(c).find(n=>n.props.className?.includes('rt-chat'));assert.notEqual(body(a).props.style.fontSize,body(b).props.style.fontSize);assert.notEqual(body(a).props.style.fontFamily,body(b).props.style.fontFamily);
-  assert.equal(nodes(ui.render()).some(n=>n.type==='dialog'||n.type.name==='NativeDialog'),false,'Compare must not open a modal');
+  assert.doesNotMatch(saved.props['data-layout-flags'],/wrapCode/);assert.match(draft.props['data-layout-flags'],/wrapCode/);
+  const body=c=>nodes(c).find(n=>n.props.className?.includes('rt-chat'));assert.notEqual(body(saved).props.style.fontSize,body(draft).props.style.fontSize);assert.notEqual(body(saved).props.style.fontFamily,body(draft).props.style.fontFamily);
+  assert.equal(nodes(ui.view()).some(n=>n.type==='dialog'||n.type.name==='NativeDialog'),false,'Compare must not open a modal');
   let cleanup,dismissed=false;const events=[],dialog={showModal:()=>events.push('modal'),close:()=>events.push('close')};
   const {NativeDialog}=subject({state:()=>[dialog,()=>{}],effect:f=>cleanup=f()});
   const wrapper=NativeDialog({title:'Search settings',children:null,trigger:{isConnected:true,focus:()=>events.push('focus')},onDismiss:()=>dismissed=true});

@@ -22,7 +22,8 @@ const rich=`<div data-slot="aui_assistant-message-root" data-role="assistant" da
 function snapInPage(name){
   // Sorted: Chrome lists custom properties in no fixed order.
   const line=cs=>{const n=[];for(let i=0;i<cs.length;i++)if(!cs[i].startsWith('--rt-yr-'))n.push(cs[i]);return n.sort().map(p=>p+':'+cs.getPropertyValue(p)).join(';')};
-  const out=[];for(const el of document.querySelectorAll('body *')){let s=el.tagName+'|'+line(getComputedStyle(el));
+  // The Compare control and its Saved tag were redesigned after the base (hold-to-compare); they are not part of the text-role layer.
+  const out=[];for(const el of document.querySelectorAll('body *')){if(el.closest('.rt-preview-bar,.rt-saved-tag'))continue;let s=el.tagName+'|'+line(getComputedStyle(el));
     if(el.tagName==='LI')s+='|marker|'+line(getComputedStyle(el,'::marker'));s+='|selection|'+line(getComputedStyle(el,'::selection'));out.push(s);}
   (window.__snaps??={})[name]=out;
   let h=0x811c9dc5;const hashes=out.map(s=>{h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h});

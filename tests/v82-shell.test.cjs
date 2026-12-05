@@ -2,16 +2,17 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {execFileSync}=require('node:child_process'),{host,launch}=require('./polish-visual-host.cjs');
 
-async function compareLayout(p,wide){
-  await p.locator('#compare').click();const grid=p.locator('.rt-compare-grid'),sides=p.locator('.rt-compare-sides');await grid.waitFor();
-  const widths=()=>grid.locator('>[data-rt-side]').evaluateAll(es=>es.map(e=>e.offsetWidth));
-  const initial=await widths();assert.equal(await sides.isVisible(),!wide);assert.equal(await p.locator('dialog[open]').count(),0);
+// Compare is a hold button on the one preview: held shows Saved in place. Nothing moves or resizes, and the chat keeps its scroll.
+async function compareLayout(p){
+  const button=p.locator('#compare');if(await button.isDisabled())return 'off';
+  const boxes=()=>p.locator('.rt-preview-workspace').evaluate(w=>[w,w.querySelector('#compare'),w.querySelector('#rt-preview')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join(',')}).join(' '));
+  const chat=p.locator('#rt-preview .rt-chat'),before=await boxes();assert.equal(await chat.evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);
+  const r=await button.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
+  assert.equal(await button.getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#rt-preview[data-rt-saved]').count(),1);assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.equal(await boxes(),before);assert.equal(await chat.evaluate(e=>e.scrollTop),48);
   const g=await p.locator('.rt-panel').evaluate(geometry);assert.ok(g.foot&&g.tabs,JSON.stringify(g));
-  if(wide)assert.ok(initial.length===2&&initial[0]>0&&Math.abs(initial[0]-initial[1])<=1,JSON.stringify(initial));
-  else{assert.ok(initial[0]===0&&initial[1]>0,JSON.stringify(initial));await sides.getByRole('button').first().click();assert.deepEqual(await widths(),initial.slice().reverse())}
-  const chat=k=>grid.locator(`[data-rt-side="${k}"] .rt-chat`);
-  assert.equal(await chat('saved').evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);assert.equal(await chat('draft').evaluate(e=>e.scrollTop),0);
-  await p.locator('#compare').click();await p.locator('#rt-preview').waitFor();return initial;
+  await p.mouse.up();assert.equal(await button.getAttribute('aria-pressed'),'false');assert.equal(await p.locator('#rt-preview[data-rt-saved]').count(),0);assert.equal(await boxes(),before);
+  return 'held';
 }
 function rangeGeometry(row){
   const box=s=>row.querySelector(s).getBoundingClientRect(),l=box('label'),r=box('[type=range]'),n=box('[type=number]'),u=box('.unit');
@@ -41,7 +42,7 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         else assert.ok(g.sideBySide&&g.preview>g.inspector&&(width===1440?g.inspector===410:Math.abs(g.inspector-(width-28)*.42)<1),JSON.stringify(g));
         if(width===320){await p.locator('.rt-preview-collapse').waitFor();assert.equal(await p.locator('.rt-preview-collapse').getAttribute('aria-expanded'),'true')}
         await p.locator('#rt-preview').waitFor();const rightGap=await p.locator('#compare').evaluate(e=>e.parentElement.getBoundingClientRect().right-e.getBoundingClientRect().right);assert.ok(rightGap>=0&&rightGap<=12,String(rightGap));
-        const cards=await compareLayout(p,width===1440);
+        const cards=await compareLayout(p);
         await p.locator('#rt-tab-Typography').click();const code=p.locator('#rt-pane-Typography details'),summary=code.locator('summary');
         assert.equal(await code.evaluate(d=>d.open),false);await summary.click();assert.equal(await p.locator('#rt-font-codeFont').isVisible(),true);
         const values=[];for(const row of await p.locator('#rt-pane-Typography .range:visible').all())values.push(await row.evaluate(rangeGeometry));
@@ -57,7 +58,7 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
           const r=await p.locator('#'+id).boundingBox();assert.ok(r.width>=28&&r.height>=27,JSON.stringify({id,r}));
         }
         await p.locator('#closePicker').click();await p.locator('#rt-tab-Themes').click();
-        t.diagnostic(`${width}px: preview=${g.preview}, inspector=${g.inspector}, compare=${cards.join('/')}`);
+        t.diagnostic(`${width}px: preview=${g.preview}, inspector=${g.inspector}, compare=${cards}`);
       }
       await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');

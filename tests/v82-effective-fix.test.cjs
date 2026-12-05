@@ -41,13 +41,12 @@ test('source bundle: opacity at 100%, one local error and an independent save bl
   await p.evaluate(()=>localStorage.setItem('readmorph.appearance.v1.geri','invalid fixture record'));await value.fill('102');
   await expect(status).toContainText('The record is protected.');await expect(btn('Save')).toBeDisabled();
 });
-test('Compare: Original Bold reset reads Draft, never the first (Saved) paper',async t=>{
+test('Compare: Original Bold reset reads Draft, never the held Saved look',async t=>{
   const {p,btn,tab,role,field,enter}=await fixture(t);
   await p.evaluate(async()=>{const {nous}=await import('/runtime.js');qa.ctx.register({area:'themes',data:{...nous,name:'rgb-host',colors:{...nous.colors,foreground:'rgb(10, 20, 30)'}}});qa.sdk.requestTheme('rgb-host');});
   await tab('Colors');await role('label');await enter('#C00000');await btn('Save').click();await role('label');
-  await btn('Restore preset color').click();await btn('Compare').click();
+  await btn('Restore preset color').click();const bold=p.locator('#rt-preview .chat b').first();await expect(bold).toHaveCSS('color','rgb(10, 20, 30)');
+  const r=await btn('Compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await expect(bold).toHaveCSS('color','rgb(192, 0, 0)');await p.mouse.up();
   const format=p.locator('#picker select');await format.selectOption('RGB');await format.selectOption('HEX');
-  await expect(p.locator('[data-rt-side="saved"] .chat b').first()).toHaveCSS('color','rgb(192, 0, 0)');
-  await expect(p.locator('[data-rt-side="draft"] .chat b').first()).toHaveCSS('color','rgb(10, 20, 30)');
-  assert.equal(await field.inputValue(),'#0A141E');
+  await expect(bold).toHaveCSS('color','rgb(10, 20, 30)');assert.equal(await field.inputValue(),'#0A141E');
 });

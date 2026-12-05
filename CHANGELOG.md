@@ -6,7 +6,7 @@ Appearance settings move exclusively to **Settings → Plugins → Readmorph**. 
 
 The panel is quieter and has six tabs: Themes, Typography, Colors, Layout, Reading and Accessibility.
 
-- The separate Preview tab is gone. One **Compare** button shows Saved beside Draft; in a narrow panel it shows one at a time with a Saved / Draft switch.
+- The separate Preview tab is gone. Hold the one **Compare** button to see the saved look in the preview; release it to return to the draft. It is off when nothing is unsaved.
 - Layout keeps its eight groups and opens with Chat only. Its labels are shorter: **Rounded messages**, **Rounded composer** and **Compact images**.
 - Typography opens with text settings; Code settings start collapsed. Sizes accept a typed number as well as the slider, and the font field accepts a custom font name.
 - Colors shows the lowest contrast pair in two lines with an **Edit color** shortcut. Opacity is offered only for Highlight, Table rows and Table lines.

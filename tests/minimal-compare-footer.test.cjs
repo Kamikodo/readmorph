@@ -22,10 +22,14 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   assert.equal(el('.rt-byline>span').textContent,'Designed by Kamikodo');assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
   assert.equal(status.textContent,'');
   await click('[aria-label="Beacon"]');assert.equal(status.textContent,tr?'Kaydedilmemiş değişiklikler':'Unsaved changes');
-  await click('#compare');const dialog=el('.rt-preview-workspace .rt-compare-content');assert.equal(dialog.closest('[data-okuma-preview]'),null);assert.equal(d.querySelector('dialog[open]'),null);
-  assert.equal(el('.rt-compare-content select').getAttribute('aria-label'),tr?'İçerik kaynağı':'Content source');
-  assert.deepEqual([...dialog.querySelectorAll('.rt-compare-grid h3')].map(h=>h.textContent),tr?['Kayıtlı','Taslak']:['Saved','Draft']);
-  const papers=dialog.querySelectorAll('.rt-compare-paper>.rt-chat');assert.equal(papers.length,2);assert.ok(papers[0].textContent);assert.equal(papers[0].textContent,papers[1].textContent);
-  await React.act(async()=>el('.rt-compare-content select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(d.activeElement,el('#compare'));await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);
+  // Held Compare shows the saved look in the same preview, with a small tag; release goes back to the draft. Mouse and keyboard.
+  const compare=el('#compare'),fire=async(type,init={})=>React.act(async()=>compare.dispatchEvent(new w.MouseEvent(type,{bubbles:true,button:0,...init}))),key=async(type,k)=>React.act(async()=>compare.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true})));
+  const state=()=>[compare.getAttribute('aria-pressed'),el('#rt-preview').hasAttribute('data-rt-saved'),el('.rt-saved-tag').textContent];
+  assert.equal(compare.textContent,tr?'Karşılaştır':'Compare');assert.equal(compare.disabled,false);assert.deepEqual(state(),['false',false,'']);
+  assert.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);assert.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
+  await fire('pointerdown');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);assert.equal(el('.rt-saved-tag').getAttribute('role'),'status');
+  await fire('pointerup');assert.deepEqual(state(),['false',false,'']);
+  await key('keydown',' ');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);await key('keyup',' ');assert.deepEqual(state(),['false',false,'']);
+  await click('.rt-discard');assert.ok(save.disabled&&discard.disabled);assert.equal(compare.disabled,true);
   await click('[aria-label="Beacon"]');await click('.rt-foot .primary');assert.equal(status.textContent,tr?'Kaydedilmedi':'Not saved');assert.ok(status.hasAttribute('data-save-error'));
 });

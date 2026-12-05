@@ -135,23 +135,13 @@
   .rt-color-row>.rt-color-layer{flex-basis:100%}
   .rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}
   .rt-preview-workspace > #rt-preview{flex:1;min-height:0}
-  .rt-preview-bar,.rt-compare-sides{align-items:center;flex-wrap:wrap;gap:4px 8px}
-  .rt-preview-bar{display:flex;flex:none;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
-  .rt-preview-bar :is(button,select),.rt-compare-sides button{min-height:30px;padding:3px 7px;border-radius:5px}
-  :is(.rt-preview-bar,.rt-compare-sides) button[aria-pressed=true]{background:var(--active);font-weight:550}
-  .rt-preview-bar .rt-compare-toggle{margin-inline-start:auto}
-  .rt-compare-sides{display:none}
-  .rt-compare-content{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:auto}
-  .rt-compare-content>.setting{flex-wrap:wrap}
-  .rt-compare-grid{display:grid;flex:1;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:8px}
-  .rt-compare-grid>[data-rt-side]{min-width:0;min-height:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
-  @container rt-preview (width < 640px){
-    .rt-compare-grid{grid-template-columns:minmax(0,1fr)}
-    .rt-compare-grid>[data-rt-active=false]{display:none}
-    .rt-compare-sides{display:flex}
-    .rt-compare-grid>section>h3{display:none}
-  }
-  .rt-compare-grid>section>h3{color:var(--ink);font-size:inherit;font-weight:600;margin:0;padding:4px 8px;background:var(--well)}
+  .rt-preview-bar{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .rt-preview-bar :is(button,select){min-height:30px;padding:3px 7px;border-radius:5px}
+  /* Only the fill changes while held, so the button keeps its width. No long-press menu or text selection on touch. */
+  .rt-preview-bar .rt-compare-toggle{margin-inline-start:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .rt-preview-bar .rt-compare-toggle[aria-pressed=true]{background:var(--active)}
+  .rt-saved-tag{position:absolute;inset-block-start:8px;inset-inline-end:8px;padding:1px 6px;border-radius:4px;background:var(--panel);color:var(--muted);font-size:11px;line-height:16px;pointer-events:none}
+  .rt-saved-tag:empty{display:none}
   /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
   .rt-side{top:16px}
@@ -243,11 +233,6 @@
   .chat .examples span:nth-child(3){color:var(--errors)}
   .chat .focus-example{outline:1px solid var(--accent)}
   .composer svg{margin-left:auto}
-  .preview.rt-compare-paper{flex:1;min-height:0;padding:8px;border:1px solid var(--line);overflow:hidden}
-  .rt-compare-paper>.chat{flex:1;min-width:0;overflow:auto}
-  .rt-compare-paper .chat pre{white-space:pre-wrap;overflow-wrap:anywhere}
-  .rt-compare-paper .chat table{min-width:0;overflow-wrap:anywhere}
-  .rt-compare-paper:not([data-layout-flags~=tableCopy]) [data-rt-example=copyTable]{display:none}
   .preview[data-rt-codex] .chat :is(pre,.question){border-radius:.75rem}
   .preview[data-rt-codex] .tablewrap{border-radius:.5rem}
   .preview[data-rt-codex] .tablewrap :is(th,td){padding:.7em 1em}

@@ -7,9 +7,9 @@ const bundle=require('node:child_process').execFileSync(process.execPath,['scrip
 console.log('bundle sha256: '+sha(bundle));
 const clear='rgba(0, 0, 0, 0)',thumb='rgba(164, 166, 184, 0.6)',track='rgb(40, 42, 54)';
 
-test('real SDK Visibility selection keeps the sample scrollbar geometry painted; Saved stays put and Customize off restores native',async t=>{
+test('real SDK Visibility selection keeps the sample scrollbar geometry painted; a held Compare shows the saved one and Customize off restores native',async t=>{
   const browser=await launch();let fixture;t.after(async()=>{try{await fixture?.close();}finally{await browser.close();}});
-  fixture=await host(bundle,true)(browser);const {p}=fixture,side=p.locator('.rt-side'),main='#rt-preview > .rt-chat',card=k=>`[data-rt-side="${k}"] .rt-compare-paper > .rt-chat`;
+  fixture=await host(bundle,true)(browser);const {p}=fixture,side=p.locator('.rt-side'),main='#rt-preview > .rt-chat';
   const sw=name=>side.getByRole('switch',{name,exact:true}).click(),num=async(name,v)=>{const i=side.getByRole('spinbutton',{name:name+' value',exact:true});await i.fill(String(v));await i.press('Enter');};
   // [owner id, classic scrollbar-width, ::-webkit-scrollbar width, thumb radius, thumb color, track color]
   const read=sel=>p.evaluate(sel=>{const c=document.querySelector(sel),ps=part=>getComputedStyle(c,'::-webkit-scrollbar'+part);
@@ -44,11 +44,10 @@ test('real SDK Visibility selection keeps the sample scrollbar geometry painted;
   await p.locator(main+' a').first().focus();assert.equal(await p.locator(main).evaluate(el=>el.matches(':focus-within')&&!el.matches(':hover')),true);
   await paints(main,'12px',thumb,track);await p.evaluate(()=>document.activeElement.blur());await paints(main,'12px',clear,clear);
 
-  await p.locator('#compare').click();await p.locator(card('draft')).waitFor();await p.mouse.move(1,1);await paints(card('draft'),'12px',clear,clear);
-  const saved=await read(card('saved'));assert.deepEqual(saved.slice(1),['auto','12px','3px',clear,clear]);assert.notEqual(saved[0],null);
-  await pick('Always');await num('Scrollbar width',9);await p.mouse.move(1,1);
-  await paints(card('draft'),'9px',thumb,track);assert.deepEqual(await read(card('saved')),saved);
-  await p.locator('.rt-preview-bar button').first().click();await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
+  // Held Compare shows the saved scrollbar in the same scroller; release returns to the live draft.
+  await pick('Always');await num('Scrollbar width',9);await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
+  const r=await p.locator('#compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await paints(main,'12px',clear,clear);
+  await p.mouse.up();await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
 
   await sw('Customize scrollbar');await p.mouse.move(1,1);await expect.poll(()=>read(main)).toEqual(native);
   assert.equal(await p.locator('[data-rt-geometry-root],[data-rt-geometry-scrolling]').count(),0);

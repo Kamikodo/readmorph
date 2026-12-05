@@ -8,7 +8,7 @@ function paint(card){
   const css=(selector,prop)=>getComputedStyle(selector?card.querySelector(selector):card)[prop];
   return [css(null,'backgroundColor'),css('.chat p','color'),css('.chat a','color'),css('.chat th','backgroundColor'),css('.chat pre','backgroundColor')];
 }
-test('Save and reverse System colors: only the matching Compare card changes paint',async()=>{
+test('Save and reverse System colors: only the matching side of a held Compare changes paint',async()=>{
   const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});
   const open=host(bundle),browser=await launch();
   try{
@@ -17,11 +17,13 @@ test('Save and reverse System colors: only the matching Compare card changes pai
       await p.emulateMedia({forcedColors:'none'});assert.equal(await p.evaluate(()=>matchMedia('(forced-colors: active)').matches),false);
       const button=name=>p.getByRole('button',{name,exact:true});
       const save=async()=>{await button('Save').click();await expect(p.locator('.rt-foot [aria-live]')).toHaveText('Saved');};
+      // [Saved, Draft] paint of the one preview: Saved while Compare is held. With nothing unsaved Compare is off and both are the draft.
       const cards=async()=>{
-        await button('Compare').click();const dialog=p.locator('.rt-compare-content'),papers=dialog.locator('.rt-compare-paper');
-        await expect(dialog.getByRole('combobox')).toHaveValue('sample');await expect(papers).toHaveCount(2);
-        const [a,b]=await papers.all();assert.equal(await a.locator('.rt-chat').innerText(),await b.locator('.rt-chat').innerText());
-        const colors=[await a.evaluate(paint),await b.evaluate(paint)];await p.keyboard.press('Escape');await expect(dialog).not.toBeVisible();return colors;
+        const paper=p.locator('#rt-preview'),trigger=p.locator('#compare'),draft=await paper.evaluate(paint);
+        if(await trigger.isDisabled())return [draft,draft];
+        const text=await paper.locator('.rt-chat').innerText(),r=await trigger.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
+        await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(1);assert.equal(await paper.locator('.rt-chat').innerText(),text);
+        const saved=await paper.evaluate(paint);await p.mouse.up();await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(0);return [saved,draft];
       };
       await button('Beacon').click();await button('Light').click();await save();
       const [beacon,second]=await cards();assert.deepEqual(second,beacon);

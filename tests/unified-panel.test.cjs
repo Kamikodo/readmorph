@@ -89,21 +89,18 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  const foot=walk(tree).find(n=>n.tag==='footer');A.ok(text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();
  const launcher=()=>{const comp=walk(render()).find(n=>n.tag?.name==='unifiedCompareView');return comp.tag(comp.props)};
- // The Page closes over its own unifiedChat (entry.mjs); count on the object the mounted Compare view receives, not on a VM global it never reads.
- let reads=0;walk(render()).find(n=>n.tag?.name==='unifiedCompareView').props.unifiedChat.snapshot=()=>{reads++;return null};let launch=launcher();A.equal(reads,0,'do not capture session text while Compare is closed');
- const named=(tree,name)=>walk(tree).filter(n=>n.tag?.name===name),paper=tree=>named(tree,'UnifiedPaper').map(n=>n.props.kind);
- A.equal(launch.props.className,'rt-preview-workspace');A.deepEqual(paper(launch),['preview']);
- const toggles=view=>walk(view).filter(n=>n.tag==='button').map(n=>[n.props.id,n.props['aria-pressed']]);
- A.deepEqual(toggles(launch),[['compare',false]]);
- const focused=[],trigger={isConnected:true,focus:()=>focused.push('compare')};
- walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:trigger});launch=launcher();A.deepEqual(focused,['compare']);
- // Inline Compare replaces the single preview inside the workspace; it is never a modal.
- const [content]=named(launch,'UnifiedCompareContent');A.equal(named(launch,'NativeDialog').length,0);A.deepEqual(paper(launch),[]);A.equal(content.props.initial.trigger,trigger);A.equal(content.props.percent,175);
- const grid=content.tag(content.props),sides=walk(grid).filter(n=>n.props['data-rt-side']);A.deepEqual(sides.map(n=>[n.props['data-rt-side'],n.props['data-rt-active']]),[['saved',false],['draft',true]]);
- const columns=named(grid,'UnifiedPaper').map(n=>n.tag(n.props));A.equal(columns.length,2);A.ok(columns.every(n=>n.props.className.includes('rt-compare-paper')&&n.props.id===undefined));A.notEqual(columns[0].props.style['--bg'],columns[1].props.style['--bg']);
- A.deepEqual(toggles(launch),[['compare',true]]);const beforeClose=reads;
- walk(launch).find(n=>n.props.id==='compare').props.onClick({currentTarget:trigger});launch=launcher();A.deepEqual(toggles(launch),[['compare',false]]);A.equal(reads,beforeClose);
- A.equal(named(launch,'UnifiedCompareContent').length,0);A.deepEqual(paper(launch),['preview']);A.ok(reads>0);const closed=reads;launcher();A.equal(reads,closed,'no capture after Compare closes');
+ // Compare only switches the one preview between Draft and Saved; it reads no chat text.
+ A.equal(walk(render()).find(n=>n.tag?.name==='unifiedCompareView').props.unifiedChat,undefined);let launch=launcher();
+ const named=(tree,name)=>walk(tree).filter(n=>n.tag?.name===name),paper=tree=>named(tree,'UnifiedPaper').map(n=>n.props.saved);
+ A.equal(launch.props.className,'rt-preview-workspace');A.deepEqual(paper(launch),[false]);
+ const toggles=view=>walk(view).filter(n=>n.tag==='button').map(n=>[n.props.id,n.props['aria-pressed'],n.props.disabled]);
+ A.deepEqual(toggles(launch),[['compare',false,false]]);
+ const compare=()=>walk(launch).find(n=>n.props.id==='compare').props;
+ compare().onPointerDown({button:0,pointerId:1,currentTarget:{}});launch=launcher();
+ A.deepEqual(toggles(launch),[['compare',true,false]]);A.deepEqual(paper(launch),[true]);A.equal(named(launch,'NativeDialog').length,0);
+ const [one]=named(launch,'UnifiedPaper'),look=saved=>one.tag({...one.props,saved});A.equal(one.props.api.previewScale,175);
+ A.ok([look(true),look(false)].every(n=>n.props.id==='rt-preview'));A.notEqual(look(true).props.style['--bg'],look(false).props.style['--bg']);
+ compare().onPointerUp();launch=launcher();A.deepEqual(toggles(launch),[['compare',false,false]]);A.deepEqual(paper(launch),[false]);
 });
 test('saved and draft preview styles resolve independently including native colors and type scale',()=>{
  const model=(bg,bodyFont)=>({family:'Current',mode:'light',readingLayout:{bodyFont,codeFont:'system',codeSize:100,lineWidthCh:65,paragraphEm:1},light:{textRoles:{label:bg}}});

@@ -95,13 +95,11 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await inspector.getByRole('alert').focus();await expect(inspector.getByRole('alert')).toBeFocused();
   const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
   assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
-  const draftPaper=p.locator('[data-rt-side="draft"] .rt-compare-paper');
   for(const action of ['Fix','Fix all']){
     if(action==='Fix all'){await btn('Back to colors').click();await btn('Hermes').click();await p.locator('[data-role="link"]').click();}
     await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
     await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
-    await btn('Compare').click();await expect(draftPaper.locator('.chat a').first()).toHaveCSS('color','rgb(248, 248, 248)');await expect(draftPaper).toHaveCSS('background-color','rgb(248, 248, 248)');await p.locator('#compare').click();
     if(action==='Fix all'){
       await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 · Links / Background');
       await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
@@ -122,5 +120,5 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
   const liveCard=await p.locator('#rt-preview '+cardSelector).first().evaluate(bg);
   const expected=codeCardBg(preset('Beacon').light).slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ');
-  assert.equal(liveCard,`rgb(${expected})`);await btn('Compare').click();await expect(draftPaper.locator(cardSelector).first()).toHaveCSS('background-color',liveCard);
+  assert.equal(liveCard,`rgb(${expected})`);
 });

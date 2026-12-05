@@ -25,11 +25,9 @@ function boot(t,initial={}){
 test('bundle: registered React page saves only on Save; active chat follows off/on, Restore/Undo, redraw and disposal',async t=>{
   const {d,w,raw,render,click,disposers}=boot(t,{kayitlar:[]});await render();
   A.equal(d.querySelectorAll('[role=tab]').length,6);for(const n of ['Typography','Colors','Layout','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
-  // Compare is inline in the preview workspace: no modal, the single preview steps aside, Escape hands focus back.
-  await click('#compare');A.equal(d.querySelectorAll('.rt-preview-workspace .rt-compare-content .rt-compare-paper').length,2);A.equal(d.querySelector('dialog[open]'),null);A.equal(d.querySelector('#rt-preview'),null);
-  A.deepEqual(Array.from(d.querySelectorAll('.rt-compare-grid > [data-rt-side]'),n=>n.dataset.rtSide),['saved','draft']);
-  await React.act(async()=>d.querySelector('.rt-compare-content select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
-  A.equal(d.querySelector('.rt-compare-content'),null);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));A.equal(d.activeElement,d.querySelector('#compare'));
+  // Compare is one hold button on the single preview; with nothing unsaved there is nothing to compare.
+  A.equal(d.querySelector('#compare').disabled,true);A.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));
+  A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
   await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
   const focus='[aria-label="Paragraph focus"]',root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!root().querySelector('[data-rm-reading]');
   await click(focus);A.equal(active(),false);await click('.rt-discard');A.equal(d.querySelector(focus).getAttribute('aria-checked'),'false');

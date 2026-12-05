@@ -11,7 +11,7 @@
       const [draft,set] = useState(initial),[bank,setBank]=useState(readPaletteBank);
       const [fontEdit,setFontEdit]=useState(null),[fontDraft,setFontDraft]=useState(''),[armed,setArmed]=useState(null),[undo,setUndo]=useState(null),[hermesBase,setHermesBase]=useState(null),[pinCustom,setPinCustom]=useState(false);
       const [colorKey,setColorKey]=useState(null),[pickState,setPickState]=useState(null),[hexDraft,setHexDraft]=useState(null);
-      const [comparing,setComparing]=useState(null),[naming,setNaming]=useState(false),[sideFlash,setSideFlash]=useState(0);
+      const [naming,setNaming]=useState(false),[sideFlash,setSideFlash]=useState(0);
       const [tab,setTab]=useState('Themes'),[layoutDraft,setLayoutDraft]=useState(appliedLayout),[orphan,setOrphan]=useState(null);
       const [editedType,setEditedType]=useState(false),[editedMode,setEditedMode]=useState(false);
       const [folds,setFolds]=useState({}),[colorFormat,setColorFormat]=useState('HEX'),[opacityDraft,setOpacityDraft]=useState(null),[previousColor,setPreviousColor]=useState('');
@@ -173,7 +173,7 @@
       const openLook=r=>{rememberPalette();if(r.layout)setLayoutDraft(r.layout);const d=lookDrafts.get(r.name)??r.draft;set({...d});setEditedScale(d.scale!==readScale()?d.scale:null);setEditedType(true);setEditedMode(true);setActiveLook(r.name);setHermesBase(null);setPinCustom(false);setTitle('');setNaming(false);};
       // Back to what the desktop shows: the applied look, or Hermes' own theme.
       const toApplied=rows=>{const d=initial();set(d);setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(findLook(d,rows));setHermesBase(null);setPinCustom(false);};
-      const discard=()=>{if(colorKey)closeColor();setBank(readPaletteBank());setPendingCustom(null);setComparing(null);setFontEdit(null);setTitle('');setNaming(false);setLayoutDraft(appliedLayout);refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
+      const discard=()=>{if(colorKey)closeColor();setBank(readPaletteBank());setPendingCustom(null);setFontEdit(null);setTitle('');setNaming(false);setLayoutDraft(appliedLayout);refocus('.rt-tile[aria-pressed=true], .rt-panel .rt-add');
         if(look&&lookEdited){lookDrafts.delete(look.name);openLook(look);say('');return;}
         toApplied(store.rows);say('');};
       const inheritedLine=baseline?.typography?.lineHeight??1.5;

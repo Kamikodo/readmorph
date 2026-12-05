@@ -37,26 +37,20 @@ test('Layout: the SDK Visibility menu and its items keep their native geometry o
 // The offline host has no Tailwind, so SelectTrigger's own `text-foreground` painted nothing and the control fell back to UA ButtonText.
 // Hermes styles.css: `@theme inline{--color-foreground:var(--dt-foreground)}`; load that one rule so the SDK control is measured with the host's ink.
 const hostInk=':root{--color-foreground:var(--dt-foreground)}@layer utilities{.text-foreground{color:var(--color-foreground)}}';
-for(const scheme of ['light','dark'])test('Compare uses host control ink while its two papers and live preview retain draft paint ('+scheme+')',async()=>{
+for(const scheme of ['light','dark'])test('Compare uses host control ink; held it paints Saved and released the draft ('+scheme+')',async()=>{
   const browser=await launch();
   try{const {p,close}=await open(browser,{scheme});try{await compareInk(p);}finally{await close();}}finally{await browser.close();}
 });
 async function compareInk(p){
   await p.addStyleTag({content:hostInk});
   await p.getByRole('button',{name:'Beacon',exact:true}).click();
-  await p.getByRole('button',{name:'Compare',exact:true}).click();
-  // Inline Compare: no modal, so the source control is the SDK Select and the single preview steps aside.
-  const compare=p.locator('.rt-preview-workspace .rt-compare-content'), papers=compare.locator('.rt-compare-paper');await expect(papers).toHaveCount(2);
-  await expect(p.getByRole('dialog')).toHaveCount(0);await expect(p.locator('#rt-preview')).toHaveCount(0);
-  const select=compare.getByRole('combobox',{name:'Content source'});await expect(select).toHaveText('Built-in sample');
-  const control=await select.evaluate(el=>getComputedStyle(el).color);
-  assert.equal(control,await p.locator('.rt-panel').evaluate(el=>getComputedStyle(el).color));
-  // Peer: the same host class on a control outside the panel, so no panel rule may repaint the SDK trigger.
-  const peer=await p.evaluate(()=>{const b=document.createElement('button');b.className='text-foreground';document.body.append(b);const ink=[getComputedStyle(b).color,getComputedStyle(document.documentElement).getPropertyValue('--dt-foreground')];b.remove();return ink});
-  assert.equal(control,peer[0]);assert.match(peer[1],/^#[0-9a-f]{6}$/i);await expect(select).toHaveClass(/(^| )text-foreground( |$)/);
-  const [saved,draft]=await papers.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n.querySelector('.rt-chat p')).color));
-  assert.notEqual(saved,draft);
-  await p.keyboard.press('Escape');await expect(compare).toHaveCount(0);await expect(p.locator('#compare')).toBeFocused();
+  // Compare is a hold button: no modal, no source picker. It keeps the panel's ink; held, the one preview paints Saved.
+  const button=p.locator('#compare'),ink=()=>p.locator('#rt-preview > .rt-chat p').first().evaluate(n=>getComputedStyle(n).color);
+  assert.equal(await button.evaluate(el=>getComputedStyle(el).color),await p.locator('.rt-panel').evaluate(el=>getComputedStyle(el).color));
+  const draft=await ink(),r=await button.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
+  await expect(p.getByRole('dialog')).toHaveCount(0);await expect(p.locator('.rt-preview-workspace [role=combobox]')).toHaveCount(0);await expect(p.locator('.rt-preview-workspace .preview')).toHaveCount(1);
+  await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(1);const saved=await ink();assert.notEqual(saved,draft);
+  await p.mouse.up();await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(0);
   assert.equal(await p.locator('#rt-preview > .rt-chat p').first().evaluate(n=>getComputedStyle(n).color),draft);
 }
 

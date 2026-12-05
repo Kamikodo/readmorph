@@ -4,19 +4,20 @@ const desktop=require('node:module').createRequire(path.join(process.env.QA_DESK
 const React=desktop('react'), {renderToStaticMarkup}=desktop('react-dom/server'),{JSDOM}=desktop('jsdom');
 const src=file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8');
 const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','addons/unified-geometry.js','model.js','theme-css.js','sample.js','panel/messages.js','panel/native-controls.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
-const {preset,normalizeLayout,UnifiedCompareContent}=Function('h','useState','useEffect',parts.map(src).join('\n')+'\nreturn {preset,normalizeLayout,UnifiedCompareContent}')(React.createElement,React.useState,React.useEffect);
+const {preset,normalizeLayout,UnifiedPaper}=Function('h','useState','useEffect',parts.map(src).join('\n')+'\nreturn {preset,normalizeLayout,UnifiedPaper}')(React.createElement,React.useState,React.useEffect);
 function render(systemSide){
   const h=React.createElement, saved=preset('Beacon',100,'light'),draft=structuredClone(saved);
   if(systemSide)({saved,draft})[systemSide].unified={...saved.unified,systemColors:true};
-  // The fields panel/render.js passes to the inline Compare: UnifiedPaper reads the host mode and tokens from them.
+  // The fields panel/render.js passes to the preview: UnifiedPaper reads the host mode and tokens from them. Saved is what a held Compare shows.
   const appearance={themeName:'Native',mode:'light',resolvedMode:'light'},layout=normalizeLayout();
-  return renderToStaticMarkup(h(UnifiedCompareContent,{h,t:k=>k,saved,draft,appearance,mode:'light',nativeMode:'light',percent:100,scale:100,layoutDraft:layout,appliedLayout:layout,
-    tokensFor:()=>undefined,savedTokensFor:()=>undefined,visible:true,initial:{source:'sample'},ui:{select:()=>null},inheritedLine:1.5}));
+  const api={h,t:k=>k,saved,displayed:draft,appearance,previewMode:'light',nativeMode:'light',previewScale:100,scale:100,previewLayout:layout,appliedLayout:layout,
+    tokensFor:()=>undefined,savedTokensFor:()=>undefined,inheritedLine:1.5};
+  return [true,false].map(on=>renderToStaticMarkup(h(UnifiedPaper,{api,saved:on}))).join('');
 }
 for(const side of ['draft','saved'])test('Compare projects system colors only on '+side,()=>{
   const read=which=>{
     const w=new JSDOM(render(which)).window;
-    try{return [...w.document.querySelectorAll('.rt-compare-paper')].map(el=>({markup:el.outerHTML,text:el.querySelector('.rt-chat').textContent}));}finally{w.close();}
+    try{return [...w.document.querySelectorAll('.preview')].map(el=>({markup:el.outerHTML,text:el.querySelector('.rt-chat').textContent}));}finally{w.close();}
   };
   const base=read(null),cards=read(side),index=side==='saved'?0:1;
   assert.equal(cards.length,2);assert.ok(base[0].text);assert.equal(cards[0].text,cards[1].text);
