@@ -11,7 +11,7 @@ const run=(env,expr)=>vm.runInContext(env.code+'\n'+expr,env);
 test('six direct categories use roving focus including the last tab',()=>{
  const env=fixture(),names=run(env,'tabNames');A.deepEqual(Array.from(names),['Themes','Typography','Colors','Layout','Reading','Accessibility']);
  const selected=[],focused=[],tabs=vm.runInContext('nativeTabs("Themes",pick)',Object.assign(env,{pick:t=>selected.push(t)}));
- for(const key of ['ArrowLeft','End','Home','ArrowRight'])tabs.props.onKeyDown({key,preventDefault(){},currentTarget:{children:names.map(n=>({focus:()=>focused.push(n)}))}});
+ for(const key of ['ArrowLeft','End','Home','ArrowRight'])tabs.props.onKeyDown({key,preventDefault(){},currentTarget:{dataset:{},children:names.map(n=>({focus:()=>focused.push(n)}))}});
  A.deepEqual(selected,['Accessibility','Accessibility','Themes','Typography']);A.deepEqual(focused,selected);
 });
 test('search opens the closed groups outside-in, including a group result, then focuses the target',()=>{

@@ -86,6 +86,7 @@
   .rt-tabs button{flex:1 0 auto;min-height:34px;padding:6px 3px;font-size:11px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent}
   .rt-tabs button.active{color:var(--ink);font-weight:600;border-color:var(--accent)}
   .rt-tabs button:focus-visible{outline-offset:-3px}
+  .rt-tabs[data-pointer] button:focus-visible{outline:none}
   .rt-body{scrollbar-gutter:stable;padding:10px 14px 16px}
   .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;padding:6px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
   .rt-byline,.rt-actions{display:flex;align-items:baseline;gap:8px}
