@@ -3,9 +3,9 @@
   :scope{
     --rt-space-1:calc(4px * var(--spacing-mul,1));--rt-space-2:calc(8px * var(--spacing-mul,1));--rt-space-3:calc(12px * var(--spacing-mul,1));
     --rt-space-4:calc(16px * var(--spacing-mul,1));--rt-space-6:calc(24px * var(--spacing-mul,1));
-    --rt-row-height:32px;--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
-    /* Native Button and Input use fixed radii (2.5px controls, 4px icon buttons); cards follow Hermes' radius scale. */
-    --rt-radius-control:var(--rt-control-radius);--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:var(--radius-2xl,5px);
+    --rt-row-height:32px;--rt-setting-height:calc(var(--rt-field-height,28px) + 2 * var(--rt-space-1));--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
+    /* Fields and segmented tracks share one soft 6px corner; icon buttons and segments inside a track keep 4px; cards follow Hermes' radius scale. */
+    --rt-radius-control:6px;--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:var(--radius-2xl,5px);
     --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;--rt-text-lg:.9375rem;
     --rt-text:var(--ink);--rt-text-muted:var(--muted);--rt-text-faint:var(--ui-text-tertiary,var(--muted));
     --rt-divider:var(--ui-stroke-quaternary,var(--line));--rt-hover:var(--ui-row-hover-background,var(--well));--rt-selected:var(--active)}
@@ -16,13 +16,13 @@
   .sectionhead :is(h2,h3){margin:0;font:inherit;color:inherit}
 
   /* Setting row: label left, control right, one line; the optional hint sits small and faint under the label. */
-  .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-row-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md);color:var(--rt-text)}
+  .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md);color:var(--rt-text)}
   .setting>:last-child{flex:none}
   .rt-setting-label{display:grid;gap:2px;min-width:0}
-  .rt-setting-hint{font-size:var(--rt-text-xs);line-height:1.35;color:var(--rt-text-muted)}
+  .rt-setting-hint{font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
 
   /* Range: label, slider and value on one row when the inspector is wide enough; label and value over the slider when it is narrow. */
-  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "slider slider";align-items:center;column-gap:var(--rt-space-3);min-height:var(--rt-row-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md)}
+  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "slider slider";align-items:center;column-gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md)}
   .range .labels{display:contents}
   .range .labels>label{grid-area:label;color:var(--rt-text);min-width:0}
   .range .numeric{grid-area:value}
@@ -40,16 +40,38 @@
   .rt-v9-fold>summary>svg.rt-caret{transition:transform .12s}
   .rt-v9-fold[open]>summary>svg.rt-caret{transform:rotate(90deg)}
 
-  /* Native Input edge: Hermes' own is ~4% in dark themes, so every field uses the stroke scale; focus keeps the composer ring. */
-  :is(input[data-slot],[data-slot=input-group]){border-color:var(--ui-stroke-secondary,var(--line))}
-  :is(input[data-slot],[data-slot=input-group]):hover{border-color:var(--ui-stroke-primary,var(--muted))}
-  :is(input[data-slot]:focus,[data-slot=input-group]:focus-within){border-color:var(--dt-composer-ring,var(--accent))}
-
   /* Icon-only buttons: at least a 28px target, a visible keyboard ring. */
   .rt-icon-button{display:inline-grid;place-items:center;min-width:var(--rt-hit);min-height:var(--rt-hit);flex:none;border-radius:var(--rt-radius-icon)}
   .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
   .rt-icon-button .rt-ic{display:block}
-  /* SDK number field: value (or its localized copy) and unit stay inside the box on one line. */
-  .numeric [data-slot=input-group]{display:flex;align-items:center}
   @media (prefers-reduced-motion:reduce){.rt-v9-fold>summary>svg.rt-caret{transition:none}}
+}
+/* One field look everywhere, also in the color editor when it is portalled out of the panel. */
+@scope (.rt-panel,.rt-color-layer){
+  :scope{--rt-field-height:28px;--rt-field-bg:var(--ui-bg-quaternary,var(--well));--rt-field-bg-hover:var(--ui-bg-tertiary,var(--active));
+    --rt-field-edge:var(--ui-stroke-quaternary,transparent);--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
+    --rt-segment-selected:var(--ui-bg-primary,var(--active))}
+
+  /* Field surface: a light fill and a faint edge instead of Hermes' recessed outline; focus keeps Hermes' own ring color.
+     The chrome is the SDK group when the Input has a prefix or suffix, else the input itself (data-slot=input); plain inputs are the no-SDK fallback. */
+  :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *),.numeric>input,.font-name:not([data-slot])){border:1px solid var(--rt-field-edge);border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg);box-shadow:none;transition:border-color .15s,background-color .15s}
+  :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *),.numeric>input,.font-name:not([data-slot])):hover{border-color:var(--rt-field-edge-hover);background:var(--rt-field-bg-hover)}
+  :is([data-slot=input-group]:focus-within,input[data-slot=input]:not([data-slot=input-group] *):focus,.numeric>input:focus,.font-name:not([data-slot]):focus){border-color:var(--rt-field-focus);background:var(--rt-field-bg)}
+  :is([data-slot=input-group]:has(>input[aria-invalid=true]),input[data-slot=input][aria-invalid=true]:not([data-slot=input-group] *)){border-color:var(--dt-destructive,MarkText)}
+  /* The input inside a group draws nothing itself (Tailwind does this in Hermes; stated here so no second edge can appear). */
+  [data-slot=input-group]>input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;outline:none;padding:0}
+  [data-slot=input-group]{display:flex;align-items:center;gap:var(--rt-space-1)}
+  .numeric [data-slot=input-group]>input{color:var(--rt-text)}
+  :is(.numeric,.font-picker,.look-name) :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *)){min-height:var(--rt-field-height)}
+  /* Number fields: value right-aligned, the unit in a fixed slot after it so values line up across rows. */
+  .rt-suffix{gap:var(--rt-space-1)}
+  .rt-suffix .unit{min-width:1.5em;text-align:start}
+
+  /* Segmented control (SDK and the plain fallback): the track matches the fields; the chosen option is a clearly brighter pill. */
+  :is(.rt-sdk-segment,.seg){border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg)}
+  :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px)}
+  :is(.rt-sdk-segment,.seg) button:not(.active,[aria-pressed=true]){background:transparent;color:var(--rt-text-muted,var(--ui-text-secondary))}
+  :is(.rt-sdk-segment,.seg) button:is(.active,[aria-pressed=true]){background:var(--rt-segment-selected);color:var(--rt-text,var(--ui-text-primary));box-shadow:none}
+  @media (prefers-reduced-motion:reduce){:is([data-slot=input-group],input[data-slot=input]){transition:none}}
+  @media (prefers-contrast:more){:scope{--rt-field-edge:var(--ink,CanvasText);--rt-field-edge-hover:var(--ink,CanvasText)}}
 }

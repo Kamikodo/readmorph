@@ -1,11 +1,11 @@
 @scope (.rt-panel){
-  /* Font picker: a native-looking field with a readable edge; the suggestion list is a plain popover under it. */
+  /* Font picker: the shared field look (tokens.css); the suggestion list is a plain popover under it. */
   .font-picker{position:relative;width:150px;max-width:100%}
   .font-name{width:100%}
-  .font-name:not([data-slot]){border:1px solid var(--line);border-radius:var(--rt-radius-control);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
+  .font-name:not([data-slot]){color:var(--ink);text-align:start;padding:4px 8px}
   .font-name::placeholder{color:var(--muted)}
-  .font-options{position:absolute;inset-inline:0;top:calc(100% + var(--rt-space-1));z-index:2;width:auto;padding:var(--rt-space-1);background:var(--dt-popover,var(--panel));border:1px solid var(--ui-stroke-secondary,var(--line));border-radius:var(--rt-radius-icon);box-shadow:none}
-  .font-options [role=option]{display:flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-control);font-size:var(--rt-text-sm);color:var(--rt-text);text-align:start;cursor:pointer}
+  .font-options{position:absolute;inset-inline:0;top:calc(100% + var(--rt-space-1));z-index:2;width:auto;padding:var(--rt-space-1);background:var(--dt-popover,var(--panel));border:1px solid var(--ui-stroke-secondary,var(--line));border-radius:var(--rt-radius-control);box-shadow:none}
+  .font-options [role=option]{display:flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);font-size:var(--rt-text-sm);color:var(--rt-text);text-align:start;cursor:pointer}
   .font-options [role=option]:hover{background:var(--rt-hover)}
   .font-options [aria-selected=true]{background:var(--rt-selected)}
   .font-status{margin:0 0 var(--rt-space-1);text-align:end;font-size:var(--rt-text-xs)}
