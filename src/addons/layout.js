@@ -357,6 +357,8 @@ const CLOSED = ":scope > div > button[aria-expanded='false']";
 const CLAMP = '--rt-clamp-width', CLAMP_H = '--rt-clamp-height', CODE_W = '--rt-code-width';
 // Typing must not trigger a sweep on every key.
 // Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+// The plugin's own setting sheets (panel/apply.js): a Save of wrap, padding or a Hermes theme's code size rewrites only these.
+const SETTING_SHEETS = ['duzen', 'current-type', 'default-width', 'chat-scale'].map(s => 'okuma-temasi-' + s);
 const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
 
 const attach = (doc, insert) => {
@@ -418,7 +420,7 @@ const attach = (doc, insert) => {
       const empty = Math.floor((box.bottom - bottom) / line), kept = box.height - empty * line;
       if (empty >= 1 && kept >= line) bubble.style.setProperty(CLAMP_H, kept.toFixed(2) + 'px');
     });
-    // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width and font.
+    // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width, code style and setting sheets.
     // shortcut: while a reply streams, its cards are measured again on every change; measure only finished replies if that ever shows as lag.
     const replies = new Map();
     if (scope.matches('.aui-md')) replies.set(scope, []);
@@ -428,11 +430,13 @@ const attach = (doc, insert) => {
       replies.get(md).push(card);
     });
     replies.forEach((cards, md) => {
-      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
+      // The first card's code font, wrap and padding: a look switch (a Save of code size or padding on a Readmorph theme) changes these and nothing else in the key.
+      const style = c => { const pre = win.getComputedStyle(c.querySelector('pre code') || c.querySelector('pre') || c), box = win.getComputedStyle(c); return [pre.fontSize, pre.fontFamily, pre.whiteSpace, box.paddingLeft, box.paddingRight]; };
+      const key = cards.length < 2 ? '' : [sheetGen, md.clientWidth, ...style(cards[0]), ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
       if (was?.key === key) return;
       // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
       // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
-      // Any other trigger (resize, html style, a style sheet or html attribute change, a header change) takes the width off and measures afresh.
+      // Any other trigger (resize, html style, a setting sheet, a header change) takes the width off and measures afresh.
       const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
       const kept = streamed === true && key && was?.gen === styleGen && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
       if (!kept) md.style.removeProperty(CODE_W);
@@ -443,12 +447,18 @@ const attach = (doc, insert) => {
     });
   };
   // Bumped by any change to <head> (style sheets: settings, looks, theme) or to html's attributes other than style (theme, color mode).
-  let styleGen = 0;
+  let styleGen = 0, sheetGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
     if (r.target === doc.documentElement && r.attributeName === 'style') scans.all();
-    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) styleGen++;
+    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) {
+      styleGen++;
+      // A setting sheet rewritten by a Save, or a look switch that leaves html's style as it was (a Save of code size on a Readmorph theme), starts no other sweep.
+      const own = [r.target, ...r.addedNodes, ...r.removedNodes].some(n => SETTING_SHEETS.includes(n.id));
+      if (own) sheetGen++;
+      if (own || r.attributeName === 'data-hermes-theme') scans.all();
+    }
     else scans.change(r);
   }});
   // error does not bubble; listen in the capture phase.
