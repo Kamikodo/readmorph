@@ -73,7 +73,7 @@
   .foot{flex:none;display:flex;align-items:center;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
   .rt-byline,.rt-actions{flex-wrap:wrap}
   .rt-byline [data-save-error]{color:var(--dt-destructive,CanvasText)}
-  .primary{background:#e1e4eb;color:#191a1e!important;font-weight:550;padding:5px 14px;border-radius:5px}
+  .primary{background:#e1e4eb;font-weight:550;padding:5px 14px;border-radius:5px}
   .color-group h3{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 7px;display:flex;align-items:center;justify-content:space-between}
   .rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}
   .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
@@ -195,11 +195,10 @@
   .native-theme small{color:var(--muted);margin-left:auto;font-size:11px}
   .native-theme:hover{color:var(--ink);background:#ffffff05}
 
-  .new-theme{font-size:19px!important;line-height:24px;width:28px;text-align:center;color:var(--ink)!important;border-radius:4px}
   .font-name::placeholder{color:var(--muted)}
   .color-group{margin:7px 0 14px}
 
-  .primary:disabled{opacity:1;color:#9b9ea6!important;background:#2b2d32}
+  .primary:disabled{opacity:1;background:#2b2d32}
   .attachment.small svg{width:64px;height:64px;object-fit:cover;overflow:hidden}
   .chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}
   .chat.round-bubbles .meta{margin-right:7px}
@@ -212,7 +211,6 @@
   .chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
 
 /* V9 — final visual refinement, no new settings */
-#saveLook.new-theme{width:auto;font-size:12px!important;line-height:28px;padding:0 6px;font-weight:500}
   .theme .check svg{width:14px;height:14px;stroke-width:2.2}
   :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
   .foot button:disabled{opacity:1;color:var(--muted)}
