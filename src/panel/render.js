@@ -3,8 +3,8 @@
 
       // Giving up a new theme also takes back what was changed while it was being named, so the theme chosen before is selected again. naming holds the state New was pressed in.
       const stopNaming=()=>{const was=naming;setNaming(false);setTitle('');refocus('.rt-add');if(!was||was.conflict)return;set(was.draft);setEditedScale(was.editedScale);setEditedType(was.editedType);setEditedMode(was.editedMode);setActiveLook(was.activeLook);setHermesBase(was.hermesBase);setPinCustom(was.pinCustom);};
-      // Another tab hides the color page and the name field, so they close instead of waiting for an Escape the user cannot see act.
-      const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);if(naming)stopNaming();const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
+      // Another tab hides the color page, so it closes instead of waiting for an Escape the user cannot see act. An open name field and its selection wait on Themes.
+      const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
       const [root,setRoot]=useState(null),[search,setSearch]=useState(null),[destination,setDestination]=useState(null);
       useEffect(()=>{
         if(!destination||!root)return;
