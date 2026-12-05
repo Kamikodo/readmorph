@@ -90,9 +90,6 @@
   .inline-looks #savedList:empty{display:none}
   .immediate{border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
   .immediate .hint{margin:0 0 10px}
-  .font-name{width:150px;max-width:100%}
-  .font-name:not([data-slot]){border:1px solid var(--line);border-radius:var(--rt-control-radius);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
-  .font-status{margin:0 0 5px;text-align:right}
   .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin:12px 0}
   .readability button{border-bottom:1px solid #777;font-size:11px}
   .contrast #ratio{margin-left:auto}
@@ -102,7 +99,6 @@
   #layout .hint{font-size:11px}
   .native-theme:not([data-slot])::before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid var(--muted);border-radius:50%;flex:none}
   .native-theme:not([data-slot]):hover{color:var(--ink);background:var(--well)}
-  .font-name::placeholder{color:var(--muted)}
   .color-group{margin:7px 0 14px}
   .theme .check svg{width:14px;height:14px;stroke-width:2.2}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}

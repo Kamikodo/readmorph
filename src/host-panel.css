@@ -14,10 +14,6 @@
   .look-name input{flex:1 1 90px;min-width:0}
   .look-name input:not([data-slot]){padding:4px 6px}
   .look-name small{flex-basis:100%;font-weight:400}
-.font-picker{position:relative}
-  .font-options{position:absolute;right:0;top:100%;z-index:2;width:100%;padding:3px;box-shadow:none}
-  .font-options [role=option]{cursor:pointer;text-align:left;padding:4px 6px}
-  .font-options [aria-selected=true],.font-options [role=option]:hover{background:var(--active)}
 :scope{-webkit-font-smoothing:auto;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
   .seg button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
   .chat ul{list-style:disc outside}

@@ -1,2 +1,24 @@
 @scope (.rt-panel){
+  /* Font picker: a native-looking field with a readable edge; the suggestion list is a plain popover under it. */
+  .font-picker{position:relative;width:150px;max-width:100%}
+  .font-name{width:100%}
+  .font-name:not([data-slot]){border:1px solid var(--line);border-radius:var(--rt-radius-control);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
+  .font-name::placeholder{color:var(--muted)}
+  /* Hermes' input edge is ~4% in dark themes; Typography's fields use the stroke scale so they stay visible, focus keeps the native ring. */
+  .rt-typography :is(.font-name,.numeric>[data-slot]){border-color:var(--ui-stroke-secondary,var(--line))}
+  .rt-typography :is(.font-name,.numeric>[data-slot]):hover{border-color:var(--ui-stroke-primary,var(--muted))}
+  .rt-typography :is(.font-name:focus,.numeric>[data-slot]:focus-within){border-color:var(--dt-composer-ring,var(--accent))}
+  .font-options{position:absolute;inset-inline:0;top:calc(100% + var(--rt-space-1));z-index:2;width:auto;padding:var(--rt-space-1);background:var(--dt-popover,var(--panel));border:1px solid var(--ui-stroke-secondary,var(--line));border-radius:var(--rt-radius-icon);box-shadow:none}
+  .font-options [role=option]{display:flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-control);font-size:var(--rt-text-sm);color:var(--rt-text);text-align:start;cursor:pointer}
+  .font-options [role=option]:hover{background:var(--rt-hover)}
+  .font-options [aria-selected=true]{background:var(--rt-selected)}
+  .font-status{margin:0 0 var(--rt-space-1);text-align:end;font-size:var(--rt-text-xs)}
+
+  /* Wide inspector: every row shares one grid (label · slider · value) so fonts, sliders and values line up. */
+  @container rt-inspector (width > 375px){
+    .rt-typography{--rt-type-columns:minmax(0,1fr) minmax(0,1.2fr) calc(var(--rt-number-width,58px) + 27px)}
+    .rt-typography .range{grid-template-columns:var(--rt-type-columns)}
+    .rt-typography .setting:has(>.font-picker){display:grid;grid-template-columns:var(--rt-type-columns)}
+    .rt-typography .setting>.font-picker{grid-column:2/-1;width:auto}
+  }
 }
