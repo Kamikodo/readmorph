@@ -51,7 +51,7 @@ test('nav-only click remembers the original passage without taking focus; Back r
  const {chat,d,qs}=setup(t);chat.apply({nav:true});qs('p').click();assert.notEqual(d.activeElement,qs('p'));const nav=qs('[data-rm-map]');nav.open=true;button(nav,'Topic').click();button(nav,'Back').click();assert.equal(d.activeElement,qs('p'));
 });
 test('panel uses draft-only changes, scoped resets, bilingual keyboard help and labelled controls',t=>{
- const {w,d}=setup(t),controls=w.eval(source('addons/unified-chat-reading.js')+'\n'+source('panel/unified-reading.js')+'\nunifiedReadingControls');
+ const {w,d}=setup(t),controls=w.eval(source('addons/unified-chat-reading.js')+'\n'+source('panel/unified-reading.js')+'\nunifiedReadingControls'),categoryReset=w.eval('readingCategoryReset');
  const h=(tag,props,...children)=>{const el=d.createElement(tag);for(const [k,v] of Object.entries(props||{})){if(k.startsWith('on'))el.addEventListener(k.slice(2).toLowerCase(),v);else if(k==='className')el.className=v;else if(k!=='key' && v!==false)el.setAttribute(k,String(v));}el.append(...children.flat(Infinity).filter(v=>v!=null && v!==false));return el;};
  // Unit boundary: dispatch the adapter callbacks; polish-responsive exercises its real DOM.
  const ui={switch:({label,checked,onChange})=>h('button',{role:'switch','aria-label':label,onClick:()=>onChange(!checked)},label),
@@ -59,8 +59,8 @@ test('panel uses draft-only changes, scoped resets, bilingual keyboard help and 
   button:({label,onClick})=>h('button',{onClick},label)};
  let result;const api={h,ui,draft:{unified:{radius:12,focus:true,ruler:true,announce:true}},change:(...args)=>result=args};const panel=controls(api,'Reading');
  assert.ok(panel.textContent.includes('Alt'));assert.equal(panel.querySelector('input[type=range]').getAttribute('max'),'95');panel.querySelector('[role=switch]').click();assert.equal(result[0],'unified');assert.equal(result[1].nav,true);assert.equal(result[1].radius,12);
- button(panel,'Reset reading').click();assert.deepEqual({...result[1]},{radius:12,announce:true});d.documentElement.lang='tr';const access=controls(api,'Accessibility');assert.ok(access.textContent.includes('Sistem renkleri'));assert.equal(access.querySelectorAll('[role=switch]').length,4);assert.equal(controls(api,'Themes'),null);
- button(access,'Erişilebilirliği sıfırla').click();assert.deepEqual({...result[1]},{radius:12,focus:true,ruler:true});
+ assert.equal(button(panel,'Reset reading'),undefined);assert.equal(categoryReset(api,'Reading').label,'Reset reading');categoryReset(api,'Reading').run();assert.deepEqual({...result[1]},{radius:12,announce:true});d.documentElement.lang='tr';const access=controls(api,'Accessibility');assert.ok(access.textContent.includes('Sistem renkleri'));assert.equal(access.querySelectorAll('[role=switch]').length,4);assert.equal(controls(api,'Themes'),null);
+ assert.equal(categoryReset(api,'Accessibility').label,'Erişilebilirliği sıfırla');categoryReset(api,'Accessibility').run();assert.deepEqual({...result[1]},{radius:12,focus:true,ruler:true});
 });
 const button=(el,label)=>Array.from(el.querySelectorAll('button')).find(b=>b.textContent===label);
 test('real headings, stable branches, source/back, code/table readers restore exact target; stale action refused',async t=>{

@@ -32,7 +32,8 @@ for(const lang of ['en','tr'])test('Layout: complete, unique control groups and 
   A.equal(byLabel('Chat scrollbar'),undefined);A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
   tree.find(n=>n.tag==='range'&&n.props.label===(lang==='tr'?'Köşe yarıçapı':'Corner radius')).props.onChange(17);
   A.deepEqual(draft.unified,{radius:17,nav:true,scrollWidth:10,trackVisible:true});
-  for(const label of ['Reset layout','Disable Codex style'])A.equal(tree.filter(n=>n.props.label===label).length,1);
+  // Reset layout lives by the category title now (layoutCategoryReset), not inside the pane.
+  A.equal(tree.filter(n=>n.props.label==='Disable Codex style').length,1);A.equal(tree.filter(n=>n.props.label==='Reset layout').length,0);
 });
 
 test('Reading reveals ruler controls without erasing the saved position; Accessibility has four direct switches',()=>{

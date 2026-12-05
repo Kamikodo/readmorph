@@ -18,7 +18,8 @@ async function mount(t,lang='en'){
   const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('sample'),read('panel/native-controls'),read('panel/icons'),read('panel/native-shell'),read('panel/unified-geometry'),
     'const layoutGroups=duzen.groups,normalizeLayout=duzen.normalize,spacings=[["normal","Normal"],["wide","Wide"]];',read('panel/short-answers'),
     `({defaults:duzen.defaults,groups:duzen.groups,syncShort,searchableSettings,revealSetting,Page({api}){const tab='Layout',[folds,setFolds]=useState({});${widgets}
-      return unifiedLayoutControls({...api,h,t:fallbackText(),ui:nativeControls({h,range,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})});}})`].join('\n'));
+      // Reset layout sits in the shell's category head, fed by layoutCategoryReset.
+      return [h(CategoryHead,{key:'head',tab,reset:categoryReset(api,tab)}),h(unifiedLayoutControls,{key:'pane',...api,h,t:fallbackText(),ui:nativeControls({h,range,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})})];}})`].join('\n'));
   const seed={nav:true,...Object.fromEntries(fields.flat().map(([k,,v])=>[k,v]))};
   const api={draft:{unified:{...seed},codexStyle:true},layout:{spacing:'wide',lineHeight:1.7},layoutDraft:{...model.defaults},layoutDirty:true,current:false,say(){},
     setLayoutDraft(next){api.layoutDraft=typeof next==='function'?next(api.layoutDraft):next;},change(k,v){api.draft={...api.draft,[k]:v};},changeLayout(k,v){api.layout={...api.layout,[k]:v};}};

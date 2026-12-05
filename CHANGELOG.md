@@ -4,12 +4,15 @@
 
 Appearance settings move exclusively to **Settings → Plugins → Readmorph**. The chat Aa menu and the panel's Quick Settings dialog are not part of the candidate interface. Use Typography for font, size and width, and Themes for presets and appearance mode. Save applies the draft; Short Answers remains a separate, immediate preference.
 
-The panel is quieter and has six tabs: Themes, Typography, Colors, Layout, Reading and Accessibility.
+The panel is quieter. Six icon buttons with tooltips replace the text tabs for Themes, Typography, Colors, Layout, Reading and Accessibility; only the active category is titled.
 
-- The separate Preview tab is gone. Hold the one **Compare** button to see the saved look in the preview; release it to return to the draft. It is off when nothing is unsaved.
+- Layout, Reading and Accessibility reset from a small icon beside the category title instead of a button at the end of the pane.
+- The footer shows Discard and Save. Messages that need action (a failed save, why Save is blocked, Readmorph being off) and Undo after Restore or delete stay visible; routine states such as Saved are announced to screen readers only.
+- The separate Preview tab is gone. Press and hold **Hold to compare** to see the saved look in the preview; release it to return to the draft. It is off when nothing is unsaved.
+- Themes picks System, Light or Dark with icons; a selected card or Hermes original shows one border and a check.
 - Layout keeps its eight groups and opens with Chat only. Its labels are shorter: **Rounded messages**, **Rounded composer** and **Compact images**.
 - Typography opens with text settings; Code settings start collapsed. Sizes accept a typed number as well as the slider, and the font field accepts a custom font name.
-- Colors shows the lowest contrast pair in two lines with an **Edit color** shortcut. Opacity is offered only for Highlight, Table rows and Table lines.
+- Colors shows contrast in two lines: the lowest pair with an **Edit color** shortcut, and, when checks fail, the warning with **Fix all**. Opacity is offered only for Highlight, Table rows and Table lines.
 - Reading lists **Heading navigation**, Keyboard shortcuts and Paragraph focus without sub-headings. The reading ruler appears once Paragraph focus is on.
 - Accessibility renames the end-of-response option to **Completion announcement**. It announces that a reply finished, not its text.
 - A selected theme under My themes shows a visible check that no longer sits under the delete button.
