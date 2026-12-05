@@ -47,25 +47,6 @@ ${groupsCSS(':where(:scope)', value)}
 [data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) {margin-inline-start:auto}
 [data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) + :last-child {margin-inline-start:0}
 }`;
-const previewCSS = (d, side) => d.family === 'Current' ? okumaDuzeni.css(previewRoot,d.readingLayout,d.typeLayout||true)+'\n'+boldCSS(previewRoot,d[side]?.textRoles?.label) : sideCSS(previewRoot, d, side) + '\n' + layoutCSS(previewRoot, d);
-// The draft's layout groups, with the previewed palette where a rule needs an ink.
-// With Reply footer on, the sample's time takes the color of the duration beside it, as the two are one color in the chat (there both variables hold one value; the palette's muted ink is another gray).
-const previewLayoutCSS = (d, side, layout) => groupsCSS(previewRoot, layout, d.family === 'Current' ? undefined : {text:d[side].text, muted:d[side].muted})
-  // The sticky overlay follows the viewport horizontally and the real header height vertically.
-  + `\n${previewRoot} [data-chat-surface] .aui-md-table {
-    width:100%; animation:none; scroll-snap-type:x mandatory;
-    & > table:not(.table-fixed) {width:${layout?.wideTables?'200%':'100%'} !important;table-layout:fixed}
-    & :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-inline:.5em}
-    & > [data-rt-table-tools] button {margin-top:calc(var(--rt-head-height) / 2);translate:0 -50%}
-    & th:last-child ${layout?.wideTables?', & th:nth-child(3)':''} {padding-inline-end:calc(.5em + 30px)}
-    ${layout?.wideTables?`& th:first-child {width:11%;scroll-snap-align:start}
-    & th:nth-child(2) {width:28%} & th:nth-child(3) {width:11%}
-    & th:nth-child(4) {scroll-snap-align:start}
-    & > table > :is(thead,tbody) > tr > :first-child {position:static !important}`:`& th:first-child {width:12.3%} & th:nth-child(2) {width:36%} & th:nth-child(3) {width:10.5%} & th:nth-child(4) {width:21.2%}`}
-  }`
-  // The preview cells have their own bottom border, independent of the row's top border.
-  + (layout?.tableLines === false ? `\n${previewRoot} .aui-md-table > table > tbody > tr > td { border-bottom-width: 0 !important; }` : '')
-  + (duzen.normalize(layout).replyFooter ? `\n${previewRoot} [data-slot='aui_msg-actions'] time { color: var(--ui-text-tertiary) !important; }` : '');
 // A fresh install starts on Calm; any earlier state of this plugin means the user already has a look to keep.
 const firstRunFamily = get => ['uygulanan','kayitlar','geri','current-type','custom-colors','duzen','etkin'].some(k => get(k) != null) ? null : themeNames[0];
 const mixHex=(a,b,t)=>'#'+rgbChannels(a).map((v,i)=>Math.round(v+(rgbChannels(b)[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase();

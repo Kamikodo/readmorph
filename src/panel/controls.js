@@ -2,9 +2,8 @@
 const button = (label,onClick,disabled=false,className,variant) => variant?sdkButton({label,onClick,disabled,className,variant}):h('button',{type:'button',onClick,disabled,className},uiText(label));
 const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
-const decimal=v=>v.toFixed(2).replace(/0$/,'');
 const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
-const layoutSections=[...new Set(layoutGroups.map(g=>g.section))],tabNames=['Themes','Typography','Colors','Layout','Reading','Accessibility'];
+const tabNames=['Themes','Typography','Colors','Layout','Reading','Accessibility'];
 const paletteKey=d=>stableJSON([d.light,d.dark]);
 const colorRoles=[['bg','Background'],['surface','Card'],['text','Body text'],['muted','Secondary'],['heading','Headings'],['label','Bold'],['link','Links'],['inlineCode','Inline code'],['accent','Accent']];
 const extraRoles=[['highlight','Highlight'],['selection','Selection'],['error','Errors']];
@@ -31,7 +30,6 @@ function fontExists(name){
   fontCanvas??=globalThis.document?.createElement?.('canvas');const ctx=fontCanvas?.getContext?.('2d');if(!ctx)return false;
   return ['monospace','serif','sans-serif'].some(base=>{ctx.font=`72px ${base}`;const plain=ctx.measureText('mmmmmmmmlliWQ0123').width;ctx.font=`72px "${name}", ${base}`;return ctx.measureText('mmmmmmmmlliWQ0123').width!==plain;});
 }
-const lookParts=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.unified]);
 const lookState=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.typeLayout,d.mode,d.scale,d.unified]);
 const cssHex=v=>{const c=v?.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number)??v?.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/)?.slice(1).map(x=>Math.round(x*255));return c?'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase():null;};
 const afterPaint=fn=>globalThis.setTimeout?.(fn,0);
@@ -43,8 +41,3 @@ const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.act
 const byKeys=e=>e?.detail===0;
 // The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
 const DAMAGED='\u0000damaged';
-const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.log(greeting);';
-// Layout preview: the icons Hermes shows in the row under a reply with the pointer over it (assistant-message.tsx: branch in new chat, copy, read aloud, refresh), same lucide shapes.
-const replyIcons=[['M15 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9','M12 12v3'],['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z','M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],['M2 10v3','M6 6v11','M10 3v18','M14 8v7','M18 5v13','M22 10v3'],['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8','M21 3v5h-5','M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16','M8 16H3v5']];
-// The preview's sample menu stays hidden (panel.css); pressing its switch shows it for 1.5 seconds, and each press starts the time again.
-const flashMenu=()=>globalThis.document?.querySelector?.('[data-okuma-preview] .rt-menu')?.animate?.({visibility:['visible','visible']},{duration:1500});
