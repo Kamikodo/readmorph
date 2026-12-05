@@ -245,8 +245,8 @@ function attach(doc, themed = () => true) {
     mo.disconnect(); themeWatch.disconnect(); scans.stop();
     doc.querySelectorAll(`${rtSurface} ${CODE}`).forEach(restore);
     doc.querySelectorAll(`${rtSurface} ${chartSelector}`).forEach(img=>paintDiagram(img,''));
-    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => el.classList.remove('rt-bold-label'));
-    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => p.classList.remove('rt-bold-head'));
+    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => { el.classList.remove('rt-bold-label'); rtDropEmpty(el, 'class'); });
+    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => { p.classList.remove('rt-bold-head'); rtDropEmpty(p, 'class'); });
   };
 }
 

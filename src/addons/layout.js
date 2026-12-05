@@ -534,8 +534,8 @@ const attach = (doc, insert) => {
     copiedTimers.clear();
     mo.disconnect();
     win.removeEventListener?.('resize', scans.all);
-    doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); });
-    doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => el.style.removeProperty(CODE_W));
+    doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); rtDropEmpty(el, 'style'); });
+    doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => { el.style.removeProperty(CODE_W); rtDropEmpty(el, 'style'); });
     doc.removeEventListener('error', onError, true);
     doc.removeEventListener('click', onClick, true);
     doc.querySelectorAll(`${rtSurface} [${TOOLS}]`).forEach(el => el.remove());

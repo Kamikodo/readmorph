@@ -239,7 +239,10 @@ function attach(doc) {
     for (const timer of copiedTimers.values()) win.clearTimeout(timer);
     copiedTimers.clear();
     mo.disconnect(); ro?.disconnect(); doc.removeEventListener('click', onClick, true); scans.stop();
-    doc.querySelectorAll(TABLE).forEach(el => { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); el.removeAttribute('data-rt-pin'); });
+    doc.querySelectorAll(TABLE).forEach(el => {
+      if (el.style.getPropertyValue('--rt-cols')) { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); rtDropEmpty(el, 'style'); }
+      el.removeAttribute('data-rt-pin');
+    });
     doc.querySelectorAll(`${TABLE} > [data-rt-table-tools]:not([data-okuma-preview] *)`).forEach(el => el.remove());
   };
 }
