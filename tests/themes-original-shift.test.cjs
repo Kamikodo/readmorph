@@ -10,7 +10,8 @@ test('Hermes original keeps every Themes box in place; held Compare keeps the pr
   const browser=await launch();let fixture;t.after(async()=>{try{await fixture?.close();}finally{await browser.close();}});fixture=await host(bundle,true)(browser,{scheme:'dark'});const {p}=fixture;
   const shots=process.env.RM_SHOTS,shot=name=>shots&&p.screenshot({path:path.join(shots,name),animations:'disabled'});
   const button=name=>p.getByRole('button',{name,exact:true});
-  const boxes=()=>p.locator('#rt-pane-Themes .rt-view').evaluate(v=>[...v.children,v.querySelector('.native-theme'),...v.querySelectorAll('.rt-tile')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].join(',')}));
+  // The Themes title row (mode control and lock reason) is measured with the view.
+  const boxes=()=>p.locator('#rt-pane-Themes .rt-view').evaluate(v=>{const head=document.querySelector('.rt-category-head');return [head,...head.children,...v.children,v.querySelector('.native-theme'),...v.querySelectorAll('.rt-tile')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].join(',')});});
   await button('Beacon').click();const theme=await boxes();await shot('themes-theme-selected.png');
   await button('Hermes original').click();await expect(button('Hermes original')).toHaveAttribute('aria-pressed','true');
   const original=await boxes();await shot('themes-hermes-original-selected.png');

@@ -8,14 +8,14 @@ function nativeTabs(tab,pick){
     if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
     if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
-  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n])),n)));
+  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:18})),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Reading:'bookOpen',Accessibility:'accessibility'};
 // Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
 const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
-// data-rt-category lets Search index the reset icon with its category.
-function CategoryHead({tab,reset}){
-  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
+// data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
+function CategoryHead({tab,reset,tools}){
+  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){
@@ -140,7 +140,7 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
   return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
     h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),sdkButton({size:'icon-xs','aria-label':uiText('Close'),onClick:onDismiss,children:icon(14,'M18 6 6 18','m6 6 12 12')})),children);
 }
-// extra: settings that only the active category draws (its reset icon), listed for every category; picking one opens it there.
+// extra: settings that only the active category draws (its reset icon, Themes' mode), listed for every category; picking one opens it there.
 function NativeSettingsSearch({root,pick,extra=[]}){
   const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
   useEffect(()=>{const found=searchableSettings(root);setRows([...found,...extra.filter(e=>!found.some(r=>r.tab===e.tab&&r.label===e.label))]);},[root]);
