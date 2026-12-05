@@ -53,14 +53,14 @@ test('a stale second cleanup from an old generation leaves the new generation in
   dispose(now);
 });
 
-// Partial failure: one cleanup step throws. The steps after it should still run. Every case below shows they do not today.
+// Partial failure: one cleanup step throws. The steps after it should still run. A case with a finding is still open.
 const broken=[
-  ['a host unsubscribe throws (chat text scale)',{subscribe:'throws'},(m)=>m.cleanup,'finding: contributions.js cleanup has no try/finally; the first throwing step skips the style removal and the addon stops'],
+  ['a host unsubscribe throws (chat text scale)',{subscribe:'throws'},(m)=>m.cleanup,null],
   ['a host atom.listen() returns no function (unified chat), only the returned cleanup runs',{oneBad:true,listen:'none'},(m)=>m.cleanup,'finding: unified-chat.js dispose calls each stop without a typeof check; the throw skips the rest of the cleanup'],
   ['a host atom.listen() returns no function (unified chat), callbacks run one by one',{oneBad:true,listen:'none'},(m)=>()=>{for(const f of m.disposers)try{f();}catch{}},'finding: unified-chat.js dispose stops at the first non-function, so its hashchange and selectionchange listeners and later subscriptions stay'],
 ];
 for(const [what,opts,pick,finding] of broken){
-  test(`partial failure: ${what}; the remaining cleanup still runs`,{todo:finding},async()=>{
+  test(`partial failure: ${what}; the remaining cleanup still runs`,finding?{todo:finding}:{},async()=>{
     const {d,p,plugin,base}=fresh();
     const m=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL,...opts});await p.run();
     try{pick(m)();}catch{}
@@ -75,7 +75,7 @@ test('partial failure: a faulty unified-chat unsubscribe throws at most once and
   await settle();A.ok(errors.length<=1,'at most the faulty unsubscribe throws');
   A.equal(styles(d),base.styles);A.deepEqual({...p.counts(),listeners:0},{...p.zero});
 });
-test('partial failure: an addon stop that throws does not keep the other addons from stopping',{todo:'finding: the detach loop in cleanup has no try/catch, so one throwing stop leaves the next addons attached'},async()=>{
+test('partial failure: an addon stop that throws does not keep the other addons from stopping',async()=>{
   const {d,w,p,plugin}=fresh();
   const m=mount({d,w,p},{plugin,initial:INITIAL});await p.run();
   // The layout addon is first in the loop and calls cancelAnimationFrame first; make that one call fail.

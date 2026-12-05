@@ -3,9 +3,13 @@
     if(typeof PALETTE_AREA==='string')ctx.register({id:'palette-open',area:PALETTE_AREA,data:{id:'okuma-temasi.open',
       get label(){return uiText('Readmorph: open settings');},keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')}});
     // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
-    const cleanup=()=>{globalThis.window?.removeEventListener('storage',storageChanged);themeObserver?.disconnect();unifiedChat.dispose();stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
+    // A step that throws (a host unsubscribe, an addon stop) must not skip the rest; the first error is thrown after all ran.
+    const cleanup=()=>{let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
+      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat.dispose());run(stopFirst);run(()=>stopScale?.());
+      run(()=>displayType(null));for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)run(stop);
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
-      for(const face of faces)globalThis.document?.fonts?.delete?.(face);
+      for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
       // The panel's own short timers would otherwise fire into a page that is gone.
-      for(const t of [sideTimer,deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);};
+      for(const t of [sideTimer,deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
+      if(failure)throw failure;};
     ctx.onDispose?.(cleanup);
