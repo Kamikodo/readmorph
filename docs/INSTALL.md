@@ -30,6 +30,14 @@ Before copying files, [find the plugin folder for your active profile](#find-the
 1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
 2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
 3. Place the verified complete 1.1.4 candidate in the empty test destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
+4. Confirm that Desktop runs the new build. Desktop runs a copy of `desktop/` kept in the app-level `desktop-plugins/okuma-temasi/` folder of its Hermes home (`~/.hermes/desktop-plugins/okuma-temasi/` on a standard macOS installation), and replaces that copy only when the package’s `plugin.js` is newer than the one it last copied. With Desktop reopened, compare the build line of both files; use the plugin folder found above for the first:
+
+   ```sh
+   grep -m1 '^// Build:' ~/.hermes/plugins/okuma-temasi/desktop/plugin.js
+   grep -m1 '^// Build:' ~/.hermes/desktop-plugins/okuma-temasi/plugin.js
+   ```
+
+   The two lines must match; builds before 1.1.4 have no such line. If they differ or the second prints nothing, the old build is still running. Quit Desktop, check that the copy’s `.hermes-package.json` names this package’s `desktop` folder as its `source`, move the `desktop-plugins/okuma-temasi/` folder outside every plugin discovery folder, and reopen Desktop: it copies the package again when that folder is missing. Never edit the copy.
 
 ## Undo an installation or upgrade
 
