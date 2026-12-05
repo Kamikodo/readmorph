@@ -37,7 +37,7 @@ Before copying files, [find the plugin folder for your active profile](#find-the
    grep -m1 '^// Build:' ~/.hermes/desktop-plugins/okuma-temasi/plugin.js
    ```
 
-   The two lines must match; builds before 1.1.4 have no such line. If they differ or the second prints nothing, the old build is still running. Quit Desktop, check that the copy’s `.hermes-package.json` names this package’s `desktop` folder as its `source`, move the `desktop-plugins/okuma-temasi/` folder outside every plugin discovery folder, and reopen Desktop: it copies the package again when that folder is missing. Never edit the copy.
+   The two lines must match; builds made before this line was added (including earlier 1.1.4 builds) have none, so a missing line means an old build. If they differ or the second prints nothing, the old build is still running. Quit Desktop, check that the copy’s `.hermes-package.json` names this package’s `desktop` folder as its `source`, move the `desktop-plugins/okuma-temasi/` folder outside every plugin discovery folder, and reopen Desktop: it copies the package again when that folder is missing. Never edit the copy.
 
 ## Undo an installation or upgrade
 

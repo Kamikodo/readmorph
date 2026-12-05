@@ -432,26 +432,27 @@ const attach = (doc, insert) => {
     replies.forEach((cards, md) => {
       // The first card's code font, wrap and padding: a look switch (a Save of code size or padding on a Readmorph theme) changes these and nothing else in the key.
       const style = c => { const pre = win.getComputedStyle(c.querySelector('pre code') || c.querySelector('pre') || c), box = win.getComputedStyle(c); return [pre.fontSize, pre.fontFamily, pre.whiteSpace, box.paddingLeft, box.paddingRight]; };
-      const key = cards.length < 2 ? '' : [sheetGen, md.clientWidth, ...style(cards[0]), ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
+      const frame = cards.length < 2 ? '' : [sheetGen, md.clientWidth, ...style(cards[0])].join('|');
+      const key = frame && [frame, ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
       if (was?.key === key) return;
       // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
       // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
       // Any other trigger (resize, html style, a setting sheet, a header change) takes the width off and measures afresh.
       const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
-      const kept = streamed === true && key && was?.gen === styleGen && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
+      const kept = streamed === true && key && was?.gen === styleGen && was.frame === frame && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
       if (!kept) md.style.removeProperty(CODE_W);
       let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
       if (key) for (const c of cards) { const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
-      codeKeys.set(md, { key, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
+      codeKeys.set(md, { key, frame, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
       if (key && md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
     });
   };
-  // Bumped by any change to <head> (style sheets: settings, looks, theme) or to html's attributes other than style (theme, color mode).
+  // Bumped by any change to <head> (style sheets: settings, looks, theme), to html's attributes (chat text scale, theme, color mode) and by a font load.
   let styleGen = 0, sheetGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
-    if (r.target === doc.documentElement && r.attributeName === 'style') scans.all();
+    if (r.target === doc.documentElement && r.attributeName === 'style') { styleGen++; scans.all(); }
     else if (r.target === doc.documentElement || doc.head?.contains(r.target)) {
       styleGen++;
       // A setting sheet rewritten by a Save, or a look switch that leaves html's style as it was (a Save of code size on a Readmorph theme), starts no other sweep.
@@ -547,6 +548,9 @@ const attach = (doc, insert) => {
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
   if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true });
   if (doc.head) mo.observe(doc.head, { childList: true, subtree: true, characterData: true, attributes: true });
+  // A font that finishes loading changes widths with no mutation; the next streamed sweep must measure afresh.
+  const fontsLoaded = () => { styleGen++; };
+  doc.fonts?.addEventListener?.('loadingdone', fontsLoaded);
   win.addEventListener?.('resize', scans.all);
   return () => {
     stopped = true;
@@ -556,6 +560,7 @@ const attach = (doc, insert) => {
     copiedTimers.clear();
     mo.disconnect();
     win.removeEventListener?.('resize', scans.all);
+    doc.fonts?.removeEventListener?.('loadingdone', fontsLoaded);
     doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); rtDropEmpty(el, 'style'); });
     doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => { el.style.removeProperty(CODE_W); rtDropEmpty(el, 'style'); });
     doc.removeEventListener('error', onError, true);
