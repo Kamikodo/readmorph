@@ -13,3 +13,13 @@ test('a throwing host unsubscribe: cleanup finishes every step, then throws that
   await settle();
   A.equal(d.querySelectorAll('style').length,base);A.deepEqual(p.counts(),p.zero);A.deepEqual(p.listenerTypes(),[]);
 });
+
+test('cleanup removes only the <style> elements its own register() created, not another one holding the same id',async()=>{
+  const {d,p}=page(),{plugin}=load(d.defaultView);
+  const m=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL});await p.run();
+  const mine=[...d.querySelectorAll('style[id^="okuma-temasi-"]')];A.ok(mine.length>0,'the plugin was live');
+  // Another generation's sheet under the same id, in place of the first one.
+  const other=d.createElement('style');other.id=mine[0].id;mine[0].replaceWith(other);
+  m.cleanup();await settle();
+  A.deepEqual([...d.querySelectorAll('style[id^="okuma-temasi-"]')],[other]);
+});

@@ -1,5 +1,7 @@
     // Desktop accepts only these presets. Intermediate percentages belong to Readmorph,
     // not the host setting. A different host size takes precedence over the saved override.
+    // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
+    const ownSheets={};
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
@@ -7,7 +9,7 @@
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
       const sheet=old??doc.createElement('style');sheet.id=scaleId;
       sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
-      if(!old)doc.head.appendChild(sheet);}
+      if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
     displayScale(scaleRecord());
     const stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
@@ -44,7 +46,7 @@
       if (!css) {old?.remove();return;}
       const sheet=old || doc.createElement('style');sheet.id=typeId;
       sheet.textContent=`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`;
-      if (!old) doc.head.appendChild(sheet);
+      if (!old) ownSheets[typeId]=doc.head.appendChild(sheet);
     }
     // Default Wide column for Hermes themes without saved type edits; Reading Theme themes carry their own width.
     const defaultWidthId=nameOf('default-width');
@@ -52,7 +54,7 @@
       const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=defaultWidthId;
       const skip=currentType?`:not([data-hermes-theme="${CSS.escape(currentType.theme)}"])`:'';
       sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
-      if(!old)doc.head.appendChild(sheet);
+      if(!old)ownSheets[defaultWidthId]=doc.head.appendChild(sheet);
     }
     let currentType=appearanceProtected()?null:storage.get('current-type',null);
     if (currentType) displayType(currentType);
@@ -104,7 +106,7 @@
     let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
-    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)doc.head.appendChild(sheet);}
+    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     let detach=readingOn?attachAll():[];

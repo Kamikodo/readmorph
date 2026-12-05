@@ -42,8 +42,8 @@ test('double dispose: calling every cleanup again, and the returned one, throws 
   clean({d,p},m,base);same(html(d),once);
 });
 
-// Finding: cleanup removes its <style> elements by id, so a late second call from an old generation removes the new generation's.
-test('a stale second cleanup from an old generation leaves the new generation intact',{todo:'finding: cleanup removes <style> by id, so it also removes the next register()\'s styles'},async()=>{
+// cleanup runs once and removes only the <style> elements its own register() created, so a late second call cannot reach the next generation.
+test('a stale second cleanup from an old generation leaves the new generation intact',async()=>{
   const {d,p,plugin}=fresh();
   const old=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL});await p.run();dispose(old);
   const now=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL});await p.run();
