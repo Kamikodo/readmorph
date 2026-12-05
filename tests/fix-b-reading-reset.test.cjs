@@ -12,3 +12,8 @@ test('Reset reading is disabled with nothing to reset and clears only reading ke
   for(const k of ['nav','focus','ruler','rulerPos'])A.equal(reset('Reading',{[k]:k==='rulerPos'?40:true}).disabled,false,k);
   A.deepEqual(reset('Reading',{nav:true,rulerPos:40,highContrast:true}).click(),{highContrast:true});
 });
+test('Reset accessibility is disabled with nothing to reset and clears only accessibility keys',()=>{
+  A.equal(reset('Accessibility',{}).disabled,true);A.equal(reset('Accessibility',{nav:true,focus:true}).disabled,true);
+  for(const k of ['systemColors','highContrast','reduceMotion','announce'])A.equal(reset('Accessibility',{[k]:true}).disabled,false,k);
+  A.deepEqual(reset('Accessibility',{announce:true,nav:true}).click(),{nav:true});
+});

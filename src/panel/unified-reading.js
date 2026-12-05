@@ -22,5 +22,5 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   ]:h('div',{},toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
     ui.switch({label:T('Completion announcement','Bitiş duyurusu'),checked:values.announce===true,onChange:on=>put('announce',on),describedBy:'rt-completion-note'}),
     h('p',{className:'rt-hint',id:'rt-completion-note'},T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))),
-    h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:reading&&!keys.some(k=>Object.hasOwn(values,k)),onClick:reset})));
+    h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:!keys.some(k=>Object.hasOwn(values,k)),onClick:reset})));
 }
