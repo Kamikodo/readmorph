@@ -225,8 +225,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .rt-v9-fold .group-reset{margin-left:auto}
   .popover{position:fixed!important;right:auto!important;top:12px;max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);overflow:auto;overscroll-behavior:contain}
   .hexrow{gap:5px}
-  .hexrow #previousSwatch{width:14px;height:26px;border-radius:3px;flex:none}
-  .hexrow #currentSwatch{width:18px!important}
   .hexrow input{min-width:0;flex:1}
   .hexrow input[aria-invalid=true]{border-color:#e78585}
   #hexError{color:#f0a0a0;margin:5px 0}
