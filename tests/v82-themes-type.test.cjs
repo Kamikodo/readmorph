@@ -12,11 +12,12 @@ function mount(lang,overrides={}){
     naming:null,armed:null,store:{rows:[row],conflicts:[]},hermesBase:null,look:null,current:true,family:'Calm',side:'light',mode:'dark',selected:null,
     seenRetired:new Set(),bank:{},lookDrafts:new Map(),roleColor:()=>'#fff',cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
     tab:'Typography',folds:{},fontEdit:null,fontDraft:'',setFontDraft(){},setFontEdit(){},percent:100,line:1.5,changeLayout:record,setEditedScale:record,...overrides,layout};
-  const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),src('panel/views-themes.js'),src('panel/views-typography.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography});}'].join('\n'),ctx);
+  const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),src('panel/views-themes.js'),src('panel/views-typography.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,themeMode,typography});}'].join('\n'),ctx);
   ctx.setFolds=update=>{ctx.folds=update(ctx.folds)};
   const type=()=>nodes(view.typography());
   const openCode=()=>{const fold=type().find(n=>n.type==='details');A.equal(fold.props.open,false);fold.children[0].props.onClick({preventDefault(){}});A.equal(type().find(n=>n.type==='details').props.open,true)};
-  return {themes:()=>nodes(view.themes()),type,openCode,writes};
+  // The mode control is drawn in the shell's Themes title row; both parts are checked together.
+  return {themes:()=>[...nodes(view.themes()),...view.themeMode().flatMap(nodes)],type,openCode,writes};
 }
 for(const lang of ['en','tr']){
   test(lang+': Original exposes the host mode and reason; palette modes still edit the draft',()=>{

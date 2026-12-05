@@ -1,44 +1,44 @@
 @scope (.rt-panel){
-  /* Appearance mode: icon segments, and the lock reason beside them in the same row, so neither state adds or removes a line. */
-  .rt-mode-row{display:flex;align-items:center;gap:var(--rt-space-3);min-width:0;min-height:var(--rt-row-height)}
-  .rt-mode-seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:var(--rt-radius-icon)}
-  .rt-mode-seg .rt-icon-button{border:0;color:var(--rt-text-muted);background:none}
+  /* Appearance mode in the Themes title row: a borderless 28px icon segment on a soft track, so the row stays 36px like every other category.
+     The lock reason sits just left of it, right-aligned, up to two lines inside the same 28px. */
+  .rt-mode-seg{display:inline-flex;flex:none;height:var(--rt-hit);border-radius:var(--rt-radius-icon);background:var(--well)}
+  .rt-mode-seg .rt-icon-button{width:var(--rt-hit);height:var(--rt-hit);padding:0;border:0;color:var(--rt-text-muted);background:none}
   .rt-mode-seg .rt-icon-button:not([aria-disabled=true],[aria-pressed=true]):hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-mode-seg .rt-icon-button[aria-pressed=true]{background:var(--active);color:var(--rt-text)}
   .rt-mode-seg [aria-disabled=true]{opacity:var(--rt-disabled);cursor:default}
-  /* Up to two short lines still fit the 32px row, so a narrow inspector wraps instead of cutting the reason. */
-  .rt-mode-hint{flex:1;min-width:0;margin:0;font-size:var(--rt-text-xs);line-height:1.3;color:var(--rt-text-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .rt-mode-seg .rt-ic{width:16px;height:16px}
+  /* A fixed 28px box whether or not the reason is shown, so choosing Hermes original moves nothing; the tooltip carries any line that does not fit. */
+  .rt-mode-hint{flex:1;display:flex;align-items:center;justify-content:flex-end;min-width:0;height:var(--rt-hit);margin:0;overflow:hidden;font-size:var(--rt-text-xs);line-height:1.25;text-align:end;color:var(--rt-text-muted)}
 
-  /* Hermes original and the cards share one selection language: one accent border and a check that is always laid out. */
-  .native-theme{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);width:100%;min-height:var(--rt-row-height);margin:var(--rt-space-3) 0 0;padding:0 var(--rt-space-3);border:1px solid var(--line);border-radius:6px;background:none;color:var(--rt-text);font-size:var(--rt-text-sm);font-weight:500;text-align:start}
-  .native-theme:hover{background:var(--rt-hover)}
-  .native-theme .rt-tick{display:inline-grid;color:var(--accent);visibility:hidden}
-  .native-theme[aria-pressed=true]{border-color:var(--accent)}
-  .native-theme[aria-pressed=true] .rt-tick{visibility:visible}
-  .native-theme:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
-
-  /* Cards fill as many columns as the inspector width allows. */
-  .rt-tiles,#savedList{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:var(--rt-space-3) var(--rt-space-2);margin:var(--rt-space-3) 0 0}
+  /* Theme cards: three equal columns at every inspector width. Hermes original is the first card of the 3×3 block and speaks the same selection language: one accent border and a check. */
+  .rt-tiles,#savedList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--rt-space-3) var(--rt-space-2);margin:0}
+  .rt-tiles-more,#savedList:not(:empty){margin-top:var(--rt-space-4)}
   #savedList:empty{display:none}
-  .theme{display:flex;flex-direction:column;align-items:stretch;gap:var(--rt-space-1);min-width:0;width:100%;color:var(--rt-text-muted);font-size:var(--rt-text-xs);line-height:1.3;text-align:center}
-  .theme.active{color:var(--rt-text)}
-  .swatch{position:relative;display:block;height:48px;padding:var(--rt-space-1) var(--rt-space-2);border:1px solid var(--line);border-radius:6px;text-align:start}
+  /* .native-theme is Hermes' Button: its own padding, fill, ring and icon sizing are reset so it draws exactly like a card. */
+  :is(.theme,.native-theme){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--rt-space-1);min-width:0;width:100%;height:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--rt-text-muted);font-size:var(--rt-text-xs);font-weight:400;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(.theme,.native-theme):hover{background:none;color:var(--rt-text)}
+  :is(.theme,.native-theme)[aria-pressed=true]{color:var(--rt-text)}
+  .swatch{position:relative;display:block;aspect-ratio:2 / 1;padding:var(--rt-space-2);border:1px solid var(--line);border-radius:6px;text-align:start}
   .swatch strong{display:block;font-size:16px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
-  .swatch i{display:block;width:70%;height:1px;margin-top:var(--rt-space-1);background:currentColor;opacity:.55}
-  .swatch i:last-of-type{width:48%}
+  .swatch i{display:block;width:62%;height:1px;margin-top:var(--rt-space-1);background:currentColor;opacity:.55}
+  .swatch i:last-of-type{width:42%}
   /* The check takes the card's own heading color, so it reads on every palette. */
   .swatch .check{position:absolute;top:var(--rt-space-1);right:var(--rt-space-1);display:grid;color:inherit}
-  .theme[aria-pressed=true] .swatch{border-color:var(--accent)}
-  .theme:focus-visible{outline:none}
-  .theme:focus-visible .swatch{outline:2px solid var(--rt-focus);outline-offset:2px}
+  .swatch .check .rt-ic{width:14px;height:14px}
+  :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:var(--accent)}
+  :is(.theme,.native-theme):focus-visible{outline:none;box-shadow:none}
+  :is(.theme,.native-theme):focus-visible .swatch{outline:2px solid var(--rt-focus);outline-offset:2px}
   .personal-card{min-width:0}
   .personal-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* My themes and Theme files: one heading row each, actions as icons on the right. */
-  .inline-looks>.sectionhead,.rt-theme-files>.sectionhead{flex-wrap:wrap;min-height:var(--rt-row-height);margin:var(--rt-space-4) 0 0}
+  /* My themes and Theme files: one heading row each, actions as 16px icons on the right; 24px from the block above. */
+  .inline-looks>.sectionhead,.rt-theme-files>.sectionhead{flex-wrap:wrap;min-height:var(--rt-row-height);margin:var(--rt-space-6) 0 0}
+  .inline-looks>.sectionhead{margin-bottom:var(--rt-space-1)}
+  .inline-looks #savedList:not(:empty){margin-top:var(--rt-space-2)}
   .rt-look-actions{display:flex;align-items:center;gap:var(--rt-space-1);margin-inline-start:auto}
   /* Import, Export, New and Delete: one plain icon-button look in every state; disabled is faint. */
-  .rt-look-actions .rt-icon-button{border:0;background:transparent;color:var(--rt-text-muted)}
+  .rt-look-actions .rt-icon-button{width:var(--rt-hit);height:var(--rt-hit);padding:0;border:0;background:transparent;color:var(--rt-text-muted)}
+  .rt-look-actions .rt-ic{width:16px;height:16px}
   .rt-look-actions .rt-icon-button:disabled{opacity:.5}
   .rt-look-actions .rt-icon-button:not(:disabled,.rt-armed):hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-look-actions .rt-armed,.rt-look-actions .rt-armed:hover{color:var(--dt-destructive,MarkText);background:var(--rt-hover)}
@@ -49,7 +49,7 @@
   .rt-theme-files>[role=status]{margin:var(--rt-space-2) 0 0;font-size:var(--rt-text-xs);color:var(--rt-text-muted)}
 
   @media(forced-colors:active){
-    .theme[aria-pressed=true] .swatch,.native-theme[aria-pressed=true]{border-color:Highlight}
+    :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:Highlight}
     .rt-mode-seg [aria-pressed=true]{outline:1px solid Highlight}
   }
 }
