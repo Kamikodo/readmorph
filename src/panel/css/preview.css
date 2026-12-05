@@ -1,2 +1,17 @@
 @scope (.rt-panel){
+  /* Preview bar: no band of its own; it sits on the panel ground above the paper. */
+  .rt-preview-bar{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:var(--rt-space-1) var(--rt-space-2);padding:0 0 var(--rt-space-2)}
+  .rt-compare-hold{display:flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:auto}
+  /* Same 1px border in every state, so the width never changes; only fill and ink do. No long-press menu or text selection on touch. */
+  .rt-compare-toggle{display:inline-flex;align-items:center;gap:var(--rt-space-1);min-height:var(--rt-hit);padding:0 var(--rt-space-2);border:1px solid var(--line);border-radius:var(--rt-radius-icon);background:var(--well);color:var(--ink);font-size:var(--rt-text-sm);font-weight:500;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .rt-compare-toggle .rt-ic{flex:none;color:var(--muted)}
+  .rt-compare-toggle:hover:not(:disabled){border-color:var(--muted)}
+  .rt-compare-toggle[aria-pressed=true]{background:var(--active);border-color:var(--muted)}
+  .rt-compare-toggle[aria-pressed=true] .rt-ic{color:var(--accent)}
+  .rt-compare-toggle:disabled{border-color:transparent;background:none;color:var(--muted);cursor:default}
+  /* The hidden copy of the label reserves the tag's width, so showing it moves nothing. */
+  .rt-saved-tag{display:inline-grid;color:var(--ink);font-size:var(--rt-text-sm);font-weight:550}
+  .rt-saved-tag>*,.rt-saved-tag::after{grid-area:1/1}
+  .rt-saved-tag::after{content:attr(data-label);visibility:hidden}
+  @media(forced-colors:active){.rt-compare-toggle[aria-pressed=true]{border-color:Highlight}}
 }

@@ -62,7 +62,7 @@ function mount() {
 test('Compare is one button: no Saved / Draft switch, no content source, no response picker',()=>{
   const ui=mount();
   for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';const tree=nodes(ui.view()),all=text(ui.view());
-    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(ui.button().children[0],tr?'Basılı tutup karşılaştır':'Hold to compare');
+    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(text(ui.button()),tr?'Basılı tutup karşılaştır':'Hold to compare');
     assert.equal(tree.some(n=>n.type==='select'||n.type==='native-select'||n.type==='h3'),false);
     assert.doesNotMatch(all,/Built-in sample|Selected passage|Response|Content source|Yerleşik örnek|Yanıt|Draft|Taslak/);
     assert.equal(tree.filter(n=>n.type.name==='UnifiedPaper').length,1);

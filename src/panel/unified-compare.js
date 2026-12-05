@@ -48,13 +48,13 @@ function unifiedCompareView(api) {
   return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
       !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled')),
-      mobile&&h('button',{type:'button',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')),
+      mobile&&iconButton({icon:expanded?'eyeOff':'eye',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded),label:expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')}),
       // The wrapper carries the disabled reason (a disabled button gets no hover). The tag keeps its width while empty, so nothing moves.
       h('span',{className:'rt-compare-hold',title:idle||undefined},
         h('span',{className:'rt-saved-tag','data-label':label},h('span',{role:'status'},saved?label:'')),
         h('button',{type:'button',id:'compare',className:'rt-compare-toggle','aria-pressed':saved,'aria-description':idle||undefined,disabled:!dirty,
           onPointerDown:e=>{if(e.button)return;e.currentTarget.setPointerCapture?.(e.pointerId);press();},
           onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release,onBlur:release,onContextMenu:e=>e.preventDefault(),
-          onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
+          onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},icon('compare',{size:14}),unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
     visible&&h(UnifiedPaper,{api,saved},api.composer));
 }
