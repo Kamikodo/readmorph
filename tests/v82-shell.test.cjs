@@ -50,7 +50,8 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         await p.locator('#rt-tab-Themes').click();const tile=p.getByRole('button',{name:'Beacon',exact:true});await tile.click();
         assert.equal(await tile.locator('.check').isVisible(),true);
         const selected=e=>{const s=getComputedStyle(e.querySelector('.swatch'));return [s.borderWidth,s.outlineStyle,getComputedStyle(e).boxShadow]};
-        assert.deepEqual(await tile.evaluate(selected),['2px','none','none']);
+        // G077: 1px border + 1px inset outline, so the selected swatch content does not move.
+        assert.deepEqual(await tile.evaluate(selected),['1px','solid','none']);
         await p.locator('#rt-tab-Colors').click();await p.locator('[data-role=tableStripe]').click();
         for(const id of ['previousSwatch','currentSwatch']){
           const r=await p.locator('#'+id).boundingBox();assert.ok(r.width>=28&&r.height>=27,JSON.stringify({id,r}));
@@ -61,7 +62,7 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
       await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
       await p.keyboard.press('ArrowLeft');const beacon=p.getByRole('button',{name:'Beacon',exact:true});await beacon.focus();assert.equal(await beacon.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'),true);
-      assert.equal(await beacon.locator('.check').isVisible(),true);assert.equal(await beacon.locator('.swatch').evaluate(e=>getComputedStyle(e).borderWidth),'2px');
+      assert.equal(await beacon.locator('.check').isVisible(),true);assert.deepEqual(await beacon.locator('.swatch').evaluate(e=>{const s=getComputedStyle(e);return [s.borderWidth,s.outlineStyle]}),['1px','solid']);
     }finally{await close()}
   });
 });
