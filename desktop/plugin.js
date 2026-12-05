@@ -1636,16 +1636,22 @@ function createUnifiedChat(host, ctx) {
     if (!root) return [];
     const threads = all(root,viewport).filter(el => el.closest(surface) === root && live(el));
     if (threads.length !== 1) return [];
-    const items = all(threads[0],message).filter(el => el.closest(surface) === root && !el.parentElement.closest('[data-message-id]') && live(el));
-    const ids = new Set(), duplicates = new Set();
-    for (const el of items) { const id = el.dataset.messageId; if (ids.has(id)) duplicates.add(id); ids.add(id); }
+    // The tail path checks visibility only for rows it claims or reads; a row this identity already claimed and does not read
+    // needs no check. Same rows, same claims as checking every row first (a selection drag or a theme switch rescans each time).
+    const seen = new Map(), shown = el => { if (!seen.has(el)) seen.set(el,live(el)); return seen.get(el); };
+    let items = all(threads[0],message).filter(el => el.closest(surface) === root && !el.parentElement.closest('[data-message-id]'));
+    if (!tailOnly) items = items.filter(shown);
+    const byId = new Map(), duplicates = new Set();
+    for (const el of items) { const id = el.dataset.messageId; (byId.get(id) ?? byId.set(id,[]).get(id)).push(el); }
+    for (const [id,els] of byId) if (els.length > 1 && els.filter(shown).length > 1) duplicates.add(id);
     const result=[];
     for (const el of (tailOnly ? items.reverse() : items)) {
-      const id = el.dataset.messageId;
-      if (!idString(id) || duplicates.has(id) || (rowOwner.has(el) && rowOwner.get(el)!==identity)) continue;
+      const id = el.dataset.messageId, mine = rowOwner.get(el);
+      if (!idString(id) || duplicates.has(id) || (mine!==undefined && mine!==identity)) continue;
+      const older=tailOnly && result.length===2, used=!older || (range && el.contains(range.commonAncestorContainer));
+      if ((mine!==identity || used) && !shown(el)) continue;
       rowOwner.set(el,identity);
-      const older=tailOnly && result.length===2;
-      if (older && !(range && el.contains(range.commonAncestorContainer))) continue;
+      if (!used) continue;
       const parts = all(el,prose).filter(p => p.closest('[data-message-id]') === el && live(p));
       if (!parts.length) continue;
       if (!older) result.push({id,el,parts});
