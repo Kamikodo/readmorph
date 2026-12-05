@@ -12,5 +12,5 @@
   .immediate [role=alert]{display:block;margin-block:var(--rt-space-1);color:var(--rt-text)}
   /* Compatibility note: one faint small line at the end, not a block. */
   .rt-layout .layout-reset{display:block;margin:var(--rt-space-2) 0 0;padding-top:0;border-top:0}
-  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-faint)}
+  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
 }
