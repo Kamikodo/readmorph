@@ -122,6 +122,8 @@
   .primary:disabled{opacity:1;background:#2b2d32}
   .theme .check svg{width:14px;height:14px;stroke-width:2.2}
   :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
+  /* The unit sits 4px away: keep the 2px ring clear of it. */
+  .numeric input:focus-visible{outline-offset:0}
   .foot button:disabled{opacity:1;color:var(--muted)}
   header button:disabled{opacity:.4;cursor:default}
   .popover .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
