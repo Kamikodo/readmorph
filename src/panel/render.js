@@ -32,12 +32,13 @@
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
         composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
       const header=h('header',{},h('h1',{},'Readmorph'),nativeSwitch(h,{label:'Enable Readmorph',checked:readingEnabled,busy:saving||store.loading,onChange:toggleReading}),h('span',{className:'spacer'}),
-        sdkButton({size:'icon-sm','aria-haspopup':'dialog','aria-label':uiText('Search settings'),tip:'Search settings',onClick:e=>setSearch(e.currentTarget),children:icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')}),
-
-        sdkButton({size:'icon-sm',className:'quiet rt-restore','aria-label':uiText('Restore defaults'),tip:'Restore defaults',disabled:!canRestore,onClick:pressRestore,children:icon(14,...lucideRotateCCW)}));
-      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:'quiet',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText)),
-        h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo','ghost'),button('Discard',discard,!dirty,'rt-discard','ghost'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary','default')));
-      const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),
+        iconButton({icon:'search',label:'Search settings','aria-haspopup':'dialog',onClick:e=>setSearch(e.currentTarget)}),
+        iconButton({icon:'restore',label:'Restore defaults',className:'quiet rt-restore',disabled:!canRestore,onClick:pressRestore}));
+      // Routine states (unsaved, saved, restored) are announced but not shown; problems the user must act on stay visible.
+      const statusShown=!!statusText&&![uiText('Unsaved changes'),uiText('Saved'),uiText('Restored'),deletedNow].includes(statusText);
+      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:statusShown?'quiet':'quiet rt-visually-hidden',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText)),
+        h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo','ghost'),button('Discard',discard,!dirty,'rt-discard','outline'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary','default')));
+      const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),h(CategoryHead,{tab,root}),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},

@@ -50,7 +50,11 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       await pane.getByRole('switch',{name:tr?'Paragraf odağı':'Paragraph focus'}).click();await pane.getByRole('switch',{name:tr?'Okuma cetveli':'Reading ruler'}).click();
       await number.fill('80');await number.press('Enter');assert.equal(await range.inputValue(),'80');
       const [signature,status]=await byline.locator('span').all();assert.equal(await signature.innerText(),'Designed by Kamikodo');assert.ok(await status.innerText());
-      const sig=await signature.boundingBox(),st=await status.boundingBox();assert.ok(Math.abs(sig.y-st.y)<2&&sig.x+sig.width<=st.x+1);
+      // Routine status (Unsaved changes) is announced, not shown: the footer shows only the byline and its actions.
+      const st=await status.boundingBox();assert.ok(st.width<=1&&st.height<=1,JSON.stringify(st));
+      // The reset beside the category title presses the pane's own reset.
+      const headReset=p.locator('.rt-category-head').getByRole('button',{name:tr?'Okuma ayarlarını sıfırla':'Reset reading'});await headReset.click();
+      assert.equal(await pane.getByRole('switch',{name:tr?'Paragraf odağı':'Paragraph focus'}).isChecked(),false);await p.locator('.rt-category-head button:disabled').waitFor();
       await clickTab(tr?'Erişilebilirlik':'Accessibility');assert.equal(await pane.getByRole('switch').count(),4);
       await clickTab(tr?'Temalar':'Themes');await p.getByRole('button',{name:'Beacon',exact:true}).click();await clickTab(tr?'Renkler':'Colors');await p.locator('[data-role=tableStripe]').click();
       const field=p.locator('#picker .hexrow input'),format=p.locator('#picker .hexrow select');
