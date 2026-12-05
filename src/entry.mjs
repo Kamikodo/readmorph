@@ -28,7 +28,6 @@ import { createElement as h, useEffect, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';
 
 const nameOf = s => `okuma-temasi-${s}`;
-const headerCSS = /* @template-css header.css */ null;
 // @part panel/messages.js
 // @part panel/native-controls.js
 // @part panel/controls.js
