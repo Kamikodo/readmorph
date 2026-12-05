@@ -5,23 +5,29 @@
   #picker .sectionhead{margin:0;gap:var(--rt-space-1);min-height:var(--rt-hit)}
   #picker #closePicker{order:-1}
   #picker #roleName{flex:1;min-width:0;font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text)}
-  .opacity-row{display:flex;align-items:center;gap:var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .opacity-row{display:flex;align-items:center;gap:var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text)}
   .opacity-strip{flex:1;min-width:35px;background:linear-gradient(to right,transparent,var(--overlay)),var(--checks)}
   .opacity-row input[type=number]{flex:none;width:4.5em;text-align:end}
   .opacity-row:has(:disabled) .opacity-strip{opacity:.5}
-  /* Previous and Current: two small samples, each with its label beside it. */
+  /* Previous and Current: two samples at row height (32px), each with its label beside it in body ink. */
   .rt-picker-swatches{display:flex;flex-wrap:wrap;gap:var(--rt-space-2) var(--rt-space-4)}
   .rt-swatch{display:flex;align-items:center;gap:var(--rt-space-2);min-width:0}
-  .rt-swatch .rt-checker{flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:var(--rt-radius-icon)}
-  .rt-swatch small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-swatch .rt-checker{flex:none;width:var(--rt-row-height);height:var(--rt-row-height);border-radius:var(--rt-radius-icon)}
+  .rt-swatch small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-sm);color:var(--rt-text)}
   #picker #hexError{font-size:var(--rt-text-sm);color:var(--dt-destructive,CanvasText)}
-  /* Contrast: pair and ratio (and Fix) on one row, the minimum note right under it. */
-  #picker .contrast{display:flex;align-items:center;gap:var(--rt-space-2);min-height:var(--rt-hit);font-size:var(--rt-text-sm);font-variant-numeric:tabular-nums}
-  #picker #ratio{margin-inline-start:auto;color:var(--rt-text)}
-  #picker #contrastHint{margin-top:calc(-1 * var(--rt-space-2));font-size:var(--rt-text-xs)}
+  /* Contrast: the Colors block's language. Ratio, then the pair on one baseline; Fix at the row end; the minimum note right under it. */
+  #picker .contrast{display:flex;align-items:baseline;gap:var(--rt-space-2);min-height:var(--rt-hit);line-height:var(--rt-hit);font-size:var(--rt-text-md);color:var(--rt-text)}
+  #picker .contrast>button{margin-inline-start:auto;align-self:center}
+  #picker #contrastHint{margin-top:calc(-1 * var(--rt-space-2));font-size:var(--rt-text-xs);color:var(--rt-text-muted)}
 }
 /* Both editors; Layout's may be portalled out of .rt-panel, so the shared variables need fallbacks here. */
 @scope (.popover,.rt-color-layer){
-  .rt-icon-button{display:inline-grid;place-items:center;flex:none;min-width:28px;min-height:28px}
+  /* One radius family (4px) for every sample and strip; one 28px height for every control in the value row. */
+  .spectrum{border-radius:var(--rt-radius-icon,4px)}
+  :is(.rt-hue-strip,.opacity-strip){border-radius:var(--rt-radius-icon,4px)}
+  .hexrow{gap:var(--rt-space-1,4px)}
+  .rt-code{gap:var(--rt-space-1,4px)}
+  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:var(--rt-hit,28px)}
+  .rt-icon-button{display:inline-grid;place-items:center;flex:none;min-width:var(--rt-hit,28px);min-height:var(--rt-hit,28px);border-radius:var(--rt-radius-icon,4px)}
   .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:1px}
 }
