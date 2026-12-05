@@ -7,7 +7,7 @@ const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
 for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected check and native action',()=>{
   const Button=Symbol('Button'),name='Dark',draft={family:'Current'},row={id:'fixture-1',name,draft},calls=[];
   const tree=nodes(panel(lang,{sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
-  const original=tree.find(n=>n.type===Button);assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
+  const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
   const tile=tree.find(n=>n.props['aria-label']===name);assert.ok(tile.props['aria-pressed']);assert.ok(nodes(tile).some(n=>n.props.className==='check'));
   tile.props.onClick();assert.deepEqual(calls,[row.id]);assert.ok(tree.some(n=>n.props.id==='saveLook'));assert.ok(tree.some(n=>n.props.id==='savedList'));
 });
@@ -18,7 +18,7 @@ for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens
 });
 for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences folded without hiding confirmation',()=>{
   const pending={row:{name:'Dark'},diff:[{field:'draft.scale',before:100,after:105}],conflict:false};let i=0;
-  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}]};
+  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
   const transfer=vm.runInNewContext(src('messages')+src('unified-transfer')+'\nunifiedTransferControls',env);
   const ui={group:({id,label,open,children})=>h('details',{id,open},h('summary',{},label),children),button:({label})=>h('button',{},label)};
   const tree=nodes(transfer({h,ui,store:{snapshot:{raw:[]}}})),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);

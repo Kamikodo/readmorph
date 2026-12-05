@@ -24,8 +24,10 @@ for(const lang of ['en','tr']){
     const visible=native.flatMap(n=>n.children.filter(c=>typeof c==='string'));
     A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[]);
     A.equal(group.props['aria-label'],lang==='tr'?'Görünüm modu':'Appearance mode');
-    A.deepEqual(group.children.map(n=>n.children[0]),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
-    A.deepEqual(group.children.map(n=>n.props.disabled),[true,true,true]);
+    // Icon segments: the name and tooltip carry the mode; locked ones stay focusable so the reason can be reached.
+    A.deepEqual(group.children.map(n=>n.props['aria-label']),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
+    A.ok(group.children.every(n=>nodes(n).some(c=>c.type==='svg')));
+    A.deepEqual(group.children.map(n=>n.props['aria-disabled']),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));
     // The reason is a visible note linked to the locked group; its line is kept (empty) when a palette is chosen, so nothing moves.
@@ -38,7 +40,7 @@ for(const lang of ['en','tr']){
     A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Contrast',lang==='tr'?'Özel':'Custom','İnci']);
     A.deepEqual(tiles.filter(n=>n.props['aria-pressed']).map(n=>n.props['aria-label']),['Calm']);
     for(const i of [1,8,9])tiles[i].props.onClick();
-    const modes=tree.find(n=>n.props.role==='group');A.ok(modes.children.every(n=>!n.props.disabled));modes.children[1].props.onClick();
+    const modes=tree.find(n=>n.props.role==='group');A.ok(modes.children.every(n=>!n.props.disabled&&!n.props['aria-disabled']));modes.children[1].props.onClick();
     A.deepEqual(p.writes,[['Beacon'],['custom'],['personal'],['mode','light']]);
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);
   });

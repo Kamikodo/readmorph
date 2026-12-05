@@ -15,13 +15,6 @@
   .sectionhead button{font-size:11px;font-weight:400;color:var(--muted)}
   .seg{display:flex;padding:2px;border-radius:5px;gap:1px}
   .seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:3px;font-size:11px;white-space:nowrap}
-  .theme{display:flex;flex-direction:column;align-items:center;color:var(--muted);min-width:0;gap:4px;line-height:1.25;font-size:11.5px}
-  .swatch{width:100%;height:48px;min-height:38px;text-align:left;border:1px solid var(--line);border-radius:6px;position:relative;padding:5px 6px}
-  .swatch strong{line-height:1.1;font-weight:600;letter-spacing:-.5px;font-size:16px}
-  .swatch i{display:block;width:70%;height:1px;background:currentColor;opacity:.55;margin-top:4px}
-  .swatch i:last-child{width:48%}
-  .theme.active{color:var(--ink)}
-  .check{position:absolute;font-size:10px;right:3px;top:3px}
   .setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}
   .setting option{background:var(--panel)}
   input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}
@@ -60,26 +53,10 @@
   [hidden]{display:none!important}
   dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}
   dialog h3{margin:0 0 8px;font-size:14px}
-  #themes .sectionhead{margin-bottom:10px}
-  .inline-looks{padding:0;margin:0}
-  .inline-looks .hint{margin:4px 0 10px}
   #hexError{margin:5px 0}
   #resetRole:disabled{opacity:.35;cursor:default}
   .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
-  .native-theme{margin-top:6px}
-  .native-theme:not([data-slot]){display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;border-radius:var(--rt-icon-radius);padding:7px 0;gap:8px}
-  .personal-card{position:relative;min-width:0}
-  .personal-card .theme{width:100%}
-  .personal-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .delete-theme{position:absolute;right:3px;top:2px;font-size:12px;padding:2px 4px;background:#191a1ecc;border-radius:3px;color:#ddd}
-  .delete-theme[data-confirm]{font-size:10px;color:#ff9a91}
-  .personal-card .check{top:auto;bottom:4px}
-  .inline-looks #savedList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
-  .inline-looks #savedList:empty{display:none}
   #layout .hint{font-size:11px}
-  .native-theme:not([data-slot])::before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid var(--muted);border-radius:50%;flex:none}
-  .native-theme:not([data-slot]):hover{color:var(--ink);background:var(--well)}
-  .theme .check svg{width:14px;height:14px;stroke-width:2.2}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
   /* The unit sits 4px away: keep the 2px ring clear of it. */
   .numeric>input:focus-visible{outline-offset:0}

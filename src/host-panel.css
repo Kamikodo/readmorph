@@ -1,13 +1,6 @@
 @scope (.rt-panel){
 .rt-view>.sectionhead{margin-bottom:10px}
   .rt-view>.seg button{min-height:30px}
-  .rt-mode-hint{margin:0 0 5px;color:var(--muted);min-height:1lh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* Hermes original speaks the cards' selection language: accent ring inside the box and a check. The check is always laid out, so the width stays. */
-  .native-theme[data-slot]::after{content:'✓' / '';margin-inline-start:2px;line-height:1;opacity:0}
-  .native-theme[data-slot][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
-  .native-theme[data-slot][aria-pressed=true]::after{opacity:1;color:var(--accent)}
-  .native-theme:not([data-slot])[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
-  .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
   .look-name input:not([data-slot]),.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--rt-control-radius)}
   .look-name input{flex:1 1 90px;min-width:0}
@@ -30,17 +23,11 @@
   header button .rt-ic{display:block;width:16px;height:16px;margin:auto}
   :is(.popover .hexrow,.popover .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
   .role,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
-  .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
+  .role:is(:hover,.active),.seg{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}
-  .theme .swatch .check{color:inherit}
-  .rt-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-block:10px 16px}
-  /* Second pixel drawn inside the 1px border so the selected tile's content does not shift. */
-  .rt-tile[aria-pressed=true] .swatch{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-2px}
   .rt-color-row,.role{min-height:35px}
   .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
-  #theme-files input[type=file]+button:not([data-slot]){border:1px solid var(--muted);border-radius:var(--rt-control-radius);padding:4px 8px}
   :is(.inspector,header) button:not([data-slot]):hover{color:var(--ink)}
-  .sectionhead button.new-theme{width:auto;font-size:12px;line-height:28px;padding:0 6px;font-weight:500;text-align:center;color:var(--ink);border-radius:4px}
   button.primary:not([data-slot]){background:var(--accent);color:var(--dt-primary-foreground,var(--panel))}
 
   header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1500px;margin:auto;padding:6px clamp(10px,1.5cqi,24px);border-bottom:1px solid;border-color:var(--line)}
@@ -86,11 +73,9 @@
     :is(.rt-side,header,.rt-dialog){--muted:var(--ink);--line:var(--ink);--rt-focus:var(--ink)}
   }
   @media(forced-colors:active){
-    .rt-tabs button.active,.native-theme[aria-pressed=true]::before{border-color:Highlight}
-    .native-theme[data-slot][aria-pressed=true]{outline:1px solid Highlight}
+    .rt-tabs button.active{border-color:Highlight}
     /* The SDK marks the chosen segment with fill and shadow only, which forced colors drop. */
     .rt-sdk-segment button[aria-pressed=true]{text-decoration:underline;text-underline-offset:.2em}
-    .rt-tile[aria-pressed=true] .swatch{border-color:Highlight;outline-color:Highlight}
     :is(.popover,.look-name,.rt-color-fields) input[aria-invalid=true]{border:2px dashed CanvasText}
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
     .range input[type=range]{appearance:auto;accent-color:auto}
