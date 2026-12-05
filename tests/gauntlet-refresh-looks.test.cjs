@@ -25,7 +25,7 @@ async function panel(t,{loaded=true}={}){
   const props=()=>find(root._internalRoot.current);
   const finish=async i=>{await act(()=>reads[i]());};
   if(loaded){await finish(0);A.equal(props().store.loading,undefined,'the first load finished');}
-  return {m,props,finish,reads,setters,act,unmount:async()=>{mounted=false;await act(()=>root.unmount());}};
+  return {m,p:pg.p,d,props,finish,reads,setters,act,unmount:async()=>{mounted=false;await act(()=>root.unmount());}};
 }
 
 test('the panel no longer offers refreshLooks (it had no caller)',async t=>{
@@ -38,4 +38,15 @@ test('the saved-look read that finishes after the panel was removed writes no st
   A.equal(reads.length,1,'the first read is still waiting');await unmount();const before=setters.length;
   await finish(0);await settle();
   A.equal(setters.length,before,'state was written to a removed panel');
+});
+
+// afterPaint (controls.js) is an untracked setTimeout(fn,0). Every callback only looks up `.rt-panel ...` and focuses or scrolls it,
+// so one that runs after the panel is gone finds nothing: no throw, no state write, no focus moved.
+test('afterPaint work still queued when the panel is removed does nothing',async t=>{
+  const {p,d,props,setters,act,unmount}=await panel(t);
+  await act(()=>{props().openColor('text');props().refocus('.rt-add');});
+  A.ok(p.timers.size>=2,'the afterPaint callbacks are queued');
+  await unmount();const before=setters.length;d.activeElement?.blur?.();
+  await p.run();
+  A.equal(setters.length,before,'state was written to a removed panel');A.equal(d.activeElement,d.body);
 });
