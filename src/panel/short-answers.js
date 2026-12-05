@@ -15,7 +15,7 @@
     const useShortText=ctx.i18n?.register && typeof sdk!=='undefined' && sdk.usePluginI18n || fallbackText;
     // Share the lock across page mounts: reopening Settings must not race an unfinished PUT.
     const shortListeners=new Set();
-    let shortState={enabled:null,busy:false,error:null}, shortRequest;
+    var shortState={enabled:null,busy:false,error:null}, shortRequest;
     function showShort(next){shortState=next;for(const notify of shortListeners)notify(next);}
     async function syncShort(write=false){
       if(shortState.busy || (write && (shortState.enabled===null || shortState.error)))return;
