@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.1.4
-// Build: 282b6841f4ea
+// Build: c5d89c300c1d
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2451,6 +2451,8 @@ const hostPanelCSS=`@scope (.rt-panel){
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
 `;
+// V3 area sheets, after the old ones; their order is the cascade order.
+const v3CSS="@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n"+"@scope (.rt-panel){\n}\n";
 // Lucide 0.577.0 rotate-ccw; shared by the sample and both settings reset buttons.
 const lucideRotateCCW=['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8','M3 3v5h5'];
 // Only fixed example markup goes into the preview, never REST or translation-service HTML.
@@ -2523,6 +2525,22 @@ function uiText(source,...values){
   const text=panelLocale()==='tr' && Object.hasOwn(panelTR,source)?panelTR[source]:source;
   return values.length?text.replace(/\{(\d+)\}/g,(_,i)=>values[i]):text;
 }
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
+Object.assign(panelTR,{
+});
 // Public namespace only; no deep imports. Some older desktops ship only part of the UI kit.
 const sdkKit=()=>typeof sdk==='undefined'?{}:sdk;
 // The hint moves to the SDK tooltip; without one it stays the browser's title.
@@ -2801,19 +2819,6 @@ function NativeSettingsSearch({root,pick}){
 }
 // Module-scope @part after panel/controls.js. Both views are read-only projections.
 const unifiedCopy=(api,en,tr)=>api.t?.('sampleLocale')==='tr'?tr:en;
-const unifiedWorstPair=previewWorstPair;
-const contrastRole=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??k);
-const contrastPairLabel=pair=>contrastRole(pair.ink)+' / '+contrastRole(pair.bg);
-// Append beside colorsView(), not instead of it: the existing Fix all keeps its checks and handler.
-function unifiedContrastView(api) {
-  const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
-
-  const edit=pair&&unifiedCopy(api,'Edit color','Rengi düzenle');
-  return h('section',{className:'rt-lowest','aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
-    h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+contrastPairLabel(pair):uiText('Contrast unavailable')),
-    // Two rows: heading and action, then the measurement. The edited role stays in the button's name and tooltip.
-    pair&&withTip(edit+' · '+contrastRole(pair.edit),h('button',{type:'button','aria-label':edit+' · '+contrastRole(pair.edit),...tipProps(edit+' · '+contrastRole(pair.edit)),onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},edit)));
-}
 
 // Only shipped fixture variants are cached. Stable __html props keep the DOM
 // (including reading targets and selections) intact while the inspector edits a draft.
@@ -2871,6 +2876,20 @@ function unifiedCompareView(api) {
           onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release,onBlur:release,onContextMenu:e=>e.preventDefault(),
           onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
     visible&&h(UnifiedPaper,{api,saved},api.composer));
+}
+// Module-scope @part after panel/unified-compare.js. Read-only projection; unifiedCopy comes from unified-compare.js.
+const unifiedWorstPair=previewWorstPair;
+const contrastRole=k=>uiText(allRoles.find(([key])=>key===k)?.[1]??k);
+const contrastPairLabel=pair=>contrastRole(pair.ink)+' / '+contrastRole(pair.bg);
+// Append beside colorsView(), not instead of it: the existing Fix all keeps its checks and handler.
+function unifiedContrastView(api) {
+  const {h,draft,side,openColor,refocus}=api, pair=unifiedWorstPair(draft,side,api.layoutDraft);
+
+  const edit=pair&&unifiedCopy(api,'Edit color','Rengi düzenle');
+  return h('section',{className:'rt-lowest','aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
+    h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+contrastPairLabel(pair):uiText('Contrast unavailable')),
+    // Two rows: heading and action, then the measurement. The edited role stays in the button's name and tooltip.
+    pair&&withTip(edit+' · '+contrastRole(pair.edit),h('button',{type:'button','aria-label':edit+' · '+contrastRole(pair.edit),...tipProps(edit+' · '+contrastRole(pair.edit)),onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},edit)));
 }
 // Legacy JSON has no missing/invalid distinction. Only replace an observed array;
 // the first save anywhere else publishes a new file, never a legacy set/remove.
@@ -3660,16 +3679,6 @@ export default {
       const duplicate=!!naming&&!!store.snapshot&&taken(store.snapshot.raw,cleanName(title),naming.conflict?.at);
       const nameReady=!!cleanName(title)&&!duplicate&&(naming?.conflict||(!shapeBad&&scales.includes(percent)));
 
-      const nameForm=naming&&h('form',{className:'look-name','aria-label':naming.conflict?t('rename'):uiText('New theme'),onSubmit:e=>{e.preventDefault();if(nameReady)createLook();},onKeyDown:e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stopNaming();}}},
-        h(sdkKit().Input||'input',{id:'rt-new-name',autoFocus:true,maxLength:24,...(sdkKit().Input?{size:'sm'}:{}),placeholder:uiText('Theme name'),'aria-label':uiText('New theme name'),'aria-invalid':duplicate,'aria-describedby':duplicate?'rt-name-error':undefined,value:title,onChange:e=>setTitle(e.target.value)}),
-        sdkButton({type:'submit',className:'primary',variant:'default',disabled:!nameReady,children:naming.conflict?t('rename'):uiText('Create')}),button('Cancel',()=>stopNaming(),false,undefined,'ghost'),
-        duplicate?h('small',{role:'alert',id:'rt-name-error'},t('conflict')):notice==='Not saved'&&h('small',{role:'alert'},t('notSaved')));
-      // The notice and its Remove have a row of their own under the title, so Restore defaults is never squeezed; the row is there only while damage is.
-      const removeArmed=armed===DAMAGED,removeLabel=removeArmed?uiText('Press again to remove damaged records'):uiText('Remove damaged records');
-      const damagedRow=store.unavailable?h('p',{role:'alert'},uiText('Saved themes are unavailable. Reopen settings after checking your backup.')):store.damaged&&h('div',{className:'rt-damaged'},h('small',{role:'status',className:'rt-warn rt-skipped',title:uiText('Damaged records were skipped. Valid records were kept.')},uiText('⚠ Damaged records skipped'),h('span',{style:{position:'absolute',width:1,height:1,overflow:'hidden',clip:'rect(0 0 0 0)',whiteSpace:'nowrap'}},uiText('. Valid records were kept.'))),
-        store.snapshot&&hasDamaged(store.snapshot.raw)&&withTip(removeLabel,h('button',{type:'button',className:'rt-removebad','data-armed':removeArmed,'aria-label':removeLabel,...tipProps(removeLabel),onClick:pressRemoveDamaged,onPointerLeave:disarm,onBlur:disarm},uiText('Remove'))));
-      const paletteBase=hermesBase??look?.draft??(current?null:preset(family));
-      const conflictRows=store.conflicts.map(c=>h('div',{key:c.at,className:'rt-damaged'},h('span',{},t('conflict')+': '+c.name),naming?.conflict===c?nameForm:button(t('rename'),()=>{say('');setNaming({conflict:c});setTitle(c.name);})));
       const section=(text,after)=>h('div',{className:'sectionhead'},typeof text==='string'?uiText(text):text,after);
       const seg=(label,value,opts,choose,disabledReason)=>h('div',{className:'seg',role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},opts.map(([v,text,,desc])=>h('button',{key:v,type:'button',className:value===v?'active':'','aria-pressed':value===v,'aria-label':typeof text==='string'?undefined:uiText(desc),title:desc&&uiText(desc),disabled:!!disabledReason,onClick:disabledReason?undefined:()=>choose(v)},typeof text==='string'?uiText(text):text)));
       const setting=(label,control)=>h('div',{className:'setting'},typeof label==='string'?uiText(label):label,control);
@@ -3700,15 +3709,15 @@ export default {
             else if(open&&e.key==='Enter'){e.preventDefault();finish(text);}else if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setFontEdit(null);}
           }}),open&&h('div',{id:id+'-list',className:'font-options',role:'listbox','aria-label':uiText(label)},opts.map(([v,n],i)=>h('div',{key:v,id:id+'-'+i,role:'option','aria-selected':at===i,onMouseDown:e=>e.preventDefault(),onClick:()=>finish(v==='keep'?'':n)},v==='keep'?uiText('Default'):n))))),value!=='keep'&&h('p',{id:id+'-status',className:'hint font-status'},(value==='system'||value==='serif'||fontExists(display))?uiText('Font appears available'):uiText('Font not detected · fallback may be used')));
       };
-      const typography=()=>h('div',{},h('h3',{className:'sectionhead'},uiText('Text')),
-        font('bodyFont','Body font',bodyFonts),
-        range('Text size',percent,scales[0],scales.at(-1),5,'%',v=>setEditedScale(v),false,v=>scales.includes(v)?v:v>percent?scales.find(s=>s>v):scales.findLast(s=>s<v)),
-        range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),
-        range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'em',v=>changeLayout('paragraphEm',v)),
-        setting('Reading width',api.ui.segment({label:'Reading width',sizing:'content',value:layout.lineWidthCh,options:lineWidths.map(([value,label,,description])=>({value,label,description})),onChange:v=>changeLayout('lineWidthCh',v)})),
-        group('Code',false,font('codeFont','Code font',codeFonts),
-          range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),
-          api.ui.switch({label:'Ligatures',checked:layout.ligatures==='on',onChange:on=>changeLayout('ligatures',on?'on':'off')})));
+      const nameForm=naming&&h('form',{className:'look-name','aria-label':naming.conflict?t('rename'):uiText('New theme'),onSubmit:e=>{e.preventDefault();if(nameReady)createLook();},onKeyDown:e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stopNaming();}}},
+        h(sdkKit().Input||'input',{id:'rt-new-name',autoFocus:true,maxLength:24,...(sdkKit().Input?{size:'sm'}:{}),placeholder:uiText('Theme name'),'aria-label':uiText('New theme name'),'aria-invalid':duplicate,'aria-describedby':duplicate?'rt-name-error':undefined,value:title,onChange:e=>setTitle(e.target.value)}),
+        sdkButton({type:'submit',className:'primary',variant:'default',disabled:!nameReady,children:naming.conflict?t('rename'):uiText('Create')}),button('Cancel',()=>stopNaming(),false,undefined,'ghost'),
+        duplicate?h('small',{role:'alert',id:'rt-name-error'},t('conflict')):notice==='Not saved'&&h('small',{role:'alert'},t('notSaved')));
+      // The notice and its Remove have a row of their own under the title, so Restore defaults is never squeezed; the row is there only while damage is.
+      const removeArmed=armed===DAMAGED,removeLabel=removeArmed?uiText('Press again to remove damaged records'):uiText('Remove damaged records');
+      const damagedRow=store.unavailable?h('p',{role:'alert'},uiText('Saved themes are unavailable. Reopen settings after checking your backup.')):store.damaged&&h('div',{className:'rt-damaged'},h('small',{role:'status',className:'rt-warn rt-skipped',title:uiText('Damaged records were skipped. Valid records were kept.')},uiText('⚠ Damaged records skipped'),h('span',{style:{position:'absolute',width:1,height:1,overflow:'hidden',clip:'rect(0 0 0 0)',whiteSpace:'nowrap'}},uiText('. Valid records were kept.'))),
+        store.snapshot&&hasDamaged(store.snapshot.raw)&&withTip(removeLabel,h('button',{type:'button',className:'rt-removebad','data-armed':removeArmed,'aria-label':removeLabel,...tipProps(removeLabel),onClick:pressRemoveDamaged,onPointerLeave:disarm,onBlur:disarm},uiText('Remove'))));
+      const conflictRows=store.conflicts.map(c=>h('div',{key:c.at,className:'rt-damaged'},h('span',{},t('conflict')+': '+c.name),naming?.conflict===c?nameForm:button(t('rename'),()=>{say('');setNaming({conflict:c});setTitle(c.name);})));
       const tile=(id,name,d,click)=>{const p=d.family==='Current'?null:d[side],on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},h('span',{className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),on&&h('span',{className:'check'},icon(14,'m5 12 4 4L19 6'))),h('span',{className:'personal-name'},name));};
       const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout,...(draft.unified?{unified:draft.unified}:{})});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
       const themes=()=>{const originalNote=current?(panelLocale()==='tr'?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.'):'';return h('div',{className:'rt-view'},
@@ -3719,6 +3728,16 @@ export default {
         h('div',{className:'themes rt-tiles'},[...themeTiles,...[...seenRetired].map(v=>[v,v])].map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)),damagedRow,conflictRows,
         h('div',{className:'inline-looks'},section('My themes',naming&&!naming.conflict?nameForm:h('button',{type:'button',className:'new-theme rt-add',id:'saveLook',disabled:store.unavailable||store.loading,onClick:()=>{setNaming({draft,editedScale,editedType,editedMode,activeLook,hermesBase,pinCustom});setTitle('');}},uiText('+ New theme'))),
           h('div',{id:'savedList'},store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}),look?.name===r.name&&h('button',{type:'button',className:'delete-theme','aria-label':uiText('Delete {0}',r.name),onClick:()=>pressDelete(r.name)},armed===r.name?uiText('Confirm'):'×'))))))};
+      const typography=()=>h('div',{},h('h3',{className:'sectionhead'},uiText('Text')),
+        font('bodyFont','Body font',bodyFonts),
+        range('Text size',percent,scales[0],scales.at(-1),5,'%',v=>setEditedScale(v),false,v=>scales.includes(v)?v:v>percent?scales.find(s=>s>v):scales.findLast(s=>s<v)),
+        range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),
+        range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'em',v=>changeLayout('paragraphEm',v)),
+        setting('Reading width',api.ui.segment({label:'Reading width',sizing:'content',value:layout.lineWidthCh,options:lineWidths.map(([value,label,,description])=>({value,label,description})),onChange:v=>changeLayout('lineWidthCh',v)})),
+        group('Code',false,font('codeFont','Code font',codeFonts),
+          range('Code size',layout.codeSize,Math.min(75,layout.codeSize),125,5,'%',v=>changeLayout('codeSize',v)),
+          api.ui.switch({label:'Ligatures',checked:layout.ligatures==='on',onChange:on=>changeLayout('ligatures',on?'on':'off')})));
+      const paletteBase=hermesBase??look?.draft??(current?null:preset(family));
       const colorsView=()=>h('div',{},roleGroups.map(([title,a,b])=>h('section',{className:'color-group',key:title,'aria-labelledby':'rt-colors-'+a},h('h3',{id:'rt-colors-'+a},uiText(title)),
         h('div',{className:'rolegrid'},allRoles.slice(a,b).map(([k,n])=>{const tip=uiText(n)+' · '+roleColor(k);return withTip(tip,h('button',{type:'button',className:'role',key:k,'data-role':k,...tipProps(tip),onClick:()=>openColor(k)},h('span',{className:'color-dot','aria-hidden':true,style:{background:roleColor(k)}}),uiText(n)),k);})))),
         (current||hardToRead.length>0)&&h('div',{className:'readability'},current?uiText('Native colors · Bold is editable'):uiText('{0} contrast checks need attention',hardToRead.length),hardToRead.length>0&&button('Fix all',fixAll)),
@@ -3817,7 +3836,7 @@ export default {
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
-        h('style',{},v9CSS+hostPanelCSS),header,h('main',{className:'work rt-work'},preview,inspector),
+        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,h('main',{className:'work rt-work'},preview,inspector),
 
         search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));
     }
