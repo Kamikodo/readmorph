@@ -53,14 +53,14 @@ test('a stale second cleanup from an old generation leaves the new generation in
   dispose(now);
 });
 
-// Partial failure: one cleanup step throws. The steps after it should still run. A case with a finding is still open.
+// Partial failure: one cleanup step throws. The steps after it should still run.
 const broken=[
-  ['a host unsubscribe throws (chat text scale)',{subscribe:'throws'},(m)=>m.cleanup,null],
-  ['a host atom.listen() returns no function (unified chat), only the returned cleanup runs',{oneBad:true,listen:'none'},(m)=>m.cleanup,'finding: unified-chat.js dispose calls each stop without a typeof check; the throw skips the rest of the cleanup'],
-  ['a host atom.listen() returns no function (unified chat), callbacks run one by one',{oneBad:true,listen:'none'},(m)=>()=>{for(const f of m.disposers)try{f();}catch{}},'finding: unified-chat.js dispose stops at the first non-function, so its hashchange and selectionchange listeners and later subscriptions stay'],
+  ['a host unsubscribe throws (chat text scale)',{subscribe:'throws'},(m)=>m.cleanup],
+  ['a host atom.listen() returns no function (unified chat), only the returned cleanup runs',{oneBad:true,listen:'none'},(m)=>m.cleanup],
+  ['a host atom.listen() returns no function (unified chat), callbacks run one by one',{oneBad:true,listen:'none'},(m)=>()=>{for(const f of m.disposers)try{f();}catch{}}],
 ];
-for(const [what,opts,pick,finding] of broken){
-  test(`partial failure: ${what}; the remaining cleanup still runs`,finding?{todo:finding}:{},async()=>{
+for(const [what,opts,pick] of broken){
+  test(`partial failure: ${what}; the remaining cleanup still runs`,async()=>{
     const {d,p,plugin,base}=fresh();
     const m=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL,...opts});await p.run();
     try{pick(m)();}catch{}

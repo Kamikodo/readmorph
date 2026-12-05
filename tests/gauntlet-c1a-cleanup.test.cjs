@@ -23,3 +23,12 @@ test('cleanup removes only the <style> elements its own register() created, not 
   m.cleanup();await settle();
   A.deepEqual([...d.querySelectorAll('style[id^="okuma-temasi-"]')],[other]);
 });
+
+test('a unified-chat unsubscribe that throws: the other subscriptions and listeners still stop, and the error comes out',async()=>{
+  const {d,p}=page(),{plugin}=load(d.defaultView);
+  const m=mount({d,w:d.defaultView,p},{plugin,initial:INITIAL,oneBad:true,listen:'throws'});await p.run();
+  A.ok(m.subs.open>1,'the plugin was live');
+  A.throws(()=>m.cleanup(),/unsubscribe failed/);
+  await settle();
+  A.equal(m.subs.open,1,'only the faulty subscription is left');A.deepEqual(p.counts(),p.zero);A.deepEqual(p.listenerTypes(),[]);
+});
