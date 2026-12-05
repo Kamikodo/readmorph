@@ -1,5 +1,5 @@
       const fallbackView=()=>h('div',{className:'rt-view'},h('div',{className:'rt-viewhead'},backButton(()=>setFallback('')),h('h2',{},uiText('Choose a theme'))),h('p',{className:'rt-note'},uiText('Your previous theme is no longer available.')),
-        h('label',{className:'rt-field-block'},h('span',{},uiText('Available Hermes themes')),h('select',{value:'',onChange:e=>{if(e.target.value){appearance.setTheme(e.target.value);setFallback('');}}},[['',uiText('Choose a theme')],...appearance.availableThemes.filter(t=>!t.name.startsWith('okuma-temasi-')).map(t=>[t.name,t.label])].map(([v,t])=>h('option',{key:v,value:v},t)))));
+        api.ui.select({label:'Available Hermes themes',value:'',placeholder:'Choose a theme',options:appearance.availableThemes.filter(t=>!t.name.startsWith('okuma-temasi-')).map(t=>({value:t.name,label:t.label})),onChange:v=>{if(v){appearance.setTheme(v);setFallback('');}}}));
 
       // Giving up a new theme also takes back what was changed while it was being named, so the theme chosen before is selected again. naming holds the state New was pressed in.
       const stopNaming=()=>{const was=naming;setNaming(false);setTitle('');refocus('.rt-add');if(!was||was.conflict)return;set(was.draft);setEditedScale(was.editedScale);setEditedType(was.editedType);setEditedMode(was.editedMode);setActiveLook(was.activeLook);setHermesBase(was.hermesBase);setPinCustom(was.pinCustom);};
@@ -34,11 +34,11 @@
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
         composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
       const header=h('header',{},h('h1',{},'Readmorph'),nativeSwitch(h,{label:'Enable Readmorph',checked:readingEnabled,busy:saving||store.loading,onChange:toggleReading}),h('span',{className:'spacer'}),
-        h('button',{type:'button','aria-haspopup':'dialog','aria-label':uiText('Search settings'),title:uiText('Search settings'),onClick:e=>setSearch(e.currentTarget)},icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')),
+        sdkButton({size:'icon-sm','aria-haspopup':'dialog','aria-label':uiText('Search settings'),tip:'Search settings',onClick:e=>setSearch(e.currentTarget),children:icon(16,'M16 16l5 5','M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z')}),
 
-        h('button',{className:'quiet rt-restore','aria-label':uiText('Restore defaults'),title:uiText('Restore defaults'),disabled:!canRestore,onClick:pressRestore},icon(14,...lucideRotateCCW)));
+        sdkButton({size:'icon-sm',className:'quiet rt-restore','aria-label':uiText('Restore defaults'),tip:'Restore defaults',disabled:!canRestore,onClick:pressRestore,children:icon(14,...lucideRotateCCW)}));
       const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:'quiet',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText)),
-        h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo'),button('Discard',discard,!dirty,'rt-discard'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary')));
+        h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo','ghost'),button('Discard',discard,!dirty,'rt-discard','ghost'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary','default')));
       const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},nativeTabs(tab,goTab),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
@@ -50,4 +50,4 @@
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
         h('style',{},v9CSS+hostPanelCSS),header,h('main',{className:'work rt-work'},preview,inspector),
 
-        search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input[type="search"]',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));
+        search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));

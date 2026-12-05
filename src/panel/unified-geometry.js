@@ -19,8 +19,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
     onChange:on=>{say('');setLayoutDraft(l=>({...l,[key]:on}));}});
   const field=(key,label,control)=>{
     const name=text('Reset: ','Sıfırla: ')+label;
-    return h('div',{className:'rt-geometry-field'},control,h('button',{type:'button',className:'rt-geometry-reset',
-      'aria-label':name,title:name,disabled:!has([key]),onClick:()=>update({},[key])},'↺'));
+    return h('div',{className:'rt-geometry-field'},control,ui.button({label:name,reset:true,className:'rt-geometry-reset',disabled:!has([key]),onClick:()=>update({},[key])}));
   };
   function range(key,en,turkish) {
     const [min,max,step,initial]=g.ranges[key], value=v[key]??initial, label=text(en,turkish);
@@ -53,7 +52,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
       ui.switch({label:text('Customize scrollbar','Kaydırma çubuğunu özelleştir'),checked:advanced,onChange:on=>on?set('scrollVisibility','hover'):update({},g.scrollKeys)}),
       advanced && range('scrollWidth','Scrollbar width','Çubuk genişliği'),advanced && color('scrollThumb','Thumb color','Tutamak rengi'),
       advanced && range('scrollRadius','Thumb radius','Tutamak yarıçapı'),advanced && range('scrollOpacity','Thumb opacity','Tutamak opaklığı'),
-      advanced && field('trackVisible',track,ui.switch({label:track,checked:v.trackVisible===true,onChange:on=>set('trackVisible',on)})),
+      advanced && ui.switch({label:track,checked:v.trackVisible===true,onChange:on=>set('trackVisible',on)}),
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),

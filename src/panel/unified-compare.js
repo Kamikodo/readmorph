@@ -11,7 +11,7 @@ function unifiedContrastView(api) {
   return h('section',{className:'rt-lowest','aria-label':unifiedCopy(api,'Advanced contrast','Gelişmiş kontrast')},h('h3',{},uiText('Lowest contrast')),
     h('p',{role:'status','aria-atomic':true},pair?pair.ratio.toFixed(2)+':1 · '+contrastPairLabel(pair):uiText('Contrast unavailable')),
     // Two rows: heading and action, then the measurement. The edited role stays in the button's name and tooltip.
-    pair&&h('button',{type:'button','aria-label':edit+' · '+contrastRole(pair.edit),title:edit+' · '+contrastRole(pair.edit),onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},edit));
+    pair&&withTip(edit+' · '+contrastRole(pair.edit),h('button',{type:'button','aria-label':edit+' · '+contrastRole(pair.edit),...tipProps(edit+' · '+contrastRole(pair.edit)),onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}},edit)));
 }
 
 // Only shipped fixture variants are cached. Stable __html props keep the DOM

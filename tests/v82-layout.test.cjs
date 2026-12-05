@@ -15,7 +15,7 @@ async function mount(t,lang='en'){
   const d=w.document,requests=[],ctx={rest:async(url,req)=>{requests.push([url,req]);return {enabled:req?.body.enabled??false};}};
   Object.assign(w,{h:React.createElement,useState:React.useState,ctx});
   const views=read('panel/views'), widgets=views.slice(views.indexOf('const seg='),views.indexOf('const font='));
-  const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('panel/native-controls'),read('panel/native-shell'),read('panel/unified-geometry'),
+  const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('sample'),read('panel/native-controls'),read('panel/native-shell'),read('panel/unified-geometry'),
     'const layoutGroups=duzen.groups,normalizeLayout=duzen.normalize,spacings=[["normal","Normal"],["wide","Wide"]];',read('panel/short-answers'),
     `({defaults:duzen.defaults,groups:duzen.groups,syncShort,searchableSettings,revealSetting,Page({api}){const tab='Layout',[folds,setFolds]=useState({});${widgets}
       return unifiedLayoutControls({...api,h,t:fallbackText(),ui:nativeControls({h,range,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})});}})`].join('\n'));
@@ -45,6 +45,8 @@ test('13 eski ve 16 geometri alanı yalnız kendi grubundan kendi taslağına ya
     const before={...api.layoutDraft};await click(owned(label,i));A.deepEqual({...api.layoutDraft},{...before,[k]:!before[k]});await click(owned(label,i));}
   A.deepEqual(api.draft.unified,seed);
   for(const [i,rows] of fields.entries())for(const [k,label] of rows){owned(label,i);const { [k]:value,...expected }=seed;A.notEqual(value,undefined);
+    // A two-state switch has no reset of its own; Customize scrollbar and Reset layout clear it.
+    if(typeof value==='boolean'){A.ok(!d.querySelector(`[aria-label="Reset: ${label}"]`),label);continue;}
     await click(owned('Reset: '+label,i));A.deepEqual({...api.draft.unified},expected);api.draft.unified={...seed};await render();}
   A.deepEqual({...api.layoutDraft},{...model.defaults});A.equal(requests.length,1);
 });

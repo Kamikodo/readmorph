@@ -1,12 +1,12 @@
 @scope (.rt-panel){
   /* Panel interface: header, workspace, side panel and its controls. These follow the Hermes colors. */
   *{box-sizing:border-box}
-  :scope{color-scheme:inherit;--line:color-mix(in srgb,var(--ink) 13%,var(--panel));--accent:var(--theme-primary,Highlight);--well:color-mix(in srgb,var(--ink) 5%,var(--panel));--active:color-mix(in srgb,var(--ink) 16%,var(--panel));margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--dt-ring,var(--ink));--rt-track:color-mix(in srgb,var(--muted) 35%,var(--panel));container:rt-panel / inline-size;width:100%;min-width:0}
+  :scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:2.5px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}
   button:where(:not([data-slot],.rt-sdk-segment button)),input,select{font:inherit;color:inherit}
   button:where(:not([data-slot],.rt-sdk-segment button)){cursor:pointer;background:none;border:0;padding:0}
-  :is(button,input,select,summary,.spectrum):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
-  button:hover{color:var(--ink)}
-  button:disabled{cursor:default;opacity:.4}
+  :is(button,input,select,summary,.spectrum):where(:not([data-slot],.rt-sdk-search input)):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
+  button:where(:not([data-slot])):hover{color:var(--ink)}
+  button:where(:not([data-slot],.rt-sdk-segment button)):disabled{cursor:default;opacity:var(--rt-disabled)}
   h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}
   header .spacer{flex:1}
   .quiet{font-size:12px;color:var(--muted)}
@@ -34,7 +34,7 @@
   input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}
   .rt-byline,.rt-actions{flex-wrap:wrap}
   .rt-byline [data-save-error]{color:var(--dt-destructive,CanvasText)}
-  .primary{background:#e1e4eb;font-weight:550;padding:5px 14px;border-radius:5px}
+  .primary:not([data-slot]){font-weight:550;padding:5px 14px;border-radius:var(--rt-control-radius)}
   .color-group h3{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 7px;display:flex;align-items:center;justify-content:space-between}
   .rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}
   .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
@@ -58,8 +58,9 @@
   .contrast{font-size:11px;display:flex;justify-content:space-between;margin-top:9px;gap:6px}
   .rt-v9-fold{border-top:1px solid var(--line);padding:9px 0}
   .rt-v9-fold summary{cursor:pointer;font-weight:550;list-style:none;display:flex;justify-content:space-between;position:relative}
-  .rt-v9-fold summary::after{content:'›';color:var(--muted)}
-  .rt-v9-fold[open] summary::after{content:'⌄'}
+  .rt-v9-fold summary:not(:has(.rt-caret))::after{content:'›';color:var(--muted)}
+  .rt-v9-fold[open] summary:not(:has(.rt-caret))::after{content:'⌄'}
+  .rt-caret{align-self:center;color:var(--muted)}
   .hint{font-size:11px;line-height:1.45;margin:3px 0 10px}
   .pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}
   .pane::-webkit-scrollbar{width:3px}
@@ -69,18 +70,22 @@
   .picker-area:focus-within{outline:0}
   .spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}
   .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:11px;color:var(--muted)}
-  .numeric input{grid-area:1/1;width:100%;min-height:26px;text-align:right;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-variant-numeric:tabular-nums;appearance:textfield}
+  .numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}
+  .numeric>input{grid-area:1/1;width:100%;min-height:26px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
+  .numeric:has(>[data-slot]){display:block;width:calc(var(--rt-number-width,58px) + 27px)}
+  .rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}
+  .rt-suffix .localized-number{color:var(--ink);padding:0}
   .localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}
   .numeric .unit{grid-column:2;text-align:start;white-space:nowrap}
   .numeric:has(.localized-number) input:not(:focus){color:transparent}
-  .numeric:focus-within .localized-number{visibility:hidden}
+  .numeric:focus-within .localized-number{display:none}
   .numeric input::-webkit-inner-spin-button{appearance:none}
   .range input[type=range]{min-height:var(--rt-control-height)}
-  .range input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(to right,var(--muted) var(--fill),var(--rt-track) var(--fill))}
-  .range input[type=range]::-webkit-slider-thumb{background:var(--ink);width:12px;height:12px;margin-top:-5px;border:1px solid var(--panel)}
-  .range input[type=range]::-moz-range-track{height:2px;background:var(--rt-track)}
-  .range input[type=range]::-moz-range-progress{height:2px;background:var(--muted)}
-  .range input[type=range]::-moz-range-thumb{background:var(--ink)}
+  .range input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--fill),var(--rt-track) var(--fill))}
+  .range input[type=range]::-webkit-slider-thumb{background:var(--accent);width:12px;height:12px;margin-top:-4px;border:1px solid var(--panel)}
+  .range input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--rt-track)}
+  .range input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+  .range input[type=range]::-moz-range-thumb{background:var(--accent)}
   .range{margin:8px 0 5px}
   [hidden]{display:none!important}
   dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}
@@ -88,13 +93,14 @@
   #themes .sectionhead{margin-bottom:10px}
   .inline-looks{padding:0;margin:0}
   .inline-looks .hint{margin:4px 0 10px}
-  .group-reset{font-size:11px;color:var(--muted);font-weight:400}
   .rt-v9-fold .group-reset{margin-left:auto}
   #hexError{margin:5px 0}
-  .group-reset:disabled,#resetRole:disabled{opacity:.35;cursor:default}
+  #resetRole:disabled{opacity:.35;cursor:default}
+  .rt-geometry-field{display:flex;align-items:center;gap:4px}
+  .rt-geometry-field>:first-child{flex:1;min-width:0}
   .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
-  .native-theme{display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;border:0;border-radius:4px;padding:7px 0;gap:8px;justify-content:flex-start;margin-top:6px}
-  .native-theme[aria-pressed=true]{border-color:#a5bdd9}
+  .native-theme{margin-top:6px}
+  .native-theme:not([data-slot]){display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;border-radius:var(--rt-icon-radius);padding:7px 0;gap:8px}
   .personal-card{position:relative;min-width:0}
   .personal-card .theme{width:100%}
   .personal-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -105,7 +111,8 @@
   .inline-looks #savedList:empty{display:none}
   .immediate{border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
   .immediate .hint{margin:0 0 10px}
-  .font-name{width:150px;max-width:100%;border:1px solid var(--line);border-radius:var(--rt-control-radius);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
+  .font-name{width:150px;max-width:100%}
+  .font-name:not([data-slot]){border:1px solid var(--line);border-radius:var(--rt-control-radius);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
   .font-status{margin:0 0 5px;text-align:right}
   .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin:12px 0}
   .readability button{border-bottom:1px solid #777;font-size:11px}
@@ -114,18 +121,14 @@
   .rt-lowest :is(h3,p){margin:0;font-size:inherit}
   .rt-lowest p{grid-row:2;grid-column:1/-1;color:var(--muted)}
   #layout .hint{font-size:11px}
-  .native-theme::before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid var(--muted);border-radius:50%;flex:none}
-  .native-theme small{color:var(--muted);margin-left:auto;font-size:11px}
-  .native-theme:hover{color:var(--ink);background:#ffffff05}
+  .native-theme:not([data-slot])::before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid var(--muted);border-radius:50%;flex:none}
+  .native-theme:not([data-slot]):hover{color:var(--ink);background:var(--well)}
   .font-name::placeholder{color:var(--muted)}
   .color-group{margin:7px 0 14px}
-  .primary:disabled{opacity:1;background:#2b2d32}
   .theme .check svg{width:14px;height:14px;stroke-width:2.2}
-  :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
+  :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
   /* The unit sits 4px away: keep the 2px ring clear of it. */
-  .numeric input:focus-visible{outline-offset:0}
-  .foot button:disabled{opacity:1;color:var(--muted)}
-  header button:disabled{opacity:.4;cursor:default}
+  .numeric>input:focus-visible{outline-offset:0}
   .popover .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
   .popover #closePicker{order:-1;padding:6px 4px}
   .popover #roleName{flex:1;font-size:13px;font-weight:500}

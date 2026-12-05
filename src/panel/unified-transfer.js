@@ -52,10 +52,10 @@ function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mo
       if(generation===job.generation){setStore(showLookSnapshot(result));tell(label('Look imported.','Görünüm içe aktarıldı.'));}}
     catch{if(generation===job.generation)tell(label('Import not confirmed. Reopen settings before retrying.','İçe aktarım doğrulanamadı. Yeniden denemeden önce ayarları yeniden açın.'));}
     finally{if(generation===job.generation){preview(null);setBusy(false);}}}
-  const button=(label,onClick,disabled=false)=>ui.button({label,disabled:busy||disabled,onClick});
+  const button=(label,onClick,disabled=false,variant)=>ui.button({label,disabled:busy||disabled,onClick,variant});
   return ui.group({id:'theme-files',label:label('Theme files','Tema dosyaları'),open:false,children:[h('div',{key:'actions',style:{overflowWrap:'anywhere'}},
     h('input',{type:'file',hidden:true,ref:node=>{job.input=node;},accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose}),
-    button(label('Import look (JSON)','Görünümü içe aktar (JSON)'),()=>job.input?.click(),!store.snapshot),
+    button(label('Import look (JSON)','Görünümü içe aktar (JSON)'),()=>job.input?.click(),!store.snapshot,'outline'),
     json&&h('a',{download:'readmorph-look.json',style:{display:'block'},href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)},label('Export selected look','Seçili görünümü dışa aktar')),
     pending&&h('div',{},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
       pending.diff.length?ui.group({id:'theme-file-differences',label:label('Differences: ','Fark: ')+pending.diff.length,children:h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`)))}):h('p',{className:'rt-hint'},label('Differences: 0','Fark: 0')),

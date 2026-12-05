@@ -109,7 +109,7 @@ function searchableSettings(root){
     for(const node of pane.querySelectorAll(controls+',section[aria-label],[role="group"][aria-label]')){
       const hidden=node.closest('[hidden]');if(hidden&&hidden!==pane)continue;
       // The numeric editor and slider in a range change the same setting.
-      if(node.type==='number'&&node.matches('.range .numeric > input')&&node.closest('.range').querySelector(':scope > input[type=range]:enabled'))continue;
+      if(node.type==='number'&&node.matches('.range .numeric input')&&node.closest('.range').querySelector(':scope > input[type=range]:enabled'))continue;
       const target=node.matches(controls)?node:node.querySelector(controls);
       if(!target)continue;
       const label=(node.getAttribute('aria-label')||node.labels?.[0]?.textContent||node.title||node.textContent||'').trim();
@@ -130,13 +130,14 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
     if(edge&&node.ownerDocument.activeElement===edge){e.preventDefault();(e.shiftKey?last:first).focus();}
   }
   return h('dialog',{className:'rt-dialog',ref:setNode,'aria-modal':true,'aria-label':uiText(title),onKeyDown:wrapTab,onCancel:e=>{e.preventDefault();onDismiss();}},
-    h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),button('Close',onDismiss)),children);
+    h(typeof sdk!=='undefined'&&sdk.DialogHeader||'div',{className:'rt-dialog-head flex-row'},h('h2',{},uiText(title)),sdkButton({size:'icon-xs','aria-label':uiText('Close'),onClick:onDismiss,children:icon(14,'M18 6 6 18','m6 6 12 12')})),children);
 }
 function NativeSettingsSearch({root,pick}){
   const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
   useEffect(()=>{setRows(searchableSettings(root));},[root]);
   const locale=panelLocale(),normalize=value=>value.normalize('NFC').toLocaleLowerCase(locale);
   const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
-  return h('div',{},h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
+  const Field=sdkKit().SearchField;
+  return h('div',{},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:setQuery}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
     matches.length?h('ul',{className:'rt-results'},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button',onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
 }

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const src=f=>fs.readFileSync(path.join(__dirname,'../src',f),'utf8');
-const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','model.js','theme-css.js','picker.js','panel/messages.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
+const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','model.js','theme-css.js','picker.js','panel/messages.js','panel/native-controls.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
 const h=(type,props,...children)=>({type,props:props??{},children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
 const load=(result,env={})=>Function(...Object.keys(env),parts.map(src).join('\n')+'\n'+result)(...Object.values(env));
@@ -48,7 +48,7 @@ test('stripe alpha reads once on Calm paper; decorative hairline is never a text
   assert.equal(worst(d,'light',{stripedRows:false},'tableStripe'),null);
 });
 const pickerEnv=(k,d,extra={})=>({h,draft:d,side:'light',family:d.family,current:d.family==='Current',colorKey:k,roleColor:()=> '#F8F8F8',previousColor:'#224466',hexDraft:null,opacityDraft:null,colorFormat:'HEX',pickState:null,paletteBase:null,hardToRead:[],layoutDraft:{},surfacesFor:()=>[],say(){},closeColor(){},setColorFormat(){},section:(title,c)=>h('header',{},title,c),...extra});
-function picker(env){return nodes(load(src('panel/native-controls.js')+'\n'+src('panel/color-picker.js')+'\nreturn pickerView()',{lucideRotateCCW:[],...env}));}
+function picker(env){return nodes(load(src('panel/color-picker.js')+'\nreturn pickerView()',{lucideRotateCCW:[],...env}));}
 test('picker shows the same 1:1 as the minimum pair, with two labelled swatches',()=>{
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';const tree=picker(pickerEnv('link',d,{hardToRead:['light:link']}));
   assert.deepEqual(tree.find(n=>n.props.id==='ratio').children,['1.00:1']);

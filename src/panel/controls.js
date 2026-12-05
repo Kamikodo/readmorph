@@ -1,5 +1,5 @@
-const button = (label,onClick,disabled=false,className) => h('button',{type:'button',onClick,disabled,className},uiText(label));
-const icon=(size,...paths)=>h('svg',{'aria-hidden':'true',className:'rt-ic',width:size,height:size,viewBox:'0 0 24 24'},paths.map(d=>h('path',{key:d,d})));
+// With a variant the SDK Button draws it; callers without one (the color editor's Fix) keep the plain button.
+const button = (label,onClick,disabled=false,className,variant) => variant?sdkButton({label,onClick,disabled,className,variant}):h('button',{type:'button',onClick,disabled,className},uiText(label));
 const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
 const decimal=v=>v.toFixed(2).replace(/0$/,'');

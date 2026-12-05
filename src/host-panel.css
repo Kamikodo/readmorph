@@ -13,29 +13,30 @@
 .rt-view>.sectionhead{margin-bottom:10px}
   .rt-view>.seg button{min-height:30px}
   .rt-mode-hint{margin:0 0 5px;color:var(--muted)}
-  .native-theme[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
+  .native-theme:not([data-slot])[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
   #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}
   #rt-pane-Layout .rt-layout>.rt-v9-fold[open]{padding-bottom:8px;background:var(--well)}
   #rt-pane-Layout .rt-v9-fold>summary{padding-inline:0;background:transparent}
   .immediate [role=alert]{display:block;margin:6px 0;color:var(--ink)}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
-  .look-name input,.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px}
-  .look-name input{flex:1 1 90px;min-width:0;padding:4px 6px}
+  .look-name input:not([data-slot]),.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--rt-control-radius)}
+  .look-name input{flex:1 1 90px;min-width:0}
+  .look-name input:not([data-slot]){padding:4px 6px}
   .look-name small{flex-basis:100%;font-weight:400}
 .font-picker{position:relative}
   .font-options{position:absolute;right:0;top:100%;z-index:2;width:100%;padding:3px;box-shadow:none}
   .font-options [role=option]{cursor:pointer;text-align:left;padding:4px 6px}
   .font-options [aria-selected=true],.font-options [role=option]:hover{background:var(--active)}
 :scope{-webkit-font-smoothing:auto;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
-  :is(.seg,.rt-sdk-segment) button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
+  .seg button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
   .chat ul{list-style:disc outside}
   .chat li{display:list-item}
   .wide-spacing :is(.question,p,li,h2){letter-spacing:.12em;word-spacing:.16em}
   .wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
-  header>button[aria-haspopup=dialog],header .rt-restore{min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
+  header>button:is([aria-haspopup=dialog],.rt-restore):not([data-slot]){min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:var(--rt-icon-radius)}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch}
 
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
@@ -65,17 +66,13 @@
   .theme .swatch .check{color:inherit}
   .rt-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-block:10px 16px}
   /* Second pixel drawn inside the 1px border so the selected tile's content does not shift. */
-  .rt-tile[aria-pressed=true] .swatch{border-color:var(--ink);outline:1px solid var(--ink);outline-offset:-2px}
+  .rt-tile[aria-pressed=true] .swatch{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-2px}
   .rt-color-row,.role{min-height:35px}
   .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
-  #theme-files input[type=file]+button{border:1px solid var(--muted)}
-  #theme-files input[type=file]+button:not([data-slot]){border-radius:5px;padding:4px 8px}
-  .inspector button:hover,header button:hover{color:var(--ink)}
+  #theme-files input[type=file]+button:not([data-slot]){border:1px solid var(--muted);border-radius:var(--rt-control-radius);padding:4px 8px}
+  :is(.inspector,header) button:not([data-slot]):hover{color:var(--ink)}
   .sectionhead button.new-theme{width:auto;font-size:12px;line-height:28px;padding:0 6px;font-weight:500;text-align:center;color:var(--ink);border-radius:4px}
-  .inspector button.primary{color:#191a1e}
-  .inspector button.primary:disabled{color:#9b9ea6}
-  .foot button.primary{background:var(--ink);color:var(--panel)}
-  .foot button.primary:disabled{background:var(--well);color:var(--muted)}
+  button.primary:not([data-slot]){background:var(--accent);color:var(--dt-primary-foreground,var(--panel))}
 
   header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1500px;margin:auto;padding:6px clamp(10px,1.5cqi,24px);border-bottom:1px solid;border-color:var(--line)}
   header h1{font-size:19px;line-height:1.25}
@@ -94,9 +91,10 @@
   .rt-byline>span:first-child{white-space:nowrap}
   .rt-byline .quiet{font-size:10px;overflow-wrap:anywhere}
   .rt-actions{margin-inline-start:auto;align-items:center}
-  .rt-actions button{min-height:30px}.rt-actions .primary{min-width:57px}
-  .rt-dialog{margin:auto;padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}
-  dialog::backdrop{background:rgb(0 0 0 / .48)}
+  .rt-actions button:not([data-slot]){min-height:30px}.rt-actions .primary:not([data-slot]){min-width:57px}
+  /* Native <dialog>: an SDK Dialog portals out of this scoped style and away from the settings it searches. The skin follows Hermes DialogContent. */
+  .rt-dialog{margin:auto;padding:16px;border:1px solid var(--stroke-nous,var(--line));border-radius:var(--radius-xl,12px);background:var(--ui-chat-bubble-background,var(--panel));box-shadow:var(--shadow-nous,none);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}
+  dialog::backdrop{background:rgb(0 0 0 / .22);backdrop-filter:blur(2px)}
   .rt-dialog-head,.rt-results button{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .rt-dialog-head h2{font-size:16px}.rt-dialog input[type=search]{width:100%;background:var(--ui);color:var(--ink);padding:6px;border:1px solid var(--line)}
   .rt-results{padding:0;list-style:none}.rt-results button{padding:6px 4px;width:100%;text-align:start}.rt-results small{color:var(--muted)}
@@ -129,13 +127,16 @@
   }
   .rt-layout .rt-hint{margin:4px 0 10px;line-height:1.45}
   .setting [role=switch]{flex:none;margin-inline-start:auto}
-  :is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--ink)}
+  :is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--accent)}
   @media(prefers-reduced-motion:reduce){:scope *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   @media(prefers-contrast:more){
     :is(.rt-side,header,.rt-dialog){--muted:var(--ink);--line:var(--ink);--rt-focus:var(--ink)}
   }
   @media(forced-colors:active){
     .rt-tabs button.active,.native-theme[aria-pressed=true]::before{border-color:Highlight}
+    .native-theme[data-slot][aria-pressed=true]{outline:1px solid Highlight}
+    /* The SDK marks the chosen segment with fill and shadow only, which forced colors drop. */
+    .rt-sdk-segment button[aria-pressed=true]{text-decoration:underline;text-underline-offset:.2em}
     .rt-tile[aria-pressed=true] .swatch{border-color:Highlight;outline-color:Highlight}
     :is(.popover,.look-name,.rt-color-fields) input[aria-invalid=true]{border:2px dashed CanvasText}
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
