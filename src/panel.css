@@ -125,19 +125,6 @@
   .rt-color-row>.rt-color-layer{flex-basis:100%}
   .rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}
   .rt-preview-workspace > #rt-preview{flex:1;min-height:0}
-  .rt-preview-bar{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
-  .rt-preview-bar :is(button,select){min-height:30px;padding:3px 7px;border-radius:5px}
-  /* Only the fill changes while held, so the button keeps its width. No long-press menu or text selection on touch. */
-  .rt-compare-hold{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
-  /* Same 1px border in every state, so the width never changes; only fill and ink do. No long-press menu or text selection on touch. */
-  .rt-preview-bar .rt-compare-toggle{border:1px solid var(--line);background:var(--well);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  .rt-preview-bar .rt-compare-toggle:hover:not(:disabled){border-color:var(--muted)}
-  .rt-preview-bar .rt-compare-toggle[aria-pressed=true]{background:var(--active);border-color:var(--muted)}
-  .rt-preview-bar .rt-compare-toggle:disabled{border-color:transparent;background:none;color:var(--muted)}
-  /* The hidden copy of the label reserves the tag's width, so showing it moves nothing. */
-  .rt-saved-tag{display:inline-grid;color:var(--ink);font-size:12px;font-weight:550}
-  .rt-saved-tag>*,.rt-saved-tag::after{grid-area:1/1}
-  .rt-saved-tag::after{content:attr(data-label);visibility:hidden}
   /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
   .rt-side{top:16px}
