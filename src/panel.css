@@ -37,13 +37,7 @@
   .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
   /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
   :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}
-  .picker-area{margin:8px 0 12px}
   .rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}
-  .opacity-row{display:flex;align-items:center;gap:6px;font-size:12px}
-  .opacity-strip{flex:1;min-width:35px;background:linear-gradient(to right,transparent,var(--overlay)),var(--checks)}
-  .opacity-row input[type=number]{flex:none;width:4.5em;text-align:end}
-  .opacity-row:has(:disabled) .opacity-strip{opacity:.5}
-  .contrast{font-size:11px;display:flex;justify-content:space-between;margin-top:9px;gap:6px}
   .hint{font-size:11px;line-height:1.45;margin:3px 0 10px}
   .pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}
   .pane::-webkit-scrollbar{width:3px}
@@ -87,7 +81,6 @@
   .inline-looks #savedList:empty{display:none}
   .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin:12px 0}
   .readability button{border-bottom:1px solid #777;font-size:11px}
-  .contrast #ratio{margin-left:auto}
   .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px;margin-top:12px}
   .rt-lowest :is(h3,p){margin:0;font-size:inherit}
   .rt-lowest p{grid-row:2;grid-column:1/-1;color:var(--muted)}
@@ -99,13 +92,6 @@
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
   /* The unit sits 4px away: keep the 2px ring clear of it. */
   .numeric>input:focus-visible{outline-offset:0}
-  .popover .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
-  .popover #closePicker{order:-1}
-  .popover #roleName{flex:1;font-size:13px;font-weight:500}
-  .popover .hexrow{margin-top:12px}
-  .popover .contrast{margin-top:12px}
-  .popover .rt-hue-strip{margin-block:12px 16px}
-  .popover #contrastHint{font-size:11px}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .rt-hint{display:block;color:var(--muted);font-size:11px}
   .range input[type=number]{appearance:textfield}

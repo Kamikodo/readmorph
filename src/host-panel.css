@@ -28,11 +28,7 @@
   .preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}
   .preview .examples span{border-radius:3px}
   header button .rt-ic{display:block;width:16px;height:16px;margin:auto}
-  .rt-picker-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px;text-align:center}
-  .rt-picker-swatches .rt-checker{display:block;width:100%;height:32px;border:1px solid var(--line);border-radius:5px}
-  .rt-picker-swatches small{display:block;color:var(--muted);margin-top:3px}
   :is(.popover .hexrow,.popover .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
-  .popover #hexError{color:var(--dt-destructive,CanvasText)}
   .role,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}
