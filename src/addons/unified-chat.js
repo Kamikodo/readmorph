@@ -147,7 +147,8 @@ function createUnifiedChat(host, ctx) {
     if(reading && Object.values(prefs).some(v=>v===true)) reading.configure(prefs);
     else {reading?.dispose();reading=null;attachReading();}
   }
-  function dispose(){if(dead)return;dead=true;directory?.disconnect();detach();for(const stop of stops)stop();memory=null;}
+  // A host listen() may return no function or a stop that throws; the other stops still run, then the first error is thrown.
+  function dispose(){if(dead)return;dead=true;directory?.disconnect();detach();let failure;for(const stop of stops)if(typeof stop==='function')try{stop();}catch(e){failure??=e;}memory=null;if(failure)throw failure;}
   if(doc && win) {
     for(const name of ['focusedStoredSessionId','focusedSessionId','focusedSessionOwner','activeSessionId','busy','busyBySession']) {
       const atom=state[name], changed=name==='busyBySession' || name==='busy' ? ()=>{if(busy()!==wasBusy)update();} : update;

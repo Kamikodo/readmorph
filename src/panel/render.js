@@ -26,7 +26,7 @@
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):blocker&&!localBlocker?blocker:restoredNow?uiText('Restored'):deletedNow||(savedNow||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||(dirty?uiText(readingEnabled?'Unsaved changes':'Readmorph is off, so Save cannot apply changes.'):'');
       const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode);
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,refreshLooks:async()=>setStore(showRecords(await lookStore.read())),showRecords,
+      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,
         themes,typography,layoutView,colorsView,pickerView,colorKey,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,root,comparing,setComparing,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,

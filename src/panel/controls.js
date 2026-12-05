@@ -41,7 +41,6 @@ const focusIn=selector=>globalThis.document?.querySelector?.('.rt-panel '+select
 const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.activeElement;if(!a||a===doc.body||!a.isConnected)doc?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});});
 // A click with detail 0 came from Enter, Space or assistive technology rather than a pointer.
 const byKeys=e=>e?.detail===0;
-let sideTimer;
 // The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
 const DAMAGED='\u0000damaged';
 const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.log(greeting);';
@@ -49,8 +48,3 @@ const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.
 const replyIcons=[['M15 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9','M12 12v3'],['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z','M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],['M2 10v3','M6 6v11','M10 3v18','M14 8v7','M18 5v13','M22 10v3'],['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8','M21 3v5h-5','M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16','M8 16H3v5']];
 // The preview's sample menu stays hidden (panel.css); pressing its switch shows it for 1.5 seconds, and each press starts the time again.
 const flashMenu=()=>globalThis.document?.querySelector?.('[data-okuma-preview] .rt-menu')?.animate?.({visibility:['visible','visible']},{duration:1500});
-function measurePreviewHead(head){
-  if(!head)return;
-  const wrap=head.closest('.aui-md-table'),sync=()=>wrap.style.setProperty('--rt-head-height',head.getBoundingClientRect().height+'px');
-  sync();const observer=new ResizeObserver(sync);observer.observe(head);return ()=>observer.disconnect();
-}
