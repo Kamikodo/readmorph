@@ -84,13 +84,18 @@ function defaults(family, mode) {
 }
 
 // Both modes must pass validation before these styles can be applied to the desktop.
-function css(scope, value) {
+function colorsOf(value) {
   const colors = {};
   for (const field of roleKeys) {
     const color = value?.[field];
     if (!isHex(color)) throw new TypeError(formatMessage(field));
     colors[field] = color;
   }
+  return colors;
+}
+const css = (scope, value) => layer(scope, colorsOf(value));
+// The layered rules alone; colors are taken as given (a validated hex, or a var() that stands for one).
+function layer(scope, colors) {
   const s = `:is(${scope})`, headings = 'h1, h2, h3, h4, h5, h6', bold = 'strong, b, span[data-streamdown="strong"]';
   return `@layer okuma-yazi-renkleri {
 ${s} :is(${headings}):not(pre *),
@@ -102,7 +107,7 @@ ${s} a:any-link :is(${headings}, ${bold}, code):not(pre *) { color: ${colors.lin
 }`;
 }
 
-const yaziRenkleri = Object.freeze({ fields, guide, defaults, validate, css });
+const yaziRenkleri = Object.freeze({ fields, guide, defaults, validate, css, colorsOf, layer });
 
 return yaziRenkleri;
 })();
@@ -294,31 +299,32 @@ const rtSurface = '[data-chat-surface]';
 // shortcut: a host attribute that was already empty before the addon wrote to it goes too; track the elements written to if that ever matters.
 const rtDropEmpty = (el, name) => { if (el.getAttribute(name) === '') el.removeAttribute(name); };
 function rtSweeps(doc, skip, sweep) {
-  const win = doc.defaultView, pending = new Set();
+  const win = doc.defaultView, pending = new Map();
   const user = "[data-slot='aui_user-message-root']";
   let frame = 0;
   const flush = () => {
     frame = 0;
-    for (const root of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root);
+    for (const [root, streamed] of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root, streamed);
     pending.clear();
   };
-  const add = root => {
-    pending.add(root);
+  // streamed: queued only by nodes added or removed inside the row (a stream); one other cause makes the sweep a full one.
+  const add = (root, streamed = false) => {
+    pending.set(root, streamed && pending.get(root) !== false);
     if (!frame) frame = win.requestAnimationFrame(flush);
   };
-  const all = () => doc.querySelectorAll(rtSurface).forEach(add);
+  const all = () => doc.querySelectorAll(rtSurface).forEach(el => add(el));
   const change = r => {
     const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
     if (!el || el.closest(skip)) return;
     const surface = el.closest(rtSurface);
     if (!surface) {
       for (const node of r.addedNodes) if (node.nodeType === 1) {
-        if (node.matches(rtSurface)) add(node); else node.querySelectorAll(rtSurface).forEach(add);
+        if (node.matches(rtSurface)) add(node); else node.querySelectorAll(rtSurface).forEach(el => add(el));
       }
       return;
     }
     const row = el.closest(`.aui-md, ${user}`);
-    add(row || surface);
+    add(row || surface, r.type === 'childList' && Boolean(row?.matches('.aui-md')));
     // Auto-prompt visibility depends on the image in either neighbouring user row.
     if (row?.matches(user)) for (const n of [row.previousElementSibling,row.nextElementSibling]) if (n?.matches(user)) add(n);
   };
@@ -689,7 +695,7 @@ const attach = (doc, insert) => {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
   const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
-  const sweep = scope => {
+  const sweep = (scope, streamed) => {
     scope.querySelectorAll('.composer-human-message').forEach(el => {
       // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
       const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
@@ -754,17 +760,28 @@ const attach = (doc, insert) => {
       replies.get(md).push(card);
     });
     replies.forEach((cards, md) => {
-      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|');
-      if (codeKeys.get(md) === key) return;
-      codeKeys.set(md, key);
-      md.style.removeProperty(CODE_W);
-      if (key) md.style.setProperty(CODE_W, Math.ceil(Math.max(...cards.map(c => c.getBoundingClientRect().width))) + 'px');
+      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
+      if (was?.key === key) return;
+      // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
+      // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
+      // Any other trigger (resize, html style, a style sheet or html attribute change, a header change) takes the width off and measures afresh.
+      const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
+      const kept = streamed === true && key && was?.gen === styleGen && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
+      if (!kept) md.style.removeProperty(CODE_W);
+      let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
+      if (key) for (const c of cards) { const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
+      codeKeys.set(md, { key, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
+      if (key && md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
     });
   };
+  // Bumped by any change to <head> (style sheets: settings, looks, theme) or to html's attributes other than style (theme, color mode).
+  let styleGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
-    if (r.target === doc.documentElement) scans.all(); else scans.change(r);
+    if (r.target === doc.documentElement && r.attributeName === 'style') scans.all();
+    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) styleGen++;
+    else scans.change(r);
   }});
   // error does not bubble; listen in the capture phase.
   const onError = e => { const t = e.target; if (t instanceof win.HTMLImageElement && t.closest(rtSurface) && t.matches(THUMB)) hideHolder(t); };
@@ -850,7 +867,8 @@ const attach = (doc, insert) => {
   doc.querySelectorAll(rtSurface).forEach(sweep);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
-  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['style'] });
+  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true });
+  if (doc.head) mo.observe(doc.head, { childList: true, subtree: true, characterData: true, attributes: true });
   win.addEventListener?.('resize', scans.all);
   return () => {
     stopped = true;
@@ -903,17 +921,19 @@ const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
 
 // root is the theme scope (":scope.dark", "[data-okuma-preview]"); text is the selector the text-role rules use,
 // so the bold-line rule outranks the Bold color inside the same layer.
-function css(root, p, text = `${root} ${MD}`) {
+// layered false leaves the layer block out: a theme's block lives in the plugin's own sheet (theme-css textLayerCSS), with var() colors.
+function css(root, p, text = `${root} ${MD}`, layered = true) {
   const r = p.textRoles;
-  return `@layer okuma-yazi-renkleri {
-:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${r.heading} !important; }
-:is(${text}) th { background: ${p.surface} !important; }
-:is(${text}) [data-rt-table-tools] button { background: ${p.surface} !important; }
-}
-${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
+  return `${layered ? layer(text, r.heading, p.surface) + '\n' : ''}${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
 ${root} [data-chat-surface] .rt-j-punct { color: ${p.muted} !important; }
 ${root} [data-chat-surface] .rt-j-comment { color: ${p.muted} !important; font-style: italic; }${p.codeColors === false ? '' : '\n' + code(root, p)}`;
 }
+
+const layer = (text, heading, surface) => `@layer okuma-yazi-renkleri {
+:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${heading} !important; }
+:is(${text}) th { background: ${surface} !important; }
+:is(${text}) [data-rt-table-tools] button { background: ${surface} !important; }
+}`;
 
 // Tables in any theme: header text in the heading color, hairlines in a pale tone of the text color, 5% of the text color
 // on every second row (a soft stripe the user chose over the former 2%). Hermes draws no line between rows, so each body row gets one above it; the frame, the header and the preview's cells take the same tone.
@@ -1126,7 +1146,7 @@ function attach(doc, themed = () => true) {
   };
 }
 
-const renkEkleri = Object.freeze({ css, tables, attach, jsonTokens, isBoldHead, boldLabel });
+const renkEkleri = Object.freeze({ css, layer, tables, attach, jsonTokens, isBoldHead, boldLabel });
 
 return renkEkleri;
 })();
@@ -2170,14 +2190,18 @@ ${root} [data-chat-surface] .aui-md li.task-list-item {list-style:none}\n`;
 const fixedGraphite = (d, side) => { const p = d[side], g = d.family === 'Graphite Gray' && themePart('Graphite Gray', side);
   return !!g && [...roles,'error'].every(k => p[k] === g[k]) && Object.keys(g.textRoles).every(k => p.textRoles?.[k] === g.textRoles[k]) && !['highlight','selection','focus'].some(k => k in p); };
 // side: 'light' or 'dark' when that mode shows the fixed Graphite colors; their selection tone replaces the solid one and dark keeps its own table colors.
-const textCSS = (root, p, side) => yaziRenkleri.css(textScope(root), p.textRoles)+'\n'+renkEkleri.css(root, p, textScope(root))+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
+// A theme's own text-role rules are var() colors in the plugin's layer sheet (textLayerCSS); the theme sets the vars. The preview keeps its rules inline.
+const layerVar = k => `--rt-yr-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`;
+const layerVars = Object.fromEntries([...Object.keys(yaziRenkleri.fields), 'surface'].map(k => [k, `var(${layerVar(k)})`]));
+const textLayer = (root, p, own) => own ? `${root} {${Object.entries({...yaziRenkleri.colorsOf(p.textRoles), surface:p.surface}).map(([k, v]) => `${layerVar(k)}:${v}`).join(';')}}` : yaziRenkleri.css(textScope(root), p.textRoles);
+const textCSS = (root, p, side, own) => textLayer(root, p, own)+'\n'+renkEkleri.css(root, p, textScope(root), !own)+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
   // A stripe on an alert box's left in the color Hermes gives that alert's title (each kind has its own light and dark tint).
   +`${root} [data-chat-surface] [data-slot="aui_markdown-alert"] {position:relative;overflow:hidden;padding-inline-start:calc(0.75rem + 0.3em)}\n${root} [data-chat-surface] [data-slot="aui_markdown-alert"] > :first-child::before {content:"";position:absolute;inset-block:0;inset-inline-start:0;width:0.3em;background:currentColor}\n`
   // The user's bubble is the chat ground with a share of the text color, so it stands apart on every palette (Hermes' own mix lands on the ground on some). Fixed Graphite's rule below comes later and wins.
   +`${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] {--dt-user-bubble: color-mix(in srgb, color-mix(in srgb, ${p.text} ${isDark(p.bg)?10:8}%, var(--ui-chat-surface-background)) var(--user-bubble-keep, 100%), transparent)}\n`
   +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} [data-chat-surface] ::selection {background:${p.selection??p.accent};color:${legibleInk(p.selection??p.accent)}}`);
 const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGraphite(d, side) && side;
-  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
+  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed, wholeApp) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
   // The table and pinned cell share an opaque underlay; the chosen stripe paints once on each.
   if(p.tableStripe?.length===9){const {ground,rowInk}=palettePaint(p,d.family,side),table=`${root} [data-chat-surface] .aui-md-table`;
     css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
@@ -2190,6 +2214,11 @@ const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLay
 const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
 // SDK Select and Popover content can be portalled past the panel. Exclude their owned roots too.
 const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-layer`;
+// Chrome rebuilds its cascade-layer map, every font and the whole page layout whenever a sheet that holds a layer changes, and Hermes rewrites a
+// theme's customCSS on every switch. So the layered rules of this plugin's themes sit once in a sheet of its own that never changes, for the given theme names.
+const textLayerCSS = names => `@scope (:root:is(${names.map(n => `[data-hermes-theme="${n}"]`).join(', ')})) to (${panelBoundaries}) {
+${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(root), layerVars) + '\n' + renkEkleri.layer(textScope(root), layerVars.heading, layerVars.surface)).join('\n')}
+}`;
 const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
 ${groupsCSS(':where(:scope)', value)}
@@ -3222,6 +3251,8 @@ export default {
       if (inheritedType) data.typography={...inheritedType,...data.typography};
       return ctx.register({id:slot,area:THEMES_AREA,data});
     };
+    // The text-role layer of every theme publish() registers (textLayerCSS): one sheet for this register(), on or off, removed by cleanup.
+    if(globalThis.document?.head){const sheet=globalThis.document.createElement('style');sheet.id=nameOf('yazi-katmani');sheet.textContent=textLayerCSS(['grafit','a','b'].map(nameOf));ownSheets[sheet.id]=globalThis.document.head.appendChild(sheet);}
     // Hermes' own theme list offers the same Graphite the panel's card applies.
     publish('grafit',preset('Graphite Gray'));
     let applied = !appearanceProtected()&&storage.get('uygulanan',null), removeApplied;
