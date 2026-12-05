@@ -272,7 +272,6 @@ const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
 const keepRow=r=>sound(r)||dataObject(r)&&(!dataKeys(r,['id','name','draft','layout'])||dataObject(r.draft)&&!storedDraftFieldsOK(r.draft)||dataObject(r.layout)&&!dataKeys(r.layout,Object.keys(layoutDefaults)));
 const removeDamaged=raw=>Array.isArray(raw)?raw.filter(keepRow):[];
 const hasDamaged=raw=>Array.isArray(raw)&&!raw.every(keepRow);
-function updateRecord(raw,name,draft){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.map((r,i)=>i===at?{...r,draft}:r);}
 const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
 function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}
 const previewRoot = '[data-okuma-preview]';
