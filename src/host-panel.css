@@ -13,13 +13,11 @@
 .rt-view>.sectionhead{margin-bottom:10px}
   .rt-view>.seg button{min-height:30px}
   .rt-mode-hint{margin:0 0 5px;color:var(--muted)}
-  .native-theme::before{box-sizing:border-box;width:14px;height:14px;border-color:var(--muted)}
   .native-theme[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
   #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}
   #rt-pane-Layout .rt-layout>.rt-v9-fold[open]{padding-bottom:8px;background:var(--well)}
   #rt-pane-Layout .rt-v9-fold>summary{padding-inline:0;background:transparent}
-  .layout-reset{border-top:1px solid var(--line);padding-top:9px;margin-top:14px}
   .immediate [role=alert]{display:block;margin:6px 0;color:var(--ink)}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
   .look-name input,.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px}
@@ -62,12 +60,11 @@
   #picker #hexError{color:var(--dt-destructive,CanvasText)}
   .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
-  .seg button:is(.active,[aria-pressed=true]){background:var(--active)}
+  .seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}
   .rt-v9-fold,header{border-color:var(--line)}
   .tabs button.active{border-color:var(--accent)}
   .theme .swatch .check{color:inherit}
-  .rt-tiles{gap:10px 8px;margin-block:10px 16px}
-  .rt-tile .swatch{height:48px;border-color:var(--line);border-radius:6px}
+  .rt-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-block:10px 16px}
   .rt-tile[aria-pressed=true] .swatch{border:2px solid var(--ink)}
   .rt-color-row,.role{min-height:35px}
   .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
