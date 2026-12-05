@@ -137,11 +137,6 @@
   .rt-layout .rt-hint{margin:4px 0 10px;line-height:1.45}
   .setting [role=switch]{flex:none;margin-inline-start:auto}
   :is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--ink)}
-  .switch{width:36px;height:20px;background:var(--well);border-color:var(--muted)}
-  .switch:after{inset:50% auto auto 2px;transform:translateY(-50%);width:14px;height:14px;background:var(--muted)}
-  .switch[aria-checked=true]:after{left:auto;right:2px}
-  :is(header,.rt-side) .switch[aria-checked=true]{background:var(--ink);border-color:var(--ink)}
-  :is(header,.rt-side) .switch[aria-checked=true]:after{background:var(--panel)}
   @media(prefers-reduced-motion:reduce){:scope *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   @media(prefers-contrast:more){
     :is(.rt-side,header,.rt-dialog){--muted:var(--ink);--line:var(--ink);--rt-focus:var(--ink)}
@@ -153,7 +148,7 @@
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
     .range input[type=range]{appearance:auto;accent-color:auto}
     .range input[type=range]::-webkit-slider-thumb{appearance:auto}
-    [data-slot=switch-thumb],.switch:after{border:1px solid ButtonText}
+    [data-slot=switch-thumb]{border:1px solid ButtonText}
   }
 }
 @media(forced-colors:none){
@@ -163,7 +158,6 @@
       & .setting:not(:has(:disabled)),& .range:not(:has(:disabled)) .labels{color:var(--rt-setting-ink)}
       & .layout-reset button:not(:hover,:focus-visible){color:var(--muted)}
       & .setting [role=switch][aria-checked=false]:enabled{border-color:var(--rt-setting-ink)}
-      & .switch[aria-checked=false]:enabled::after{background:var(--rt-setting-ink)}
     }
   }
 }
