@@ -5,7 +5,8 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   const T=unifiedReadingText, values=draft.unified||{};
   const put=(key,value)=>change('unified',{...values,[key]:value});
   const toggle=(key,en,tr)=>ui.switch({label:T(en,tr),checked:values[key]===true,onChange:checked=>put(key,checked)});
-  const reset=()=>{const next={...values};for(const key of reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'])delete next[key];change('unified',next);};
+  const keys=reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'];
+  const reset=()=>{const next={...values};for(const key of keys)delete next[key];change('unified',next);};
   const note=(en,tr)=>h('p',{className:'rt-hint'},T(en,tr));
   const section=(key,...children)=>h('section',{key},...children);
   return h('div',{className:'rt-layout'},reading?[
@@ -21,5 +22,5 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   ]:h('div',{},toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
     ui.switch({label:T('Completion announcement','Bitiş duyurusu'),checked:values.announce===true,onChange:on=>put('announce',on),describedBy:'rt-completion-note'}),
     h('p',{className:'rt-hint',id:'rt-completion-note'},T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))),
-    h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),onClick:reset})));
+    h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:reading&&!keys.some(k=>Object.hasOwn(values,k)),onClick:reset})));
 }
