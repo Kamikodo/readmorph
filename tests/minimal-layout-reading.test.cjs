@@ -22,13 +22,14 @@ for(const lang of ['en','tr'])test('Layout: complete, unique control groups and 
   A.deepEqual(sections.slice(5).map(n=>n.props.label),lang==='tr'?['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']:['Corners & borders','Shadows','Scrollbar']);
   const switches=tree.filter(n=>n.tag==='switch'),byLabel=l=>switches.find(n=>n.props.label===l);
   const legacy=key=>({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??key,names=groups.map(g=>legacy(g.key));
-  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,1,key);
+  // Chat scrollbar needs sidebar styling, which is off here: hidden, not disabled.
+  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,key==='chatScrollbar'?0:1,key);
   A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='switch'&&names.includes(n.props.label)).map(n=>n.props.label)),
-    [['messageBubble','composer','smallImages','replyFooter'],['wrapCode'],['tableLines','stripedRows','tableCopy','wideTables'],['Sidebar styling','Menus & dialogs'],[],['roundedRoomy'],[],['Chat scrollbar']]);
+    [['messageBubble','composer','smallImages','replyFooter'],['wrapCode'],['tableLines','stripedRows','tableCopy','wideTables'],['Sidebar styling','Menus & dialogs'],[],['roundedRoomy'],[],[]]);
   A.ok(walk(sections[4]).some(n=>n.props.label==='Content spacing'));
   A.equal(tree.filter(n=>n.tag===env.ShortAnswers).length,1);A.ok(!sections.some(s=>walk(s).some(n=>n.tag===env.ShortAnswers)));
   A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,0,0,2,3,3,3]);
-  A.ok(byLabel('Chat scrollbar').props.disabled);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
+  A.equal(byLabel('Chat scrollbar'),undefined);A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
   tree.find(n=>n.tag==='range'&&n.props.label===(lang==='tr'?'Köşe yarıçapı':'Corner radius')).props.onChange(17);
   A.deepEqual(draft.unified,{radius:17,nav:true,scrollWidth:10,trackVisible:true});
   for(const label of ['Reset layout','Disable Codex style'])A.equal(tree.filter(n=>n.props.label===label).length,1);

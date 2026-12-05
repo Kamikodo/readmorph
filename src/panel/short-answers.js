@@ -39,8 +39,8 @@
     function ShortAnswers({state}){
       const t=useShortText('okuma-temasi'), label=t('shortAnswers');
 
-      const caption=h('span',{},label,h('small',{id:'rt-short-hint',className:'rt-hint'},t('shortHint')));
-      if(state.enabled===null||state.error)return h('div',{},h('div',{className:'rt-switch'},caption,h('span',{role:'status'},t(state.busy?'reading':'unknown'))),
+      const caption=h('span',{className:'rt-setting-label'},label,h('small',{id:'rt-short-hint',className:'rt-setting-hint'},t('shortHint')));
+      if(state.enabled===null||state.error)return h('div',{},h('div',{className:'setting'},caption,h('span',{role:'status'},t(state.busy?'reading':'unknown'))),
         state.error&&h('span',{role:'alert'},t(state.error)),state.error&&button(t('retry'),()=>syncShort(),false,'rt-outline','outline'));
       return h('label',{className:'setting'},caption,nativeSwitch(h,{label,describedBy:'rt-short-hint',checked:state.enabled,busy:state.busy,onChange:()=>syncShort(true)}));
     }

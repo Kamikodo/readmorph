@@ -14,8 +14,9 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
   const set=(key,value)=>update({[key]:value});
   const reset=(keys,label)=>ui.button({label,className:'rt-geometry-reset',disabled:!has(keys),onClick:()=>update({},keys)});
   const group=(id,label,...children)=>ui.group({id:'layout-'+id,label,children,open:id==='chat'});
-  const legacy=key=>ui.switch({label:({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??t(key),
-    checked:layoutDraft[key],disabled:key==='chatScrollbar'&&!layoutDraft.sidebarEdges,
+  // Chat scrollbar only works with sidebar styling: hidden while that is off, its value kept.
+  const legacy=key=>!(key==='chatScrollbar'&&!layoutDraft.sidebarEdges)&&ui.switch({label:({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??t(key),
+    checked:layoutDraft[key],
     onChange:on=>{say('');setLayoutDraft(l=>({...l,[key]:on}));}});
   const field=(key,label,control)=>{
     const name=text('Reset: ','Sıfırla: ')+label;
@@ -29,7 +30,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
     const label=text(en,turkish);return field(key,label,ui.color({label,value:v[key]??g.colors[key],onChange:hex=>set(key,hex)}));
   }
   const options=rows=>rows.map(([value,en,turkish])=>({value,label:text(en,turkish)}));
-  const presets=(name,label,value,rows,onChange)=>h('div',{className:'rt-'+name+'-presets'},ui.segment({label,value,options:options(rows),onChange}));
+  const presets=(name,shown,label,value,rows,onChange)=>h('div',{className:'setting rt-'+name+'-presets'},shown,ui.segment({label,value,options:options(rows),onChange}));
   const spacing=[[6,12,'Compact','Sıkı'],[12,20,'Default','Varsayılan'],[16,26,'Comfortable','Rahat'],[20,32,'Spacious','Ferah']];
   const vis=text('Visibility','Görünürlük'), track=text('Show track','Rayı göster'), advanced=has(g.scrollKeys);
   return h('div',{className:'rt-layout'},
@@ -40,11 +41,11 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
     group('spacing','Spacing',
       h('div',{className:'setting'},uiText('Content spacing'),ui.segment({label:'Content spacing',value:layout.spacing,
         options:spacings.map(([value,label])=>({value,label})),onChange:n=>changeLayout('spacing',n)})),
-      presets('density',text('Interface density presets','Arayüz yoğunluğu seçenekleri'),spacing.find(([i,o])=>(v.inner??g.ranges.inner[3])===i&&(v.outer??g.ranges.outer[3])===o)?.[0],
+      presets('density',text('Density','Yoğunluk'),text('Interface density presets','Arayüz yoğunluğu seçenekleri'),spacing.find(([i,o])=>(v.inner??g.ranges.inner[3])===i&&(v.outer??g.ranges.outer[3])===o)?.[0],
         spacing.map(([i,,en,turkish])=>[i,en,turkish]),inner=>{const pair=spacing.find(([i])=>inner===i);if(pair)update({inner,outer:pair[1]});}),
       range('inner','Padding','İç boşluk'),range('outer','Outer spacing','Dış boşluk'),reset(density,text('Reset spacing','Aralığı sıfırla'))),
     group('corners-borders',text('Corners & borders','Köşeler ve kenarlıklar'),legacy('roundedRoomy'),
-      presets('geometry',text('Corner radius presets','Köşe yarıçapı seçenekleri'),v.radius??'original',
+      presets('geometry',text('Corners','Köşeler'),text('Corner radius presets','Köşe yarıçapı seçenekleri'),v.radius??'original',
         [['original','Original','Özgün'],[0,'Square','Kare'],[6,'Soft','Yumuşak'],[14,'Rounded','Yuvarlak']],n=>n==='original'?update({},['radius']):set('radius',n)),
       range('radius','Corner radius','Köşe yarıçapı'),range('borderWidth','Border width','Kenarlık kalınlığı'),color('borderColor','Border color','Kenarlık rengi'),range('borderOpacity','Border opacity','Kenarlık opaklığı'),reset(border,text('Reset border','Kenarlığı sıfırla'))),
     group('shadows',text('Shadows','Gölgeler'),range('shadowBlur','Shadow blur','Gölge bulanıklığı'),range('shadowDistance','Shadow distance','Gölge mesafesi'),range('shadowOpacity','Shadow opacity','Gölge opaklığı'),reset(shadow,text('Reset shadow','Gölgeyi sıfırla'))),
@@ -56,8 +57,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),
-    h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal'&&!has(owned),
-      onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');update({},owned);}})),
-    h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),
-    h('div',{className:'immediate'},shortAnswers));
+    h('div',{className:'immediate'},shortAnswers),
+    h('div',{className:'layout-reset'},h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal'&&!has(owned),
+      onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');update({},owned);}})));
 }
