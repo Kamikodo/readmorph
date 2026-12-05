@@ -1,2 +1,26 @@
 @scope (.rt-panel){
+  /* Role list: three groups under the shared section head, one two-column grid of equal rows. */
+  .color-group{margin:0 0 var(--rt-space-4)}
+  .color-group h3{margin:0;font:inherit;color:inherit}
+  /* Rows bleed by their own padding so every swatch lines up with the group heading. */
+  .rolegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--rt-space-2);margin-inline:calc(-1 * var(--rt-space-2))}
+  .role{display:flex;align-items:center;gap:var(--rt-space-2);min-width:0;min-height:var(--rt-row-height);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);text-align:start;font-size:var(--rt-text-md);color:var(--rt-text);background:none}
+  .role:hover{background:var(--rt-hover)}
+  /* Focus returns here when the editor closes, so the last edited role stays marked. */
+  .role:focus{background:var(--rt-selected)}
+  .role:focus-visible{outline:2px solid var(--rt-focus);outline-offset:-2px}
+  .role .color-dot{width:var(--rt-icon-size);height:var(--rt-icon-size)}
+
+  /* Contrast: an optional warning row with Fix all, then the lowest pair in two rows. */
+  .rt-colors>.setting{margin-bottom:var(--rt-space-2)}
+  .readability{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-row-height);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--rt-space-3);row-gap:var(--rt-space-1);padding-block:var(--rt-space-1);font-size:var(--rt-text-sm)}
+  .rt-lowest h3{margin:0;font:inherit;color:var(--rt-text-muted)}
+  .rt-lowest p{margin:0;min-width:0;grid-row:2;font-size:var(--rt-text-md);color:var(--rt-text);overflow-wrap:anywhere}
+  .rt-lowest>:last-child:not(p){grid-row:2}
+  .rt-contrast-level{padding-inline:var(--rt-space-2);font-size:var(--rt-text-xs);font-weight:600;color:var(--rt-text-muted)}
+  .rt-contrast-level[data-pass=false]{color:var(--dt-destructive,CanvasText)}
+  :is(.readability,.rt-lowest) button{display:inline-flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);font-size:var(--rt-text-sm);font-weight:550;color:var(--rt-text);background:none;white-space:nowrap}
+  :is(.readability,.rt-lowest) button:hover{background:var(--rt-hover)}
+  :is(.readability,.rt-lowest) button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
 }

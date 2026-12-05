@@ -32,9 +32,6 @@
   .rt-byline,.rt-actions{flex-wrap:wrap}
   .rt-byline [data-save-error]{color:var(--dt-destructive,CanvasText)}
   .primary:not([data-slot]){font-weight:550;padding:5px 14px;border-radius:var(--rt-control-radius)}
-  .color-group h3{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 7px;display:flex;align-items:center;justify-content:space-between}
-  .rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}
-  .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
   /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
   :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}
   .rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}
@@ -79,15 +76,9 @@
   .personal-card .check{top:auto;bottom:4px}
   .inline-looks #savedList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
   .inline-looks #savedList:empty{display:none}
-  .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin:12px 0}
-  .readability button{border-bottom:1px solid #777;font-size:11px}
-  .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px;margin-top:12px}
-  .rt-lowest :is(h3,p){margin:0;font-size:inherit}
-  .rt-lowest p{grid-row:2;grid-column:1/-1;color:var(--muted)}
   #layout .hint{font-size:11px}
   .native-theme:not([data-slot])::before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid var(--muted);border-radius:50%;flex:none}
   .native-theme:not([data-slot]):hover{color:var(--ink);background:var(--well)}
-  .color-group{margin:7px 0 14px}
   .theme .check svg{width:14px;height:14px;stroke-width:2.2}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
   /* The unit sits 4px away: keep the 2px ring clear of it. */
