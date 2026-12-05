@@ -155,3 +155,5 @@
     }
   }
 }
+/* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
+:root[data-shell='portal'] .rt-panel>header>h1{display:none}
