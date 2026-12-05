@@ -1,2 +1,10 @@
 @scope (.rt-panel){
+  /* Reading + Accessibility: shared setting rows; only the shortcut list is local. */
+  .rt-reading .rt-v9-fold .rt-hint{margin:0 0 var(--rt-space-2);font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
+  .rt-reading .rt-v9-fold .rt-hint:last-child{margin:var(--rt-space-2) 0 0}
+  .rt-keys{display:grid;margin:0;padding:0;list-style:none}
+  .rt-keys>li{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-hit);font-size:var(--rt-text-sm);color:var(--rt-text)}
+  .rt-key-combo{display:inline-flex;align-items:center;gap:var(--rt-space-1);flex:none}
+  .rt-key-or{font-size:var(--rt-text-xs);color:var(--rt-text-faint)}
+  .rt-keys kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 var(--rt-space-1);box-sizing:border-box;border:1px solid var(--rt-divider);border-radius:var(--rt-radius-icon);font-family:inherit;font-size:var(--rt-text-xs);font-weight:500;line-height:1;color:var(--rt-text-muted)}
 }
