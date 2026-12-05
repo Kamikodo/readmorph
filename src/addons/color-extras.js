@@ -27,17 +27,19 @@ const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
 
 // root is the theme scope (":scope.dark", "[data-okuma-preview]"); text is the selector the text-role rules use,
 // so the bold-line rule outranks the Bold color inside the same layer.
-function css(root, p, text = `${root} ${MD}`) {
+// layered false leaves the layer block out: a theme's block lives in the plugin's own sheet (theme-css textLayerCSS), with var() colors.
+function css(root, p, text = `${root} ${MD}`, layered = true) {
   const r = p.textRoles;
-  return `@layer okuma-yazi-renkleri {
-:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${r.heading} !important; }
-:is(${text}) th { background: ${p.surface} !important; }
-:is(${text}) [data-rt-table-tools] button { background: ${p.surface} !important; }
-}
-${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
+  return `${layered ? layer(text, r.heading, p.surface) + '\n' : ''}${Object.entries(tokens).map(([k, role]) => `${root} [data-chat-surface] .rt-j-${k} { color: ${r[role]} !important; }`).join('\n')}
 ${root} [data-chat-surface] .rt-j-punct { color: ${p.muted} !important; }
 ${root} [data-chat-surface] .rt-j-comment { color: ${p.muted} !important; font-style: italic; }${p.codeColors === false ? '' : '\n' + code(root, p)}`;
 }
+
+const layer = (text, heading, surface) => `@layer okuma-yazi-renkleri {
+:is(${text}) p.rt-bold-head > :is(${BOLD}):not(pre *) { color: ${heading} !important; }
+:is(${text}) th { background: ${surface} !important; }
+:is(${text}) [data-rt-table-tools] button { background: ${surface} !important; }
+}`;
 
 // Tables in any theme: header text in the heading color, hairlines in a pale tone of the text color, 5% of the text color
 // on every second row (a soft stripe the user chose over the former 2%). Hermes draws no line between rows, so each body row gets one above it; the frame, the header and the preview's cells take the same tone.
@@ -250,7 +252,7 @@ function attach(doc, themed = () => true) {
   };
 }
 
-const renkEkleri = Object.freeze({ css, tables, attach, jsonTokens, isBoldHead, boldLabel });
+const renkEkleri = Object.freeze({ css, layer, tables, attach, jsonTokens, isBoldHead, boldLabel });
 
 return renkEkleri;
 })();

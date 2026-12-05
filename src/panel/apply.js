@@ -27,6 +27,8 @@
       if (inheritedType) data.typography={...inheritedType,...data.typography};
       return ctx.register({id:slot,area:THEMES_AREA,data});
     };
+    // The text-role layer of every theme publish() registers (textLayerCSS): one sheet for this register(), on or off, removed by cleanup.
+    if(globalThis.document?.head){const sheet=globalThis.document.createElement('style');sheet.id=nameOf('yazi-katmani');sheet.textContent=textLayerCSS(['grafit','a','b'].map(nameOf));ownSheets[sheet.id]=globalThis.document.head.appendChild(sheet);}
     // Hermes' own theme list offers the same Graphite the panel's card applies.
     publish('grafit',preset('Graphite Gray'));
     let applied = !appearanceProtected()&&storage.get('uygulanan',null), removeApplied;

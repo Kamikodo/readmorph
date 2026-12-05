@@ -18,6 +18,16 @@ const extra=`<div data-slot="aui_assistant-message-root" data-role="assistant" d
 </div></div></div>
 <div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div data-context-menu-skip><button type="button" class="composer-human-message" aria-label="Edit"><div class="sticky-human-clamp" data-clamped="true" style="max-height:3.2lh;overflow:hidden"><div data-slot="aui_user-message-text">${'A clamped message line that keeps going. '.repeat(12)}</div></div></button><div class="absolute bottom-2"><time>13:00</time></div></div></div></div>`;
 
+// gauntlet-c3a moved the text-role layer out of the theme's customCSS into the plugin's own sheet (its computed-style test proves the look is the same).
+// Only that move is taken out of the comparison: the new sheet, the four layer blocks of the base's customCSS and the var line per mode that replaced them.
+const LAYER_SHEET=/<style id="okuma-temasi-yazi-katmani">[\s\S]*?<\/style>/;
+function withoutLayerMove(html){
+  let out='',i=0,blocks=0;const key='@layer okuma-yazi-renkleri {';
+  for(;;){const j=html.indexOf(key,i);if(j<0){out+=html.slice(i);break}out+=html.slice(i,j);let d=0,k=j;for(;k<html.length;k++){if(html[k]==='{')d++;else if(html[k]==='}'&&!--d){k++;break}}blocks++;i=k;}
+  const sheets=(out.match(LAYER_SHEET)||[]).length,vars=(out.match(/^:scope(?::not\(\.dark\)|\.dark) \{--rt-yr-[^}\n]*\}$/gm)||[]).length;
+  return {html:out.replace(LAYER_SHEET,'').replace(/^:scope(?::not\(\.dark\)|\.dark) \{--rt-yr-[^}\n]*\}$/gm,'').replace(/\n{2,}/g,'\n'),blocks,sheets,vars};
+}
+
 async function snapshots(browser,A0,bundle,chat){
   const A1={...A0,files:{...A0.files,'/plugin.js':bundle}},pg=await lib.openPage(browser,A1),out={};
   const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(()=>document.documentElement.outerHTML);};
@@ -43,7 +53,10 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       A.equal(again[k],before[k],`the base itself is not deterministic at ${k}; the comparison would mean nothing`);
       // Non-vacuous: the marks under test are in the page.
       if(k==='mount')for(const m of ['data-rt-pin','data-cs-code-fits','data-cs-code-fade','--rt-code-width','--rt-clamp-width','data-rt-bubble-tools','--rt-fixed-min'])A.ok(before[k].includes(m),`${m} missing at mount`);
-      if(after[k]!==before[k]){let i=0;while(after[k][i]===before[k][i])i++;A.fail(`${k}: differs at ${i}: base …${before[k].slice(i-120,i+120)}… now …${after[k].slice(i-120,i+120)}…`);}
+      // The base holds the layer in its customCSS (4 blocks), this bundle in its own sheet with a var line per mode; nothing else may differ.
+      const b=withoutLayerMove(before[k]),n=withoutLayerMove(after[k]);
+      A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
+      if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
     }
   }finally{await browser.close();}
 });

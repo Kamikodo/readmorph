@@ -5,14 +5,18 @@ ${root} [data-chat-surface] .aui-md li.task-list-item {list-style:none}\n`;
 const fixedGraphite = (d, side) => { const p = d[side], g = d.family === 'Graphite Gray' && themePart('Graphite Gray', side);
   return !!g && [...roles,'error'].every(k => p[k] === g[k]) && Object.keys(g.textRoles).every(k => p.textRoles?.[k] === g.textRoles[k]) && !['highlight','selection','focus'].some(k => k in p); };
 // side: 'light' or 'dark' when that mode shows the fixed Graphite colors; their selection tone replaces the solid one and dark keeps its own table colors.
-const textCSS = (root, p, side) => yaziRenkleri.css(textScope(root), p.textRoles)+'\n'+renkEkleri.css(root, p, textScope(root))+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
+// A theme's own text-role rules are var() colors in the plugin's layer sheet (textLayerCSS); the theme sets the vars. The preview keeps its rules inline.
+const layerVar = k => `--rt-yr-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`;
+const layerVars = Object.fromEntries([...Object.keys(yaziRenkleri.fields), 'surface'].map(k => [k, `var(${layerVar(k)})`]));
+const textLayer = (root, p, own) => own ? `${root} {${Object.entries({...yaziRenkleri.colorsOf(p.textRoles), surface:p.surface}).map(([k, v]) => `${layerVar(k)}:${v}`).join(';')}}` : yaziRenkleri.css(textScope(root), p.textRoles);
+const textCSS = (root, p, side, own) => textLayer(root, p, own)+'\n'+renkEkleri.css(root, p, textScope(root), !own)+(side==='dark'?'':'\n'+renkEkleri.tables(root, p))+`\n${root} [data-chat-surface] pre code {color:${p.textRoles.inlineCode}}\n${root} [data-chat-surface] :is(mark,[data-highlighted]) {background:${highlightColor(p)};color:${p.text}}\n`+`\n${root} [data-chat-surface] blockquote:not(pre *) {color:${p.muted}}\n`+kbdTaskCSS(root)
   // A stripe on an alert box's left in the color Hermes gives that alert's title (each kind has its own light and dark tint).
   +`${root} [data-chat-surface] [data-slot="aui_markdown-alert"] {position:relative;overflow:hidden;padding-inline-start:calc(0.75rem + 0.3em)}\n${root} [data-chat-surface] [data-slot="aui_markdown-alert"] > :first-child::before {content:"";position:absolute;inset-block:0;inset-inline-start:0;width:0.3em;background:currentColor}\n`
   // The user's bubble is the chat ground with a share of the text color, so it stands apart on every palette (Hermes' own mix lands on the ground on some). Fixed Graphite's rule below comes later and wins.
   +`${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] {--dt-user-bubble: color-mix(in srgb, color-mix(in srgb, ${p.text} ${isDark(p.bg)?10:8}%, var(--ui-chat-surface-background)) var(--user-bubble-keep, 100%), transparent)}\n`
   +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} [data-chat-surface] ::selection {background:${p.selection??p.accent};color:${legibleInk(p.selection??p.accent)}}`);
 const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGraphite(d, side) && side;
-  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
+  let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed, wholeApp) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
   // The table and pinned cell share an opaque underlay; the chosen stripe paints once on each.
   if(p.tableStripe?.length===9){const {ground,rowInk}=palettePaint(p,d.family,side),table=`${root} [data-chat-surface] .aui-md-table`;
     css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
@@ -25,6 +29,11 @@ const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLay
 const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
 // SDK Select and Popover content can be portalled past the panel. Exclude their owned roots too.
 const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-layer`;
+// Chrome rebuilds its cascade-layer map, every font and the whole page layout whenever a sheet that holds a layer changes, and Hermes rewrites a
+// theme's customCSS on every switch. So the layered rules of this plugin's themes sit once in a sheet of its own that never changes, for the given theme names.
+const textLayerCSS = names => `@scope (:root:is(${names.map(n => `[data-hermes-theme="${n}"]`).join(', ')})) to (${panelBoundaries}) {
+${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(root), layerVars) + '\n' + renkEkleri.layer(textScope(root), layerVars.heading, layerVars.surface)).join('\n')}
+}`;
 const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
 ${groupsCSS(':where(:scope)', value)}
