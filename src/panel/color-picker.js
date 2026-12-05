@@ -22,25 +22,26 @@
         const resetColor=()=>{say('');setHexDraft(null);setOpacityDraft(null);if(current){setEditedType(true);set(d=>{const n={...d};delete n[side];return n;});return;}
           commit(d=>{const q={...d[side],textRoles:{...d[side].textRoles}};if(isTextRole(k))q.textRoles[k]=baseValue;else if(baseValue===undefined)delete q[k];else q[k]=baseValue;return {...d,[side]:q};});};
 
-        const backOnEscape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeColor();}};
+        // An open format list closes itself first and marks the key handled.
+        const backOnEscape=e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();closeColor();}};
         const swatch=(id,label,value)=>h('div',{},h('span',{id,className:'color-dot rt-checker',role:'img','aria-label':uiText(label)+': '+value,title:uiText(label)+': '+value,style:{'--overlay':value}}),h('small',{},uiText(label)));
         const shownColor=rgbaColor(stored)?formatColor(stored,colorFormat):stored;
 
         const copy=async()=>{try{await navigator.clipboard.writeText(shownColor);}catch{say('Copy unavailable');}};
         return h('div',{className:'popover open',id:'picker',role:'region','aria-label':uiText('Color editor'),onKeyDown:backOnEscape},
-          section(h('span',{id:'roleName'},uiText(name)),[h('button',{key:'back',id:'closePicker',autoFocus:true,'aria-label':uiText('Back to colors'),onClick:closeColor},icon(14,'m15 6-6 6 6 6')),h('button',{key:'reset',id:'resetRole','aria-label':uiText('Restore preset color'),disabled:info||atBase,onClick:resetColor},icon(14,...lucideRotateCCW))]),
+          section(h('span',{id:'roleName'},uiText(name)),[colorButton({key:'back',id:'closePicker',autoFocus:true,'aria-label':uiText('Back to colors'),onClick:closeColor},icon(14,'m15 6-6 6 6 6')),colorButton({key:'reset',id:'resetRole','aria-label':uiText('Restore preset color'),disabled:info||atBase,onClick:resetColor},icon(14,...lucideRotateCCW))]),
           !info&&h('div',{className:'picker-area'},colorPlane(color,hsv,pick)),
           !info&&colorHue(hsv,pick),
           editableAlpha&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,onChange:e=>changeOpacity(e.target.value)})),
-            h('input',{type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':!!opacityError,'aria-describedby':opacityError?'opacityError':undefined,min:0,max:100,step:'any',value:opacityDraft??opacity,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
+            colorField({type:'number','aria-label':uiText('Opacity (%)'),'aria-invalid':!!opacityError,'aria-describedby':opacityError?'opacityError':undefined,min:0,max:100,step:'any',value:opacityDraft??opacity,onChange:e=>setOpacityDraft(e.target.value),onBlur:()=>changeOpacity(opacityDraft),onKeyDown:e=>{if(e.key==='Enter')changeOpacity(opacityDraft);}}),'%'),
           editableAlpha&&opacityError&&h('p',{id:'opacityError',role:'alert',tabIndex:0},uiText(opacityError)),
           info&&h('p',{className:'hint'},uiText('Native colors · Bold is editable')),
           h('div',{className:'rt-picker-swatches'},swatch('previousSwatch','Previous color',previousColor),swatch('currentSwatch','Current color',stored)),
           h('div',{className:'hexrow',role:'group','aria-labelledby':'roleName'},
-            h('select',{'aria-label':uiText('Color format'),value:colorFormat,disabled:!rgbaColor(stored)&&info,onChange:e=>{setColorFormat(e.target.value);setHexDraft(null);}},['HEX','RGB','HSL'].map(f=>h('option',{key:f,value:f},f))),
-            h('input',{'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
+            colorFormatList(colorFormat,f=>{setColorFormat(f);setHexDraft(null);},!rgbaColor(stored)&&info),
+            h('span',{className:'rt-code'},colorField({'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
             colorDrop(alpha,update,say,info),
-            h('button',{'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1'))),
+            colorButton({'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1')))),
           invalid&&h('p',{id:'hexError',role:'alert',tabIndex:0},uiText(hexError)),
           h('div',{className:'contrast'},measured?contrastPairLabel(pair):uiText('Contrast unavailable'),measured&&h('span',{id:'ratio'},ratio.toFixed(2)+':1'),bad&&!info&&button('Fix',fixHere)),
           measured&&hint&&h('p',{className:'hint',id:'contrastHint'},hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));

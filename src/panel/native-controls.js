@@ -40,6 +40,16 @@ function NativeSelect({kit,label,value,options,choose,disabled,plain,placeholder
     h(kit.SelectTrigger,{'aria-label':uiText(label)},h(kit.SelectValue,{placeholder:placeholder&&uiText(placeholder)})),h(kit.SelectContent,{className:'rt-select-layer'},options.map(o=>h(kit.SelectItem,{key:o.value,value:String(o.value)},uiText(o.label))))):plain);
 }
 function colorWithAlpha(color,alpha){return rgbaHex([...rgbChannels(color),alpha]);}
+// Both color editors: Hermes ghost icon button, field and format list; plain elements on desktops without them.
+function colorButton(props,...kids){const kit=typeof sdk==='undefined'?{}:sdk;return h(kit.Button||'button',{type:'button',...props,...(kit.Button?{size:'icon-xs',variant:'ghost'}:{})},...kids);}
+function colorField(props){const kit=typeof sdk==='undefined'?{}:sdk;return h(kit.Input||'input',kit.Input?{size:'xs',...props}:props);}
+// SDK portals know SDK dialogs, not the browser's top layer: inside a native dialog keep the plain list.
+function colorFormatList(value,choose,disabled,portal=true){
+  const kit=typeof sdk==='undefined'?{}:sdk,label=uiText('Color format'),formats=['HEX','RGB','HSL'];
+  return portal&&['Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].every(k=>kit[k])?h(kit.Select,{value,disabled,onValueChange:choose},
+    h(kit.SelectTrigger,{size:'xs','aria-label':label},h(kit.SelectValue)),h(kit.SelectContent,{className:'rt-select-layer'},formats.map(f=>h(kit.SelectItem,{key:f,value:f},f)))):
+    h('select',{'aria-label':label,value,disabled,onChange:e=>choose(e.target.value)},formats.map(f=>h('option',{key:f,value:f},f)));
+}
 // Same HSV pointer capture, two-axis keyboard editing and achromatic hue memory for both editors.
 function colorPlane(color,hsv,pick){
   const clamp=n=>Math.max(0,Math.min(1,n));
@@ -51,20 +61,21 @@ function colorPlane(color,hsv,pick){
 function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip'},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
 function colorDrop(alpha,update,say,disabled){
   const available=typeof globalThis.EyeDropper==='function';
-  return h('button',{type:'button','aria-label':uiText('Eyedropper'),title:uiText(available?'Eyedropper':'Eyedropper unavailable'),disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}}},icon(15,'m19 3 2 2-4 6-5-5 4-4z','m12 7-8 8-1 6 6-1 8-8'));
+  return colorButton({'aria-label':uiText('Eyedropper'),title:uiText(available?'Eyedropper':'Eyedropper unavailable'),disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}}},icon(15,'m19 3 2 2-4 6-5-5 4-4z','m12 7-8 8-1 6 6-1 8-8'));
 }
 function NativeColor({label,value,onChange,disabled,kit}){
   const [node,ref]=useState(null),[open,setOpen]=useState(false);
   const popup=kit.Popover&&kit.PopoverContent&&kit.PopoverTrigger&&node&&!node.closest('dialog');
   const trigger=h('button',{type:'button',className:'rt-color-trigger','aria-label':uiText(label),disabled,'aria-expanded':!disabled&&open,...(!popup?{onClick:()=>setOpen(!open)}:{})},h('i',{className:'rt-checker','aria-hidden':true,style:{'--overlay':value}}),value);
-  const editor=open&&!disabled&&h(NativeColorFields,{value,onChange});
-  const inlineEscape=e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false);node.querySelector('button').focus();}};
+  const editor=open&&!disabled&&h(NativeColorFields,{value,onChange,portal:!node?.closest('dialog')});
+  // An open format list closes itself first and marks the key handled.
+  const inlineEscape=e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.stopPropagation();setOpen(false);node.querySelector('button').focus();}};
   return h('div',{className:'rt-color-row',ref},h('span',{},uiText(label)),
     popup?h(kit.Popover,{open:!!editor,modal:false,onOpenChange:setOpen},h(kit.PopoverTrigger,{asChild:true},trigger),
       editor&&h(kit.PopoverContent,{className:'rt-color-layer','aria-label':uiText(label)},editor)):trigger,
     !popup&&editor&&h('div',{className:'rt-color-layer',role:'region','aria-label':uiText(label),onKeyDown:inlineEscape},editor));
 }
-function NativeColorFields({value,onChange}){
+function NativeColorFields({value,onChange,portal}){
   const [format,setFormat]=useState('HEX'),[text,setText]=useState(null),[last,setLast]=useState(null),[notice,say]=useState('');
   const hsv=last?.color===value?last:toHsv(value,last?.h),alpha=alphaByte(value);
   const update=v=>{setText(null);say('');if(v.toUpperCase()!==value.toUpperCase())onChange(v);};
@@ -73,7 +84,7 @@ function NativeColorFields({value,onChange}){
   const parsed=colorText(text,true),invalid=text!==null&&(!parsed||(value.length!==9&&!hex(parsed)));
   const commit=()=>{if(text!==null&&!invalid)update(parsed);};
   return h('div',{className:'rt-color-fields'},colorPlane(value,hsv,pick),colorHue(hsv,pick),h('div',{className:'hexrow'},
-    h('select',{'aria-label':uiText('Color format'),value:format,onChange:e=>{setFormat(e.target.value);setText(null);}},['HEX','RGB','HSL'].map(f=>h('option',{key:f},f))),
-    h('input',{'aria-label':uiText(format+' color'),value:text??formatColor(value,format),spellCheck:false,maxLength:96,'aria-invalid':invalid,onChange:e=>setText(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();}}),colorDrop(alpha,update,say)),
+    colorFormatList(format,f=>{setFormat(f);setText(null);},false,portal),
+    h('span',{className:'rt-code'},colorField({'aria-label':uiText(format+' color'),value:text??formatColor(value,format),spellCheck:false,maxLength:96,'aria-invalid':invalid,onChange:e=>setText(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();}}),colorDrop(alpha,update,say))),
     (invalid||notice)&&h('p',{role:'alert'},uiText(invalid?'Enter a valid color.':notice)));
 }
