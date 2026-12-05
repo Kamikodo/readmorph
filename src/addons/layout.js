@@ -428,11 +428,18 @@ const attach = (doc, insert) => {
       replies.get(md).push(card);
     });
     replies.forEach((cards, md) => {
-      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|');
-      if (codeKeys.get(md) === key) return;
-      codeKeys.set(md, key);
-      md.style.removeProperty(CODE_W);
-      if (key) md.style.setProperty(CODE_W, Math.ceil(Math.max(...cards.map(c => c.getBoundingClientRect().width))) + 'px');
+      const cs = cards.length < 2 ? null : win.getComputedStyle(cards[0]), base = cs ? [md.clientWidth, cs.fontSize, cs.fontFamily].join('|') : '';
+      const key = cs ? [md.clientWidth, cs.fontSize, ...cards.map(c => c.textContent || '')].join('|') : '', was = codeKeys.get(md);
+      if (was?.key === key) return;
+      // The widest card only grew (same text or text appended, as while streaming): the width it set is still the floor, so the cards are read
+      // as they stand. Taking the width off to read them laid the whole chat out twice more on every streamed step.
+      // shortcut: a style change (not the font) or a header change that narrows the widest card keeps the old width until its code changes; drop `kept` if that shows.
+      const code = c => c.querySelector('pre')?.textContent || '', kept = key && was?.base === base && cards.includes(was.card) && code(was.card).startsWith(was.text);
+      if (!kept) md.style.removeProperty(CODE_W);
+      let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
+      if (key) for (const c of cards) { const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
+      codeKeys.set(md, { key, base, card, text: card ? code(card) : '' });
+      if (key && md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
     });
   };
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
