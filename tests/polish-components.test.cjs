@@ -62,9 +62,10 @@ for(const [shell,flag] of [['Classic','classic'],['Redesigned','redesign']])test
  await panel.getByRole('button',{name:'One'}).click();await expect(out).toHaveText('number:1:#336699');
  await expect(choice).toHaveAttribute('data-slot','select-trigger');await choice.click();await p.getByRole('option',{name:'Zero'}).click();await expect(out).toHaveText('number:0:#336699');
  const color=panel.getByRole('button',{name:'Paint'});await color.click();const pop=p.locator('[data-slot=popover-content].rt-color-layer');await expect(pop).toBeVisible();
- await pop.getByRole('combobox',{name:'Color format'}).click();await p.getByRole('option',{name:'HSL'}).click();const field=pop.getByLabel('HSL color');await field.fill('hsl(120, 100%, 50%)');await field.press('Enter');await expect(out).toHaveText('number:0:#00FF00');
+ // The closing format list hands focus back to its trigger a moment later; wait for it, or that focus can steal the next key.
+ await pop.getByRole('combobox',{name:'Color format'}).click();await p.getByRole('option',{name:'HSL'}).click();await expect(pop.getByRole('combobox',{name:'Color format'})).toBeFocused();const field=pop.getByLabel('HSL color');await field.fill('hsl(120, 100%, 50%)');await field.press('Enter');await expect(out).toHaveText('number:0:#00FF00');
  await field.fill('#11223388');await expect(field).toHaveAttribute('aria-invalid','true');await field.press('Enter');await expect(out).toHaveText('number:0:#00FF00');
- await pop.getByRole('combobox',{name:'Color format'}).click();await p.getByRole('option',{name:'RGB'}).click();await expect(pop.getByLabel('RGB color')).toHaveValue('rgb(0, 255, 0)');
+ await pop.getByRole('combobox',{name:'Color format'}).click();await p.getByRole('option',{name:'RGB'}).click();await expect(pop.getByRole('combobox',{name:'Color format'})).toBeFocused();await expect(pop.getByLabel('RGB color')).toHaveValue('rgb(0, 255, 0)');
  await pop.getByRole('slider',{name:'Hue',exact:true}).press('ArrowRight');await expect(out).not.toHaveText('number:0:#00FF00');
  await pop.getByRole('slider',{name:'Saturation and brightness'}).press('ArrowLeft');await expect(pop.getByRole('slider',{name:'Saturation and brightness'})).toHaveAttribute('aria-valuenow','99');
  const plane=pop.getByRole('slider',{name:'Saturation and brightness'}),box=await plane.boundingBox();await plane.click({position:{x:Math.round(box.width/2),y:Math.round(box.height/2)}});await expect(plane).toHaveAttribute('aria-valuenow','50');

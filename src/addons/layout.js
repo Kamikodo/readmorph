@@ -363,7 +363,7 @@ const attach = (doc, insert) => {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
   const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
-  const sweep = scope => {
+  const sweep = (scope, streamed) => {
     scope.querySelectorAll('.composer-human-message').forEach(el => {
       // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
       const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
@@ -428,17 +428,28 @@ const attach = (doc, insert) => {
       replies.get(md).push(card);
     });
     replies.forEach((cards, md) => {
-      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|');
-      if (codeKeys.get(md) === key) return;
-      codeKeys.set(md, key);
-      md.style.removeProperty(CODE_W);
-      if (key) md.style.setProperty(CODE_W, Math.ceil(Math.max(...cards.map(c => c.getBoundingClientRect().width))) + 'px');
+      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
+      if (was?.key === key) return;
+      // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
+      // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
+      // Any other trigger (resize, html style, a style sheet or html attribute change, a header change) takes the width off and measures afresh.
+      const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
+      const kept = streamed === true && key && was?.gen === styleGen && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
+      if (!kept) md.style.removeProperty(CODE_W);
+      let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
+      if (key) for (const c of cards) { const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
+      codeKeys.set(md, { key, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
+      if (key && md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
     });
   };
+  // Bumped by any change to <head> (style sheets: settings, looks, theme) or to html's attributes other than style (theme, color mode).
+  let styleGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
-    if (r.target === doc.documentElement) scans.all(); else scans.change(r);
+    if (r.target === doc.documentElement && r.attributeName === 'style') scans.all();
+    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) styleGen++;
+    else scans.change(r);
   }});
   // error does not bubble; listen in the capture phase.
   const onError = e => { const t = e.target; if (t instanceof win.HTMLImageElement && t.closest(rtSurface) && t.matches(THUMB)) hideHolder(t); };
@@ -524,7 +535,8 @@ const attach = (doc, insert) => {
   doc.querySelectorAll(rtSurface).forEach(sweep);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
-  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['style'] });
+  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true });
+  if (doc.head) mo.observe(doc.head, { childList: true, subtree: true, characterData: true, attributes: true });
   win.addEventListener?.('resize', scans.all);
   return () => {
     stopped = true;
