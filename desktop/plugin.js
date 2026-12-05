@@ -689,6 +689,8 @@ const CLOSED = ":scope > div > button[aria-expanded='false']";
 const CLAMP = '--rt-clamp-width', CLAMP_H = '--rt-clamp-height', CODE_W = '--rt-code-width';
 // Typing must not trigger a sweep on every key.
 // Same composer skip in layout.mjs, color-extras.mjs and table-code.mjs (tests/composer-skip.test.mjs keeps them equal).
+// The plugin's own setting sheets (panel/apply.js): a Save of wrap, padding or a Hermes theme's code size rewrites only these.
+const SETTING_SHEETS = ['duzen', 'current-type', 'default-width', 'chat-scale'].map(s => 'okuma-temasi-' + s);
 const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
 
 const attach = (doc, insert) => {
@@ -750,7 +752,7 @@ const attach = (doc, insert) => {
       const empty = Math.floor((box.bottom - bottom) / line), kept = box.height - empty * line;
       if (empty >= 1 && kept >= line) bubble.style.setProperty(CLAMP_H, kept.toFixed(2) + 'px');
     });
-    // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width and font.
+    // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width, code style and setting sheets.
     // shortcut: while a reply streams, its cards are measured again on every change; measure only finished replies if that ever shows as lag.
     const replies = new Map();
     if (scope.matches('.aui-md')) replies.set(scope, []);
@@ -760,11 +762,13 @@ const attach = (doc, insert) => {
       replies.get(md).push(card);
     });
     replies.forEach((cards, md) => {
-      const key = cards.length < 2 ? '' : [md.clientWidth, win.getComputedStyle(cards[0]).fontSize, ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
+      // The first card's code font, wrap and padding: a look switch (a Save of code size or padding on a Readmorph theme) changes these and nothing else in the key.
+      const style = c => { const pre = win.getComputedStyle(c.querySelector('pre code') || c.querySelector('pre') || c), box = win.getComputedStyle(c); return [pre.fontSize, pre.fontFamily, pre.whiteSpace, box.paddingLeft, box.paddingRight]; };
+      const key = cards.length < 2 ? '' : [sheetGen, md.clientWidth, ...style(cards[0]), ...cards.map(c => c.textContent || '')].join('|'), was = codeKeys.get(md);
       if (was?.key === key) return;
       // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
       // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
-      // Any other trigger (resize, html style, a style sheet or html attribute change, a header change) takes the width off and measures afresh.
+      // Any other trigger (resize, html style, a setting sheet, a header change) takes the width off and measures afresh.
       const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
       const kept = streamed === true && key && was?.gen === styleGen && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
       if (!kept) md.style.removeProperty(CODE_W);
@@ -775,12 +779,18 @@ const attach = (doc, insert) => {
     });
   };
   // Bumped by any change to <head> (style sheets: settings, looks, theme) or to html's attributes other than style (theme, color mode).
-  let styleGen = 0;
+  let styleGen = 0, sheetGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
     if (r.target === doc.documentElement && r.attributeName === 'style') scans.all();
-    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) styleGen++;
+    else if (r.target === doc.documentElement || doc.head?.contains(r.target)) {
+      styleGen++;
+      // A setting sheet rewritten by a Save, or a look switch that leaves html's style as it was (a Save of code size on a Readmorph theme), starts no other sweep.
+      const own = [r.target, ...r.addedNodes, ...r.removedNodes].some(n => SETTING_SHEETS.includes(n.id));
+      if (own) sheetGen++;
+      if (own || r.attributeName === 'data-hermes-theme') scans.all();
+    }
     else scans.change(r);
   }});
   // error does not bubble; listen in the capture phase.
@@ -2232,25 +2242,6 @@ ${groupsCSS(':where(:scope)', value)}
 [data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) {margin-inline-start:auto}
 [data-delegate-card] [data-conversation-scaffold] > span:nth-last-child(2) + :last-child {margin-inline-start:0}
 }`;
-const previewCSS = (d, side) => d.family === 'Current' ? okumaDuzeni.css(previewRoot,d.readingLayout,d.typeLayout||true)+'\n'+boldCSS(previewRoot,d[side]?.textRoles?.label) : sideCSS(previewRoot, d, side) + '\n' + layoutCSS(previewRoot, d);
-// The draft's layout groups, with the previewed palette where a rule needs an ink.
-// With Reply footer on, the sample's time takes the color of the duration beside it, as the two are one color in the chat (there both variables hold one value; the palette's muted ink is another gray).
-const previewLayoutCSS = (d, side, layout) => groupsCSS(previewRoot, layout, d.family === 'Current' ? undefined : {text:d[side].text, muted:d[side].muted})
-  // The sticky overlay follows the viewport horizontally and the real header height vertically.
-  + `\n${previewRoot} [data-chat-surface] .aui-md-table {
-    width:100%; animation:none; scroll-snap-type:x mandatory;
-    & > table:not(.table-fixed) {width:${layout?.wideTables?'200%':'100%'} !important;table-layout:fixed}
-    & :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-inline:.5em}
-    & > [data-rt-table-tools] button {margin-top:calc(var(--rt-head-height) / 2);translate:0 -50%}
-    & th:last-child ${layout?.wideTables?', & th:nth-child(3)':''} {padding-inline-end:calc(.5em + 30px)}
-    ${layout?.wideTables?`& th:first-child {width:11%;scroll-snap-align:start}
-    & th:nth-child(2) {width:28%} & th:nth-child(3) {width:11%}
-    & th:nth-child(4) {scroll-snap-align:start}
-    & > table > :is(thead,tbody) > tr > :first-child {position:static !important}`:`& th:first-child {width:12.3%} & th:nth-child(2) {width:36%} & th:nth-child(3) {width:10.5%} & th:nth-child(4) {width:21.2%}`}
-  }`
-  // The preview cells have their own bottom border, independent of the row's top border.
-  + (layout?.tableLines === false ? `\n${previewRoot} .aui-md-table > table > tbody > tr > td { border-bottom-width: 0 !important; }` : '')
-  + (duzen.normalize(layout).replyFooter ? `\n${previewRoot} [data-slot='aui_msg-actions'] time { color: var(--ui-text-tertiary) !important; }` : '');
 // A fresh install starts on Calm; any earlier state of this plugin means the user already has a look to keep.
 const firstRunFamily = get => ['uygulanan','kayitlar','geri','current-type','custom-colors','duzen','etkin'].some(k => get(k) != null) ? null : themeNames[0];
 const mixHex=(a,b,t)=>'#'+rgbChannels(a).map((v,i)=>Math.round(v+(rgbChannels(b)[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -2620,9 +2611,8 @@ function NativeColorFields({value,onChange,portal}){
 const button = (label,onClick,disabled=false,className,variant) => variant?sdkButton({label,onClick,disabled,className,variant}):h('button',{type:'button',onClick,disabled,className},uiText(label));
 const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
-const decimal=v=>v.toFixed(2).replace(/0$/,'');
 const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
-const layoutSections=[...new Set(layoutGroups.map(g=>g.section))],tabNames=['Themes','Typography','Colors','Layout','Reading','Accessibility'];
+const tabNames=['Themes','Typography','Colors','Layout','Reading','Accessibility'];
 const paletteKey=d=>stableJSON([d.light,d.dark]);
 const colorRoles=[['bg','Background'],['surface','Card'],['text','Body text'],['muted','Secondary'],['heading','Headings'],['label','Bold'],['link','Links'],['inlineCode','Inline code'],['accent','Accent']];
 const extraRoles=[['highlight','Highlight'],['selection','Selection'],['error','Errors']];
@@ -2649,7 +2639,6 @@ function fontExists(name){
   fontCanvas??=globalThis.document?.createElement?.('canvas');const ctx=fontCanvas?.getContext?.('2d');if(!ctx)return false;
   return ['monospace','serif','sans-serif'].some(base=>{ctx.font=`72px ${base}`;const plain=ctx.measureText('mmmmmmmmlliWQ0123').width;ctx.font=`72px "${name}", ${base}`;return ctx.measureText('mmmmmmmmlliWQ0123').width!==plain;});
 }
-const lookParts=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.unified]);
 const lookState=d=>stableJSON([d.family,d.light,d.dark,d.readingLayout,d.codexStyle,d.codeColors,d.typeLayout,d.mode,d.scale,d.unified]);
 const cssHex=v=>{const c=v?.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number)??v?.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/)?.slice(1).map(x=>Math.round(x*255));return c?'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase():null;};
 const afterPaint=fn=>globalThis.setTimeout?.(fn,0);
@@ -2661,11 +2650,6 @@ const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.act
 const byKeys=e=>e?.detail===0;
 // The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
 const DAMAGED='\u0000damaged';
-const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.log(greeting);';
-// Layout preview: the icons Hermes shows in the row under a reply with the pointer over it (assistant-message.tsx: branch in new chat, copy, read aloud, refresh), same lucide shapes.
-const replyIcons=[['M15 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9','M12 12v3'],['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z','M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],['M2 10v3','M6 6v11','M10 3v18','M14 8v7','M18 5v13','M22 10v3'],['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8','M21 3v5h-5','M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16','M8 16H3v5']];
-// The preview's sample menu stays hidden (panel.css); pressing its switch shows it for 1.5 seconds, and each press starts the time again.
-const flashMenu=()=>globalThis.document?.querySelector?.('[data-okuma-preview] .rt-menu')?.animate?.({visibility:['visible','visible']},{duration:1500});
 // Module scope, after controls.js. No host state lives in the shell.
 function nativeTabs(tab,pick){
   const count=tabNames.length,i=tabNames.indexOf(tab);
@@ -3167,7 +3151,8 @@ export default {
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
     const faces=[];
     if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
-      try{const face=new FontFace(family,Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
+      // fromBase64 decodes natively (~0.1 ms vs ~3 ms for the per-character copy); same bytes, older engines take the fallback.
+      try{const face=new FontFace(family,Uint8Array.fromBase64?.(file)??Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
     const lookStore=createLookStore(ctx,appearanceProtected);
@@ -3485,7 +3470,6 @@ export default {
       const entryProblem=pickerDraftProblem(colorKey,hexDraft,opacityDraft);
       const appearanceUnsafe=appearanceProtected();
       const blocker=appearanceUnsafe?(uiText('Themes')==='Temalar'?'Görünüm kaydı okunamıyor veya başka bir pencerede değişti. Kayıt korunuyor.':'Appearance data is unreadable or changed in another window. The record is protected.'):entryProblem?uiText(entryProblem):!scales.includes(percent)?uiText('Text size (%): choose {0}.',scales.join(', ')):shapeProblem(draft,false,uiText);
-      const issue=blocker||(hardToRead.length?`${hardToRead.length} hard to read`:problem(draft));
       // A keyboard Save disables its own button and the panel is inert until the write settles, so the effect hands focus on once the panel is usable.
       // The browser can still report the disabled Save as active for a frame; it is released first so the hand-off sees focus as nowhere.
       const [handoff,setHandoff]=useState(null);
@@ -3813,8 +3797,6 @@ export default {
       },[destination,root]);
 
       const unsupported=supported?'':uiText('This version of Hermes does not support chat scaling.');
-      // One hard-to-read color whose own page (with its Fix) is open needs no Fix all.
-      const fixOnPage=!!colorKey&&hardToRead.length===1&&(hardToRead[0]===side+':'+colorKey||(!current&&['bg','surface'].includes(colorKey)&&hardToRead[0].startsWith(side+':')));
       const applyWarning=notice.startsWith(t('savedBut')+':'),saveError=notice==='Not saved'||notice.startsWith(t('partialSave')+':');
       const savedNow=notice==='Saved'||saveError||applyWarning||notice.startsWith(t('notApplied')+':');
       const alertNotice=/cannot|no longer|Enter a name/.test(notice)?notice.split(/(?<=\.)\s/)[0]:'';
