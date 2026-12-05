@@ -38,23 +38,14 @@
   .color-group h3{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 7px;display:flex;align-items:center;justify-content:space-between}
   .rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 7px}
   .role{display:flex;gap:8px;align-items:center;padding:6px 4px;text-align:left;border-radius:4px;font-size:12px}
-  .color-dot{width:15px;height:15px;border:1px solid #777c86;border-radius:50%;flex-shrink:0}
-  .picker-area{height:145px;position:relative;margin:13px 0;display:grid;place-items:center}
-  .spectrum{width:100%;height:140px;border-radius:4px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(211 100% 50%));position:relative;cursor:crosshair;touch-action:none}
-  .point{width:11px;height:11px;border:2px solid white;border-radius:50%;position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 2px black;pointer-events:none}
-  .hue{background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red);height:7px;border-radius:5px;position:relative;margin:10px 0 16px;cursor:crosshair;touch-action:none;width:100%;appearance:none}
+  /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
+  :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}
+  .picker-area{margin:8px 0 12px}
   .rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}
   .opacity-row{display:flex;align-items:center;gap:6px;font-size:12px}
-  .opacity-strip{flex:1;min-width:35px;border-radius:5px;background:linear-gradient(to right,transparent,var(--overlay)),var(--checks)}
-  .opacity-strip input{appearance:none;display:block;width:100%;height:12px;margin:0;background:transparent;cursor:pointer}
-  .opacity-strip input::-webkit-slider-thumb{appearance:none;width:12px;height:16px;border:2px solid white;border-radius:5px;background:transparent;box-shadow:0 0 0 1px #555}
-  .opacity-row input[type=number]{width:4em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;text-align:end}
+  .opacity-strip{flex:1;min-width:35px;background:linear-gradient(to right,transparent,var(--overlay)),var(--checks)}
+  .opacity-row input[type=number]{flex:none;width:4.5em;text-align:end}
   .opacity-row:has(:disabled) .opacity-strip{opacity:.5}
-  .hexrow select{max-width:5em;font:11px system-ui;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px}
-  .popover :is(input,select,button):focus-visible{outline:2px solid currentColor;outline-offset:2px}
-  .hexrow{display:flex;align-items:center;gap:5px}
-  .hexrow input{width:0;border:1px solid;padding:6px 7px;border-radius:4px;font:11px monospace;min-width:0;flex:1}
-  .hexrow button{padding:4px}
   .contrast{font-size:11px;display:flex;justify-content:space-between;margin-top:9px;gap:6px}
   .rt-v9-fold{border-top:1px solid var(--line);padding:9px 0}
   .rt-v9-fold summary{cursor:pointer;font-weight:550;list-style:none;display:flex;justify-content:space-between;position:relative}
@@ -66,8 +57,6 @@
   .pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}
   .rt-v9-fold[open] summary{margin-bottom:7px}
   .meta svg,.details svg,button svg{vertical-align:middle}
-  .picker-area:focus-within{outline:0}
-  .spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}
   .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:11px;color:var(--muted)}
   .numeric input{grid-area:1/1;width:100%;min-height:26px;text-align:right;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-variant-numeric:tabular-nums;appearance:textfield}
   .localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -127,24 +116,19 @@
   .foot button:disabled{opacity:1;color:var(--muted)}
   header button:disabled{opacity:.4;cursor:default}
   .popover .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
-  .popover #closePicker{order:-1;padding:6px 4px}
+  .popover #closePicker{order:-1}
   .popover #roleName{flex:1;font-size:13px;font-weight:500}
-  .popover .spectrum{height:164px}
   .popover .hexrow{margin-top:12px}
-  .popover .hexrow input{flex:1}
   .popover .contrast{margin-top:12px}
-  .popover .hue{height:9px}
+  .popover .rt-hue-strip{margin-block:12px 16px}
   .popover #contrastHint{font-size:11px}
-  .popover .sectionhead button{min-width:26px}
-  .popover .picker-area{height:auto;margin-top:8px}
-  @media(max-height:560px){.popover .spectrum{height:110px}}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .rt-switch{display:flex;justify-content:space-between;width:100%;align-items:center;text-align:left}
   .rt-hint{display:block;color:var(--muted);font-size:11px}
   .range input[type=number]{appearance:textfield}
   .rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}
   .rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}
-  .rt-color-trigger i{display:inline-block;width:18px;height:18px;border:1px solid var(--line);border-radius:var(--rt-control-radius)}
+  .rt-color-trigger i{display:inline-block}
   .rt-color-row>.rt-color-layer{flex-basis:100%}
   .rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}
   .rt-preview-workspace > #rt-preview{flex:1;min-height:0}
@@ -268,15 +252,24 @@
 /* SDK PopoverContent is portalled outside .rt-panel; style only our own editor. */
 @scope (.rt-color-layer){
   .rt-color-fields{display:grid;gap:8px;min-width:0;padding:4px;color:var(--theme-foreground,CanvasText)}
-  .spectrum{position:relative;touch-action:none;height:112px;border-radius:4px;cursor:crosshair}
-  .point{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:2px solid white;box-shadow:0 0 0 1px black;border-radius:50%;pointer-events:none}
-  .rt-hue-strip{display:flex;align-items:center;height:22px;background:none}
-  .rt-hue-strip input{appearance:none;width:100%;height:22px;background:transparent;margin:0}
-  .rt-hue-strip input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red)}
-  .rt-hue-strip input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-3px;border:2px solid white;background:#222;border-radius:50%;box-shadow:0 0 0 1px black}
-  .hexrow{display:flex;align-items:center;gap:5px}
-  .hexrow :is(input,select,button){min-height:24px;color:inherit;background:var(--theme-card-seed,Canvas);border:1px solid var(--dt-border,ButtonBorder);border-radius:4px;font:inherit}
-  .hexrow input{flex:1;min-width:0;padding-inline:4px}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6}
-  :focus-visible{outline:2px solid var(--dt-ring,Highlight);outline-offset:2px}
+}
+/* Shared by both color editors: Colors (.popover, in the panel) and Layout (.rt-color-layer, maybe portalled). */
+@scope (.popover,.rt-color-layer){
+  .spectrum{position:relative;width:100%;height:140px;border-radius:4px;cursor:crosshair;touch-action:none}
+  .point{position:absolute;width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px black;transform:translate(-50%,-50%);pointer-events:none}
+  :is(.rt-hue-strip,.opacity-strip){position:relative;height:8px;border-radius:4px}
+  .rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}
+  :is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:24px;margin:0;appearance:none;background:transparent;cursor:pointer}
+  :is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-runnable-track{height:8px;background:transparent}
+  /* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */
+  :is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-3px;border:2px solid white;border-radius:50%;background:#202020;box-shadow:0 0 0 1px #202020}
+  :is(.spectrum,input[type=range]):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}
+  /* Format, then the value with its actions; together they move below the format only when the row is too narrow (visual order = keyboard order). */
+  .hexrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .rt-code{display:flex;flex:1 1 min(100%,13rem);align-items:center;gap:4px;min-width:0}
+  .hexrow input{flex:1;min-width:0;font:12px/1rem ui-monospace,monospace}
+  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:24px}
+  .hexrow [data-slot=select-trigger]{width:auto}
+  @media(max-height:560px){.spectrum{height:110px}}
 }

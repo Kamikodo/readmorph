@@ -41,21 +41,10 @@
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
   .preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}
   .preview .examples span{border-radius:3px}
-  .popover .rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}
-  .popover :is(.rt-hue-strip,.opacity-strip){height:10px;position:relative}
-  .popover :is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:28px;appearance:none;background:transparent;margin:0}
-  .popover input[type=range]::-webkit-slider-runnable-track{height:10px;background:transparent}
-  /* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */
-  .popover input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:16px;height:16px;margin-top:-3px;border-radius:50%;border:3px solid white;background:#202020;box-shadow:0 0 0 1px #202020}
-  .popover .opacity-row{min-height:28px}
-  .popover .opacity-row input[type=number],.popover .hexrow :is(select,input,button){height:28px;min-width:28px}
-  .popover .hexrow button{display:grid;place-items:center}
-  :is(header,.popover .sectionhead) button .rt-ic{display:block;width:16px;height:16px;margin:auto}
+  header button .rt-ic{display:block;width:16px;height:16px;margin:auto}
   .rt-picker-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px;text-align:center}
   .rt-picker-swatches .rt-checker{display:block;width:100%;height:32px;border:1px solid var(--line);border-radius:5px}
   .rt-picker-swatches small{display:block;color:var(--muted);margin-top:3px}
-  .popover .hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
-  .popover .hexrow input{min-width:0;width:100%;color:var(--ink);background:var(--well);border-color:var(--line)}
   :is(.popover .hexrow,.popover .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
   .popover #hexError{color:var(--dt-destructive,CanvasText)}
   .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
@@ -119,13 +108,6 @@
     .rt-tabs button{min-height:30px}
     .rt-body{padding:8px 12px;--rt-number-width:54px}
     .rt-foot{padding-inline:8px}
-    /* Format, then a full-width value (long HSL fits), then its actions: visual order = keyboard order. */
-    .popover .hexrow{gap:4px;grid-template-columns:auto auto minmax(0,1fr)}
-    .popover .hexrow input{grid-column:1/-1}
-    .popover .hexrow select{grid-column:1/-1;justify-self:start}
-
-    .rt-color-fields .hexrow{flex-wrap:wrap}
-    .rt-color-fields .hexrow input{flex:1 1 min(100%,24ch)}
   }
   .rt-layout .rt-hint{margin:4px 0 10px;line-height:1.45}
   .setting [role=switch]{flex:none;margin-inline-start:auto}
