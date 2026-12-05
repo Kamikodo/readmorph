@@ -40,6 +40,7 @@ const nameOf = s => `okuma-temasi-${s}`;
 // @part panel/messages-layout.js
 // @part panel/messages-reading-a11y.js
 // @part panel/native-controls.js
+// @part panel/icons.js
 // @part panel/controls.js
 // @part panel/native-shell.js
 // @part panel/unified-compare.js

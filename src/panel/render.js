@@ -26,7 +26,7 @@
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
       const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
-        themes,typography,layoutView,colorsView,pickerView,colorKey,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,ui:nativeControls({h,range,setting,seg,group})};
+        themes,typography,layoutView,colorsView,pickerView,colorKey,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),

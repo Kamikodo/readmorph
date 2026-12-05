@@ -2,7 +2,9 @@
 // The text-role layer moved out of each theme's customCSS into one sheet of the plugin (theme-css textLayerCSS): the page must look the same.
 // Computed style of every element (every property, plus ::marker and ::selection) is compared with the bundle at a base tag (default gauntlet-kabul-2)
 // in real Chrome (offline fixture host of tests/bench): Calm and Graphite in light and dark, Hermes' own theme, Readmorph off with its theme still
-// on screen, a changed saved look with see-through colors, and the settings panel's preview. Only the --rt-yr-* vars the themes now set may differ.
+// on screen, a changed saved look with see-through colors, and the sample chat in the settings panel's preview. Only the --rt-yr-* vars the themes now set may differ.
+// The panel's own interface (header, navigation, controls, footer, the preview frame) is redesigned on its own and is not compared: inside .rt-panel only
+// the sample chat's content is, without its box sizes, and elements that contain the panel are compared without their sizes.
 // RT_LAYER_BASE=<git ref> picks another base. Skipped when the base ref or the Chrome/Playwright runtime is missing.
 const test=require('node:test'),A=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'..'),base=process.env.RT_LAYER_BASE||'gauntlet-kabul-2';
@@ -21,11 +23,10 @@ const rich=`<div data-slot="aui_assistant-message-root" data-role="assistant" da
 // In the page: one string per element, every computed property but the --rt-yr-* vars, then ::marker (list items) and ::selection.
 function snapInPage(name){
   // Sorted: Chrome lists custom properties in no fixed order.
-  const line=(cs,sized=true)=>{const n=[];for(let i=0;i<cs.length;i++)if(!cs[i].startsWith('--rt-yr-')&&(sized||!/^(block-size|height|perspective-origin|transform-origin)$/.test(cs[i])))n.push(cs[i]);return n.sort().map(p=>p+':'+cs.getPropertyValue(p)).join(';')};
-  // The note line's reserved height makes the Themes view one line taller: only that height (and the origins derived from it) is left out for the view and its ancestors (both bundles alike).
-  // The Compare button, its Saved tag (one wrapper) and the always-present Hermes original note line and the Hermes original button (selection ring and check) were redesigned after the base (hold-to-compare); they are not part of the text-role layer.
-  const out=[];for(const el of document.querySelectorAll('body *')){if(el.closest('.rt-compare-hold,#compare,#rt-original-mode,.native-theme'))continue;let s=el.tagName+'|'+line(getComputedStyle(el),!(el.matches('#rt-pane-Themes>.rt-view')||el.querySelector('#rt-pane-Themes>.rt-view')));
-    if(el.tagName==='LI')s+='|marker|'+line(getComputedStyle(el,'::marker'));s+='|selection|'+line(getComputedStyle(el,'::selection'));out.push(s);}
+  const line=(cs,sized=true,vars=true)=>{const n=[];for(let i=0;i<cs.length;i++)if(!cs[i].startsWith(vars?'--rt-yr-':'--')&&(sized||!/^(block-size|height|inline-size|width|perspective-origin|transform-origin)$/.test(cs[i])))n.push(cs[i]);return n.sort().map(p=>p+':'+cs.getPropertyValue(p)).join(';')};
+  // Panel chrome is skipped; the sample chat inside it keeps every property but its box sizes, which follow the panel's layout, and the custom properties it inherits from the panel's tokens (both bundles alike; the colors they resolve to are still compared).
+  const out=[];for(const el of document.querySelectorAll('body *')){const sample=el.closest('#rt-preview .rt-chat');if(el.closest('.rt-panel')&&!sample)continue;const sized=!(sample||el.querySelector('.rt-panel'));let s=el.tagName+'|'+line(getComputedStyle(el),sized,!sample);
+    if(el.tagName==='LI')s+='|marker|'+line(getComputedStyle(el,'::marker'),sized,!sample);s+='|selection|'+line(getComputedStyle(el,'::selection'),sized,!sample);out.push(s);}
   (window.__snaps??={})[name]=out;
   let h=0x811c9dc5;const hashes=out.map(s=>{h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h});
   return {hashes,html:document.documentElement.dataset.hermesTheme,dark:document.documentElement.classList.contains('dark')};

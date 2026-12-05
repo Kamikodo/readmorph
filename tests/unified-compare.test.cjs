@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = file => fs.readFileSync(path.join(__dirname, '../src', file), 'utf8');
-const parts = ['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','addons/unified-geometry.js','model.js','theme-css.js','sample.js','panel/messages.js','panel/native-controls.js','panel/controls.js'];
+const parts = ['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','addons/unified-geometry.js','model.js','theme-css.js','sample.js','panel/messages.js','panel/native-controls.js','panel/icons.js','panel/controls.js'];
 const h = (type, props, ...children) => ({type, props:props || {}, children:children.flat(Infinity)});
 const nodes = n => n && typeof n === 'object' ? [n,...n.children.flatMap(nodes)] : [];
 const text = n => typeof n === 'string' ? n : n?.children?.map(text).join('') || '';

@@ -5,7 +5,7 @@ const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(In
 function fixture(extra={}){
   const env={h,themeNames:[],layoutGroups:[],uiText:x=>x,stableJSON:JSON.stringify,...extra};
   const shell=path.join(__dirname,'../src/panel/native-shell.js');
-  return vm.createContext(Object.assign(env,{code:source('native-controls')+'\n'+source('controls')+(fs.existsSync(shell)?'\n'+source('native-shell'):'')}));
+  return vm.createContext(Object.assign(env,{code:source('native-controls')+'\n'+source('icons')+'\n'+source('controls')+(fs.existsSync(shell)?'\n'+source('native-shell'):'')}));
 }
 const run=(env,expr)=>vm.runInContext(env.code+'\n'+expr,env);
 test('six direct categories use roving focus including the last tab',()=>{

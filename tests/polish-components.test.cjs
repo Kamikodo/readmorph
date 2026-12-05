@@ -46,7 +46,7 @@ for(const [shell,flag] of [['Classic','classic'],['Redesigned','redesign']])test
  A.equal(await p.locator('html').getAttribute('data-shell'),flag==='classic'?null:'portal');
  // Without Electron IPC the stock setup dialog offers Close; dismiss it rather than bypassing its focus trap.
  await p.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
- await p.addStyleTag({content:read('panel.css')});
+ await p.addStyleTag({content:read('panel.css')+read('panel/css/tokens.css')});
  await p.evaluate(async({parts,kit})=>{
    const sdk=(await import('/assets/sdk-DDM-ZOFM.js')).r,vendor=await import('/assets/vendor-react-DHp-ZeUN.js');
    const {createElement:h,useEffect,useState}=vendor.W(),{createRoot}=vendor.t();

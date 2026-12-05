@@ -46,7 +46,7 @@ for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboa
 function panel(lang,extra={}) {
   const env={h,document:{documentElement:{lang}},naming:null,armed:null,DAMAGED:'damaged',store:{rows:[],conflicts:[]},hermesBase:null,look:null,current:true,
     tab:'Typography',folds:{},layout:{bodyFont:'keep',codeFont:'keep',lineHeight:1.5,paragraphEm:.75,codeSize:100,lineWidthCh:65,ligatures:'off'},line:1.5,percent:100,scales:[100,105],bodyFonts:[['keep','Default']],codeFonts:[['keep','Default']],lineWidths:[[55,'55ch'],[65,'65ch'],[75,'75ch']],fontEdit:null,...extra};
-  return vm.runInNewContext([src('messages'),src('native-controls'),src('views'),src('views-themes'),src('views-typography'),src('views-colors'),src('color-picker'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography,colorsView,pickerView})'].join('\n'),env);
+  return vm.runInNewContext([src('messages'),src('native-controls'),src('icons'),src('views'),src('views-themes'),src('views-typography'),src('views-colors'),src('color-picker'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,typography,colorsView,pickerView})'].join('\n'),env);
 }
 for(const lang of ['en','tr'])test(lang+': Typography uses the shared switch and preserves the numeric editor and reading widths',()=>{
   const changes=[],changeLayout=(...a)=>changes.push(a),sdk={Switch:Symbol('Switch')};

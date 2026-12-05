@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const src=name=>fs.readFileSync(path.join(__dirname,'../src/panel',name+'.js'),'utf8');
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
-const load=sdk=>vm.runInNewContext(src('messages')+src('native-controls')+'\n({colorButton,colorField,colorFormatList})',{h,document:{documentElement:{lang:'en'}},...(sdk?{sdk}:{})});
+const load=sdk=>vm.runInNewContext(src('messages')+src('native-controls')+src('icons')+'\n({colorButton,colorField,colorFormatList})',{h,document:{documentElement:{lang:'en'}},...(sdk?{sdk}:{})});
 
 test('kit present: ghost icon button, small field and Select with the three formats',()=>{
   const sdk=Object.fromEntries(['Button','Input','Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].map(k=>[k,Symbol(k)]));

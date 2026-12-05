@@ -15,7 +15,7 @@ async function mount(t,lang='en'){
   const d=w.document,requests=[],ctx={rest:async(url,req)=>{requests.push([url,req]);return {enabled:req?.body.enabled??false};}};
   Object.assign(w,{h:React.createElement,useState:React.useState,ctx});
   const views=read('panel/views'), widgets=views.slice(views.indexOf('const seg='),views.indexOf('const font='));
-  const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('sample'),read('panel/native-controls'),read('panel/native-shell'),read('panel/unified-geometry'),
+  const model=w.eval([read('addons/layout'),read('addons/unified-geometry'),read('panel/messages'),read('sample'),read('panel/native-controls'),read('panel/icons'),read('panel/native-shell'),read('panel/unified-geometry'),
     'const layoutGroups=duzen.groups,normalizeLayout=duzen.normalize,spacings=[["normal","Normal"],["wide","Wide"]];',read('panel/short-answers'),
     `({defaults:duzen.defaults,groups:duzen.groups,syncShort,searchableSettings,revealSetting,Page({api}){const tab='Layout',[folds,setFolds]=useState({});${widgets}
       return unifiedLayoutControls({...api,h,t:fallbackText(),ui:nativeControls({h,range,setting,seg,group}),shortAnswers:h(ShortAnswers,{state:shortState})});}})`].join('\n'));

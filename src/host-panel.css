@@ -1,15 +1,4 @@
 @scope (.rt-panel){
-.rt-body .rt-v9-fold{padding:2px 0;margin-block:2px}
-  .rt-v9-fold>summary{min-height:34px;align-items:center;padding:5px 8px}
-  .rt-v9-fold[open]>summary{background:var(--well);border-radius:6px;margin-bottom:5px}
-  .rt-body .range{margin:4px 0 10px}
-  .range .labels{min-height:30px;align-items:center;gap:8px}
-  @container rt-inspector (width > 375px){
-    .rt-body .range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;min-height:30px}
-    .range .labels{display:contents}
-    .range input[type=range]{grid-area:1/2;min-width:0}
-    .range .numeric{grid-area:1/3}
-  }
 .rt-view>.sectionhead{margin-bottom:10px}
   .rt-view>.seg button{min-height:30px}
   .rt-mode-hint{margin:0 0 5px;color:var(--muted);min-height:1lh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19,9 +8,6 @@
   .native-theme[data-slot][aria-pressed=true]::after{opacity:1;color:var(--accent)}
   .native-theme:not([data-slot])[aria-pressed=true]::before{content:'✓' / '';display:grid;place-items:center;border:1px solid var(--ink);color:var(--ink);font:600 11px/1 system-ui}
   .inline-looks .sectionhead{color:var(--ink);flex-wrap:wrap}
-  #rt-pane-Layout .rt-layout>.rt-v9-fold{border:0;margin:0 0 5px;padding:0 8px;border-radius:6px}
-  #rt-pane-Layout .rt-layout>.rt-v9-fold[open]{padding-bottom:8px;background:var(--well)}
-  #rt-pane-Layout .rt-v9-fold>summary{padding-inline:0;background:transparent}
   .immediate [role=alert]{display:block;margin:6px 0;color:var(--ink)}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
   .look-name input:not([data-slot]),.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--rt-control-radius)}
@@ -52,10 +38,9 @@
   .rt-picker-swatches small{display:block;color:var(--muted);margin-top:3px}
   :is(.popover .hexrow,.popover .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
   .popover #hexError{color:var(--dt-destructive,CanvasText)}
-  .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
+  .role,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}
-  .rt-v9-fold{border-color:var(--line)}
   .theme .swatch .check{color:inherit}
   .rt-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-block:10px 16px}
   /* Second pixel drawn inside the 1px border so the selected tile's content does not shift. */
