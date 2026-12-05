@@ -89,7 +89,7 @@
   .opacity-row input[type=number]{width:4em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;text-align:end}
   .opacity-row:has(:disabled) .opacity-strip{opacity:.5}
   .hexrow select{max-width:5em;font:11px system-ui;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px}
-  #picker :is(input,select,button):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  .popover :is(input,select,button):focus-visible{outline:2px solid currentColor;outline-offset:2px}
   .hexrow{display:flex;align-items:center;gap:5px}
   .hexrow input{width:0;border:1px solid;padding:6px 7px;border-radius:4px;font:11px monospace;min-width:0;flex:1}
   .hexrow button{padding:4px}
@@ -206,19 +206,19 @@
   :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
   .foot button:disabled{opacity:1;color:var(--muted)}
   header button:disabled{opacity:.4;cursor:default}
-  #picker .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
-  #picker #closePicker{order:-1;padding:6px 4px}
-  #picker #roleName{flex:1;font-size:13px;font-weight:500}
-  #picker .spectrum{height:164px}
+  .popover .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
+  .popover #closePicker{order:-1;padding:6px 4px}
+  .popover #roleName{flex:1;font-size:13px;font-weight:500}
+  .popover .spectrum{height:164px}
 
-  #picker .hexrow{margin-top:12px}
-  #picker .hexrow input{flex:1}
-  #picker .contrast{margin-top:12px}
-  #picker .hue{height:9px}
+  .popover .hexrow{margin-top:12px}
+  .popover .hexrow input{flex:1}
+  .popover .contrast{margin-top:12px}
+  .popover .hue{height:9px}
 
-  #picker #contrastHint{font-size:11px}
-  #picker .sectionhead button{min-width:26px}
-  #picker .picker-area{height:auto;margin-top:8px}
+  .popover #contrastHint{font-size:11px}
+  .popover .sectionhead button{min-width:26px}
+  .popover .picker-area{height:auto;margin-top:8px}
 .chat .examples{gap:8px;margin:10px 0 12px;align-items:center}
   .chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}
   .chat .examples .focus-example{margin-left:auto}
@@ -226,7 +226,7 @@
   .chat .details{margin-top:10px}
   .preview .chat{scrollbar-gutter:stable}
 
-@media(max-height:560px){#picker .spectrum{height:110px}}
+@media(max-height:560px){.popover .spectrum{height:110px}}
 
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
@@ -266,7 +266,7 @@
   .rt-preview-bar{display:flex;flex:none;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
   .rt-preview-bar :is(button,select),.rt-compare-sides button{min-height:30px;padding:3px 7px;border-radius:5px}
   :is(.rt-preview-bar,.rt-compare-sides) button[aria-pressed=true]{background:var(--active);font-weight:550}
-  .rt-preview-bar #compare{margin-inline-start:auto}
+  .rt-preview-bar .rt-compare-toggle{margin-inline-start:auto}
   .rt-compare-sides{display:none}
   .rt-compare-content{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:auto}
   .rt-compare-content>.setting{flex-wrap:wrap}

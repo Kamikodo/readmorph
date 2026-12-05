@@ -69,7 +69,7 @@ function unifiedCompareView(api) {
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
       !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Theme disabled')),
       mobile&&h('button',{type:'button',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')),
-      h('button',{type:'button',id:'compare','aria-pressed':!!comparing,onMouseDown:e=>e.preventDefault(),onClick:toggle},uiText('Compare'))),
+      h('button',{type:'button',id:'compare',className:'rt-compare-toggle','aria-pressed':!!comparing,onMouseDown:e=>e.preventDefault(),onClick:toggle},uiText('Compare'))),
     comparing?h(UnifiedCompareContent,{...api,initial:comparing,visible}):visible&&h(UnifiedPaper,{api,kind:'preview',content:{sample:true}},api.composer));
 }
 // Source identity is ephemeral and separate from the look's save/export model.
