@@ -31,7 +31,7 @@ try{
   async function pick(k){await tab('Colors');await role(k).click();}
   async function type(v){await field().fill(v);await field().press('Enter');}
   async function set(k,v){await pick(k);await type(v);await btn('Back to colors').click();}
-  async function look(n){await tab('Themes');await btn('+ New theme').click();const name=panel().locator('.look-name input');await name.fill(n);await name.press('Enter');await btn(n).waitFor();}
+  async function look(n){await tab('Themes');await btn('New theme').click();const name=panel().locator('.look-name input');await name.fill(n);await name.press('Enter');await btn(n).waitFor();}
   async function save(){await btn('Save').click();await ex(panel().locator('.rt-foot [aria-live]')).toHaveText('Saved');}
   const records=()=>p.evaluate(()=>['uygulanan','kayitlar'].map(k=>localStorage.getItem('hermes.plugin.okuma-temasi.'+k)));
   async function size(n){const w=await c.app.browserWindow(p);await w.evaluate((w,n)=>{w.setMinimumSize(1,1);w.setContentSize(n,1000)},n);await ex.poll(()=>p.evaluate(()=>innerWidth)).toBe(n);}

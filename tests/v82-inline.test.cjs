@@ -31,7 +31,7 @@ test('Compare reads no chat text and writes nothing to look storage',async t=>{
   await p.getByRole('button',{name:'Beacon',exact:true}).click();await hold(p);
   await expect(p.locator('.rt-preview-workspace')).not.toContainText('private fixture');await release(p);
   await p.getByRole('button',{name:'Discard',exact:true}).click();assert.equal(await p.evaluate(()=>qa.stored()),before);
-  await p.getByRole('button',{name:'Beacon',exact:true}).click();await p.getByRole('button',{name:'+ New theme'}).click();const name=p.getByRole('textbox',{name:'New theme name'});await name.fill('Fixture export');await name.press('Enter');
+  await p.getByRole('button',{name:'Beacon',exact:true}).click();await p.getByRole('button',{name:'New theme'}).click();const name=p.getByRole('textbox',{name:'New theme name'});await name.fill('Fixture export');await name.press('Enter');
   await p.getByRole('button',{name:'Fixture export',exact:true}).click();const link=p.locator('#theme-files a[download]');await expect(link).toHaveCount(1);const exported=decodeURIComponent((await link.getAttribute('href')).split(',')[1]);assert.equal(JSON.parse(exported).name,'Fixture export');assert.ok(!exported.includes('private fixture'));assert.ok(!(await p.evaluate(()=>qa.stored())).includes('private fixture'));
 });
 test('Original glass and high contrast are scoped to the paper, including reading cleanup',async t=>{

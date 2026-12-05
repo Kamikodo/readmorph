@@ -67,7 +67,7 @@ async function run(){let c;try{
   async function live(){const m=await chat.evaluate(metrics);A.match(m.font,/^Arial\b/);A.deepEqual({...m,font:'Arial'},expected);}
   for(const n of [700,1400]){await width(n);await live();}
   await p.reload();await chat.waitFor({timeout:30000});await live();console.log(`PASS Save + reload: ${expected.color}, Arial ${expected.px}px (120%), letter/word/gap ${expected.letter}/${expected.word}/${expected.gap}em`);
-  await open();await btn('+ New theme').click();const name=panel.locator('.look-name input');await name.fill('QA Amber');await name.press('Enter');await btn('QA Amber').waitFor();await close();await p.reload();await open();await btn('Velvet').click();A.notEqual((await preview.evaluate(metrics)).color,expected.color);await btn('QA Amber').click();A.deepEqual(await preview.evaluate(metrics),expected);console.log('PASS named look after reload: exact edited draft');
+  await open();await btn('New theme').click();const name=panel.locator('.look-name input');await name.fill('QA Amber');await name.press('Enter');await btn('QA Amber').waitFor();await close();await p.reload();await open();await btn('Velvet').click();A.notEqual((await preview.evaluate(metrics)).color,expected.color);await btn('QA Amber').click();A.deepEqual(await preview.evaluate(metrics),expected);console.log('PASS named look after reload: exact edited draft');
 }finally{try{if(c?.app)await c.close();}finally{server.closeAllConnections();server.close();}}}
 module.exports={server,question,first,turns};
 if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1});

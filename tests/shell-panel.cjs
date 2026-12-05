@@ -26,14 +26,14 @@ module.exports=function controls(p,ex){
   async function layout(){await tab('Layout');for(const fold of await panel.locator('details').all())if(!await fold.evaluate(e=>e.open))await fold.locator('summary').click();}
   async function type(font,size){await tab('Typography');const body=role('combobox','Body font');await body.focus();await body.fill(font);await body.press('Enter');const num=role('spinbutton','Text size value');await num.fill(String(size));await num.press('Enter');await btn('55').click();}
   async function color(k,value){await tab('Colors');await panel.locator(`[data-role="${k}"]`).click();const f=panel.locator('.hexrow input');await f.fill(value);await f.press('Enter');await btn('Back to colors').click();}
-  async function nameLook(n){await tab('Themes');await btn('+ New theme').click();const f=role('textbox','New theme name');await f.fill(n);await f.press('Enter');await ex(btn(n)).toBeVisible();}
+  async function nameLook(n){await tab('Themes');await btn('New theme').click();const f=role('textbox','New theme name');await f.fill(n);await f.press('Enter');await ex(btn(n)).toBeVisible();}
   async function seed(){await open();await btn('Beacon').click();await btn('Dark').click();await type('Georgia',110);await color('text','#CED8DA');await save();await nameLook('Legacy QA');await layout();await set('Short answers',true);}
   async function snapshot(n,font,size,ink){
     await open();await ex(btn(n)).toBeVisible();await ex(btn('Dark')).toHaveAttribute('aria-pressed','true');await tab('Typography');await ex(role('combobox','Body font')).toHaveValue(font);await ex(role('spinbutton','Text size value')).toHaveValue(String(size));await ex(btn('55')).toHaveAttribute('aria-pressed','true');await ex.poll(()=>css(preview,'color')).toBe(ink);await layout();await ex(sw('Short answers')).toHaveAttribute('aria-checked','true');
     const r=await records();A(Object.keys(r).some(k=>k.endsWith('.uygulanan')));return r;
   }
   async function inventory(){
-    await noQuick();await ex(sw('Enable Readmorph')).toBeVisible();for(const n of ['System','Light','Dark','Hermes original','Beacon','Velvet','+ New theme','Restore defaults','Compare','Discard','Save'])await ex(btn(n)).toBeVisible();
+    await noQuick();await ex(sw('Enable Readmorph')).toBeVisible();for(const n of ['System','Light','Dark','Hermes original','Beacon','Velvet','New theme','Restore defaults','Compare','Discard','Save'])await ex(btn(n)).toBeVisible();
     const themes=role('tab','Themes');await themes.focus();await themes.press('ArrowRight');await ex(role('tab','Typography')).toBeFocused();await ex(role('tab','Typography')).toHaveAttribute('aria-selected','true');
     const code=panel.locator('#rt-pane-Typography details');if(!await code.evaluate(d=>d.open))await code.locator('summary').click();
     for(const n of ['Body font','Code font'])await ex(role('combobox',n)).toBeVisible();for(const n of ['Text size','Line height','Paragraph gap','Code size'])await ex(role('spinbutton',n+' value')).toBeVisible();for(const n of ['55','65','75','Max'])await ex(btn(n)).toBeVisible();await ex(sw('Ligatures')).toBeVisible();
