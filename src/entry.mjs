@@ -23,16 +23,27 @@ const codeFontFiles = {"Fira Code":/* @base64 fonts/FiraCode-Regular.woff2 */ nu
 const v9CSS=/* @json-css panel.css */ null;
 // Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
 const hostPanelCSS=/* @template-css host-panel.css */ null;
+// V3 area sheets, after the old ones; their order is the cascade order.
+const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null+/* @json-css panel/css/reading-a11y.css */ null;
 // @part sample.js
 import { createElement as h, useEffect, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';
 
 const nameOf = s => `okuma-temasi-${s}`;
 // @part panel/messages.js
+// @part panel/messages-shell.js
+// @part panel/messages-preview.js
+// @part panel/messages-themes.js
+// @part panel/messages-typography.js
+// @part panel/messages-colors.js
+// @part panel/messages-color-editor.js
+// @part panel/messages-layout.js
+// @part panel/messages-reading-a11y.js
 // @part panel/native-controls.js
 // @part panel/controls.js
 // @part panel/native-shell.js
 // @part panel/unified-compare.js
+// @part panel/contrast-view.js
 // @part panel/look-store.js
 // @part panel/unified-transfer.js
 // @part panel/unified-reading.js
@@ -79,6 +90,10 @@ export default {
     function Page() {
 // @part panel/drafts.js
 // @part panel/views.js
+// @part panel/views-themes.js
+// @part panel/views-typography.js
+// @part panel/views-colors.js
+// @part panel/views-layout.js
 // @part panel/color-picker.js
 // @part panel/render.js
     }

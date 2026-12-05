@@ -10,7 +10,7 @@ const text = n => typeof n === 'string' ? n : n?.children?.map(text).join('') ||
 function subject(hooks={}) {
   const module = 'panel/unified-compare.js';
   assert.ok(fs.existsSync(path.join(__dirname,'../src',module)), 'compare and contrast module exists');
-  return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, UnifiedPaper, unifiedGeometry, unifiedContrastView};')(h,hooks.state,hooks.effect);
+  return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module,'panel/contrast-view.js'].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, UnifiedPaper, unifiedGeometry, unifiedContrastView};')(h,hooks.state,hooks.effect);
 }
 test('minimum measured text pair opens its own editor; invalid and system colors report no ratio', () => {
   const {preset, unifiedContrastView} = subject(); const draft = preset('Beacon',100,'light');

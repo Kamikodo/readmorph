@@ -27,7 +27,7 @@ test('kit absent: plain button, input and select keep their names',()=>{
 test('Escape handled by an open format list stays in the editor; a plain Escape still goes back',()=>{
   const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));
   const setup=`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=preset(family),colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
-  const closed=[],view=vm.runInNewContext([prefix,'{',setup,src('views'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang:'en'}},setColor(){},closeColor:()=>closed.push(1)});
+  const closed=[],view=vm.runInNewContext([prefix,'{',setup,src('views'),src('views-colors'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang:'en'}},setColor(){},closeColor:()=>closed.push(1)});
   view.props.onKeyDown({key:'Escape',defaultPrevented:true,preventDefault(){},stopPropagation(){}});assert.equal(closed.length,0);
   view.props.onKeyDown({key:'Escape',defaultPrevented:false,preventDefault(){},stopPropagation(){}});assert.equal(closed.length,1);
 });

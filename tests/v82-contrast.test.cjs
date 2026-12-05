@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const src=f=>fs.readFileSync(path.join(__dirname,'../src',f),'utf8');
-const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','model.js','theme-css.js','picker.js','panel/messages.js','panel/native-controls.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
+const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','model.js','theme-css.js','picker.js','panel/messages.js','panel/native-controls.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js','panel/contrast-view.js'];
 const h=(type,props,...children)=>({type,props:props??{},children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
 const load=(result,env={})=>Function(...Object.keys(env),parts.map(src).join('\n')+'\n'+result)(...Object.values(env));

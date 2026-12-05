@@ -14,7 +14,7 @@ for(const lang of ['en','tr'])test('Layout: complete, unique control groups and 
   const controls=make(shared,read('addons/unified-geometry')+read('panel/unified-geometry')+';return unifiedLayoutControls');
   const env={h:(tag,props,...kids)=>tag===controls?tag(props):h(tag,props,...kids),t:k=>k==='sampleLocale'?lang:k,unifiedLayoutControls:controls,
     layout:{spacing:'normal'},changeLayout:(key,value)=>{env.layout[key]=value},layoutDraft:flags,setLayoutDraft:fn=>{flags=fn(flags)},say:()=>{},short:{},ShortAnswers:()=>{},layoutDirty:false,current:false,draft,change:(key,value)=>{draft[key]=value}};
-  const views=read('panel/views'),layoutView=make(env,views.slice(views.indexOf('const layoutView='))+';return layoutView');
+  const layoutView=make(env,read('panel/views-layout')+';return layoutView');
   const nativePane=make({},read('panel/native-shell')+';return nativePane');
   const tree=walk(nativePane({layoutView,ui},'Layout'));
   const ids=['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id);

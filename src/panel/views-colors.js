@@ -1,0 +1,5 @@
+      const paletteBase=hermesBase??look?.draft??(current?null:preset(family));
+      const colorsView=()=>h('div',{},roleGroups.map(([title,a,b])=>h('section',{className:'color-group',key:title,'aria-labelledby':'rt-colors-'+a},h('h3',{id:'rt-colors-'+a},uiText(title)),
+        h('div',{className:'rolegrid'},allRoles.slice(a,b).map(([k,n])=>{const tip=uiText(n)+' · '+roleColor(k);return withTip(tip,h('button',{type:'button',className:'role',key:k,'data-role':k,...tipProps(tip),onClick:()=>openColor(k)},h('span',{className:'color-dot','aria-hidden':true,style:{background:roleColor(k)}}),uiText(n)),k);})))),
+        (current||hardToRead.length>0)&&h('div',{className:'readability'},current?uiText('Native colors · Bold is editable'):uiText('{0} contrast checks need attention',hardToRead.length),hardToRead.length>0&&button('Fix all',fixAll)),
+        !current&&setting('Code colors',api.ui.segment({label:'Code colors',value:draft.codeColors===false?'hermes':'theme',options:[{value:'theme',label:'Theme'},{value:'hermes',label:'Hermes'}],onChange:v=>set(d=>{const {codeColors,...rest}=d;return v==='hermes'?{...rest,codeColors:false}:rest;})})));
