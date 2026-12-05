@@ -45,8 +45,9 @@ test('shared code width follows growing, shrinking, added and removed cards fram
 });
 
 // After a stream: wrap on/off, code size, padding, a look change, a narrower and a wider window and a header that grows and shrinks, each followed
-// by another streamed line. The shared width must be what a fresh measurement gives, and what gauntlet-kabul-2 gives. A style sheet change alone
-// starts no sweep, in the base as here, so the frame right after one (marked `sheet`) is only held to the base; the streamed line after it must be fresh.
+// by another streamed line. Every frame must be what a fresh measurement gives. The setting rules go into the plugin's own layout sheet, rewritten
+// whole as a Save rewrites it. gauntlet-kabul-2 started no sweep for such a sheet change, so the frame right after one (marked `sheet`) was stale
+// there (fixed in cycle 4); every other frame must still equal the base.
 test('shared code width after settings, look, window and header changes matches a fresh measurement and the base',{skip,timeout:180000},async()=>{
   let baseBundle;try{baseBundle=execFileSync('git',['show','gauntlet-kabul-2:desktop/plugin.js'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']});}catch{return;}
   const A0=lib.assets(),now=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'}),browser=await lib.launch();
@@ -67,7 +68,8 @@ test('shared code width after settings, look, window and header changes matches 
         for(let i=0;i<30;i++)await bench.step(()=>codes[i%2].append(`const value_${i} = compute(${'x'.repeat(i)});\n`));});
       await check('stream end');
       const step=async(i,t)=>{await pg.p.evaluate(([i,t])=>bench.step(()=>document.querySelectorAll('[data-message-id="w"] code')[i].append(t)),[i,t]);await check(`+ streamed into card ${i} (${t})`);};
-      const sheet=(id,css)=>pg.p.evaluate(([id,css])=>{let s=document.getElementById(id);if(!s){s=document.createElement('style');s.id=id;document.head.append(s);}s.textContent=css;},[id,css]);
+      const sheet=(id,css)=>pg.p.evaluate(([id,css])=>{const own=document.getElementById('okuma-temasi-duzen');window.layoutBase??=own.textContent;
+        window.extra={...window.extra,[id]:css};own.textContent=window.layoutBase+Object.values(window.extra).join('\n');},[id,css]);
       const head=t=>pg.p.evaluate(t=>{document.querySelector('[data-message-id="w"] [data-slot="code-card-header"] span').textContent=t;},t);
       const wrap="[data-chat-surface] [data-slot='code-card'] :is(pre, pre code){white-space:pre-wrap!important;overflow-wrap:anywhere!important}";
       await sheet('t-wrap',wrap);await check('a wrap on',true);await step(0,'a');
@@ -75,7 +77,8 @@ test('shared code width after settings, look, window and header changes matches 
       await sheet('t-size',"[data-chat-surface] [data-slot='code-card'] pre{font-size:18px!important}");await check('b code size up',true);await step(0,'c');
       await sheet('t-size',"[data-chat-surface] [data-slot='code-card'] pre{font-size:9px!important}");await check('b code size down',true);await step(1,'d');await step(0,'e');
       await sheet('t-size','');await check('b code size back',true);await step(0,'f');
-      await sheet('t-pad',"[data-chat-surface] [data-slot='code-card']{padding-inline:3rem!important}");await check('padding up',true);await step(0,'g');
+      // border-box as Hermes' Tailwind preflight gives every element (the bench host has no Tailwind): a content-box card adds its padding on top of the kept min-width.
+      await sheet('t-pad',"[data-chat-surface] [data-slot='code-card']{padding-inline:3rem!important;box-sizing:border-box}");await check('padding up',true);await step(0,'g');
       await sheet('t-pad','');await check('padding back',true);await step(0,'h');
       await pg.p.evaluate(()=>qa.sdk.requestTheme('okuma-temasi-grafit'));await pg.p.waitForTimeout(300);await check('c look change');await step(1,'i');
       await pg.p.setViewportSize({width:560,height:800});await pg.p.waitForTimeout(200);await check('d narrow window');
@@ -90,8 +93,9 @@ test('shared code width after settings, look, window and header changes matches 
   try{
     const base=await run(baseBundle),out=await run(now);
     A.equal(out.length,base.length);
-    out.forEach((s,i)=>{A.equal(s.set,base[i].set,s.name+': differs from gauntlet-kabul-2');if(!s.sheet)A.equal(s.set,s.want,s.name+': not a fresh measurement');});
-    // Non-vacuous: the changes moved the width, and the base itself is stale right after a sheet change.
+    out.forEach((s,i)=>{A.equal(s.set,s.want,s.name+': not a fresh measurement');if(!s.sheet)A.equal(s.set,base[i].set,s.name+': differs from gauntlet-kabul-2');});
+    // Non-vacuous: the changes moved the width, and the base itself was stale right after a sheet change.
     A.ok(new Set(out.map(s=>s.want)).size>=4,'the width barely moved; the scenarios test nothing');
+    A.ok(base.some(s=>s.sheet&&s.set!==s.want),'the base was never stale after a sheet change; the sheet frames test nothing');
   }finally{await browser.close();}
 });
