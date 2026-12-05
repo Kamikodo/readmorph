@@ -290,6 +290,9 @@ return codexBicimi;
 })();
 // No SDK row lifecycle: inspect added subtrees for a new chat, never cache a session's DOM.
 const rtSurface = '[data-chat-surface]';
+// On dispose: a style or class the addon emptied goes, so the element is as Hermes drew it.
+// shortcut: a host attribute that was already empty before the addon wrote to it goes too; track the elements written to if that ever matters.
+const rtDropEmpty = (el, name) => { if (el.getAttribute(name) === '') el.removeAttribute(name); };
 function rtSweeps(doc, skip, sweep) {
   const win = doc.defaultView, pending = new Set();
   const user = "[data-slot='aui_user-message-root']";
@@ -694,13 +697,17 @@ const attach = (doc, insert) => {
       el.toggleAttribute('data-cs-auto-prompt', auto);
       root?.toggleAttribute('data-cs-auto-root', auto && image(root.nextElementSibling));
     });
+    // All cards are read first, then marked: a mark set between two reads made the next read lay the page out again.
+    const scrollers = [];
     scope.querySelectorAll(CARD).forEach(card => card.querySelectorAll("[class*='overflow-y-auto']").forEach(scroller => {
       const closed = scroller.parentElement?.querySelector(CLOSED);
       // Hermes shows its arrow past 121px; a closed card whose code all shows (Rounded and roomy's 15 lines) gets no fade and no arrow.
-      const fits = Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1;
+      scrollers.push([scroller, closed, Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1]);
+    }));
+    for (const [scroller, closed, fits] of scrollers) {
       if (closed && closed.hasAttribute(FITS) !== fits) closed.toggleAttribute(FITS, fits);
       scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
-    }));
+    }
     // Hidden until the Message bubble rules show them, like the table's copy button.
     scope.querySelectorAll(ROW).forEach(row => {
       const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
@@ -853,8 +860,8 @@ const attach = (doc, insert) => {
     copiedTimers.clear();
     mo.disconnect();
     win.removeEventListener?.('resize', scans.all);
-    doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); });
-    doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => el.style.removeProperty(CODE_W));
+    doc.querySelectorAll(`${rtSurface} .composer-human-message[style*='--rt-clamp-']`).forEach(el => { el.style.removeProperty(CLAMP); el.style.removeProperty(CLAMP_H); rtDropEmpty(el, 'style'); });
+    doc.querySelectorAll(`${rtSurface} .aui-md[style*='${CODE_W}']`).forEach(el => { el.style.removeProperty(CODE_W); rtDropEmpty(el, 'style'); });
     doc.removeEventListener('error', onError, true);
     doc.removeEventListener('click', onClick, true);
     doc.querySelectorAll(`${rtSurface} [${TOOLS}]`).forEach(el => el.remove());
@@ -1114,8 +1121,8 @@ function attach(doc, themed = () => true) {
     mo.disconnect(); themeWatch.disconnect(); scans.stop();
     doc.querySelectorAll(`${rtSurface} ${CODE}`).forEach(restore);
     doc.querySelectorAll(`${rtSurface} ${chartSelector}`).forEach(img=>paintDiagram(img,''));
-    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => el.classList.remove('rt-bold-label'));
-    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => p.classList.remove('rt-bold-head'));
+    doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => { el.classList.remove('rt-bold-label'); rtDropEmpty(el, 'class'); });
+    doc.querySelectorAll(`${rtSurface} p.rt-bold-head`).forEach(p => { p.classList.remove('rt-bold-head'); rtDropEmpty(p, 'class'); });
   };
 }
 
@@ -1322,7 +1329,7 @@ function attach(doc) {
   if (!win?.MutationObserver || !doc.body) return () => {};
   let active = true;
   const stopped = () => !active;
-  const copiedTimers = new Map();
+  const copiedTimers = new Map(), observed = new WeakSet();
   // A window resize, or rows that widen the first column, change the room without a new table.
   const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected ? pin(target) : ro.unobserve(target))) : null;
   const make = () => {
@@ -1339,7 +1346,9 @@ function attach(doc) {
       // and the width below which a column would fall under Hermes' own floor or cut its header.
       if (cols) { wrap.style.setProperty('--rt-cols', cols); wrap.style.setProperty('--rt-fixed-min', fixedMin(table, win) + 'px'); }
       else if (wrap.style.getPropertyValue('--rt-cols')) { wrap.style.removeProperty('--rt-cols'); wrap.style.removeProperty('--rt-fixed-min'); }
-      pin(wrap); ro?.observe(wrap);
+      // A new box is pinned by the observer's first report, after the frame's own layout and before it is painted; measured here it laid the page out once more.
+      if (!ro || observed.has(wrap)) pin(wrap); else observed.add(wrap);
+      ro?.observe(wrap);
       if (wrap.closest('[data-okuma-preview]') || wrap.querySelector(':scope > [data-rt-table-tools]')) return;
       wrap.prepend(make());
     });
@@ -1362,7 +1371,10 @@ function attach(doc) {
     for (const timer of copiedTimers.values()) win.clearTimeout(timer);
     copiedTimers.clear();
     mo.disconnect(); ro?.disconnect(); doc.removeEventListener('click', onClick, true); scans.stop();
-    doc.querySelectorAll(TABLE).forEach(el => { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); el.removeAttribute('data-rt-pin'); });
+    doc.querySelectorAll(TABLE).forEach(el => {
+      if (el.style.getPropertyValue('--rt-cols')) { el.style.removeProperty('--rt-cols'); el.style.removeProperty('--rt-fixed-min'); rtDropEmpty(el, 'style'); }
+      el.removeAttribute('data-rt-pin');
+    });
     doc.querySelectorAll(`${TABLE} > [data-rt-table-tools]:not([data-okuma-preview] *)`).forEach(el => el.remove());
   };
 }
@@ -1735,7 +1747,8 @@ function createUnifiedChat(host, ctx) {
     if(reading && Object.values(prefs).some(v=>v===true)) reading.configure(prefs);
     else {reading?.dispose();reading=null;attachReading();}
   }
-  function dispose(){if(dead)return;dead=true;directory?.disconnect();detach();for(const stop of stops)stop();memory=null;}
+  // A host listen() may return no function or a stop that throws; the other stops still run, then the first error is thrown.
+  function dispose(){if(dead)return;dead=true;directory?.disconnect();detach();let failure;for(const stop of stops)if(typeof stop==='function')try{stop();}catch(e){failure??=e;}memory=null;if(failure)throw failure;}
   if(doc && win) {
     for(const name of ['focusedStoredSessionId','focusedSessionId','focusedSessionOwner','activeSessionId','busy','busyBySession']) {
       const atom=state[name], changed=name==='busyBySession' || name==='busy' ? ()=>{if(busy()!==wasBusy)update();} : update;
@@ -2611,7 +2624,6 @@ const focusIn=selector=>globalThis.document?.querySelector?.('.rt-panel '+select
 const refocus=selector=>afterPaint(()=>{const doc=globalThis.document,a=doc?.activeElement;if(!a||a===doc.body||!a.isConnected)doc?.querySelector?.('.rt-panel '+selector)?.focus({preventScroll:true});});
 // A click with detail 0 came from Enter, Space or assistive technology rather than a pointer.
 const byKeys=e=>e?.detail===0;
-let sideTimer;
 // The armed key of Remove; no saved name can hold a control character (cleanName), so it never meets a theme's delete.
 const DAMAGED='\u0000damaged';
 const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.log(greeting);';
@@ -2619,11 +2631,6 @@ const sampleCode='const greeting = "Hello, Hermes";\ngreeting !== "" && console.
 const replyIcons=[['M15 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9','M12 12v3'],['M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z','M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],['M2 10v3','M6 6v11','M10 3v18','M14 8v7','M18 5v13','M22 10v3'],['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8','M21 3v5h-5','M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16','M8 16H3v5']];
 // The preview's sample menu stays hidden (panel.css); pressing its switch shows it for 1.5 seconds, and each press starts the time again.
 const flashMenu=()=>globalThis.document?.querySelector?.('[data-okuma-preview] .rt-menu')?.animate?.({visibility:['visible','visible']},{duration:1500});
-function measurePreviewHead(head){
-  if(!head)return;
-  const wrap=head.closest('.aui-md-table'),sync=()=>wrap.style.setProperty('--rt-head-height',head.getBoundingClientRect().height+'px');
-  sync();const observer=new ResizeObserver(sync);observer.observe(head);return ()=>observer.disconnect();
-}
 // Module scope, after controls.js. No host state lives in the shell.
 function nativeTabs(tab,pick){
   const count=tabNames.length,i=tabNames.indexOf(tab);
@@ -3182,6 +3189,8 @@ export default {
     }
     // Desktop accepts only these presets. Intermediate percentages belong to Readmorph,
     // not the host setting. A different host size takes precedence over the saved override.
+    // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
+    const ownSheets={};
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
@@ -3189,7 +3198,7 @@ export default {
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
       const sheet=old??doc.createElement('style');sheet.id=scaleId;
       sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
-      if(!old)doc.head.appendChild(sheet);}
+      if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
     displayScale(scaleRecord());
     const stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
@@ -3226,7 +3235,7 @@ export default {
       if (!css) {old?.remove();return;}
       const sheet=old || doc.createElement('style');sheet.id=typeId;
       sheet.textContent=`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`;
-      if (!old) doc.head.appendChild(sheet);
+      if (!old) ownSheets[typeId]=doc.head.appendChild(sheet);
     }
     // Default Wide column for Hermes themes without saved type edits; Reading Theme themes carry their own width.
     const defaultWidthId=nameOf('default-width');
@@ -3234,7 +3243,7 @@ export default {
       const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=defaultWidthId;
       const skip=currentType?`:not([data-hermes-theme="${CSS.escape(currentType.theme)}"])`:'';
       sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
-      if(!old)doc.head.appendChild(sheet);
+      if(!old)ownSheets[defaultWidthId]=doc.head.appendChild(sheet);
     }
     let currentType=appearanceProtected()?null:storage.get('current-type',null);
     if (currentType) displayType(currentType);
@@ -3286,7 +3295,7 @@ export default {
     let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
-    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)doc.head.appendChild(sheet);}
+    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     let detach=readingOn?attachAll():[];
@@ -3778,7 +3787,7 @@ export default {
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):blocker&&!localBlocker?blocker:restoredNow?uiText('Restored'):deletedNow||(savedNow||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||(dirty?uiText(readingEnabled?'Unsaved changes':'Readmorph is off, so Save cannot apply changes.'):'');
       const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode);
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,refreshLooks:async()=>setStore(showRecords(await lookStore.read())),showRecords,
+      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,unifiedChat,
         themes,typography,layoutView,colorsView,pickerView,colorKey,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,root,comparing,setComparing,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
@@ -3809,11 +3818,17 @@ export default {
     if(typeof PALETTE_AREA==='string')ctx.register({id:'palette-open',area:PALETTE_AREA,data:{id:'okuma-temasi.open',
       get label(){return uiText('Readmorph: open settings');},keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')}});
     // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
-    const cleanup=()=>{globalThis.window?.removeEventListener('storage',storageChanged);themeObserver?.disconnect();unifiedChat.dispose();stopFirst();stopScale?.();displayType(null);for(const id of [defaultWidthId,layoutId,scaleId])globalThis.document?.getElementById(id)?.remove();for(const stop of detach)stop();
+    // A step that throws (a host unsubscribe, an addon stop) must not skip the rest; the first error is thrown after all ran.
+    // Once only: the value returned is also an onDispose callback, and a late call must not touch the next register().
+    let disposed=false;
+    const cleanup=()=>{if(disposed)return;disposed=true;let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
+      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat.dispose());run(stopFirst);run(()=>stopScale?.());
+      for(const sheet of Object.values(ownSheets))sheet.remove();for(const stop of detach)run(stop);
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
-      for(const face of faces)globalThis.document?.fonts?.delete?.(face);
+      for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
       // The panel's own short timers would otherwise fire into a page that is gone.
-      for(const t of [sideTimer,deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);};
+      for(const t of [deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
+      if(failure)throw failure;};
     ctx.onDispose?.(cleanup);
     return cleanup;
   }
