@@ -79,13 +79,18 @@ function defaults(family, mode) {
 }
 
 // Both modes must pass validation before these styles can be applied to the desktop.
-function css(scope, value) {
+function colorsOf(value) {
   const colors = {};
   for (const field of roleKeys) {
     const color = value?.[field];
     if (!isHex(color)) throw new TypeError(formatMessage(field));
     colors[field] = color;
   }
+  return colors;
+}
+const css = (scope, value) => layer(scope, colorsOf(value));
+// The layered rules alone; colors are taken as given (a validated hex, or a var() that stands for one).
+function layer(scope, colors) {
   const s = `:is(${scope})`, headings = 'h1, h2, h3, h4, h5, h6', bold = 'strong, b, span[data-streamdown="strong"]';
   return `@layer okuma-yazi-renkleri {
 ${s} :is(${headings}):not(pre *),
@@ -97,7 +102,7 @@ ${s} a:any-link :is(${headings}, ${bold}, code):not(pre *) { color: ${colors.lin
 }`;
 }
 
-const yaziRenkleri = Object.freeze({ fields, guide, defaults, validate, css });
+const yaziRenkleri = Object.freeze({ fields, guide, defaults, validate, css, colorsOf, layer });
 
 return yaziRenkleri;
 })();
