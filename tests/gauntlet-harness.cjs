@@ -48,9 +48,14 @@ function page(html=chatDom(),{style=''}={}){
   const RealMO=w.MutationObserver;
   w.MutationObserver=class extends RealMO{constructor(cb){super((...a)=>{p.fired.push('mutation');return cb(...a);});}
     observe(...a){p.mo.add(this);return super.observe(...a);}disconnect(){p.mo.delete(this);return super.disconnect();}};
-  w.ResizeObserver=class{constructor(cb){this.cb=cb;this.seen=new Set();}
-    observe(t){this.seen.add(t);p.ro.add(this);}unobserve(t){this.seen.delete(t);if(!this.seen.size)p.ro.delete(this);}disconnect(){this.seen.clear();p.ro.delete(this);}};
-  p.resize=()=>{for(const o of [...p.ro]){p.fired.push('resize-observer');o.cb([...o.seen].map(target=>({target})),o);}};
+  // Like a browser, observe() delivers one first notification later (here on the next microtask), batched per observer,
+  // for targets still observed then. Entries carry the sizes a browser gives, from the faked box above.
+  const entry=target=>{const r=target.getBoundingClientRect(),box=[{inlineSize:r.width,blockSize:r.height}];return {target,contentRect:r,borderBoxSize:box,contentBoxSize:box};};
+  w.ResizeObserver=class{constructor(cb){this.cb=cb;this.seen=new Set();this.fresh=new Set();}
+    observe(t){this.seen.add(t);p.ro.add(this);this.fresh.add(t);if(this.fresh.size>1)return;
+      queueMicrotask(()=>{const e=[...this.fresh].filter(x=>this.seen.has(x));this.fresh.clear();if(!e.length)return;p.fired.push('resize-observer');this.cb(e.map(entry),this);});}
+    unobserve(t){this.seen.delete(t);if(!this.seen.size)p.ro.delete(this);}disconnect(){this.seen.clear();p.ro.delete(this);}};
+  p.resize=()=>{for(const o of [...p.ro]){p.fired.push('resize-observer');o.cb([...o.seen].map(entry),o);}};
   const timer=(table,kind)=>(fn,ms=0,...a)=>{const id=++p.id;table.set(id,{fn:()=>{p.fired.push(kind);return fn(...a);},ms});return id;};
   w.setTimeout=timer(p.timers,'timeout');w.clearTimeout=id=>p.timers.delete(id);
   w.setInterval=timer(p.timers,'interval');w.clearInterval=id=>p.timers.delete(id);
