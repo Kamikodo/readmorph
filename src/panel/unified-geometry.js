@@ -3,7 +3,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
   const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
   const text=(en,turkish)=>tr?turkish:en;
   const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
-  const geometry=['radius',...border,...shadow], density=['inner','outer'];
+  const density=['inner','outer'], owned=['radius',...border,...shadow,...density,...g.scrollKeys];
   const has=keys=>keys.some(k=>Object.hasOwn(v,k));
   function update(values,remove=[]) {
     const checked=g.normalize(values);
@@ -57,8 +57,8 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),
-    h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal',
-      onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');}})),
+    h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal'&&!has(owned),
+      onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');update({},owned);}})),
     h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),
     h('div',{className:'immediate'},shortAnswers));
 }
