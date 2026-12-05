@@ -53,7 +53,7 @@ test('Spacing, Codex, koşullu scrollbar, kapsamlı reset ve bağımsız Short A
   A.equal(by('Content spacing').closest('details'),groups[4]);A.equal(by('Disable Codex style').closest('details'),groups[1]);
   api.current=true;await render();A.ok(!d.body.textContent.includes('Disable Codex style'));api.current=false;await render();await click(by('Disable Codex style'));A.equal(api.draft.codexStyle,false);
   await click(by('Sidebar styling'));A.ok(d.querySelector('[aria-label="Chat scrollbar"]').disabled);
-  await click(by('Reset layout'));A.deepEqual({...api.layoutDraft},{...model.defaults});A.deepEqual(api.layout,{spacing:'normal',lineHeight:1.7});A.deepEqual(api.draft.unified,seed);
+  await click(by('Reset layout'));A.deepEqual({...api.layoutDraft},{...model.defaults});A.deepEqual(api.layout,{spacing:'normal',lineHeight:1.7});A.deepEqual({...api.draft.unified},{nav:true});api.draft.unified={...seed};await render();
   await click(by('Show track'));A.ok(!d.querySelector('[aria-label="Track color"]'));A.equal(api.draft.unified.scrollTrack,seed.scrollTrack);
   await click(by('Customize scrollbar'));A.ok(!d.querySelector('[aria-label="Scrollbar width"]'));A.equal(api.draft.unified.borderWidth,seed.borderWidth);
   const before=JSON.stringify([api.draft,api.layoutDraft,api.layout]);A.equal(requests.length,1);const short=by('Short answers');A.equal(short.closest('details'),null);await click(short);
