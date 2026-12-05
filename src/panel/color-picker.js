@@ -24,12 +24,13 @@
 
         // An open format list closes itself first and marks the key handled.
         const backOnEscape=e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();closeColor();}};
-        const swatch=(id,label,value)=>h('div',{},h('span',{id,className:'color-dot rt-checker',role:'img','aria-label':uiText(label)+': '+value,title:uiText(label)+': '+value,style:{'--overlay':value}}),h('small',{},uiText(label)));
+        const swatch=(id,label,value)=>h('div',{className:'rt-swatch'},h('span',{id,className:'color-dot rt-checker',role:'img','aria-label':uiText(label)+': '+value,title:uiText(label)+': '+value,style:{'--overlay':value}}),h('small',{},uiText(label)));
         const shownColor=rgbaColor(stored)?formatColor(stored,colorFormat):stored;
 
         const copy=async()=>{try{await navigator.clipboard.writeText(shownColor);}catch{say('Copy unavailable');}};
+        // Back keeps a plain title: it takes focus on open, where a focus tooltip would pop up every time.
         return h('div',{className:'popover open',id:'picker',role:'region','aria-label':uiText('Color editor'),onKeyDown:backOnEscape},
-          section(h('span',{id:'roleName'},uiText(name)),[colorButton({key:'back',id:'closePicker',autoFocus:true,'aria-label':uiText('Back to colors'),onClick:closeColor},icon(14,'m15 6-6 6 6 6')),colorButton({key:'reset',id:'resetRole','aria-label':uiText('Restore preset color'),disabled:info||atBase,onClick:resetColor},icon(14,...lucideRotateCCW))]),
+          section(h('span',{id:'roleName'},uiText(name)),[sdkButton({key:'back',id:'closePicker',autoFocus:true,className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Back to colors'),title:uiText('Back to colors'),onClick:closeColor,children:icon(16,'M15 6l-6 6l6 6')}),iconButton({key:'reset',id:'resetRole',icon:'reset',label:'Restore preset color',size:'xs',disabled:info||atBase,onClick:resetColor})]),
           !info&&h('div',{className:'picker-area'},colorPlane(color,hsv,pick)),
           !info&&colorHue(hsv,pick),
           editableAlpha&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,onChange:e=>changeOpacity(e.target.value)})),
@@ -41,7 +42,7 @@
             colorFormatList(colorFormat,f=>{setColorFormat(f);setHexDraft(null);},!rgbaColor(stored)&&info),
             h('span',{className:'rt-code'},colorField({'aria-label':uiText(colorFormat+' color'),spellCheck:false,readOnly:info,maxLength:96,'aria-invalid':invalid,'aria-describedby':invalid?'hexError':undefined,value:hexDraft??(info?shownColor:formatColor(color,colorFormat)),onChange:onHex,onBlur:leaveHex,onKeyDown:e=>{if(e.key==='Enter')leaveHex();}}),
             colorDrop(alpha,update,say,info),
-            colorButton({'aria-label':uiText('Copy color'),title:uiText('Copy color'),disabled:!rgbaColor(stored)||invalid,onClick:copy},icon(14,'M8 8h12v12H8z','M5 16H4V4h12v1')))),
+            iconButton({icon:'copy',label:'Copy color',size:'xs',disabled:!rgbaColor(stored)||invalid,onClick:copy}))),
           invalid&&h('p',{id:'hexError',role:'alert',tabIndex:0},uiText(hexError)),
           h('div',{className:'contrast'},measured?contrastPairLabel(pair):uiText('Contrast unavailable'),measured&&h('span',{id:'ratio'},ratio.toFixed(2)+':1'),bad&&!info&&button('Fix',fixHere)),
           measured&&hint&&h('p',{className:'hint',id:'contrastHint'},hint,bad&&editableAlpha&&alpha<255?' '+uiText('Change opacity or the text color.') : ''));

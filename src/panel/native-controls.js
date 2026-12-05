@@ -60,7 +60,8 @@ function colorPlane(color,hsv,pick){
 function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip'},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
 function colorDrop(alpha,update,say,disabled){
   const available=typeof globalThis.EyeDropper==='function';
-  return colorButton({'aria-label':uiText('Eyedropper'),title:uiText(available?'Eyedropper':'Eyedropper unavailable'),disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}}},icon(15,'m19 3 2 2-4 6-5-5 4-4z','m12 7-8 8-1 6 6-1 8-8'));
+  // iconButton's box and look; the tooltip says when this desktop has no EyeDropper.
+  return sdkButton({className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Eyedropper'),tip:available?'Eyedropper':'Eyedropper unavailable',disabled:disabled||!available,onClick:async e=>{const trigger=e.currentTarget;try{const {sRGBHex}=await new EyeDropper().open();if(trigger.isConnected&&hex(sRGBHex))update(colorWithAlpha(sRGBHex,alpha));}catch(error){if(error?.name!=='AbortError')say('Eyedropper unavailable');}},children:icon('pipette',{size:14})});
 }
 function NativeColor({label,value,onChange,disabled,kit}){
   const [node,ref]=useState(null),[open,setOpen]=useState(false);
