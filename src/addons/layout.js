@@ -7,7 +7,7 @@ const groups = [
   ['smallImages','Chat','Compact images','Küçük resimler','Shows images in messages as small squares.','Mesajlardaki resimleri küçük kareler olarak gösterir.'],
   ['replyFooter','Chat','Left-align reply details','Yanıt ayrıntılarını sola hizala','Aligns the time and action icons under each reply.','Her yanıtın altındaki saati ve işlem simgelerini hizalar.'],
   ['roundedRoomy','Code and tables','Round code cards','Kod kartlarını yuvarla','Adds rounded corners and more space inside code cards.','Kod kartlarına yuvarlak köşeler ve iç boşluk ekler.'],
-  ['wrapCode','Code and tables','Wrap code','Kod satırlarını kaydır','Wraps long lines instead of scrolling sideways.','Uzun satırları yatay kaydırmak yerine alt satıra geçirir.'],
+  ['wrapCode','Code and tables','Wrap code','Uzun kod satırlarını alt satıra geçir','Wraps long lines instead of scrolling sideways.','Uzun satırları yatay kaydırmak yerine alt satıra geçirir.'],
   ['tableCopy','Code and tables','Copy tables','Tabloları kopyala','Adds a copy button to each table.','Her tabloya kopyalama düğmesi ekler.'],
   ['wideTables','Code and tables','Scroll wide tables','Geniş tabloları kaydır','Lets wide tables scroll sideways.','Geniş tabloların yatay kaydırılmasını sağlar.'],
   ['tableLines','Code and tables','Separate table rows','Tablo satırlarını ayır','Draws a thin line under each row.','Her satırın altına ince bir çizgi ekler.'],
