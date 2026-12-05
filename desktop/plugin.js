@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.1.4
+// Build: a4c6b86e1be5
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2178,7 +2179,6 @@ const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
 const keepRow=r=>sound(r)||dataObject(r)&&(!dataKeys(r,['id','name','draft','layout'])||dataObject(r.draft)&&!storedDraftFieldsOK(r.draft)||dataObject(r.layout)&&!dataKeys(r.layout,Object.keys(layoutDefaults)));
 const removeDamaged=raw=>Array.isArray(raw)?raw.filter(keepRow):[];
 const hasDamaged=raw=>Array.isArray(raw)&&!raw.every(keepRow);
-function updateRecord(raw,name,draft){if(!Array.isArray(raw))return [];const at=shownAt(raw,name);return raw.map((r,i)=>i===at?{...r,draft}:r);}
 const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
 function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}
 const previewRoot = '[data-okuma-preview]';
@@ -3150,13 +3150,28 @@ export default {
     // Added here, not at module load, so cleanup can take it out and the next register adds it again.
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
     const faces=[];
+    // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
+    // A step that throws (a host unsubscribe, an addon stop) must not skip the rest; the first error is thrown after all ran.
+    // Bound before the first resource, so a register() that throws midway leaves nothing behind (Hermes then runs only ctx.onDispose cleanups).
+    // What it reads is declared with var further down: undefined until created, never a TDZ error, so it touches only what exists.
+    // Once only: the value returned is also an onDispose callback, and a late call must not touch the next register().
+    let disposed=false;
+    const cleanup=()=>{if(disposed)return;disposed=true;let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
+      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat?.dispose());run(()=>stopFirst?.());run(()=>stopScale?.());
+      for(const sheet of Object.values(ownSheets??{}))sheet.remove();for(const stop of detach??[])run(stop);
+      if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
+      for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
+      // The panel's own short timers would otherwise fire into a page that is gone.
+      for(const t of [deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
+      if(failure)throw failure;};
+    ctx.onDispose?.(cleanup);
     if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
       // fromBase64 decodes natively (~0.1 ms vs ~3 ms for the per-character copy); same bytes, older engines take the fallback.
       try{const face=new FontFace(family,Uint8Array.fromBase64?.(file)??Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
     const lookStore=createLookStore(ctx,appearanceProtected);
-    const unifiedChat=createUnifiedChat(host,ctx);
+    var unifiedChat=createUnifiedChat(host,ctx);
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.
@@ -3178,7 +3193,7 @@ export default {
     const useShortText=ctx.i18n?.register && typeof sdk!=='undefined' && sdk.usePluginI18n || fallbackText;
     // Share the lock across page mounts: reopening Settings must not race an unfinished PUT.
     const shortListeners=new Set();
-    let shortState={enabled:null,busy:false,error:null}, shortRequest;
+    var shortState={enabled:null,busy:false,error:null}, shortRequest;
     function showShort(next){shortState=next;for(const notify of shortListeners)notify(next);}
     async function syncShort(write=false){
       if(shortState.busy || (write && (shortState.enabled===null || shortState.error)))return;
@@ -3210,7 +3225,7 @@ export default {
     // Desktop accepts only these presets. Intermediate percentages belong to Readmorph,
     // not the host setting. A different host size takes precedence over the saved override.
     // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
-    const ownSheets={};
+    var ownSheets={};
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
@@ -3220,7 +3235,7 @@ export default {
       sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
       if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
     displayScale(scaleRecord());
-    const stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
+    var stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
       if(!scales.includes(value))throw Error('scale');
       const base=hostScale(),old=scaleRecord(),next=hostSizes.includes(value)?null:{base,value};
@@ -3277,7 +3292,7 @@ export default {
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
     }
-    const themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
+    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
     themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
 
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
@@ -3320,13 +3335,13 @@ export default {
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
-    let detach=readingOn?attachAll():[];
+    var detach=readingOn?attachAll():[];
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
     function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
     const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;
-    const stopFirst=()=>{firstStopped=true;cancelFirst?.();};
+    var stopFirst=()=>{firstStopped=true;cancelFirst?.();};
     function storageChanged(){if(readingOn&&appearanceProtected())setEffects(false);}
     globalThis.window?.addEventListener('storage',storageChanged);
     if(!applied&&typeof requestTheme==='function'&&firstFamily()){
@@ -3361,7 +3376,7 @@ export default {
     const lookDrafts=new Map();
     // Themes that left the list (Pastel, Moss) and were open in this session: each keeps its own card. Nothing is stored for it.
     const seenRetired=new Set();
-    let mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=storage.get('custom-colors',null);
+    var mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=storage.get('custom-colors',null);
     if(customColors&&(!familyNames.includes(customColors.family)||shapeProblem({...graphite(),family:customColors.family,light:customColors.light,dark:customColors.dark})))customColors=null;
     // A stored Hermes base that is not a full pair of palettes is dropped, as a damaged Custom record is above.
     if(customColors?.hermesBase!=null&&shapeProblem({...graphite(),family:customColors.family,light:customColors.hermesBase.light,dark:customColors.hermesBase.dark}))customColors={...customColors,hermesBase:null};
@@ -3836,19 +3851,6 @@ export default {
     ctx.registerSettingsPage?.({id:'ayarlar',title:'Readmorph',icon:'book',render:()=>h(Page)});
     if(typeof PALETTE_AREA==='string')ctx.register({id:'palette-open',area:PALETTE_AREA,data:{id:'okuma-temasi.open',
       get label(){return uiText('Readmorph: open settings');},keywords:['reading','theme','settings'],run:()=>host.navigate?.('/settings?tab=plugins&plugin=okuma-temasi')}});
-    // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
-    // A step that throws (a host unsubscribe, an addon stop) must not skip the rest; the first error is thrown after all ran.
-    // Once only: the value returned is also an onDispose callback, and a late call must not touch the next register().
-    let disposed=false;
-    const cleanup=()=>{if(disposed)return;disposed=true;let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
-      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat.dispose());run(stopFirst);run(()=>stopScale?.());
-      for(const sheet of Object.values(ownSheets))sheet.remove();for(const stop of detach)run(stop);
-      if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
-      for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
-      // The panel's own short timers would otherwise fire into a page that is gone.
-      for(const t of [deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
-      if(failure)throw failure;};
-    ctx.onDispose?.(cleanup);
     return cleanup;
   }
 };
