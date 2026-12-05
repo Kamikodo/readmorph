@@ -371,13 +371,17 @@ const attach = (doc, insert) => {
       el.toggleAttribute('data-cs-auto-prompt', auto);
       root?.toggleAttribute('data-cs-auto-root', auto && image(root.nextElementSibling));
     });
+    // All cards are read first, then marked: a mark set between two reads made the next read lay the page out again.
+    const scrollers = [];
     scope.querySelectorAll(CARD).forEach(card => card.querySelectorAll("[class*='overflow-y-auto']").forEach(scroller => {
       const closed = scroller.parentElement?.querySelector(CLOSED);
       // Hermes shows its arrow past 121px; a closed card whose code all shows (Rounded and roomy's 15 lines) gets no fade and no arrow.
-      const fits = Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1;
+      scrollers.push([scroller, closed, Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1]);
+    }));
+    for (const [scroller, closed, fits] of scrollers) {
       if (closed && closed.hasAttribute(FITS) !== fits) closed.toggleAttribute(FITS, fits);
       scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
-    }));
+    }
     // Hidden until the Message bubble rules show them, like the table's copy button.
     scope.querySelectorAll(ROW).forEach(row => {
       const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
