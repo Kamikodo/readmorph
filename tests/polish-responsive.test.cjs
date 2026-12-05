@@ -34,7 +34,7 @@ test('panel width, tab labels, signature, picker value and reading controls in t
         await p.setViewportSize({width,height:680});await p.locator('.rt-panel').evaluate((el,w)=>el.parentElement.style.width=w+'px',panel);
         const check=async top=>{const geometry=await measure(top);assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide:geometry.compact),JSON.stringify({width,top,...geometry}));};
         // Narrow starts expanded; collapse and restore it before the next independent width check.
-        if(panel<=650){
+        if(panel<=760){
           await collapse.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');await preview.waitFor();await check('#rt-preview');
           await collapse.click();await preview.waitFor({state:'detached'});assert.equal(await collapse.getAttribute('aria-expanded'),'false');await check('.rt-preview-bar');
           await collapse.click();await preview.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');

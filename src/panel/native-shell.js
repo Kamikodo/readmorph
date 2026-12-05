@@ -1,7 +1,11 @@
 // Module scope, after controls.js. No host state lives in the shell.
 function nativeTabs(tab,pick){
   const count=tabNames.length,i=tabNames.indexOf(tab);
-  return h('div',{className:'tabs rt-tabs',role:'tablist','aria-label':uiText('Settings'),onKeyDown:e=>{
+  // A lone modifier key after a click makes Chromium match :focus-visible; keep the ring for real keyboard use only.
+  const pointer=(e,on)=>{if(on)e.currentTarget.dataset.pointer='';else delete e.currentTarget.dataset.pointer;};
+  return h('div',{className:'tabs rt-tabs',role:'tablist','aria-label':uiText('Settings'),onPointerDown:e=>pointer(e,true),
+    onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))pointer(e,false);},onKeyDown:e=>{
+    if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
     if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
   }},tabNames.map(n=>h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},uiText(n))));

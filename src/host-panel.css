@@ -64,7 +64,8 @@
   .rt-v9-fold{border-color:var(--line)}
   .theme .swatch .check{color:inherit}
   .rt-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-block:10px 16px}
-  .rt-tile[aria-pressed=true] .swatch{border:2px solid var(--ink)}
+  /* Second pixel drawn inside the 1px border so the selected tile's content does not shift. */
+  .rt-tile[aria-pressed=true] .swatch{border-color:var(--ink);outline:1px solid var(--ink);outline-offset:-2px}
   .rt-color-row,.role{min-height:35px}
   .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
   #theme-files input[type=file]+button{border:1px solid var(--muted)}
@@ -85,6 +86,7 @@
   .rt-tabs button{flex:1 0 auto;min-height:34px;padding:6px 3px;font-size:11px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent}
   .rt-tabs button.active{color:var(--ink);font-weight:600;border-color:var(--accent)}
   .rt-tabs button:focus-visible{outline-offset:-3px}
+  .rt-tabs[data-pointer] button:focus-visible{outline:none}
   .rt-body{scrollbar-gutter:stable;padding:10px 14px 16px}
   .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;padding:6px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
   .rt-byline,.rt-actions{display:flex;align-items:baseline;gap:8px}
@@ -134,7 +136,7 @@
   }
   @media(forced-colors:active){
     .rt-tabs button.active,.native-theme[aria-pressed=true]::before{border-color:Highlight}
-    .rt-tile[aria-pressed=true] .swatch{border-color:Highlight}
+    .rt-tile[aria-pressed=true] .swatch{border-color:Highlight;outline-color:Highlight}
     :is(.popover,.look-name,.rt-color-fields) input[aria-invalid=true]{border:2px dashed CanvasText}
     :is(.rt-side,header,.rt-dialog,.rt-preview-workspace) :focus-visible{outline:2px solid Highlight}
     .range input[type=range]{appearance:auto;accent-color:auto}

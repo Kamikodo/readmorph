@@ -28,12 +28,16 @@ for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences 
 for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboard editing and Escape on a named role',()=>{
   const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));
   const changes=[],events=[];
-  const setup=`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=preset(family),colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
-  const view=vm.runInNewContext([prefix,'{',setup,src('views'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang}},setColor:(...a)=>changes.push(a),closeColor:()=>events.push('close')});
+  const setup=(draft='preset(family)')=>`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=${draft},colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
+  const open=draft=>vm.runInNewContext([prefix,'{',setup(draft),src('views'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang}},setColor:(...a)=>changes.push(a),closeColor:()=>events.push('close')});
+  const view=open();
   const tree=nodes(view),fields=tree.find(n=>n.props.className==='hexrow');assert.equal(fields.props['aria-labelledby'],'roleName');
   const wording=tree.flatMap(n=>n.children.filter(c=>typeof c==='string')).join(' ');
   assert.match(wording,lang==='tr'?/Gövde metni \/ Tablo satırları/:/Body text \/ Table rows/);
-  assert.equal(wording.match(/\d+[.,]\d+:1/g).length,2,'one measured ratio plus the minimum');
+  // A passing ratio (15.73:1 here) shows alone; the 4.5:1 minimum appears only when the pair is hard to read.
+  assert.equal(wording.match(/\d+[.,]\d+:1/g).length,1,'one measured ratio, no minimum while readable');
+  const hard=nodes(open("(d=>(d.dark.tableStripe='#F0F0F0',d))(preset(family))")).flatMap(n=>n.children.filter(c=>typeof c==='string')).join(' ');
+  assert.equal(hard.match(/\d+[.,]\d+:1/g).length,2,'measured ratio plus the minimum when hard to read');
   assert.ok(tree.find(n=>n.props.id==='closePicker').props.autoFocus);assert.ok(tree.find(n=>n.props.id==='roleName').children.includes(lang==='tr'?'Tablo satırları':'Table rows'));
   const alpha=tree.find(n=>n.props['aria-label']===(lang==='tr'?'Opaklık':'Opacity'));assert.equal(alpha.props.value,50);alpha.props.onChange({target:{value:'100'}});assert.deepEqual(changes.pop(),['tableStripe','#224466']);
   const plane=tree.find(n=>n.props.className==='spectrum');plane.props.onKeyDown({key:'ArrowUp',preventDefault(){}});assert.match(changes.pop()[1],/^#[0-9A-F]{6}80$/);
