@@ -53,9 +53,11 @@ function unifiedSnapshot(chat){
   const ids=new Set();for(const r of s.responses){if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.text!=='string')return null;ids.add(r.id);}
   return s;
 }
+// Must equal the single-column breakpoint in host-panel.css: @container rt-panel (max-width:760px).
+const narrowPanel=760;
 function unifiedCompareView(api) {
   const {h,comparing,setComparing,root}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true);
-  useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=650));observer.observe(root);return ()=>observer.disconnect();},[root]);
+  useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=narrowPanel));observer.observe(root);return ()=>observer.disconnect();},[root]);
   const visible=!mobile||expanded;
   const toggle=e=>{
     setExpanded(true);
