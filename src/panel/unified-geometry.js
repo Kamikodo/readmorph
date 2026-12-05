@@ -1,5 +1,5 @@
 // Top-level @part, after addons/unified-geometry.js. No draft writes on mount.
-function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,layoutDraft,setLayoutDraft,layoutDirty,say,shortAnswers}) {
+function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,layoutDraft,setLayoutDraft,say,shortAnswers}) {
   const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
   const text=(en,turkish)=>tr?turkish:en;
   const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
@@ -57,7 +57,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
       advanced && v.trackVisible && color('scrollTrack','Track color','Ray rengi'),
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),
-    h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:!layoutDirty&&layout.spacing==='normal',
+    h('div',{className:'layout-reset'},ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal',
       onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');}})),
     h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),
     h('div',{className:'immediate'},shortAnswers));
