@@ -4,23 +4,29 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   if(!reading && String(tab).toLowerCase()!=='accessibility')return null;
   const T=unifiedReadingText, values=draft.unified||{};
   const put=(key,value)=>change('unified',{...values,[key]:value});
-  const toggle=(key,en,tr)=>ui.switch({label:T(en,tr),checked:values[key]===true,onChange:checked=>put(key,checked)});
+  const toggle=(key,en,tr,hint)=>ui.switch({label:T(en,tr),checked:values[key]===true,onChange:checked=>put(key,checked),
+    ...(hint&&{hint:h('span',{id:'rt-hint-'+key},hint),describedBy:'rt-hint-'+key})});
   const keys=reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'];
   const reset=()=>{const next={...values};for(const key of keys)delete next[key];change('unified',next);};
   const note=(en,tr)=>h('p',{className:'rt-hint'},T(en,tr));
-  const section=(key,...children)=>h('section',{key},...children);
-  return h('div',{className:'rt-layout'},reading?[
-    section('nav',toggle('nav','Heading navigation','Başlık gezintisi'),
+  // Shortcut rows: what it does on the left, the keys on the right; "/" separates alternatives.
+  const k=key=>h('kbd',{},key),or=()=>h('span',{className:'rt-key-or'},'/');
+  const shortcut=(en,tr,...keys)=>h('li',{key:en},h('span',{},T(en,tr)),h('span',{className:'rt-key-combo'},...keys));
+  return h('div',{className:'rt-layout rt-reading'},...(reading?[
+    toggle('nav','Heading navigation','Başlık gezintisi'),
+    toggle('focus','Paragraph focus','Paragraf odağı'),
+    values.focus===true && toggle('ruler','Reading ruler','Okuma cetveli'),
+    values.focus===true && values.ruler===true && ui.range({label:T('Ruler position','Cetvel konumu'),value:values.rulerPos??50,min:5,max:95,step:1,unit:'%',onChange:value=>put('rulerPos',value)}),
     ui.group({id:'reading-shortcuts',label:T('Keyboard shortcuts','Klavye kısayolları'),open:false,children:[
-      note('Save, then Tab to chat. Alt + ↑ / ↓: change response. Alt + ←: back. Escape: close reader.',
-        'Kaydedip Tab ile sohbete geçin. Alt + ↑ / ↓: yanıt değiştir. Alt + ←: geri. Escape: okuyucuyu kapat.'),
-      note('In focus mode, click a paragraph or use ↑ / ↓. No shortcuts while typing.',
-        'Odak modunda paragrafa tıklayın veya ↑ / ↓ kullanın. Yazarken kısayollar kapalıdır.')]})),
-    section('focus',toggle('focus','Paragraph focus','Paragraf odağı'),
-      values.focus===true && toggle('ruler','Reading ruler','Okuma cetveli'),
-      values.focus===true && values.ruler===true && ui.range({label:T('Ruler position','Cetvel konumu'),value:values.rulerPos??50,min:5,max:95,step:1,unit:'%',onChange:value=>put('rulerPos',value)}))
-  ]:h('div',{},toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
-    ui.switch({label:T('Completion announcement','Bitiş duyurusu'),checked:values.announce===true,onChange:on=>put('announce',on),describedBy:'rt-completion-note'}),
-    h('p',{className:'rt-hint',id:'rt-completion-note'},T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))),
+      note('Save, then press Tab to reach the chat.','Kaydedip Tab ile sohbete geçin.'),
+      h('ul',{key:'keys',className:'rt-keys'},
+        shortcut('Change response','Yanıt değiştir',k('Alt'),k('↑'),or(),k('↓')),
+        shortcut('Back','Geri',k('Alt'),k('←')),
+        shortcut('Close reader','Okuyucuyu kapat',k('Escape')),
+        shortcut('Move between paragraphs in focus mode','Odak modunda paragraflar arasında geç',k('↑'),or(),k('↓'))),
+      note('In focus mode you can also click a paragraph. No shortcuts while typing.',
+        'Odak modunda paragrafa da tıklayabilirsiniz. Yazarken kısayollar kapalıdır.')]})
+  ]:[toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
+    toggle('announce','Completion announcement','Bitiş duyurusu',T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))]),
     h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:!keys.some(k=>Object.hasOwn(values,k)),onClick:reset})));
 }
