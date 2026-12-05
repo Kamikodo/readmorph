@@ -12,7 +12,6 @@
   header{height:72px;display:flex;align-items:center;gap:12px;padding:0 36px;border-bottom:1px solid #24262a}
   h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}
   header .spacer{flex:1}
-  .muted{color:var(--muted)}
   .quiet{font-size:12px;color:var(--muted)}
   .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;padding:22px 36px 24px;max-width:1500px;margin:auto;align-items:start}
   .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;padding:0 24px 10px;min-height:660px;display:flex;flex-direction:column}
@@ -74,7 +73,6 @@
   .setting option{background:var(--panel)}
   .range{margin:17px 0 15px}
   .range .labels{display:flex;justify-content:space-between;color:#b9bdc5;margin-bottom:4px}
-  .value{color:var(--ink);font-variant-numeric:tabular-nums}
   input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}
   input[type=range]::-webkit-slider-runnable-track{height:2px;background:#55575f;border-radius:1px}
   input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}
@@ -165,10 +163,8 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .meta svg,.details svg,button svg{vertical-align:middle}
   .popover{z-index:8}
   .contrast{margin-top:9px}
-  .contrastHint{font-size:10px}
   .picker-area:focus-within{outline:0}
   .spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}
-  .keyboardhint{font-size:10px;color:var(--muted);margin:0 0 8px}
 
 @container rt-panel (max-width:900px){.work{gap:18px;padding:16px 20px}
   .preview{padding:0 4px}
@@ -227,7 +223,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .group-reset{font-size:11px;color:var(--muted);font-weight:400}
   .rt-v9-fold summary{position:relative}
   .rt-v9-fold .group-reset{margin-left:auto}
-  .layout-header{display:flex;align-items:center;justify-content:space-between}
   .popover{position:fixed!important;right:auto!important;top:12px;max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);overflow:auto;overscroll-behavior:contain}
   .hexrow{gap:5px}
   .hexrow #previousSwatch{width:14px;height:26px;border-radius:3px;flex:none}
@@ -264,13 +259,12 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .font-name{width:150px;max-width:100%;border:1px solid var(--line);border-radius:var(--rt-control-radius);background:var(--well);color:var(--ink);text-align:start;padding:4px 7px;cursor:text}
   .font-status{margin:0 0 5px;text-align:right}
   .readability{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e0b394;font-size:11px;margin:12px 0}
-  .readability button,#fixRole{color:#e6e8ec;border-bottom:1px solid #777;font-size:11px}
+  .readability button{color:#e6e8ec;border-bottom:1px solid #777;font-size:11px}
   .contrast{gap:6px}
   .contrast #ratio{margin-left:auto}
   .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px;margin-top:12px}
   .rt-lowest :is(h3,p){margin:0;font-size:inherit}
   .rt-lowest p{grid-row:2;grid-column:1/-1;color:var(--muted)}
-  .group-reset[data-reset=colors], [data-reset=type]{display:none!important}
   .layout-reset{margin-top:8px}
   .sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}
   .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
@@ -329,7 +323,6 @@ header{height:60px;padding:0 32px}
   :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
   .foot button:disabled{opacity:1;color:var(--muted)}
   header button:disabled{opacity:.4;cursor:default}
-#colors.editing-color > :not(#picker){display:none!important}
   #picker.popover{position:static!important;width:auto;max-width:none;max-height:none;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;inset:auto!important}
   #picker .sectionhead{display:flex;gap:8px;margin-bottom:16px;min-height:28px;color:var(--ink)}
   #picker #closePicker{order:-1;padding:6px 4px}

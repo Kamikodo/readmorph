@@ -37,7 +37,6 @@
   .wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
-  header .rt-command{padding:5px 7px}
   header>button[aria-haspopup=dialog],header .rt-restore{min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch;max-width:var(--rt-preview-measure,none)!important}
 
@@ -55,14 +54,14 @@
   #picker .opacity-row input[type=number],#picker .hexrow :is(select,input,button){height:28px;min-width:28px}
   #picker .hexrow button{display:grid;place-items:center}
   :is(header,#picker .sectionhead) button .rt-ic{display:block;width:16px;height:16px;margin:auto}
-  :is(.rt-color-samples,.rt-picker-swatches){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px;text-align:center}
-  :is(.rt-color-samples,.rt-picker-swatches) .rt-checker{display:block;width:100%;height:32px;border:1px solid var(--line);border-radius:5px}
-  :is(.rt-color-samples,.rt-picker-swatches) small{display:block;color:var(--muted);margin-top:3px}
+  .rt-picker-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px;text-align:center}
+  .rt-picker-swatches .rt-checker{display:block;width:100%;height:32px;border:1px solid var(--line);border-radius:5px}
+  .rt-picker-swatches small{display:block;color:var(--muted);margin-top:3px}
   #picker .hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
   #picker .hexrow input{min-width:0;width:100%;color:var(--ink);background:var(--well);border-color:var(--line)}
   :is(#picker .hexrow,#picker .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}
   #picker #hexError{color:var(--dt-destructive,CanvasText)}
-  .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button,#fixRole{color:var(--muted)}
+  .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active)}
   .rt-v9-fold,header{border-color:var(--line)}
@@ -72,9 +71,7 @@
   .rt-tile .swatch{height:48px;border-color:var(--line);border-radius:6px}
   .rt-tile[aria-pressed=true] .swatch{border:2px solid var(--ink)}
   .rt-color-row,.role{min-height:35px}
-  .rt-color-value,.rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
-  .rolegrid:has(.rt-color-value){grid-template-columns:minmax(0,1fr)}
-  .rt-color-value{margin-inline-start:auto}
+  .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
   #theme-files input[type=file]+button{border:1px solid var(--muted)}
   #theme-files input[type=file]+button:not([data-slot]){border-radius:5px;padding:4px 8px}
   .inspector button:hover,header button:hover{color:var(--ink)}
