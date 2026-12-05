@@ -4,8 +4,10 @@ const test=require('node:test'), A=require('node:assert/strict'), fs=require('no
 const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(Infinity).filter(Boolean)});
 const walk=n=>Array.isArray(n)?n.flatMap(walk):n?.children?[n,...n.children.flatMap(walk)]:[];
 const ui=Object.fromEntries(['switch','range','group','button'].map(tag=>[tag,p=>h(tag,p,p.children)]));
-const controls=Function('unifiedReadingText',fs.readFileSync(path.join(__dirname,'../src/panel/unified-reading.js'),'utf8')+';return unifiedReadingControls')(en=>en);
-const reset=(tab,unified)=>{const changes=[];const b=walk(controls({h,ui,draft:{unified},change:(k,v)=>changes.push(v)},tab)).find(n=>n.tag==='button');return {disabled:!!b.props.disabled,click:()=>(b.props.onClick(),changes.pop())};};
+const [controls,categoryReset]=Function('unifiedReadingText',fs.readFileSync(path.join(__dirname,'../src/panel/unified-reading.js'),'utf8')+';return [unifiedReadingControls,readingCategoryReset]')(en=>en);
+// The reset lives by the category title now; the pane itself has no Reset button.
+const reset=(tab,unified)=>{const changes=[];A.equal(walk(controls({h,ui,draft:{unified},change:()=>{}},tab)).some(n=>n.tag==='button'),false);
+  const r=categoryReset({draft:{unified},change:(k,v)=>changes.push(v)},tab);return {disabled:!!r.disabled,click:()=>(r.run(),changes.pop())};};
 
 test('Reset reading is disabled with nothing to reset and clears only reading keys',()=>{
   A.equal(reset('Reading',undefined).disabled,true);A.equal(reset('Reading',{highContrast:true,radius:12}).disabled,true);

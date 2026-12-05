@@ -40,6 +40,11 @@
   .rt-v9-fold>summary>svg.rt-caret{transition:transform .12s}
   .rt-v9-fold[open]>summary>svg.rt-caret{transform:rotate(90deg)}
 
+  /* Native Input edge: Hermes' own is ~4% in dark themes, so every field uses the stroke scale; focus keeps the composer ring. */
+  :is(input[data-slot],[data-slot=input-group]){border-color:var(--ui-stroke-secondary,var(--line))}
+  :is(input[data-slot],[data-slot=input-group]):hover{border-color:var(--ui-stroke-primary,var(--muted))}
+  :is(input[data-slot]:focus,[data-slot=input-group]:focus-within){border-color:var(--dt-composer-ring,var(--accent))}
+
   /* Icon-only buttons: at least a 28px target, a visible keyboard ring. */
   .rt-icon-button{display:inline-grid;place-items:center;min-width:var(--rt-hit);min-height:var(--rt-hit);flex:none;border-radius:var(--rt-radius-icon)}
   .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}

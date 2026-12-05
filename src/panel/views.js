@@ -1,8 +1,8 @@
 
       const section=(text,after)=>h('div',{className:'sectionhead'},typeof text==='string'?uiText(text):text,after);
       const seg=(label,value,opts,choose,disabledReason)=>h('div',{className:'seg',role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},opts.map(([v,text,,desc])=>h('button',{key:v,type:'button',className:value===v?'active':'','aria-pressed':value===v,'aria-label':typeof text==='string'?undefined:uiText(desc),title:desc&&uiText(desc),disabled:!!disabledReason,onClick:disabledReason?undefined:()=>choose(v)},typeof text==='string'?uiText(text):text)));
-      // hint: optional small line under the label; without it the row is the label and the control, as before.
-      const setting=(label,control,hint)=>{const text=typeof label==='string'?uiText(label):label;return h('div',{className:'setting'},hint?h('div',{className:'rt-setting-label'},text,h('small',{className:'rt-setting-hint'},typeof hint==='string'?uiText(hint):hint)):text,control);};
+      // hint: optional small line under the label; without it the row is the label and the control, as before. hintId names it for aria-describedby.
+      const setting=(label,control,hint,hintId)=>{const text=typeof label==='string'?uiText(label):label;return h('div',{className:'setting'},hint?h('div',{className:'rt-setting-label'},text,h('small',{className:'rt-setting-hint',id:hintId},typeof hint==='string'?uiText(hint):hint)):text,control);};
       const group=(spec,open,...children)=>{const {id,label}=typeof spec==='string'?{label:spec}:spec,key=id??(tab+label),shown=folds[key]??open;return h('details',{key,id,className:'rt-v9-fold',open:shown},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[key]:!(f[key]??open)}));}},uiText(label),icon('chevronRight',{size:14,className:'rt-caret'})),...children);};
       const range=(label,value,min,max,step,unit,update,disabled=false,resolve=n=>n)=>{
         const lang=panelLocale(),formatted=value.toLocaleString(lang),id='rt-range-'+label.replace(/\s+/g,'-');

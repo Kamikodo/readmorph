@@ -16,7 +16,7 @@ function nativeControls({h,range,setting,seg,group}){
   const kit=typeof sdk==='undefined'?{}:sdk;
   return {
     range:({label,value,min,max,step,unit,onChange,disabled})=>range(label,value,min,max,step,unit,onChange,disabled),
-    switch:props=>setting(props.label,nativeSwitch(h,props),props.hint),
+    switch:props=>setting(props.label,nativeSwitch(h,props),props.hint,props.describedBy),
     // reset: an icon-only reset whose label becomes its name and tooltip.
     button:({label,onClick,disabled,pressed,className,variant,reset})=>sdkButton({label,key:label,className,disabled,onClick,'aria-pressed':pressed,variant:pressed?'secondary':variant,
       ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(14,...lucideRotateCCW)}:{})}),

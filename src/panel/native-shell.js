@@ -11,13 +11,10 @@ function nativeTabs(tab,pick){
   }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n])),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Reading:'bookOpen',Accessibility:'accessibility'};
-// Only the active category is titled. Its reset is the one its pane already has (.layout-reset); this mirrors and presses it.
-// shortcut: reads the pane's button after each render; move to a per-category reset in api when render.js can take one.
-function CategoryHead({tab,root}){
-  const [reset,setReset]=useState(null),find=()=>root?.querySelector(`#rt-pane-${tab} .layout-reset button`);
-  useEffect(()=>{const b=find(),next=b?{label:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled}:null;
-    setReset(r=>r?.label===next?.label&&r?.disabled===next?.disabled?r:next);});
-  return h('div',{className:'rt-category-head'},h('h2',{},uiText(tab)),reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:()=>find()?.click()}));
+// Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes, Typography and Colors have none.
+const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):null;
+function CategoryHead({tab,reset}){
+  return h('div',{className:'rt-category-head'},h('h2',{},uiText(tab)),reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){

@@ -30,7 +30,7 @@
         const copy=async()=>{try{await navigator.clipboard.writeText(shownColor);}catch{say('Copy unavailable');}};
         // Back keeps a plain title: it takes focus on open, where a focus tooltip would pop up every time.
         return h('div',{className:'popover open',id:'picker',role:'region','aria-label':uiText('Color editor'),onKeyDown:backOnEscape},
-          section(h('span',{id:'roleName'},uiText(name)),[sdkButton({key:'back',id:'closePicker',autoFocus:true,className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Back to colors'),title:uiText('Back to colors'),onClick:closeColor,children:icon(16,'M15 6l-6 6l6 6')}),iconButton({key:'reset',id:'resetRole',icon:'reset',label:'Restore preset color',size:'xs',disabled:info||atBase,onClick:resetColor})]),
+          section(h('span',{id:'roleName'},uiText(name)),[sdkButton({key:'back',id:'closePicker',autoFocus:true,className:'rt-icon-button',size:'icon-xs','aria-label':uiText('Back to colors'),title:uiText('Back to colors'),onClick:closeColor,children:icon('chevronLeft',{size:16})}),iconButton({key:'reset',id:'resetRole',icon:'reset',label:'Restore preset color',size:'xs',disabled:info||atBase,onClick:resetColor})]),
           !info&&h('div',{className:'picker-area'},colorPlane(color,hsv,pick)),
           !info&&colorHue(hsv,pick),
           editableAlpha&&h('div',{className:'opacity-row'},h('span',{},uiText('Opacity')),h('div',{className:'opacity-strip rt-checker',style:{'--overlay':color.slice(0,7)}},h('input',{type:'range','aria-label':uiText('Opacity'),'aria-valuetext':opacity+'%',min:0,max:100,value:opacity,onChange:e=>changeOpacity(e.target.value)})),

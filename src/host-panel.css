@@ -85,10 +85,9 @@
 }
 @media(forced-colors:none){
   @scope (.dark .rt-panel){
-    :is(#rt-pane-Typography,#rt-pane-Reading,#rt-pane-Accessibility){
+    /* Labels use the shared row ink in every category; only the off switch gets a readable edge, the same everywhere. */
+    .rt-side{
       --rt-setting-ink:color-mix(in srgb,var(--ink) 65%,var(--muted));
-      & .setting:not(:has(:disabled)),& .range:not(:has(:disabled)) .labels{color:var(--rt-setting-ink)}
-      & .layout-reset button:not(:hover,:focus-visible){color:var(--muted)}
       & .setting [role=switch][aria-checked=false]:enabled{border-color:var(--rt-setting-ink)}
     }
   }

@@ -6,7 +6,7 @@ const source=part=>fs.readFileSync(path.join(__dirname,'../src',part),'utf8');
 // Same boundary as tests/unified-geometry.test.cjs: real controls, stub widgets that keep their props.
 function layoutControls({unified={},layoutDraft={},spacing='normal',defaults={a:true,b:false}}={}) {
   const normalize=v=>({...defaults,...(v||{})});
-  const controls=Function('uiText','spacings','normalizeLayout',source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return unifiedLayoutControls')(v=>v,[],normalize);
+  const [controls,categoryReset]=Function('uiText','spacings','normalizeLayout',source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return [unifiedLayoutControls,layoutCategoryReset]')(v=>v,[],normalize);
   const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(Infinity)});
   const ui=Object.fromEntries(['button','range','select','switch','color','group','segment'].map(tag=>[tag,props=>h(tag,props,props.children)]));
   const state={unified,layoutDraft:normalize(layoutDraft),spacing,shortAnswersCalls:0};
@@ -17,7 +17,11 @@ function layoutControls({unified={},layoutDraft={},spacing='normal',defaults={a:
     changeLayout:(k,v)=>{A.equal(k,'spacing');state.spacing=v;},
     shortAnswers:h('short-answers',{onChange:()=>state.shortAnswersCalls++})}));return list;};
   const find=(tag,label)=>render().find(n=>n.tag===tag&&(n.props.label===label||n.props['aria-label']===label))?.props;
-  return {state,render,find};
+  // The category reset the shell shows by the Layout title.
+  const reset=()=>categoryReset({draft:{unified:state.unified},layout:{spacing:state.spacing},layoutDraft:state.layoutDraft,
+    change:(key,v)=>{A.equal(key,'unified');state.unified=v;},setLayoutDraft:f=>{state.layoutDraft=typeof f==='function'?f(state.layoutDraft):f;},
+    changeLayout:(k,v)=>{A.equal(k,'spacing');state.spacing=v;}});
+  return {state,render,find,reset};
 }
 
 function boot(t,initial={},lang='en'){

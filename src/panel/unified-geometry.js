@@ -1,9 +1,16 @@
 // Top-level @part, after addons/unified-geometry.js. No draft writes on mount.
+// The Layout category reset the shell shows by the title: {label, disabled, run}. Short answers and reading flags stay.
+function layoutCategoryReset({draft,change,layout,changeLayout,layoutDraft,setLayoutDraft}) {
+  const g=unifiedGeometry, v=g.normalize(draft.unified);
+  const owned=['radius','borderWidth','borderColor','borderOpacity','shadowBlur','shadowDistance','shadowOpacity','inner','outer',...g.scrollKeys];
+  return {label:'Reset layout',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal'&&!owned.some(k=>Object.hasOwn(v,k)),
+    run:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');const next={...draft.unified};for(const key of owned)delete next[key];change('unified',next);}};
+}
 function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,layoutDraft,setLayoutDraft,say,shortAnswers}) {
   const g=unifiedGeometry, v=g.normalize(draft.unified), tr=t?.('sampleLocale')==='tr';
   const text=(en,turkish)=>tr?turkish:en;
   const border=['borderWidth','borderColor','borderOpacity'], shadow=['shadowBlur','shadowDistance','shadowOpacity'];
-  const density=['inner','outer'], owned=['radius',...border,...shadow,...density,...g.scrollKeys];
+  const density=['inner','outer'];
   const has=keys=>keys.some(k=>Object.hasOwn(v,k));
   function update(values,remove=[]) {
     const checked=g.normalize(values);
@@ -16,7 +23,7 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
   const group=(id,label,...children)=>ui.group({id:'layout-'+id,label,children,open:id==='chat'});
   // Chat scrollbar only works with sidebar styling: hidden while that is off, its value kept.
   const legacy=key=>!(key==='chatScrollbar'&&!layoutDraft.sidebarEdges)&&ui.switch({label:({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??t(key),
-    checked:layoutDraft[key],
+    checked:layoutDraft[key],...(key==='sidebarEdges'&&{hint:t('scrollIdle'),describedBy:'rt-hint-sidebarEdges'}),
     onChange:on=>{say('');setLayoutDraft(l=>({...l,[key]:on}));}});
   const field=(key,label,control)=>{
     const name=text('Reset: ','Sıfırla: ')+label;
@@ -58,6 +65,5 @@ function unifiedLayoutControls({h,t,ui,draft,change,current,layout,changeLayout,
       advanced && field('scrollVisibility',vis,ui.select({label:vis,value:v.scrollVisibility??'hover',onChange:mode=>set('scrollVisibility',mode),
         options:options([['always','Always','Her zaman'],['hover','On hover','Üzerine gelince'],['scroll','On scroll','Kaydırırken']])}))),
     h('div',{className:'immediate'},shortAnswers),
-    h('div',{className:'layout-reset'},h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.')),ui.button({label:'Reset layout',className:'group-reset',disabled:JSON.stringify(normalizeLayout(layoutDraft))===JSON.stringify(normalizeLayout())&&layout.spacing==='normal'&&!has(owned),
-      onClick:()=>{setLayoutDraft(normalizeLayout());changeLayout('spacing','normal');update({},owned);}})));
+    h('div',{className:'layout-reset'},h('p',{className:'rt-hint'},text('Hermes updates may affect layout compatibility.','Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.'))));
 }

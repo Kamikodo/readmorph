@@ -61,7 +61,7 @@ test('focus the user has already moved is left alone, and no timer or window/doc
   await p.evaluate(()=>{const fix=[...document.querySelectorAll('#picker .contrast button')].at(-1);fix.focus();fix.click();document.querySelector('#closePicker').focus();});
   await expect(btn('Fix')).toHaveCount(0);await settled();await expect(btn('Back to colors')).toBeFocused();console.log('focus.movedAfterFix: '+await where());
   await enter('#FEFEFE');await btn('Back to colors').click();await expect(role('inlineCode')).toBeFocused();
-  await p.evaluate(()=>{const all=document.querySelector('.readability button');all.focus();all.click();document.querySelector('[data-role="text"]').focus();});
+  await p.evaluate(()=>{const all=document.querySelector('.rt-fix-all');all.focus();all.click();document.querySelector('[data-role="text"]').focus();});
   await expect(btn('Fix all')).toHaveCount(0);await settled();await expect(role('text')).toBeFocused();console.log('focus.movedAfterFixAll: '+await where());
   await tab('Typography');await size.fill('125');
   await p.evaluate(()=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));document.querySelector('[role=tab][aria-selected=true]').focus();});

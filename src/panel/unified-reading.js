@@ -5,9 +5,7 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   const T=unifiedReadingText, values=draft.unified||{};
   const put=(key,value)=>change('unified',{...values,[key]:value});
   const toggle=(key,en,tr,hint)=>ui.switch({label:T(en,tr),checked:values[key]===true,onChange:checked=>put(key,checked),
-    ...(hint&&{hint:h('span',{id:'rt-hint-'+key},hint),describedBy:'rt-hint-'+key})});
-  const keys=reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'];
-  const reset=()=>{const next={...values};for(const key of keys)delete next[key];change('unified',next);};
+    ...(hint&&{hint,describedBy:'rt-hint-'+key})});
   const note=(en,tr)=>h('p',{className:'rt-hint'},T(en,tr));
   // Shortcut rows: what it does on the left, the keys on the right; "/" separates alternatives.
   const k=key=>h('kbd',{},key),or=()=>h('span',{className:'rt-key-or'},'/');
@@ -27,6 +25,12 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
       note('In focus mode you can also click a paragraph. No shortcuts while typing.',
         'Odak modunda paragrafa da tıklayabilirsiniz. Yazarken kısayollar kapalıdır.')]})
   ]:[toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
-    toggle('announce','Completion announcement','Bitiş duyurusu',T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))]),
-    h('div',{className:'layout-reset'},ui.button({label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:!keys.some(k=>Object.hasOwn(values,k)),onClick:reset})));
+    toggle('announce','Completion announcement','Bitiş duyurusu',T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))]));
+}
+// The category reset the shell shows by the title: {label, disabled, run}. Clears only this tab's own keys.
+function readingCategoryReset({draft,change},tab) {
+  const reading=String(tab).toLowerCase()==='reading',T=unifiedReadingText,values=draft.unified||{};
+  const keys=reading?['nav','focus','ruler','rulerPos']:['systemColors','highContrast','reduceMotion','announce'];
+  return {label:reading?T('Reset reading','Okuma ayarlarını sıfırla'):T('Reset accessibility','Erişilebilirliği sıfırla'),disabled:!keys.some(k=>Object.hasOwn(values,k)),
+    run:()=>{const next={...values};for(const key of keys)delete next[key];change('unified',next);}};
 }
