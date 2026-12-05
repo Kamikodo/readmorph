@@ -48,13 +48,28 @@ export default {
     // Added here, not at module load, so cleanup can take it out and the next register adds it again.
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
     const faces=[];
+    // Hermes runs ctx.onDispose cleanups on disable/reload; a returned function alone left the width rule behind.
+    // A step that throws (a host unsubscribe, an addon stop) must not skip the rest; the first error is thrown after all ran.
+    // Bound before the first resource, so a register() that throws midway leaves nothing behind (Hermes then runs only ctx.onDispose cleanups).
+    // What it reads is declared with var further down: undefined until created, never a TDZ error, so it touches only what exists.
+    // Once only: the value returned is also an onDispose callback, and a late call must not touch the next register().
+    let disposed=false;
+    const cleanup=()=>{if(disposed)return;disposed=true;let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
+      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat?.dispose());run(()=>stopFirst?.());run(()=>stopScale?.());
+      for(const sheet of Object.values(ownSheets??{}))sheet.remove();for(const stop of detach??[])run(stop);
+      if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
+      for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
+      // The panel's own short timers would otherwise fire into a page that is gone.
+      for(const t of [deleteTimer,undoTimer,savedTimer])globalThis.clearTimeout?.(t);
+      if(failure)throw failure;};
+    ctx.onDispose?.(cleanup);
     if(typeof FontFace==='function'&&globalThis.document?.fonts)for(const [family,file] of Object.entries(codeFontFiles)){
       // fromBase64 decodes natively (~0.1 ms vs ~3 ms for the per-character copy); same bytes, older engines take the fallback.
       try{const face=new FontFace(family,Uint8Array.fromBase64?.(file)??Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
     const settings = host.settings;
     const lookStore=createLookStore(ctx,appearanceProtected);
-    const unifiedChat=createUnifiedChat(host,ctx);
+    var unifiedChat=createUnifiedChat(host,ctx);
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.

@@ -1,7 +1,7 @@
     // Desktop accepts only these presets. Intermediate percentages belong to Readmorph,
     // not the host setting. A different host size takes precedence over the saved override.
     // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
-    const ownSheets={};
+    var ownSheets={};
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
@@ -11,7 +11,7 @@
       sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
       if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
     displayScale(scaleRecord());
-    const stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
+    var stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
       if(!scales.includes(value))throw Error('scale');
       const base=hostScale(),old=scaleRecord(),next=hostSizes.includes(value)?null:{base,value};
@@ -68,7 +68,7 @@
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
     }
-    const themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
+    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
     themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
 
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
@@ -111,13 +111,13 @@
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
-    let detach=readingOn?attachAll():[];
+    var detach=readingOn?attachAll():[];
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
     function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
     const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;
-    const stopFirst=()=>{firstStopped=true;cancelFirst?.();};
+    var stopFirst=()=>{firstStopped=true;cancelFirst?.();};
     function storageChanged(){if(readingOn&&appearanceProtected())setEffects(false);}
     globalThis.window?.addEventListener('storage',storageChanged);
     if(!applied&&typeof requestTheme==='function'&&firstFamily()){
@@ -152,7 +152,7 @@
     const lookDrafts=new Map();
     // Themes that left the list (Pastel, Moss) and were open in this session: each keeps its own card. Nothing is stored for it.
     const seenRetired=new Set();
-    let mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=storage.get('custom-colors',null);
+    var mainScroll=0,deleteTimer,undoTimer,savedTimer,customColors=storage.get('custom-colors',null);
     if(customColors&&(!familyNames.includes(customColors.family)||shapeProblem({...graphite(),family:customColors.family,light:customColors.light,dark:customColors.dark})))customColors=null;
     // A stored Hermes base that is not a full pair of palettes is dropped, as a damaged Custom record is above.
     if(customColors?.hermesBase!=null&&shapeProblem({...graphite(),family:customColors.family,light:customColors.hermesBase.light,dark:customColors.hermesBase.dark}))customColors={...customColors,hermesBase:null};

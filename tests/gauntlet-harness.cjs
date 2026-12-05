@@ -82,7 +82,8 @@ function page(html=chatDom(),{style=''}={}){
 }
 // register() of the whole plugin on a page, with a host whose atoms and settings count their open subscriptions.
 // `listen` and `subscribe` shape what the host's unsubscribe returns: 'ok' (a function), 'none' (undefined), 'throws'.
-function mount({w,d,p},{plugin,initial={},listen='ok',subscribe='ok',oneBad=false,files}){
+// `fail` makes one host call throw during register(): 'settings' (host.settings), 'register' (ctx.register), 'page' (registerSettingsPage); the error is returned.
+function mount({w,d,p},{plugin,initial={},listen='ok',subscribe='ok',oneBad=false,files,fail}){
   const raw=new Map(Object.entries(initial)),disposers=[],subs={open:0,made:0};
   const unsub=mode=>{subs.open++;subs.made++;let done=false;
     if(mode==='none')return undefined;
@@ -90,13 +91,13 @@ function mount({w,d,p},{plugin,initial={},listen='ok',subscribe='ok',oneBad=fals
   let n=0;const atom=v=>({get:()=>v,listen:()=>unsub(oneBad&&n++>0?'ok':listen)});
   const theme={themeName:'Native',mode:'light',resolvedMode:'light',theme:{colors:{background:'#ffffff',foreground:'#222222',card:'#eeeeee'}},availableThemes:[{name:'Native'}],setTheme(x){this.themeName=x;d.documentElement.dataset.hermesTheme=x;return true;}};
   const storage={get:(k,f)=>raw.has(k)?raw.get(k):f,set:(k,v)=>raw.set(k,v),remove:k=>raw.delete(k)};
-  class Context{#s=storage;get storage(){return this.#s;}register(){return ()=>{};}registerSettingsPage(pg){this.page=pg;}onDispose(f){disposers.push(f);}setTimeout(){return ()=>{};}rest(){return Promise.resolve({enabled:false});}}
+  class Context{#s=storage;get storage(){return this.#s;}register(){if(fail==='register')throw Error('injected');return ()=>{};}registerSettingsPage(pg){if(fail==='page')throw Error('injected');this.page=pg;}onDispose(f){disposers.push(f);}setTimeout(){return ()=>{};}rest(){return Promise.resolve({enabled:false});}}
   const ctx=new Context();if(files)ctx.files=files;
   Object.assign(w,{useTheme:()=>theme,THEMES_AREA:'themes',requestTheme:x=>theme.setTheme(x),
     host:{state:{focusedStoredSessionId:atom('A'),focusedSessionId:atom('runA'),focusedSessionOwner:atom({connectionId:'fixture',profile:'temp'})},
-      settings:{get:()=>100,set(){},subscribe:()=>unsub(subscribe)}}});
-  const cleanup=plugin.register(ctx);
-  return {ctx,cleanup,disposers,subs,raw,theme};
+      get settings(){if(fail==='settings')throw Error('injected');return {get:()=>100,set(){},subscribe:()=>unsub(subscribe)};}}});
+  let cleanup,error;try{cleanup=plugin.register(ctx);}catch(e){if(!fail)throw e;error=e;}
+  return {ctx,cleanup,error,disposers,subs,raw,theme};
 }
 // Evaluate the whole bundle in the window; the addons are its top-level constants (duzen, tabloKod, renkEkleri).
 function load(w){

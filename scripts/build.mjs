@@ -1,5 +1,6 @@
 import {lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, resolve, sep} from 'node:path';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
@@ -11,13 +12,18 @@ function read(base, name) {
   return readFileSync(path);
 }
 const source = name => read(join(root, 'src'), name);
-const entry = source('entry.mjs').toString().replace(/^\/\/ @part ([\w./-]+)\n|\/\* @(base64|json-css|template-css) ([\w./-]+) \*\/ null/gm,
+const bundled = source('entry.mjs').toString().replace(/^\/\/ @part ([\w./-]+)\n|\/\* @(base64|json-css|template-css) ([\w./-]+) \*\/ null/gm,
   (_, part, format, asset) => {
     if (part) return source(part).toString();
     if (format === 'base64') return JSON.stringify(source(asset).toString('base64'));
     const css = source(asset).toString().replaceAll('}\n  ', '}');
     return format === 'json-css' ? JSON.stringify(css) : '`' + css.replace(/[\\`]|\$\{/g, s => '\\' + s) + '`';
   });
+// Build id, to tell two builds of one version apart: the first 12 hex digits of the SHA-256 of everything below the header.
+const version = /^\/\/ Version: .+\n/m.exec(bundled);
+if (!version) throw Error('Başlıkta Version satırı yok');
+const cut = version.index + version[0].length, body = bundled.slice(cut);
+const entry = bundled.slice(0, cut) + '// Build: ' + createHash('sha256').update(body).digest('hex').slice(0, 12) + '\n' + body;
 
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--print-js') {
