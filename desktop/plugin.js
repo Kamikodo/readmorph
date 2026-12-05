@@ -2547,17 +2547,6 @@ function NativeColorFields({value,onChange}){
 const button = (label,onClick,disabled=false,className) => h('button',{type:'button',onClick,disabled,className},uiText(label));
 const icon=(size,...paths)=>h('svg',{'aria-hidden':'true',className:'rt-ic',width:size,height:size,viewBox:'0 0 24 24'},paths.map(d=>h('path',{key:d,d})));
 const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
-const segment=(value,options,pick,label)=>h('div',{className:'rt-seg',role:'group','aria-label':label,style:{gridTemplateColumns:`repeat(${options.length},minmax(0,1fr))`}},
-  options.map(([v,text,font,aria])=>h('button',{key:v,type:'button','aria-pressed':v===value,'aria-label':aria,title:aria,style:font?{fontFamily:font}:undefined,onClick:()=>pick(v)},text)));
-const row=(label,control,after)=>h('div',{className:'rt-row'},h('span',{},label),control,after);
-// def: where the default sits; it gets a tick under the track, and a double click returns to it (reset, when the default is not a track value).
-// The double click's first press moves the thumb to the pointer; the dblclick that follows lands last, so the default wins.
-function slider(label,value,min,max,step,text,update,def,reset=()=>update(def)){
-  const at=v=>max>min?Math.min(1,Math.max(0,(v-min)/(max-min))):0,frac=at(value);
-  return h('label',{className:'rt-row'},h('span',{},label),h('span',{className:'rt-track',title:'Double-click for the default',onDoubleClick:reset},h('i',{},h('b',{style:{width:`calc(8px + (100% - 16px) * ${frac.toFixed(4)})`}})),
-    h('u',{'aria-hidden':'true',style:{left:`calc(8px + (100% - 16px) * ${at(def).toFixed(4)})`}}),
-    h('input',{type:'range','aria-label':label,'aria-valuetext':text,value,min,max,step,onChange:e=>update(Number(e.target.value))})),h('output',{},text));
-}
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
 const decimal=v=>v.toFixed(2).replace(/0$/,'');
 const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
