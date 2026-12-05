@@ -16,7 +16,6 @@
   .quiet{font-size:12px;color:var(--muted)}
   .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;padding:22px 36px 24px;max-width:1500px;margin:auto;align-items:start}
   .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;padding:0 24px 10px;min-height:660px;display:flex;flex-direction:column}
-  .preview-label{display:flex;flex:none;flex-wrap:wrap;align-items:baseline;gap:4px 8px;color:var(--secondary);font-size:11px;margin-bottom:6px}
   .chat{width:100%;max-width:75ch;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px}
   .question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}
   .meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 20px}
@@ -117,7 +116,6 @@
   .rt-v9-fold[open] summary::after{content:'⌄'}
   .rt-v9-fold[open] summary{margin-bottom:10px}
   .hint{font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 10px}
-  .disabled-preview{opacity:.5}
   .copybtn{float:right;font-size:11px;color:var(--secondary)}
   @container rt-panel (max-width:800px){.work{grid-template-columns:1fr;gap:20px;padding:20px}
   .inspector{width:100%}
@@ -171,9 +169,7 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .picker-area:focus-within{outline:0}
   .spectrum:focus-visible,.hue:focus-visible{outline:2px solid #9abbe5;outline-offset:3px}
   .keyboardhint{font-size:10px;color:var(--muted);margin:0 0 8px}
-  .disabled-preview{opacity:1}
 
-  .preview-label .modebadge{margin-left:auto;color:var(--secondary)}
 @container rt-panel (max-width:900px){.work{gap:18px;padding:16px 20px}
   .preview{padding:0 4px}
   .inspector{height:calc(100dvh - 90px)}
@@ -250,7 +246,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
 @media(max-height:520px){.inspector,.preview{min-height:360px}
   .popover .spectrum{max-height:120px}}
 
-#previewKind[hidden], [hidden]{display:none!important}
 
   .native-theme{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #35373c;border-radius:5px;padding:8px 10px;color:var(--ink);text-align:left;margin-top:7px}
   .native-theme small{color:var(--muted);font-size:10px}
@@ -278,7 +273,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .group-reset[data-reset=colors], [data-reset=type]{display:none!important}
   .layout-reset{margin-top:8px}
   .sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}
-  .chat-scrollbar .chat{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
   .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
 
   .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important}
@@ -315,7 +309,6 @@ header{height:60px;padding:0 32px}
   .chat:not(.round-bubbles) .question{margin-right:76px}
   .chat .attachment .label{font-size:11px}
 
-  .inspector.is-comparing .pane{opacity:.55}
   .popover{box-shadow:0 8px 20px #0004}
 
   .chat:not(.show-scrollbar){scrollbar-width:none}
@@ -335,9 +328,6 @@ header{height:60px;padding:0 32px}
   .theme .swatch{height:47px}
   :is(.numeric input,.font-name):is(:hover,:focus-visible){border-color:var(--muted)}
   .foot button:disabled{opacity:1;color:var(--muted)}
-  .rt-compare-launch>#compare{padding:4px 6px;border-radius:var(--rt-control-radius);color:var(--ink)}
-  .rt-compare-launch>#compare:hover{background:var(--well)}
-  header:has(>.rt-compare-launch){flex-wrap:wrap}
   header button:disabled{opacity:.4;cursor:default}
 #colors.editing-color > :not(#picker){display:none!important}
   #picker.popover{position:static!important;width:auto;max-width:none;max-height:none;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;inset:auto!important}
