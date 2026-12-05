@@ -226,9 +226,7 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}
   dialog::backdrop{background:#0007}
   dialog h3{margin:0 0 8px;font-size:14px}
-  .dialog-actions{display:flex;justify-content:flex-end;gap:15px;margin-top:15px}
-  #notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292b30;border:1px solid #484a51;border-radius:6px;padding:9px 15px;z-index:20;opacity:0;pointer-events:none;transition:opacity .15s}
-  #notice.show{opacity:1} @container rt-panel (max-width:760px){.preview{height:550px;max-height:none}
+  @container rt-panel (max-width:760px){.preview{height:550px;max-height:none}
   .chat{max-width:100%!important}} 
 
 /* V6 — fewer labels, one workspace */
@@ -293,10 +291,8 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}
   .chat-scrollbar .chat{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
   .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
-  #undo{position:fixed;bottom:24px;left:50%;transform:translateX(100px);z-index:100;background:#33363c;color:#fff;padding:8px 14px;border-radius:5px}
-  #commandDialog{width:300px} .command-row{display:block;text-align:left;padding:10px 0;width:100%;border-bottom:1px solid var(--line)}
 
-  #commands{padding:5px 7px} .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important}
+  .layout-reset{order:2} #layout .hint{font-size:11px} .chat .attachment{display:flex!important}
 /* V8 — native controls, fewer boundaries */
 header{height:60px;padding:0 32px}
   .work{padding-top:18px;gap:32px}
