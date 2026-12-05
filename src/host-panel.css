@@ -36,7 +36,7 @@
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
   header>button[aria-haspopup=dialog],header .rt-restore{min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
-  #rt-preview .rt-chat{box-sizing:content-box;width:stretch;max-width:var(--rt-preview-measure,none)!important}
+  #rt-preview .rt-chat{box-sizing:content-box;width:stretch}
 
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
   .preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}
