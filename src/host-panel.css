@@ -66,7 +66,7 @@
   .role,.setting,.range .labels,.hexrow button,.hint,.contrast,.readability,.readability button,#fixRole{color:var(--muted)}
   .role:is(:hover,.active),.seg,.new-theme:hover{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active)}
-  .rule,.rt-v9-fold,header{border-color:var(--line)}
+  .rt-v9-fold,header{border-color:var(--line)}
   .tabs button.active{border-color:var(--accent)}
   .theme .swatch .check{color:inherit}
   .rt-tiles{gap:10px 8px;margin-block:10px 16px}

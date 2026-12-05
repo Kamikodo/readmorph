@@ -70,8 +70,6 @@
 
   .theme.active{color:var(--ink)}
   .check{position:absolute;top:4px;right:6px;font-size:10px}
-  .actionline{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--muted)}
-  .rule{border:0;border-top:1px solid var(--line);margin:20px 0}
   .setting{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;color:#b9bdc5}
   .setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}
   .setting option{background:var(--panel)}
@@ -143,10 +141,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .swatch{height:43px;padding:5px 6px}
   .swatch strong{font-size:16px}
   .check{right:3px;top:3px}
-  .theme.new .swatch{display:grid;place-items:center;border-style:dashed;color:#9b9ea6}
-  .theme.new svg{width:16px;height:16px}
-  .actionline{margin-top:12px}
-  .rule{margin:17px 0}
   .range{margin:11px 0 8px}
   .range .labels{margin:0}
   .setting{min-height:34px}
@@ -231,9 +225,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
 
 /* V6 — fewer labels, one workspace */
 #themes .sectionhead{margin-bottom:10px}
-  .theme-status:empty{display:none}
-  .theme-status{font-size:11px;color:var(--muted);margin-top:8px}
-  .theme-status:has(#themeState:empty){display:none}
   .inline-looks{padding:0;margin:0}
   .inline-looks .hint{margin:4px 0 10px}
   .color-group h3{display:flex;align-items:center;justify-content:space-between}
@@ -256,7 +247,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
 
   .hint{color:#a5a8b0}
   .layout-reset{display:flex;justify-content:flex-end;margin:0 0 3px}
-  .theme-status{min-height:0}
 @media(max-height:520px){.inspector,.preview{min-height:360px}
   .popover .spectrum{max-height:120px}}
 
@@ -266,7 +256,6 @@ header{height:56px;padding:0 32px;position:relative} .work{padding:20px 32px 24p
   .native-theme small{color:var(--muted);font-size:10px}
   .native-theme[aria-pressed=true]{border-color:#a5bdd9}
   .themes{margin-top:13px}
-  .theme-status:empty{display:none}
   .personal-card{position:relative;min-width:0}
   .personal-card .theme{width:100%}
   .personal-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -311,7 +300,6 @@ header{height:60px;padding:0 32px}
   .theme{font-size:11px}
   .new-theme{font-size:19px!important;line-height:24px;width:28px;text-align:center;color:var(--ink)!important;border-radius:4px}
   .new-theme:hover{background:#292b30}
-  .rule{margin:16px 0;border-color:#2b2d32}
   .rt-v9-fold{border-top-color:#2c2e33;padding:9px 0}
   .setting{min-height:34px}
   .font-name::placeholder{color:var(--muted)}
@@ -339,7 +327,6 @@ header{height:60px;padding:0 32px}
 
 /* V9 — final visual refinement, no new settings */
 #saveLook.new-theme{width:auto;font-size:12px!important;line-height:28px;padding:0 6px;font-weight:500;color:#c7cad2!important}
-#emptyLooks{display:none!important}
   .native-theme{margin-top:6px}
   .native-theme:hover{background:#ffffff05}
   .theme .check{color:#c2d4ea}
