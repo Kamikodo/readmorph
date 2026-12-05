@@ -40,7 +40,6 @@
   header>button[aria-haspopup=dialog],header .rt-restore{min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch;max-width:var(--rt-preview-measure,none)!important}
 
-  .rt-restore{margin-left:10px}
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
   .preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}
   .preview .examples span{border-radius:3px}

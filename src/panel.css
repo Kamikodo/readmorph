@@ -352,7 +352,6 @@ header{height:60px;padding:0 32px}
   .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 
-  .pane.active{display:block}
   .seg button[aria-pressed=true]{background:#383b42;color:var(--ink)}
   .preview .chat .long-code{display:inline}
   .preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}
@@ -378,7 +377,6 @@ header{height:60px;padding:0 32px}
   .rt-hint{display:block;color:var(--muted);font-size:11px}
   .hue{width:100%;appearance:none}
 
-  .point{pointer-events:none}
   .composer svg{margin-left:auto}
   .range input[type=number]{appearance:textfield}
   .rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}
