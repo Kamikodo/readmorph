@@ -60,6 +60,6 @@ function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mo
     pending&&h('div',{},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
       pending.diff.length?ui.group({id:'theme-file-differences',label:label('Differences: ','Fark: ')+pending.diff.length,children:h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`)))}):h('p',{className:'rt-hint'},label('Differences: 0','Fark: 0')),
       pending.conflict?button(label('Keep both','İkisini koru'),()=>confirm('copy')):button(label('Import','İçe aktar'),()=>confirm('add')),
-      pending.conflict&&button(label('Replace','Yenile'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);})),
+      pending.conflict&&button(label('Replace','Üzerine yaz'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);})),
     message&&h('p',{role:'status'},message))]});
 }
