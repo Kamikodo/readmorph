@@ -43,6 +43,10 @@ function SidebarSample({api,d,side}){
     h('div',{className:'rt-sb-head'},h('span',{className:'rt-sb-heading'},T('Chats','Sohbetler')),h('span',{className:'rt-sb-tools'},
       tool(T('Filter','Filtre'),'M4 6h16','M7 12h10','M10 18h4'),tool(T('Search','Ara'),'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z','m20 20-4-4'))),
     h('div',{className:'rt-sb-new'},svg('rt-sb-icon','M12 5v14','M5 12h14'),h('span',{className:'rt-sb-title'},T('New chat','Yeni sohbet')),h('kbd',{className:'rt-sb-key'},'⌘N')),
+    // The ordering bar, the Agents heading and the device row, as Hermes draws them above the agent card (static sample text).
+    h('div',{className:'rt-sb-order'},h('span',{},T('Ordering: Created','Sıralama: Oluşturma')),h('span',{className:'rt-sb-order-reset'},T('Reset to defaults','Varsayılana dön'))),
+    h('div',{className:'rt-sb-section'},T('Agents','Ajanlar'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
+    h('div',{className:'rt-sb-device'},h('span',{className:'rt-sb-dot rt-sb-online','aria-hidden':true}),h('span',{className:'rt-sb-title'},T('This device','Bu cihaz')),h('span',{className:'rt-sb-connected'},T('Connected','Bağlı'))),
     h('div',{className:'rt-sb-agent'},h('span',{className:'rt-sb-avatar','aria-hidden':true}),h('span',{className:'rt-sb-agent-text'},h('span',{className:'rt-sb-title'},'Hermes'),h('small',{},T('3 projects · 5 chats','3 proje · 5 sohbet')))),
     h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),h('span',{className:'rt-sb-count'},'3')),
       h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),

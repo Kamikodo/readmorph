@@ -27,6 +27,14 @@
   .rt-sb-tool{display:grid;place-items:center;inline-size:28px;block-size:28px;border-radius:var(--rm-p-row-radius,3px);background:var(--rm-p-action,var(--rm-ink));color:var(--secondary)}
   .rt-sb-new{display:flex;align-items:center;gap:10px;min-block-size:var(--rm-p-new-chat-h,2.5rem);padding-inline:12px;border-radius:var(--rm-p-row-radius,3px);background:var(--rm-p-new-chat,var(--rm-ink));font-weight:500}
   .rt-sb-key{padding:0 5px;border-radius:3px;background:var(--rm-p-action-key,var(--rm-ink));color:var(--secondary);font:11px/18px var(--rt-mono,monospace)}
+  /* Ordering bar, Agents heading and device row: Hermes' 12px meta lines above the agent card; the reset link and connection state are its quiet emphasis. */
+  .rt-sb-order,.rt-sb-section,.rt-sb-device{display:flex;align-items:center;gap:6px;min-block-size:28px;padding-inline:6px;font-size:12px;line-height:16px;color:var(--secondary)}
+  .rt-sb-order{justify-content:space-between}
+  .rt-sb-order-reset{color:var(--text);font-weight:500}
+  .rt-sb-caret{inline-size:12px;block-size:12px}
+  .rt-sb-device{color:var(--text);font-weight:600}
+  .rt-sb-online{background:var(--rm-p-ready,#3fb950)}
+  .rt-sb-connected{color:var(--rm-p-ready,#3fb950);font-weight:400}
   .rt-sb-agent{display:flex;align-items:center;gap:12px;margin-block:6px 2px;padding:var(--rm-p-agent-pad-block,12px) 12px var(--rm-p-agent-pad-block,12px) 6px;border-radius:9px;border:1px solid var(--rm-p-agent-rule-open,color-mix(in srgb,var(--text) 22%,transparent));background:var(--rm-p-agent-fill-open,var(--card));box-shadow:var(--rm-p-agent-shadow,0 1px 4px rgb(0 0 0 / .2))}
   .rt-sb-avatar{flex:none;inline-size:var(--rm-p-agent-avatar,2rem);block-size:var(--rm-p-agent-avatar,2rem);border-radius:50%;background:var(--accent)}
   .rt-sb-agent-text{display:flex;flex-direction:column;min-inline-size:0;font-weight:600}

@@ -2,7 +2,8 @@
 const sdkKit=()=>typeof sdk==='undefined'?{}:sdk;
 // The hint moves to the SDK tooltip; without one it stays the browser's title.
 const tipProps=tip=>tip&&!sdkKit().Tip?{title:tip}:{};
-const withTip=(tip,el,key)=>tip&&sdkKit().Tip?h(sdkKit().Tip,{key,label:tip},el):el;
+// rt-tip: Tip passes className to its TooltipContent (SDK prop). The bubble portals out of the panel, so host-panel.css styles it by this plugin-owned class.
+const withTip=(tip,el,key)=>tip&&sdkKit().Tip?h(sdkKit().Tip,{key,label:tip,className:'rt-tip'},el):el;
 function sdkButton({label,children,tip,variant='ghost',size='sm',key,...props}){
   const kit=sdkKit(),text=tip&&uiText(tip);
   return withTip(text,h(kit.Button||'button',{type:'button',key,...props,...tipProps(text),...(kit.Button?{variant,size}:{})},children??uiText(label)),key);

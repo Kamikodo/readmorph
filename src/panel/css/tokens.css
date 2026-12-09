@@ -55,8 +55,12 @@
   /* Fields, segmented tracks and the Themes mode switch share one surface; in the redesigned shell it is Portal's own field (Portal also skins the SDK controls). */
   :scope{--rt-field-height:28px;--rt-field-bg:var(--portal-surface-field,var(--ui-bg-quaternary,var(--well)));--rt-field-bg-hover:var(--ui-bg-tertiary,var(--active));
     --rt-field-edge:var(--portal-stroke-field,var(--ui-stroke-quaternary,transparent));--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
+    /* Portal's control scalars inside Readmorph's own UI. Portal styles SDK fields and segments with rules that outrank ours and read these variables:
+       its 3px/2px corners made segments read as square blocks and its 24% field stroke drew hard number-field edges. The design's 6px control and
+       4px inner corners, and a 12% stroke (the field fill still marks the box; hover and focus keep their stronger edges), apply instead. */
+    --portal-radius-control:6px;--portal-radius-chip:4px;--portal-stroke-field:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);
     /* Chosen segment: the page ink at 12% over the field, so it reads as a lighter pill in dark themes and a darker one in light themes. */
-    --rt-segment-selected:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);
+    --rt-segment-selected:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);--rt-segment-track:color-mix(in srgb,var(--ui-text-primary,CanvasText) 6%,transparent);
     /* The redesigned shell paints SDK switches, the primary button, chosen segments and focus rings with its own brand blue.
        Inside Readmorph's own UI they follow the theme's accent (Hermes' primary) instead; the rest of Hermes keeps its brand color. */
     --rt-brand:var(--dt-primary,var(--accent,Highlight));
@@ -85,9 +89,11 @@
      Portal paints SDK segments with higher-specificity rules that read its own variables, so those variables are set here instead of fighting the rules:
      its track ring and the chosen option's brand hairline become transparent, its brand tint becomes the neutral pill. */
   /* The Themes mode switch (Readmorph's own pressed icon buttons) reads the same Portal variables for its pressed look. */
-  .rt-mode-seg{--portal-text-brand:transparent;--portal-surface-brand-selected:var(--rt-segment-selected);--portal-surface-control-toggled:var(--rt-segment-selected)}
+  .rt-mode-seg{--portal-text-brand:transparent;--portal-surface-brand-selected:var(--rt-segment-selected);--portal-surface-control-toggled:var(--rt-segment-selected);--portal-radius-control:4px}
+  /* Track: 6% page ink, so it still reads on a light panel (Portal's field fill is 2% there); the chosen pill is 12%. */
   :is(.rt-sdk-segment,.seg){--portal-stroke-field:transparent;--portal-text-brand:transparent;--portal-surface-brand-selected:var(--rt-segment-selected);
-    box-sizing:border-box;min-height:var(--rt-field-height);padding:2px;border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg);box-shadow:none}
+    --portal-surface-field:var(--rt-segment-track);
+    box-sizing:border-box;min-height:var(--rt-field-height);padding:2px;border-radius:var(--rt-radius-control,6px);background:var(--rt-segment-track);box-shadow:none}
   :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px);font-size:var(--rt-text-sm,.75rem)}
   :is(.rt-sdk-segment,.seg) button:not(.active,[aria-pressed=true]){background:transparent;color:var(--rt-text-muted,var(--ui-text-secondary))}
   :is(.rt-sdk-segment,.seg) button:is(.active,[aria-pressed=true]){background:var(--rt-segment-selected);color:var(--rt-text,var(--ui-text-primary));box-shadow:none}
@@ -95,6 +101,10 @@
      Readmorph's switches keep a light knob, as Portal does on its brand track; a hairline keeps it distinct on pale accents.
      :scope and the paired track raise this above Portal's rule (0,4,0) without !important. */
   :scope [data-slot=switch][data-state=checked]>[data-slot=switch-thumb][data-state=checked]{background:#fff;box-shadow:0 0 0 .5px rgb(0 0 0/.18)}
+  /* Off switch: no outline, the same pill as on with a neutral 22% ink track. The knob (Hermes' foreground ink) carries the state against it in light and dark.
+     The role attribute only lifts this above Portal's unchecked rule (0,3,0). */
+  :scope [role=switch][data-slot=switch][data-state=unchecked]{border-color:transparent;background:color-mix(in srgb,var(--ui-text-primary,CanvasText) 22%,transparent)}
+  :scope [role=switch][data-slot=switch][data-state=unchecked]:hover:not(:disabled){background:color-mix(in srgb,var(--ui-text-primary,CanvasText) 30%,transparent)}
   /* Icon-only buttons, panel and color editor alike: a 28px ghost box (at least), 6px hover surface, muted glyph, visible keyboard ring.
      Areas only add a fixed box (header 32px) or a pressed look; the glyph size comes from icon() (see icons.js). */
   .rt-icon-button{display:inline-grid;place-items:center;flex:none;min-width:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0;border:0;border-radius:var(--rt-radius-control,6px);color:var(--rt-text-muted,var(--ui-text-secondary,currentColor));background:transparent;box-shadow:none}

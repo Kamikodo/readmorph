@@ -83,12 +83,15 @@
 }
 @media(forced-colors:none){
   @scope (.dark .rt-panel){
-    /* Labels use the shared row ink in every category; only the off switch gets a readable edge, the same everywhere. */
-    .rt-side{
-      --rt-setting-ink:color-mix(in srgb,var(--ink) 65%,var(--muted));
-      & .setting [role=switch][aria-checked=false]:enabled{border-color:var(--rt-setting-ink)}
-    }
+    /* Labels use the shared row ink in every category. */
+    .rt-side{--rt-setting-ink:color-mix(in srgb,var(--ink) 65%,var(--muted))}
   }
 }
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
+/* Readmorph's tooltips (class from withTip): Hermes draws an inverted bubble, white on a dark panel. Here they take the floating surface of the
+   current theme with its ink and hairline, like a popover. Unlayered, so this beats the bubble's Tailwind fill; the doubled class beats its arrow fill. */
+.rt-tip{background:var(--portal-surface-elevated,var(--dt-popover,Canvas));color:var(--ui-text-primary,var(--dt-popover-foreground,CanvasText));
+  box-shadow:0 0 0 1px var(--portal-stroke-floating,var(--ui-stroke-tertiary,transparent))}
+.rt-tip.rt-tip svg{fill:var(--portal-surface-elevated,var(--dt-popover,Canvas))}
+@media(forced-colors:active){.rt-tip{border:1px solid CanvasText}}
