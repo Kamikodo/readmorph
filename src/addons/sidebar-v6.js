@@ -1,14 +1,15 @@
 // @part at module scope, after addons/unified-geometry.js. colors() and contrast() from model.js are called only at paint time.
-// The Sidebar category for the Redesigned shell. It changes only Hermes' own sidebar tokens
-// (app/redesign/tokens/sidebar.css in Hermes 1.0.0), recolors the two live status glyphs and draws one project guide.
+// The Sidebar category for the Redesigned shell (V7 look). It changes Hermes' own sidebar tokens
+// (app/redesign/tokens/sidebar.css in Hermes 1.0.0), sets a few of them again on sidebar containers, and colors two live status glyphs.
 // Those token and class names are not SDK surface: if Hermes renames one, that part falls back to Hermes' own value.
 // Nothing here queries, observes or rewrites the sidebar; it is CSS in the theme's own customCSS.
 const sidebarV6 = (() => {
   const densities = ['default', 'compact'];
-  // rem, per density: chat and project rows, pinned rows, an agent's branch rows, flat rows, an open machine's heading.
-  const rows = {default:{chat:2, pin:2, branch:1.875, row:2, head:2.25}, compact:{chat:1.75, pin:1.875, branch:1.75, row:1.75, head:2}};
+  // rem, per density: chat rows, project rows, pinned rows, an agent's branch rows, flat rows, an open machine's heading.
+  // Compact is the approved V7 rhythm (30px projects, 28px chats) and keeps the 28px chats a 1.2.x Compact record already had.
+  const rows = {default:{chat:1.875, project:2, pin:2, branch:1.875, row:2, head:2.25}, compact:{chat:1.75, project:1.875, pin:1.875, branch:1.75, row:1.75, head:2}};
   const RADIUS = 6, MAX_RADIUS = 12;
-  // Ready: the first green that keeps 3:1 against the sidebar ground (WCAG non-text contrast), else the text color.
+  // Ready (idle): the first green that keeps 3:1 against the sidebar ground (WCAG non-text contrast), else the text color.
   // A dark ground tries the lighter greens first, a light ground the deeper ones.
   const greens = {light:['#1F883D', '#2DA44E', '#3FB950'], dark:['#3FB950', '#56D364', '#2DA44E']};
   function normalize(raw) {
@@ -27,14 +28,22 @@ const sidebarV6 = (() => {
     const r = rows[v.density], {text, busy, ready} = inks(p), mix = n => `color-mix(in srgb, ${text} ${n}%, transparent)`;
     return {
       '--portal-sidebar-chat-row':r.chat+'rem', '--portal-sidebar-pin-row':r.pin+'rem', '--portal-sidebar-branch-row':r.branch+'rem',
-      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':r.head+'rem',
+      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':r.head+'rem', '--rm-sb-project-row':r.project+'rem',
       '--portal-sidebar-row-radius':v.radius+'px', '--portal-sidebar-chat-radius':v.radius+'px', '--portal-sidebar-chat-fill-gap':'2px',
+      // Compact sans-serif heading on a shorter head.
+      '--portal-sidebar-wordmark-size':'1.0625rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
+      '--portal-sidebar-head-top':'1.25rem', '--portal-sidebar-head-bottom':'0.875rem',
+      // Transparent tools and ordering bar; New chat keeps one neutral fill (set again on its own box below).
+      '--portal-sidebar-action':'transparent', '--rm-sb-new-chat':mix(6), '--portal-sidebar-action-key':mix(7), '--portal-sidebar-action-rim':mix(10),
+      // Less indentation, readable titles, a quiet open-chat fill.
+      '--portal-sidebar-chat-start':'0.5rem', '--portal-sidebar-chat-end':'0.5rem', '--portal-sidebar-branch-indent':'1rem', '--rm-sb-indent':'0.5rem',
+      '--portal-sidebar-chat-ink':mix(80),
       '--portal-sidebar-hover':mix(5), '--portal-sidebar-press':mix(7), '--portal-sidebar-row-selected':mix(9), '--portal-sidebar-row-selected-ink':text,
+      // Flat agent card: no fill, rule, shadow or texture.
       '--portal-sidebar-card':mix(4), '--portal-sidebar-machine-fill':'transparent',
-      '--portal-sidebar-agent-fill':'transparent', '--portal-sidebar-agent-fill-open':mix(6),
+      '--portal-sidebar-agent-fill':'transparent', '--portal-sidebar-agent-fill-open':mix(6), '--portal-sidebar-agent-hover':mix(5),
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
       '--portal-sidebar-agent-shadow':'0 0 transparent', '--portal-sidebar-agent-texture-opacity':'0',
-      '--rm-sb-guide':mix(16), '--rm-sb-indent':'calc(var(--portal-sidebar-chat-start, 0.75rem) + 0.875rem)',
       ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {})
     };
   }
@@ -46,11 +55,19 @@ const sidebarV6 = (() => {
     if (!blocks.length) return '';
     const bar = root+' .portal-sidebar';
     return [...blocks,
-      // A project's chats sit right of a hairline under the project icon.
-      `${bar} .portal-project-chats {position: relative; padding-inline-start: var(--rm-sb-indent)}`,
-      `${bar} .portal-project-chats::before {content: ""; position: absolute; inset-block: 0.25rem; inset-inline-start: calc(var(--portal-sidebar-chat-start, 0.75rem) + 0.375rem); inline-size: 1px; background: var(--rm-sb-guide); pointer-events: none}`,
-      // Only the colors change: the glyphs, their motion, the reduced-motion stop and each row's accessible name stay Hermes'.
-      ...(normalize(raw).status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`, `${bar} .portal-indicator-dot--unread {background: var(--rm-sb-ready)}`] : [])
+      // Tokens set again on sidebar boxes only: the heading's display face becomes the body sans, New chat keeps its fill,
+      // project rows get their own height, a project's chats their own indent.
+      `${bar} {--portal-font-display: var(--portal-font-body); --portal-weight-display: 600}`,
+      `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
+      // The open agent's 1px brand outline is a decorative SVG stroked with the brand token; a clear token there leaves the card flat.
+      `${bar} .portal-agent-outline {--portal-text-brand: transparent}`,
+      `${bar} .portal-project-item {--portal-sidebar-chat-row: var(--rm-sb-project-row)}`,
+      `${bar} .portal-project-chats {padding-inline-start: var(--rm-sb-indent)}`,
+      // Status: only colors and one dot. Busy recolors Hermes' spinner (working, stalled); Ready fills the empty mark Hermes draws
+      // for a settled chat (idle) and never a user-picked chat color. Unread, needs-input, background, delegating, draft and
+      // errors keep Hermes' own glyphs. Motion, the reduced-motion stop and each row's accessible name stay Hermes'.
+      ...(normalize(raw).status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`,
+        `${bar} .portal-row-mark[data-state="idle"]:empty::before {content: ""; inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--rm-sb-ready)}`] : [])
     ].join('\n');
   }
   // The preview cannot use Hermes' names: the live document's own values would leak into it. Same values, panel-local names.

@@ -272,8 +272,9 @@ const rules = {
     // Marks that have a text form and a color emoji form (the "ℹ" of a test log) are drawn as text, in the code's own color. An emoji with no text form stays in color.
     rule(["[data-chat-surface] [data-slot='code-card'] pre"], 'font-variant-emoji: text;'),
   ],
-  sidebarEdges: ({ rule, fg, v }) => [
-    rule(["[data-tour='sessions-sidebar'] :is([class*='ui-row-active-background'], [class*='ui-row-open-background'])",
+  // In the Redesigned shell the Sidebar category owns the sidebar: its corners, row fills and status colors are left out there.
+  sidebarEdges: ({ rule, fg, v, portal }) => [
+    ...(portal ? [] : [rule(["[data-tour='sessions-sidebar'] :is([class*='ui-row-active-background'], [class*='ui-row-open-background'])",
       "[data-tour='sessions-sidebar'] button:not([data-row-actions] button)",
       "[data-tour='sessions-sidebar'] [data-working='true']", '.arc-border.arc-row'], 'border-radius: 0.5rem;'),
     rule([''], `--ui-row-active-background: color-mix(in srgb, ${fg} 7%, transparent);
@@ -284,7 +285,7 @@ const rules = {
     rule(['.size-1\\.5.rounded-full.bg-amber-500'], 'background-color: color-mix(in oklab, var(--color-amber-500) 45%, var(--ui-base, currentColor)) !important;'),
     rule(['.size-1\\.5.rounded-full.bg-\\(--ui-success\\)'], 'background-color: color-mix(in oklab, var(--ui-success) 50%, var(--ui-base, currentColor)) !important;'),
     rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-tertiary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 85%, transparent) !important;'),
-    rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-quaternary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 62%, transparent) !important;'),
+    rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-quaternary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 62%, transparent) !important;')]),
     rule(['.thread-timeline-ticks'], 'width: 1.25rem !important;'),
     // With Chat scrollbar on these two are left out, so Hermes' own thin scrollbar shows again under the pointer.
     ...(v.chatScrollbar ? [] : [rule(["[data-slot='aui_thread-viewport']"], 'scrollbar-width: none;'),
@@ -336,7 +337,7 @@ const rules = {
   ],
 };
 
-const css = (scope, value, colours) => {
+const css = (scope, value, colours, {portal = false} = {}) => {
   if (typeof scope !== 'string' || !scope.trim()) return '';
   const S = scope.includes(',') ? `:is(${scope})` : scope;
   const v = normalize(value);
@@ -347,7 +348,7 @@ const css = (scope, value, colours) => {
     fg: colour(colours, 'text', 'var(--theme-foreground, currentColor)'),
     fgStrong: colour(colours, 'text', 'var(--color-foreground)'),
     muted: colour(colours, 'muted', 'var(--color-muted-foreground)'),
-    v,
+    v, portal,
   };
   return groups.filter(g => v[g.key] && rules[g.key]).map(g => rules[g.key](ctx).join('\n')).join('\n');
 };

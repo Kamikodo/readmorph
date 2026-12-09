@@ -18,22 +18,33 @@
   .rt-saved-tag::after{content:attr(data-label);visibility:hidden}
   @media(forced-colors:active){.rt-compare-toggle[aria-pressed=true]{border-color:Highlight}}
   /* Sidebar sample (Sidebar category). --rm-p-* are the values the theme writes as Hermes' --portal-sidebar-*; unset, Hermes 1.0.0's own. */
-  .rt-sb{display:flex;flex-direction:column;inline-size:min(100%,18.75rem);margin:var(--rt-space-2) auto;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:var(--rt-space-2) auto;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb ul{margin:0;padding:0;list-style:none}
-  .rt-sb-cap{padding:10px 12px 6px;color:var(--secondary);font-size:12px;line-height:16px}
-  .rt-sb-prow,.rt-sb-row{display:flex;align-items:center;gap:8px;padding-inline:12px 10px}
-  .rt-sb-prow{min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-row-radius,3px);font-weight:600}
-  .rt-sb-row{position:relative;min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-chat-radius,6px);font-weight:500}
+  .rt-sb-head{display:flex;align-items:center;justify-content:space-between;padding:var(--rm-p-head-top,14px) 6px var(--rm-p-head-bottom,12px)}
+  .rt-sb-heading{font-family:var(--portal-font-display,sans-serif);font-size:var(--rm-p-wordmark-size,1.75rem);line-height:var(--rm-p-wordmark-line,2rem);letter-spacing:var(--rm-p-wordmark-tracking,-1px);font-weight:300}
+  .rt-sb[style*="--rm-p-wordmark-size"] .rt-sb-heading{font-family:var(--portal-font-body,system-ui,sans-serif);font-weight:600}
+  .rt-sb-tools{display:flex;gap:4px}
+  .rt-sb-tool{display:grid;place-items:center;inline-size:28px;block-size:28px;border-radius:var(--rm-p-row-radius,3px);background:var(--rm-p-action,var(--rm-ink));color:var(--secondary)}
+  .rt-sb-new{display:flex;align-items:center;gap:10px;min-block-size:2.5rem;padding-inline:12px;border-radius:var(--rm-p-row-radius,3px);background:var(--rm-p-new-chat,var(--rm-ink));font-weight:500}
+  .rt-sb-key{padding:0 5px;border-radius:3px;background:var(--rm-p-action-key,var(--rm-ink));color:var(--secondary);font:11px/18px var(--rt-mono,monospace)}
+  .rt-sb-agent{display:flex;align-items:center;gap:12px;margin-block:6px 2px;padding:10px 12px 10px 6px;border-radius:9px;border:1px solid var(--rm-p-agent-rule-open,color-mix(in srgb,var(--text) 22%,transparent));background:var(--rm-p-agent-fill-open,var(--card));box-shadow:var(--rm-p-agent-shadow,0 1px 4px rgb(0 0 0 / .2))}
+  .rt-sb-avatar{flex:none;inline-size:28px;block-size:28px;border-radius:50%;background:var(--accent)}
+  .rt-sb-agent-text{display:flex;flex-direction:column;min-inline-size:0;font-weight:600}
+  .rt-sb-agent-text small{color:var(--secondary);font-size:12px;font-weight:400;line-height:16px}
+  .rt-sb-prow,.rt-sb-row{display:flex;align-items:center;gap:8px;padding-inline:var(--rm-p-chat-start,12px) var(--rm-p-chat-end,10px)}
+  .rt-sb-prow{min-block-size:var(--rm-p-project-row,2.5rem);border-radius:var(--rm-p-row-radius,3px);font-weight:600}
+  .rt-sb-row{position:relative;min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-chat-radius,6px);color:var(--rm-p-chat-ink,color-mix(in srgb,var(--text) 62%,transparent));font-weight:500}
   .rt-sb-prow:hover,.rt-sb-row:hover{background:var(--rm-p-hover,color-mix(in srgb,var(--text) 4%,transparent))}
   .rt-sb-row[aria-current]{background:var(--rm-p-row-selected,color-mix(in srgb,var(--text) 5%,transparent));color:var(--rm-p-row-selected-ink,var(--text));font-weight:600}
-  .rt-sb-kids{position:relative;padding-inline-start:var(--rm-p-indent,.75rem)}
-  .rt-sb-kids::before{content:"";position:absolute;inset-block:.25rem;inset-inline-start:calc(.75rem + .375rem);inline-size:1px;background:var(--rm-p-guide,transparent)}
+  .rt-sb-kids{padding-inline-start:var(--rm-p-indent,.75rem)}
   .rt-sb-icon{flex:none;inline-size:14px;block-size:14px;color:var(--secondary)}
   .rt-sb-title{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rt-sb-count{color:var(--secondary);font-size:12px;font-variant-numeric:tabular-nums}
+  .rt-sb-count,.rt-sb-meta{color:var(--secondary);font-size:12px;font-variant-numeric:tabular-nums}
   .rt-sb-mark{display:grid;flex:none;place-items:center;inline-size:10px;block-size:10px}
   .rt-sb-spin{inline-size:10px;block-size:10px;color:var(--rm-p-busy,var(--accent));animation:rt-sb-spin 1.2s linear infinite}
-  .rt-sb-dot{inline-size:6px;block-size:6px;border-radius:50%;background:var(--rm-p-ready,var(--text))}
+  /* Ready exists only with Status colors: Hermes draws nothing for a settled chat. Unread keeps Hermes' own dot. */
+  .rt-sb-dot{inline-size:5px;block-size:5px;border-radius:50%;background:var(--rm-p-ready,transparent)}
+  .rt-sb-unread{inline-size:6px;block-size:6px;border-radius:50%;background:var(--text)}
   @keyframes rt-sb-spin{to{transform:rotate(360deg)}}
   @media(prefers-reduced-motion:reduce){.rt-sb-spin{animation:none}}
   [data-rm-motion] .rt-sb-spin{animation:none}

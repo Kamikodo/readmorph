@@ -2,10 +2,12 @@
 
 ## Unreleased: Sidebar category
 
-- **Sidebar** is a new category for the Redesigned interface: Default or Compact rows (32 or 28px), a 0–12px corner radius, flat surfaces without agent-card shadow or texture, a guide line under each project's chats, a softer theme-derived hover and open-chat fill, and status colors. Ready (a reply waiting to be read) shows a green dot that keeps 3:1 on the sidebar; Busy (a running turn) shows the palette's red spinner. Hermes still draws every glyph from its own session state, names it in the row, and stops the spinner under reduced motion.
-- It changes Hermes' sidebar tokens and two glyph colors only, inside the selected Readmorph theme. Off, or with Hermes Original or another theme, Hermes' sidebar is untouched. Widths, the resize sash and folding stay Hermes'.
+- **Sidebar** is a category for the Redesigned interface with the V7 look: a compact sans-serif Chats heading, transparent tools and ordering bar, one neutral New chat fill, a flat agent card (no fill rule, outline, shadow or texture), less indentation, readable chat titles and a quiet open-chat fill. Compact is the approved rhythm (30px projects, 28px chats); Default is 32/30. The corner radius is adjustable from 0 to 12px.
+- **Status colors:** Ready shows a green dot on chats Hermes marks settled (idle) and draws no mark for; a user-picked chat color stays. Busy recolors Hermes' spinner (working, stalled) with the palette's red. Unread, waiting, background, delegating, draft and error marks stay Hermes'; readiness is never taken from unread. Hermes still draws every glyph from its own session state, names it in the row and stops the spinner under reduced motion.
+- It changes Hermes' sidebar tokens, sets a few of them again on sidebar boxes, and colors two glyphs, inside the selected Readmorph theme. Off, or with Hermes Original or another theme, Hermes' sidebar is untouched. Widths, the resize sash and folding stay Hermes'. No app markup selectors are added.
+- In the Redesigned interface this category owns the sidebar: Layout → Sidebar styling keeps its chat edge and scrollbar there and leaves the sidebar's corners, row fills and dot colors to it. Classic and saved records are unchanged.
 - The settings live in the look's record, so Save, Discard, Hold to compare, Restore defaults, Saved Looks and look files carry them. The preview shows a sidebar sample painted with the same values.
-- Known limits: row text (14px) and icon sizes (16px) stay Hermes'; with Layout → Sidebar styling on, its own corners win and the radius control is disabled. Version 1.2.0 cannot read a record that holds Sidebar values: before going back to 1.2.0, use **Reset sidebar** and Save.
+- Known limits: row text (14px) and icon sizes stay Hermes'. Version 1.2.0 cannot read a record that holds Sidebar values: before going back to 1.2.0, use **Reset sidebar** and Save.
 
 ## Readmorph 1.2.0
 
