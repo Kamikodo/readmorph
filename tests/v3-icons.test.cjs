@@ -1,5 +1,5 @@
 'use strict';
-// V3 shared icons: every name the areas need draws from Hermes' set when present and from the same-grid fallback otherwise.
+// V3 shared icons: every name the areas need draws one 24-grid outline family.
 const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const src=f=>fs.readFileSync(path.join(__dirname,'../src/panel',f+'.js'),'utf8');
 const h=(type,props,...children)=>({type,props:props??{},children:children.flat(Infinity)});
@@ -11,9 +11,10 @@ test('every icon name draws a 24-grid outline without the SDK set',()=>{
   A.throws(()=>icon('nope'),/Unknown icon/);
   A.equal(icon(18,'m15 6-6 6 6 6').children[0].props.d,'m15 6-6 6 6 6','raw paths still work');
 });
-test('Hermes icons win when the SDK has them; icon buttons are named, pressed and sized',()=>{
+// Hermes 1.0.0's sdk.icons is its filled pixel set; the panel keeps one outline family even when the SDK offers the same name.
+test('the outline family is used even when the SDK has the icon; icon buttons are named, pressed and sized',()=>{
   const Palette=()=>null,{icon,iconButton}=load({icons:{Palette}});
-  const el=icon('palette',{size:20});A.equal(el.type,Palette);A.equal(el.props.size,20);A.equal(el.props.className,'rt-ic rt-size-20');
+  const el=icon('palette',{size:20});A.equal(el.type,'svg');A.equal(el.props.width,20);A.equal(el.props.className,'rt-ic rt-size-20');A.equal(el.props.fill,'none');A.equal(el.props.strokeWidth,1.6);
   A.equal(icon('type').type,'svg');
   const b=iconButton({icon:'trash',label:'Delete',pressed:true,onClick(){}});
   A.equal(b.props['aria-label'],'Delete');A.equal(b.props['aria-pressed'],true);A.match(b.props.className,/rt-icon-button/);A.equal(b.props.title,'Delete');A.equal(b.children[0].props.width,16);

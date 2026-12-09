@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.0
-// Build: facabcf363c0
+// Build: a588f86fad91
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2756,8 +2756,8 @@ function NativeColorFields({value,onChange,portal}){
     h('span',{className:'rt-code'},colorField({'aria-label':uiText(format+' color'),value:text??formatColor(value,format),spellCheck:false,maxLength:96,'aria-invalid':invalid,onChange:e=>setText(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();}}),colorDrop(alpha,update,say))),
     (invalid||notice)&&h('p',{role:'alert'},uiText(invalid?'Enter a valid color.':notice)));
 }
-// One icon family for the panel. Hermes' own set (sdk.icons, Tabler drawn) first; names it lacks, and old desktops without it,
-// fall back to Tabler outlines on the same 24 grid with round caps. .rt-ic sets one stroke width for both.
+// One icon family for the panel: Tabler outlines on the 24 grid, round caps and joins, one 1.6 stroke (.rt-ic and the svg attributes agree).
+// Each entry is [Hermes icon name for the same glyph (reference only), ...paths].
 const iconSet={
   palette:['Palette','M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8c0 1.06-.47 2.08-1.32 2.83c-.84.75-1.99 1.17-3.18 1.17h-2.5a2 2 0 0 0-1 3.75a1.3 1.3 0 0 1-1 2.25','M7.5 10.5h.01','M12 7.5h.01','M16.5 10.5h.01'],
   type:[,'M4 7V5h16v2','M12 5v14','M9 19h6'],
@@ -2792,8 +2792,10 @@ function icon(name,...rest){
   if(typeof name!=='string')return h('svg',{'aria-hidden':'true',className:'rt-ic rt-size-'+name,width:name,height:name,viewBox:'0 0 24 24'},rest.map(d=>h('path',{key:d,d})));
   const {size=16,className}=rest[0]??{},entry=iconSet[name];
   if(!entry)throw Error('Unknown icon: '+name);
-  const [hermes,...paths]=entry,Native=hermes&&sdkKit().icons?.[hermes],cls='rt-ic rt-size-'+size+(className?' '+className:'');
-  return Native?h(Native,{size,className:cls,'aria-hidden':true}):h('svg',{'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
+  // Always the outline paths: on Hermes 1.0.0 sdk.icons is the filled pixel set (data-icon-set="pixel"), which drew some panel glyphs heavy and
+  // stepped next to the outline ones it lacks. The first entry (Hermes' name for the same glyph) stays as a reference only.
+  const [,...paths]=entry,cls='rt-ic rt-size-'+size+(className?' '+className:'');
+  return h('svg',{'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
 }
 // Icon-only button: the label is its accessible name and tooltip; 16px glyph. size 'sm' is the 32px native box, 'xs' a 24px box kept at 28px by .rt-icon-button.
 function iconButton({icon:name,label,onClick,pressed,disabled,size='sm',className,iconSize,...props}){
