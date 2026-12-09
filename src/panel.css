@@ -128,7 +128,10 @@
   .chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}
   .chat.round-bubbles .meta{margin-right:7px}
   .chat:not(.round-bubbles) .meta{margin-top:-24px;margin-bottom:12px;transform:translateY(-7px);padding-right:6px}
-  .chat:not(.round-bubbles) .question{margin-right:76px}
+  /* The time and actions (about 84px at their fixed 11px size, plus the 6px end padding) sit beside the prompt. The bubble reserves 96px for them
+     and its width cap leaves that room: 94% plus a 76px margin over-constrained a long prompt, the browser dropped the margin and the time
+     landed on the bubble's text; 76px was also narrower than the time and icons themselves. */
+  .chat:not(.round-bubbles) .question{margin-right:96px;max-width:calc(94% - 96px)}
   .chat .attachment .label{font-size:11px}
   .chat:not(.show-scrollbar){scrollbar-width:none}
   .chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
@@ -138,6 +141,16 @@
   .chat .attachment .label span{opacity:.8}
   .chat .details{margin-top:10px}
   .preview .chat{scrollbar-gutter:stable}
+  /* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade
+     at the bottom, so no line is cut flat against the composer. */
+  .preview .chat{padding-bottom:16px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent)}
+  /* A long code line scrolls sideways, as in Hermes. macOS overlay scrollbars hid that it continues, so it read as cut off: a styled 6px bar
+     (the ::-webkit-scrollbar form, which Chromium draws even with overlay scrollbars) shows it. Chromium ignores that form while
+     scrollbar-color is set, and the chat's scrollbar-color is inherited, so the code block resets it to auto. */
+  .preview .chat pre{scrollbar-color:auto;scrollbar-width:auto}
+  .preview .chat pre::-webkit-scrollbar{width:6px;height:6px}
+  .preview .chat pre::-webkit-scrollbar-track{background:transparent}
+  .preview .chat pre::-webkit-scrollbar-thumb{border-radius:3px;background:color-mix(in srgb,var(--text) 30%,transparent)}
   .preview .chat .long-code{display:inline}
   .preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}
   .preview .chat pre{background:var(--rt-code-card,var(--card));font-size:var(--rt-code-size);white-space:pre;border-radius:0}

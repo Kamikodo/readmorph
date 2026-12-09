@@ -92,5 +92,3 @@
 }
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
-/* Themes' mode switch is ours, not an SDK segment: in Portal its chosen option takes Portal's segment selection (tint and hairline in the theme accent). */
-:root[data-shell='portal'] .rt-panel .rt-mode-seg .rt-icon-button[aria-pressed=true]{background:var(--portal-surface-brand-selected);box-shadow:inset 0 0 0 .5px var(--portal-text-brand)}
