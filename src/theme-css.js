@@ -135,6 +135,18 @@ const commentCSS=(root,p,side,bg=codeCardBg(p))=>{const c=codeComment[side];if(c
   return `${root} [data-chat-surface] [data-slot="code-card"] pre span:is([style*="${c}" i],[style*="rgb(${rgbChannels(c).join(', ')})"]) {color:${fixInkOn(c,[bg])} !important}`;};
 // Hermes' Glass mode (its default) makes the sidebar transparent over the chat field; this keeps the sidebar painted with its own seed.
 const sidebarCSS=':scope [data-tour="sessions-sidebar"] {--ui-sidebar-surface-background: var(--ui-bg-sidebar)}';
+// Message actions in the redesigned shell: one quiet toolbar under replies and beside prompts. 28px targets with 6px corners, no resting plate,
+// a light fill under the pointer, the theme's accent for the keyboard ring. Fine pointers only: touch keeps Hermes' larger targets and layout.
+const messageActionsCSS = `/* Redesigned shell: message actions */
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'], [data-slot='aui_user-bubble-actions']) {--portal-focus-ring-color: var(--dt-primary); --portal-text-brand: var(--dt-primary)}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] time, [data-slot='timeline-timestamp']) {color: var(--ui-text-tertiary); font-variant-numeric: tabular-nums}
+@media (hover: hover) and (pointer: fine) {
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_msg-actions'] .aui-message-actions-desktop {gap: 0.125rem}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button) {box-sizing: border-box; width: 1.75rem; height: 1.75rem; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 0.375rem; background: transparent; color: var(--ui-text-tertiary); opacity: 1}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):hover {background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):active {background: color-mix(in srgb, var(--ui-text-primary) 12%, transparent)}
+}
+/* End of message actions */`;
 const calmReadingCSS = d => `
 :scope {--rt-chart-colors:#F8F8F8 #2D3032 #595D60 #496775 #ECEEEF;--rt-paper:#F8F8F8;--rt-ink:#2D3032;--rt-note:#595D60;--rt-link:#395B70;--rt-band:#ECEEEF}
 :scope.dark {--rt-chart-colors:#202224 #E3E4E4 #BBC0C2 #A4C1CE #2B2E30;--rt-paper:#202224;--rt-ink:#E3E4E4;--rt-note:#BBC0C2;--rt-link:#A9C7D6;--rt-band:#2B2E30}
@@ -162,6 +174,6 @@ function makeTheme(d, name, lenient=false) {
   return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
     description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${messageActionsCSS}\n}` };
 }
 

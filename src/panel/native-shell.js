@@ -8,7 +8,7 @@ function nativeTabs(tab,pick){
     if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
     if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
-  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:18})),n)));
+  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar',Reading:'bookOpen',Accessibility:'accessibility'};
 // Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.

@@ -80,10 +80,11 @@ test('Calm: matching notice and code-card markup is painted only in a chat surfa
 test('Settings chrome uses host surface tokens without recoloring the reading paper',()=>withPage(async p=>{
   const colors=await p.evaluate(()=>{
     const surface=sel=>getComputedStyle(document.querySelector(sel)).backgroundColor;
-    const preview=surface('#rt-preview');document.documentElement.style.setProperty('--ui-bg-editor','rgb(241, 242, 243)');
-    return [surface('.rt-side'),surface('#rt-preview')===preview];
+    // The inspector is part of the panel (no card of its own); the panel paints Hermes' chrome surface.
+    const preview=surface('#rt-preview');document.documentElement.style.setProperty('--ui-bg-chrome','rgb(241, 242, 243)');
+    return [surface('.rt-panel'),surface('.rt-side'),surface('#rt-preview')===preview];
   });
-  assert.deepEqual(colors,['rgb(241, 242, 243)',true]);
+  assert.deepEqual(colors,['rgb(241, 242, 243)','rgba(0, 0, 0, 0)',true]);
 }));
 
 test('Increased contrast uses full host ink for preference labels and the inspector border',()=>withPage(async p=>{

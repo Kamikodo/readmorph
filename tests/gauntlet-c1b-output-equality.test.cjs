@@ -34,13 +34,19 @@ function withoutLayerMove(html){
 const PORTAL_COPY=/\/\* Redesigned shell: Hermes prefixes[^\n]*\*\/\n[\s\S]*?(?=\/\* Let content receive)/g;
 const COMPOSER_RULE=/^[^\n{}]*\[data-(?:redesigned|portal)-composer\][^\n{}]*\{[^{}]*\}\n/gm;
 const topLevel=list=>{const out=[];let d=0,cur='';for(const ch of list){if(ch==='('||ch==='[')d++;else if(ch===')'||ch===']')d--;if(ch===','&&!d){out.push(cur);cur='';}else cur+=ch;}return [...out,cur];};
+// 1.3.0 adds the message-action toolbar rules for the redesigned shell, one marked block per Readmorph theme; same proof, same removal.
+const MESSAGE_ACTIONS=/\/\* Redesigned shell: message actions \*\/\n[\s\S]*?\/\* End of message actions \*\/\n?/g;
 function withoutRedesignRules(html){
+  const actions=html.match(MESSAGE_ACTIONS)||[];
+  for(const c of actions)for(const [,prelude] of c.replace(/^\/\*[^\n]*\*\/\n/,'').replace(/\/\*[^\n]*\*\/\n?$/,'').matchAll(/(?:^|[{}])\s*([^{}]+)\{/g))
+    if(!prelude.trim().startsWith('@'))for(const s of topLevel(prelude))A.ok(s.includes("[data-shell='portal']"),'message actions selector: '+s.trim());
+  html=html.replace(MESSAGE_ACTIONS,'');
   const copies=html.match(PORTAL_COPY)||[];
   let selectors=0;
   for(const c of copies)for(const [,prelude] of c.replace(/^\/\*[^\n]*\*\/\n/,'').matchAll(/(?:^|\})\s*([^{}]+)\{/g))
     for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
   const out=html.replace(PORTAL_COPY,'');
-  return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length};
+  return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length,actions:actions.length};
 }
 
 async function snapshots(browser,A0,bundle,chat){
@@ -71,7 +77,7 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       // The base holds the layer in its customCSS (4 blocks), this bundle in its own sheet with a var line per mode; nothing else may differ.
       const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(after[k]);
       A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
-      A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);
+      A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
       const b=withoutLayerMove(rb.html),n=withoutLayerMove(rn.html);
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
       if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}

@@ -18,8 +18,11 @@
   /* Setting row: label left, control right, one line; the optional hint sits small and faint under the label. */
   .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md);color:var(--rt-text)}
   .setting>:last-child{flex:none}
+  /* A label beside a segmented choice stays on one line; when both do not fit, the choice moves under it. */
+  .setting:has(>[role=group]>.rt-sdk-segment){flex-wrap:wrap;row-gap:var(--rt-space-1)}
+  .setting:has(>[role=group]>.rt-sdk-segment)>:first-child{white-space:nowrap}
   .rt-setting-label{display:grid;gap:2px;min-width:0}
-  .rt-setting-hint{font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
+  .rt-setting-hint{font-size:var(--rt-text-sm);line-height:1.45;color:var(--rt-text-muted)}
   /* Color setting rows (Layout) read like every other setting row: ink label, row height; the value stays muted. */
   .rt-color-row{min-height:var(--rt-row-height);font-size:var(--rt-text-md);color:var(--rt-text)}
   .rt-color-row .rt-color-trigger{color:var(--rt-text-muted)}
@@ -46,10 +49,17 @@
   @media (prefers-reduced-motion:reduce){.rt-v9-fold>summary>svg.rt-caret{transition:none}}
 }
 /* One field look everywhere, also in the color editor when it is portalled out of the panel. */
-@scope (.rt-panel,.rt-color-layer){
+@scope (.rt-panel,.rt-color-layer,.rt-select-layer){
   :scope{--rt-field-height:28px;--rt-field-bg:var(--ui-bg-quaternary,var(--well));--rt-field-bg-hover:var(--ui-bg-tertiary,var(--active));
     --rt-field-edge:var(--ui-stroke-quaternary,transparent);--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
-    --rt-segment-selected:var(--ui-bg-primary,var(--active))}
+    --rt-segment-selected:var(--ui-bg-primary,var(--active));
+    /* The redesigned shell paints SDK switches, the primary button, chosen segments and focus rings with its own brand blue.
+       Inside Readmorph's own UI they follow the theme's accent (Hermes' primary) instead; the rest of Hermes keeps its brand color. */
+    --rt-brand:var(--dt-primary,var(--accent,Highlight));
+    --portal-surface-brand:var(--rt-brand);--portal-surface-brand-hover:color-mix(in srgb,var(--rt-brand) 88%,var(--ui-text-primary,CanvasText));
+    --portal-surface-brand-pressed:color-mix(in srgb,var(--rt-brand) 80%,var(--ui-text-primary,CanvasText));
+    --portal-text-on-brand:var(--dt-primary-foreground,Canvas);--portal-text-brand:var(--rt-brand);--portal-focus-ring-color:var(--rt-brand);
+    --portal-surface-brand-selected:color-mix(in srgb,var(--rt-brand) 16%,transparent);--portal-surface-control-toggled:color-mix(in srgb,var(--rt-brand) 16%,transparent)}
 
   /* Field surface: a light fill and a faint edge instead of Hermes' recessed outline; focus keeps Hermes' own ring color.
      The chrome is the SDK group when the Input has a prefix or suffix, else the input itself (data-slot=input); plain inputs are the no-SDK fallback. */

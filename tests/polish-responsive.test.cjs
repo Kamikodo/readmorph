@@ -26,7 +26,7 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       // `top` is what sits beside (wide) or above (compact) the inspector: the inline preview, or only its bar while collapsed.
       const measure=top=>p.locator('.rt-panel').evaluate((el,top)=>{
         const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box(top),side=box('.rt-side');
-        const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=side.right+1};
+        const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=el.getBoundingClientRect().right+1};
         return {panel:el.clientWidth,width:el.scrollWidth,wide:preview.right<=side.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits)};
       },top);
       const preview=p.locator('#rt-preview'),collapse=p.locator('.rt-preview-collapse');

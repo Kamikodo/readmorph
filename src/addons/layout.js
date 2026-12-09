@@ -48,7 +48,7 @@ const svg = paths => `<svg aria-hidden="true" width="14" height="14" viewBox="0 
 
 // wrapCode, tableCopy, wideTables and tableLines are built elsewhere.
 const rules = {
-  messageBubble: ({ rule, muted, fgStrong }) => [
+  messageBubble: ({ rule, muted, fgStrong, portal }) => [
     rule([".composer-human-message"], `border-radius: 0.75rem;
   padding: 0.625rem 0.875rem;
   box-shadow: none;
@@ -81,16 +81,23 @@ const rules = {
     rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > .composer-human-message"], 'padding-right: 0.875rem !important;'),
     // 0.75 (was 0.5): the dimmed icons keep 3:1 or more on every built-in palette; 0.5 gave 2.0 to 3.3.
     rule([`${ROW} button:has(> .codicon)`], `color: ${muted} !important;
-  opacity: 0.75;
+  opacity: ${portal ? 1 : 0.75};
   background: transparent !important;`),
     rule([`${ROW} button:has(> .codicon):hover`,
       `${ROW} button:has(> .codicon):focus-visible`], `color: ${fgStrong} !important;
   opacity: 1;`),
     // Spaced as Hermes spaces the icons under a reply (assistant-message.tsx: gap-1.5, a button as large as its 14px icon, the time with mr-1 px-0.5).
+    ...(portal ? [
+      // Redesigned shell: the same toolbar as under a reply (see theme-css messageActionsCSS): 28px targets 2px apart, 14px icons, an 8% chip under the pointer.
+      rule([ROW], 'gap: 0.125rem !important;'),
+      rule([`${ROW} :is(button, [data-rt-bubble-tool])`], 'box-sizing: border-box !important; width: 1.75rem !important; height: 1.75rem !important; padding: 0 !important; margin: 0 !important; border-radius: 0.375rem !important;'),
+      rule([`${ROW} :is(button, [data-rt-bubble-tool]):hover`], `background: color-mix(in srgb, ${fgStrong} 8%, transparent) !important;`),
+    ] : [
     rule([`${ROW} button`], 'height: 0.875rem !important; width: 0.875rem !important;'),
     // Each icon gets a 22px press area (icon stays 14px; negative margins keep the row's spacing) and a soft chip under the pointer.
     rule([`${ROW} :is(button, [data-rt-bubble-tool])`], `box-sizing: content-box !important; padding: 0.25rem !important; margin: -0.25rem !important; border-radius: 0.375rem !important;`),
     rule([`${ROW} :is(button, [data-rt-bubble-tool]):hover`], `background: color-mix(in srgb, ${fgStrong} 10%, transparent) !important;`),
+    ]),
     rule([`${ROW} > time`], 'margin: 0 0.25rem 0 0 !important; padding: 0 0.125rem !important;'),
     // The plugin's own icons in that row (attach adds them hidden, right after the time): same look as the row's other icons.
     rule([`${ROW} > [${TOOLS}]`], 'display: contents !important;'),
@@ -102,7 +109,7 @@ const rules = {
   border: 0;
   border-radius: 0.25rem;
   color: ${muted} !important;
-  opacity: 0.75;
+  opacity: ${portal ? 1 : 0.75};
   background: transparent !important;
   cursor: pointer;
   pointer-events: auto;`),

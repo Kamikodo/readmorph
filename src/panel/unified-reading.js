@@ -11,8 +11,8 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
   const k=key=>h('kbd',{},key),or=()=>h('span',{className:'rt-key-or'},'/');
   const shortcut=(en,tr,...keys)=>h('li',{key:en},h('span',{},T(en,tr)),h('span',{className:'rt-key-combo'},...keys));
   return h('div',{className:'rt-layout rt-reading'},...(reading?[
-    toggle('nav','Heading navigation','Başlık gezintisi'),
-    toggle('focus','Paragraph focus','Paragraf odağı'),
+    toggle('nav','Heading navigation','Başlık gezintisi',T('Lists a reply’s headings to jump between sections.','Yanıtın başlıklarını listeler; bölümler arasında geçin.')),
+    toggle('focus','Paragraph focus','Paragraf odağı',T('Focus on one paragraph at a time.','Her seferinde bir paragrafa odaklanın.')),
     values.focus===true && toggle('ruler','Reading ruler','Okuma cetveli'),
     values.focus===true && values.ruler===true && ui.range({label:T('Ruler position','Cetvel konumu'),value:values.rulerPos??50,min:5,max:95,step:1,unit:'%',onChange:value=>put('rulerPos',value)}),
     ui.group({id:'reading-shortcuts',label:T('Keyboard shortcuts','Klavye kısayolları'),open:false,children:[
@@ -24,7 +24,9 @@ function unifiedReadingControls({h,ui,draft,change}, tab) {
         shortcut('Move between paragraphs in focus mode','Odak modunda paragraflar arasında geç',k('↑'),or(),k('↓'))),
       note('In focus mode you can also click a paragraph. No shortcuts while typing.',
         'Odak modunda paragrafa da tıklayabilirsiniz. Yazarken kısayollar kapalıdır.')]})
-  ]:[toggle('systemColors','System colors','Sistem renkleri'),toggle('highContrast','High contrast','Yüksek kontrast'),toggle('reduceMotion','Reduced motion','Azaltılmış hareket'),
+  ]:[toggle('systemColors','System colors','Sistem renkleri',T('Shows replies in your system’s colors.','Yanıtları sistem renklerinizle gösterir.')),
+    toggle('highContrast','High contrast','Yüksek kontrast',T('System colors with bold links and emphasis.','Sistem renkleri; bağlantılar ve vurgular kalın.')),
+    toggle('reduceMotion','Reduced motion','Azaltılmış hareket',T('Stops animation in replies.','Yanıtlardaki animasyonları durdurur.')),
     toggle('announce','Completion announcement','Bitiş duyurusu',T('Announces completion, not response text.','Yanıt metni değil, yalnızca bitişi duyurulur.'))]));
 }
 // The category reset the shell shows by the title: {label, disabled, run}. Clears only this tab's own keys.
