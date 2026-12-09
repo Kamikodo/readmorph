@@ -37,6 +37,8 @@ ${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(
 const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
 ${groupsCSS(':where(:scope)', value)}
+/* Redesigned shell: Hermes prefixes its rules with :root[data-shell='portal']; the same prefix restores Classic's precedence. */
+${duzen.css(":where(:scope):root[data-shell='portal']", value)}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
 .thread-timeline-tick {left:auto;right:.25rem;width:max-content;padding-inline:2px;pointer-events:auto}

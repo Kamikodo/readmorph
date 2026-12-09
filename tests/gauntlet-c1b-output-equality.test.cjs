@@ -28,6 +28,21 @@ function withoutLayerMove(html){
   return {html:out.replace(LAYER_SHEET,'').replace(/^:scope(?::not\(\.dark\)|\.dark) \{--rt-yr-[^}\n]*\}$/gm,'').replace(/\n{2,}/g,'\n'),blocks,sheets,vars};
 }
 
+// 1.2.0 added rules for Hermes' redesigned shell only (the Layout copy under :root[data-shell='portal'] and the composer rules keyed on
+// [data-redesigned-composer] / [data-portal-composer]). The fixture is Classic markup, so none can match; they are taken out of the
+// comparison only after proving they are present and that every selector in them carries one of those Redesign-only keys.
+const PORTAL_COPY=/\/\* Redesigned shell: Hermes prefixes[^\n]*\*\/\n[\s\S]*?(?=\/\* Let content receive)/g;
+const COMPOSER_RULE=/^[^\n{}]*\[data-(?:redesigned|portal)-composer\][^\n{}]*\{[^{}]*\}\n/gm;
+const topLevel=list=>{const out=[];let d=0,cur='';for(const ch of list){if(ch==='('||ch==='[')d++;else if(ch===')'||ch===']')d--;if(ch===','&&!d){out.push(cur);cur='';}else cur+=ch;}return [...out,cur];};
+function withoutRedesignRules(html){
+  const copies=html.match(PORTAL_COPY)||[];
+  let selectors=0;
+  for(const c of copies)for(const [,prelude] of c.replace(/^\/\*[^\n]*\*\/\n/,'').matchAll(/(?:^|\})\s*([^{}]+)\{/g))
+    for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
+  const out=html.replace(PORTAL_COPY,'');
+  return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length};
+}
+
 async function snapshots(browser,A0,bundle,chat){
   const A1={...A0,files:{...A0.files,'/plugin.js':bundle}},pg=await lib.openPage(browser,A1),out={};
   const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(()=>document.documentElement.outerHTML);};
@@ -54,7 +69,10 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       // Non-vacuous: the marks under test are in the page.
       if(k==='mount')for(const m of ['data-rt-pin','data-cs-code-fits','data-cs-code-fade','--rt-code-width','--rt-clamp-width','data-rt-bubble-tools','--rt-fixed-min'])A.ok(before[k].includes(m),`${m} missing at mount`);
       // The base holds the layer in its customCSS (4 blocks), this bundle in its own sheet with a var line per mode; nothing else may differ.
-      const b=withoutLayerMove(before[k]),n=withoutLayerMove(after[k]);
+      const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(after[k]);
+      A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
+      A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);
+      const b=withoutLayerMove(rb.html),n=withoutLayerMove(rn.html);
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
       if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
     }

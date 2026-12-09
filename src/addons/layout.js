@@ -148,6 +148,12 @@ const rules = {
     rule(["[data-slot='composer-surface']:hover"], `border-color: color-mix(in srgb, ${fg} 16%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;`),
     rule(["[data-slot='composer-surface']:focus-within"], `border-color: color-mix(in srgb, ${fg} 28%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;
   box-shadow: var(--cs-shadow-composer-focus);`),
+    // Redesigned shell: Hermes' composer is already one rounded card (--portal-radius-composer) that squares the corner it shares with the
+    // status stack. Take the larger corner through that token and add the shadow; its fill, frame, edge and docking stay Hermes' own.
+    // The repeated [data-slot] matches Hermes' dark-mode shadow rule (0,5,0 !important) so the scoped rule wins the tie.
+    rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: 1.25rem;'),
+    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]"], 'box-shadow: var(--cs-shadow-composer) !important;'),
+    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]:focus-within"], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
     rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
     // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
     // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.

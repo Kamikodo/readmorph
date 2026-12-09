@@ -4,7 +4,7 @@
 
 Give long replies in Hermes Desktop a typeface, palette and reading width that work for you.
 
-**Readmorph 1.1.4 candidate** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
+**Readmorph 1.2.0** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
 
 Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English; Turkish text appears only when Hermes Desktop offers a Turkish interface language.
 
@@ -72,6 +72,6 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 
 New to Readmorph? [Find your profile folder and install](docs/INSTALL.md#first-installation). Already using it? [Back up your looks before upgrading](docs/INSTALL.md#upgrade-an-existing-installation). [Uninstall or roll back](docs/INSTALL.md#undo-an-installation-or-upgrade).
 
-**Compatibility:** Classic and Redesigned (Portal) are candidate test targets, not verified 1.1.4 support claims. The 1.1.3 Classic fixture results do not establish compatibility for this build or the packaged Desktop app. No minimum host version or cross-platform range is established. Readmorph uses internal selectors, private React state and a non-SDK text-attachment bridge. See [security and data access](SECURITY.md) before enabling it.
+**Compatibility:** Verified on Hermes Desktop 1.0.0 (macOS, git install) in the Redesigned interface. Classic receives the same rules as 1.1.4; it was not re-run on Hermes 1.0.0. No minimum host version or cross-platform range is established. Readmorph uses internal selectors, private React state and a non-SDK text-attachment bridge. See [security and data access](SECURITY.md) before enabling it.
 
 [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/Kamikodo/readmorph/issues/new/choose) · [Earlier MIT license](LICENSE-Reading-Theme-MIT) · [Third-party notices](THIRD_PARTY_NOTICES) · [Media](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/docs/MEDIA.md) · [Trademarks](https://github.com/Kamikodo/readmorph/blob/f22cd4627a28a3ed501e47c3d9264a524091d0c2/TRADEMARKS.md)

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.1.4
-// Build: 19b044f9934f
+// Version: 1.2.0
+// Build: 88d52a93671d
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -481,6 +481,12 @@ const rules = {
     rule(["[data-slot='composer-surface']:hover"], `border-color: color-mix(in srgb, ${fg} 16%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;`),
     rule(["[data-slot='composer-surface']:focus-within"], `border-color: color-mix(in srgb, ${fg} 28%, var(--cs-composer-border, var(--ui-stroke-secondary))) !important;
   box-shadow: var(--cs-shadow-composer-focus);`),
+    // Redesigned shell: Hermes' composer is already one rounded card (--portal-radius-composer) that squares the corner it shares with the
+    // status stack. Take the larger corner through that token and add the shadow; its fill, frame, edge and docking stay Hermes' own.
+    // The repeated [data-slot] matches Hermes' dark-mode shadow rule (0,5,0 !important) so the scoped rule wins the tie.
+    rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: 1.25rem;'),
+    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]"], 'box-shadow: var(--cs-shadow-composer) !important;'),
+    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]:focus-within"], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
     rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
     // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
     // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.
@@ -2237,6 +2243,8 @@ ${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(
 const appLayoutCSS = value => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
 ${groupsCSS(':where(:scope)', value)}
+/* Redesigned shell: Hermes prefixes its rules with :root[data-shell='portal']; the same prefix restores Classic's precedence. */
+${duzen.css(":where(:scope):root[data-shell='portal']", value)}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
 .thread-timeline-tick {left:auto;right:.25rem;width:max-content;padding-inline:2px;pointer-events:auto}

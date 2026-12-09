@@ -1,5 +1,15 @@
 # Changelog
 
+## Readmorph 1.2.0
+
+Hermes Desktop 1.0.0 opens in the Redesigned interface. Readmorph now keeps every Layout choice there too; Classic is unchanged.
+
+- Layout options (Rounded messages, Round code cards, reply details and the rest) apply in the Redesigned interface. Its own rules carry a `:root[data-shell='portal']` prefix that outranked Readmorph's; a Redesign-only copy of the Layout rules restores the same precedence as in Classic.
+- **Rounded composer** in the Redesigned interface rounds Hermes' own composer card to 20px through its corner token and adds the composer shadow. The card's fill, frame, spectrum edge, docking and the square corner it shares with the status stack stay as Hermes draws them.
+- The panel, its settings and the stored records are the same as in 1.1.4 candidate; no setting is renamed or migrated.
+
+Development: the browser test harness now pins the Hermes Desktop 1.0.0 SDK and ignores the CSS files Hermes components import, which the earlier SDK did not have. The output-equality test leaves out only the Redesign-only rules, after checking that each of them is keyed to the Redesigned interface.
+
 ## Readmorph 1.1.4 candidate (unreleased)
 
 Appearance settings move exclusively to **Settings → Plugins → Readmorph**. The chat Aa menu and the panel's Quick Settings dialog are not part of the candidate interface. Use Typography for font, size and width, and Themes for presets and appearance mode. Save applies the draft; Short Answers remains a separate, immediate preference.
