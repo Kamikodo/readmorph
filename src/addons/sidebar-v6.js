@@ -54,6 +54,9 @@ const sidebarV6 = (() => {
       '--portal-sidebar-agent-avatar':'1.75rem', '--portal-sidebar-agent-pad-block':'0.5rem',
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
       '--portal-sidebar-agent-shadow':'0 0 transparent', '--portal-sidebar-agent-texture-opacity':'0',
+      // Type: the system sans (Inter where the system has it), 13px names (chats 400, projects 500), 12px labels and ages.
+      '--rm-sb-font':'Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      '--rm-sb-text':'0.8125rem', '--rm-sb-small':'0.75rem',
       ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {}),
       // Sections: a wider project indent leaves room for a 1px guide under the folder icon.
       ...(v.sections ? {'--rm-sb-indent':'1.125rem', '--rm-sb-guide':mix(14)} : {})
@@ -71,19 +74,23 @@ const sidebarV6 = (() => {
     const projects = `${bar} .portal-agent-projects:has(.portal-project-group)`;
     // Label boxes: generated text only, with an empty alternative so it is not read as content and never claims heading semantics.
     const label = 'display: block; padding: var(--portal-sidebar-label-top, 0.375rem) var(--portal-sidebar-bleed, 0.5rem) var(--portal-sidebar-label-bottom, 0.25rem); '
-      +'color: var(--portal-sidebar-meta); font-family: var(--portal-sidebar-label-font, inherit); font-size: var(--portal-sidebar-label-size, 0.75rem); '
-      +'line-height: var(--portal-sidebar-label-line, 1rem); pointer-events: none';
+      +'color: var(--portal-sidebar-meta); font-family: var(--rm-sb-font); font-size: var(--rm-sb-small); font-weight: 500; '
+      +'line-height: 1rem; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none';
     return [...blocks,
       // Tokens set again on sidebar boxes only: the heading's display face becomes the body sans, New chat keeps its fill,
       // project rows get their own height, a project's chats their own indent.
-      `${bar} {--portal-font-display: var(--portal-font-body); --portal-weight-display: 600}`,
+      // Type tokens set on the sidebar box only (Hermes 1.0.0 type and sidebar tokens; the rest of Hermes keeps Mona Sans and 14px).
+      `${bar} {font-family: var(--rm-sb-font); --portal-font-body: var(--rm-sb-font); --portal-font-display: var(--portal-font-body); --portal-weight-display: 600; `
+        +`--portal-type-ui-size: var(--rm-sb-text); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var(--rm-sb-small); --portal-sidebar-caption: var(--rm-sb-small)}`,
       `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
       // A 32px New chat for a fine pointer only: touch keeps Hermes' own touch-target height.
       `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)}}`,
       // The open agent's 1px brand outline is a decorative SVG stroked with the brand token; a clear token there leaves the card flat.
       `${bar} .portal-agent-outline {--portal-text-brand: transparent}`,
-      `${bar} .portal-project-item {--portal-sidebar-chat-row: var(--rm-sb-project-row)}`,
+      `${bar} .portal-project-item {--portal-sidebar-chat-row: var(--rm-sb-project-row); --portal-weight-semibold: 500}`,
       `${bar} .portal-project-chats {padding-inline-start: var(--rm-sb-indent)}`,
+      // Ages and statuses at 400 (they inherit 500 from the page otherwise).
+      `${bar} .portal-session-meta {font-weight: 400}`,
       // Status: only colors and one dot. Busy recolors Hermes' spinner (working, stalled); Ready fills the empty mark Hermes draws
       // for a settled chat (idle) and never a user-picked chat color. Unread, needs-input, background, delegating, draft and
       // errors keep Hermes' own glyphs. Motion, the reduced-motion stop and each row's accessible name stay Hermes'.

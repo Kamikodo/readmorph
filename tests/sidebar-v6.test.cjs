@@ -41,14 +41,19 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   for(const k of ['--portal-sidebar-action: transparent','--portal-sidebar-agent-rule-open: transparent','--portal-sidebar-wordmark-size: 1.0625rem'])A.ok(css.includes(k),k);
   A.match(css,/\.portal-new-session \{--portal-sidebar-action: var\(--rm-sb-new-chat\)\}/);
   A.match(css,/\.portal-agent-outline \{--portal-text-brand: transparent\}/);
-  A.match(css,/\.portal-sidebar \{--portal-font-display: var\(--portal-font-body\)/);
+  A.match(css,/--portal-font-display: var\(--portal-font-body\)/);
   for(const k of ['--portal-sidebar-machine-fill: transparent','--portal-sidebar-agent-shadow: 0 0 transparent','--portal-sidebar-agent-texture-opacity: 0'])A.ok(css.includes(k),k);
   A.doesNotMatch(css,/gradient|glow|drop-shadow/);
   A.doesNotMatch(css,markup);
   // Width, resizing and folding stay Hermes': no pane width, sash or collapse token, no width on any sidebar box.
   A.doesNotMatch(css,/sessions-pane|(?:^|[;{\s])(?:min-|max-)?width\s*:/);
   // CSS only, and small: no observers or timers come with it.
-  A.ok(css.length<6000,String(css.length));
+  A.ok(css.length<6600,String(css.length));
+  // Type: tokens on the sidebar box only — system sans, 13px names (chats 400, projects 500), 12px labels and ages; row heights unchanged.
+  A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\)\}/);
+  A.match(css,/\.portal-project-item \{--portal-sidebar-chat-row: var\(--rm-sb-project-row\); --portal-weight-semibold: 500\}/);
+  for(const k of ['--rm-sb-text: 0.8125rem','--rm-sb-small: 0.75rem','--rm-sb-font: Inter, -apple-system'])A.ok(css.includes(k),k);
+  for(const line of css.split("\n").filter(l=>/--portal-(font-body|type-ui-size)/.test(l)))A.match(line,/\] \.portal-sidebar \{/,line);
   // Every rule is inside the Redesigned shell; Classic never matches.
   for(const line of css.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // The shorter New chat never applies to touch: Hermes' touch-target height stays.
@@ -76,7 +81,7 @@ test('1.3.1 options: off by default, each on its own, no app markup selectors, a
   // Off unless stored true: a 1.3.0 record paints exactly what 1.3.0 painted.
   A.deepEqual([sb.normalize(base).hideCounts,sb.normalize(base).hideWorking,sb.normalize(base).sections],[false,false,false]);
   const plain=css(base);
-  A.doesNotMatch(plain,/portal-project-count|portal-session-meta|portal-collapsed-rollup|rm-sb-l-|portal-project-chats::before|--rm-sb-guide/);
+  A.doesNotMatch(plain,/portal-project-count|portal-session-meta \{display|portal-collapsed-rollup|rm-sb-l-|portal-project-chats::before|--rm-sb-guide/);
   A.match(plain,/--rm-sb-indent: 0\.5rem/);
   // With the category off, the options paint nothing.
   A.equal(css({sbHideCounts:true,sbHideWorking:true,sbSections:true}),'');
@@ -101,7 +106,7 @@ test('1.3.1 options: off by default, each on its own, no app markup selectors, a
   A.doesNotMatch(sections,/role|aria-|heading/);
   // All together: no app markup selectors (rule 8), Redesign-scoped, no width, still small.
   const all=css({...base,sbHideCounts:true,sbHideWorking:true,sbSections:true});
-  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9000,String(all.length));
+  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9800,String(all.length));
   for(const line of all.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // Stored as booleans only; Reset sidebar clears them.
   A.deepEqual(api.normalizeUnified({sbHideCounts:true,sbHideWorking:false,sbSections:true}),{sbHideCounts:true,sbHideWorking:false,sbSections:true});
