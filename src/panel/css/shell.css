@@ -2,6 +2,8 @@
   header{gap:var(--rt-space-2)}
   /* Search and Restore: 32px ghost boxes with 16px glyphs (iconSize). The on/off switch closes the row with a visible caption. */
   header .rt-icon-button{width:32px;height:32px}
+  /* The signature: small and faint beside the title (or leading the row where Portal draws the page title). */
+  .rt-byline{flex:none;white-space:nowrap;font-size:var(--rt-text-sm);line-height:1.25;color:var(--rt-text-faint)}
   .rt-enable{display:inline-flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:var(--rt-space-2);font-size:var(--rt-text-md);color:var(--rt-text-muted)}
 
   /* Category navigation: seven equal columns across the whole panel, a 16px glyph over a 12px caption; the chosen one is a quiet fill.
@@ -21,9 +23,11 @@
   .rt-category-head h2{margin:0;font-size:1rem;font-weight:600;line-height:1.3;color:var(--rt-text)}
   .rt-body{scrollbar-gutter:stable;padding:var(--rt-space-2) var(--rt-space-4) var(--rt-space-4)}
 
-  /* Footer under the whole workspace: byline, Discard, Save. Both buttons are 32px with 6px corners; Save is the accent-filled primary,
-     Discard a quiet text button with a hover fill. Routine status is for screen readers only. */
-  .rt-foot{gap:var(--rt-space-1) var(--rt-space-3);box-sizing:border-box;min-height:var(--rt-foot-h);max-width:1500px;margin:auto;padding:var(--rt-space-2) clamp(10px,1.5cqi,24px);border-top:1px solid var(--line)}
+  /* Actions close the settings column at its bottom right, level with the preview's composer (same height, same bottom edge); no bar or rule of their own.
+     Both buttons are 32px with 6px corners; Save is the accent-filled primary, Discard a quiet text button with a hover fill.
+     Routine status is for screen readers only; a problem the user must act on sits before the buttons. */
+  .rt-foot{gap:var(--rt-space-1) var(--rt-space-3);box-sizing:border-box;min-height:var(--rt-composer-h);margin-top:var(--rt-space-2);padding:0 var(--rt-space-3) 0 var(--rt-space-4)}
+  .rt-status{flex:1 1 0;min-width:0;font-size:var(--rt-text-sm);line-height:1.35;overflow-wrap:anywhere}
   .rt-actions{gap:var(--rt-space-2)}
   .rt-actions button{height:32px;min-height:32px;padding:0 var(--rt-space-3);border:0;border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500;line-height:1}
   .rt-actions .rt-discard{color:var(--rt-text-muted);background:transparent;box-shadow:none}
@@ -38,6 +42,7 @@
   @container rt-inspector (max-width:375px){
     .rt-category-head{padding-inline:var(--rt-space-3) var(--rt-space-2)}
     .rt-body{padding:var(--rt-space-2) var(--rt-space-3)}
+    .rt-foot{padding-inline:var(--rt-space-3) var(--rt-space-2)}
   }
 
   /* Quiet structure, as in the reference: hairlines between rows in Reading and Accessibility, between groups in Layout,
@@ -45,6 +50,8 @@
   :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>.setting{padding-block:var(--rt-space-3)}
   :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>:is(.setting,.rt-v9-fold){border-bottom:1px solid var(--rt-divider)}
   :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>.rt-v9-fold{margin-top:0;padding-block:var(--rt-space-2)}
+  /* Rules only separate rows: nothing under the last one. */
+  :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>:is(.setting,.rt-v9-fold):last-child{border-bottom:0}
   [data-rt-category=Layout] .rt-v9-fold:not(:first-child){margin-top:0;border-top:1px solid var(--rt-divider);padding-top:var(--rt-space-2)}
   @media (forced-colors:active){
     .rt-tabs button.active{outline:1px solid Highlight;outline-offset:-1px}

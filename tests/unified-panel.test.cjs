@@ -86,7 +86,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  tree=tab('Okuma');let part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');view=part.tag(part.props);
  const focus=walk(view).find(n=>n.props['aria-label']==='Paragraf odağı');A.equal(focus.props.type,'checkbox');A.equal(focus.props.checked,false);focus.props.onChange({target:{checked:true}});
  tree=tab('Erişilebilirlik');part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');A.equal(part.props.draft.unified.inner,21);A.equal(part.props.draft.unified.focus,true);A.ok(text(part.tag(part.props)).includes('Sistem renkleri'));
- const foot=walk(tree).find(n=>n.tag==='footer');A.ok(text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
+ const foot=walk(tree).find(n=>n.tag==='footer'),head=walk(tree).find(n=>n.tag==='header');A.ok(text(head).includes('Designed by Kamikodo'));A.ok(!text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();
  const launcher=()=>{const comp=walk(render()).find(n=>n.tag?.name==='unifiedCompareView');return comp.tag(comp.props)};
  // Compare only switches the one preview between Draft and Saved; it reads no chat text.

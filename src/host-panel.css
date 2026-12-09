@@ -6,7 +6,7 @@
   .look-name input{flex:1 1 90px;min-width:0}
   .look-name input:not([data-slot]){padding:4px 6px}
   .look-name small{flex-basis:100%;font-weight:400}
-:scope{-webkit-font-smoothing:auto;--rt-tabs-h:64px;--rt-foot-h:49px;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
+:scope{-webkit-font-smoothing:auto;--rt-tabs-h:64px;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
   .seg button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
   .chat ul{list-style:disc outside}
   .chat li{display:list-item}
@@ -33,16 +33,12 @@
   header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1500px;margin:auto;padding:6px clamp(10px,1.5cqi,24px);border-bottom:1px solid;border-color:var(--line)}
   header h1{font-size:19px;line-height:1.25}
   header .rt-restore{margin-inline-start:0}
-  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1500px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,1fr) clamp(330px,34%,410px);grid-template-rows:minmax(0,1fr);height:calc(min(100dvh - 100px,var(--rt-work-h,100dvh)) + 24px - var(--rt-tabs-h) - var(--rt-foot-h))}
+  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1500px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,1fr) clamp(330px,34%,410px);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
   /* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
   .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-start:1px solid var(--line);border-radius:0}
   .rt-tabs[data-pointer] button:focus-visible{outline:none}
-  .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;padding:6px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-  .rt-byline,.rt-actions{display:flex;align-items:baseline;gap:8px}
-  .rt-byline{flex:1 1 auto;min-width:0;justify-content:space-between;font-size:10px}
-  .rt-byline>span:first-child{white-space:nowrap}
-  .rt-byline .quiet{font-size:10px;overflow-wrap:anywhere}
-  .rt-actions{margin-inline-start:auto;align-items:center}
+  .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}
+  .rt-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
   .rt-actions button:not([data-slot]){min-height:30px}.rt-actions .primary:not([data-slot]){min-width:57px}
   /* Native <dialog>: an SDK Dialog portals out of this scoped style and away from the settings it searches. The skin follows Hermes DialogContent. */
   .rt-dialog{margin:auto;padding:16px;border:1px solid var(--stroke-nous,var(--line));border-radius:var(--radius-xl,12px);background:var(--ui-chat-bubble-background,var(--panel));box-shadow:var(--shadow-nous,none);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}
@@ -67,7 +63,6 @@
   @container rt-panel (max-width:620px){:is(.rt-tabs,.rt-work){--rt-tabs-h:48px}}
   @container rt-inspector (max-width:375px){
     .rt-body{--rt-number-width:54px}
-    .rt-foot{padding-inline:8px}
   }
   .setting [role=switch]{flex:none;margin-inline-start:auto}
   :is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--accent)}
@@ -97,3 +92,5 @@
 }
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
+/* Themes' mode switch is ours, not an SDK segment: in Portal its chosen option takes Portal's segment selection (tint and hairline in the theme accent). */
+:root[data-shell='portal'] .rt-panel .rt-mode-seg .rt-icon-button[aria-pressed=true]{background:var(--portal-surface-brand-selected);box-shadow:inset 0 0 0 .5px var(--portal-text-brand)}

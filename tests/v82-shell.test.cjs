@@ -28,7 +28,7 @@ function geometry(el){
   const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=box(e);return t.width>0&&t.left>=b.left-1&&t.right<=b.right+1};
   return {w:el.clientWidth,overflow:el.scrollWidth-el.clientWidth,preview:Math.round(preview.width),inspector:Math.round(side.width),stacked:preview.bottom<=side.top,
     sideBySide:preview.right<=side.left,search:hit(search)&&s.width>=28&&s.height>=30,tabs:tabs.length===7&&tabs.every(e=>hit(e)&&textFits(e)),
-    foot:hit(save)&&box(foot).bottom<=innerHeight&&foot.textContent.includes('Designed by Kamikodo')};
+    foot:hit(save)&&box(foot).bottom<=innerHeight&&!!foot.closest('.rt-side')&&el.querySelector(':scope>header .rt-byline')?.textContent==='Designed by Kamikodo'};
 }
 test('V8.2 source shell and CSS Compare contract',async t=>{
   const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});
@@ -36,7 +36,8 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
   for(const lang of ['tr','en'])for(const scheme of ['dark','light'])await t.test(`${lang}/${scheme}`,async t=>{
     const {p,close}=await open(browser,{lang,scheme});try{
       for(const width of [320,820,1440]){
-        await p.setViewportSize({width,height:720});const shell=p.locator('.rt-panel');
+        // The work area is sized from its own top (header and tabs may wrap) by a ResizeObserver: let it settle for a frame.
+        await p.setViewportSize({width,height:720});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const shell=p.locator('.rt-panel');
         const g=await shell.evaluate(geometry);assert.equal(g.w,width);assert.ok(g.overflow<=1&&g.search&&g.tabs&&g.foot,JSON.stringify(g));
         if(width===320)assert.ok(g.stacked&&g.preview===g.inspector,JSON.stringify(g));
         else assert.ok(g.sideBySide&&g.preview>g.inspector&&(width===1440?g.inspector===410:Math.abs(g.inspector-(width-28)*.42)<1),JSON.stringify(g));

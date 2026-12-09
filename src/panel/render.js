@@ -31,20 +31,21 @@
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
         composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
-      // Title at the start; Search, Restore and the on/off switch (with its visible caption) at the end.
-      const header=h('header',{},h('h1',{},'Readmorph'),h('span',{className:'spacer'}),
+      // Title and a small signature at the start (Portal draws its own page title, so there the signature leads the row); Search, Restore and the on/off switch (with its visible caption) at the end.
+      const header=h('header',{},h('h1',{},'Readmorph'),h('span',{className:'rt-byline'},'Designed by Kamikodo'),h('span',{className:'spacer'}),
         iconButton({icon:'search',label:'Search settings',iconSize:16,'aria-haspopup':'dialog',onClick:e=>setSearch(e.currentTarget)}),
         iconButton({icon:'restore',label:'Restore defaults',iconSize:16,className:'quiet rt-restore',disabled:!canRestore,onClick:pressRestore}),
         h('span',{className:'rt-enable'},h('span',{className:'rt-enable-caption','aria-hidden':true},uiText('Enabled')),nativeSwitch(h,{label:'Enable Readmorph',checked:readingEnabled,busy:saving||store.loading,onChange:toggleReading})));
       // Routine states (unsaved, saved, restored) are announced but not shown; problems the user must act on stay visible.
       const statusShown=!!statusText&&![uiText('Unsaved changes'),uiText('Saved'),uiText('Restored'),deletedNow].includes(statusText);
-      const footer=h('footer',{className:'foot rt-foot'},h('div',{className:'rt-byline'},h('span',{},'Designed by Kamikodo'),h('span',{className:statusShown?'quiet':'quiet rt-visually-hidden',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText)),
+      // Discard and Save close the settings column, level with the preview's composer; a problem the user must act on sits before them.
+      const footer=h('footer',{className:'foot rt-foot'},h('span',{className:statusShown?'quiet rt-status':'quiet rt-status rt-visually-hidden',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText),
         h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo','ghost'),button('Discard',discard,!dirty,'rt-discard','ghost'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary','default')));
       const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},h(CategoryHead,{tab,reset:categoryReset(api,tab),tools:tab==='Themes'&&!fallback?themeMode():null}),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
-          ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))));
+          ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
-        // Categories run across the whole panel, as do the Save/Discard bar under the workspace.
-        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab),h('main',{className:'work rt-work'},preview,inspector),footer,
+        // Categories run across the whole panel; preview and settings scroll on their own below them.
+        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab),h('main',{className:'work rt-work'},preview,inspector),
 
         search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,extra:[...tabNames.flatMap(n=>{const r=categoryReset(api,n);return r&&!r.disabled?[{tab:n,label:uiText(r.label)}]:[];}),...(fallback?[]:['Appearance mode','System','Light','Dark'].map(l=>({tab:'Themes',label:uiText(l)})))],pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));

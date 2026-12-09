@@ -114,7 +114,7 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   const saved=await p.evaluate(()=>qa.stored());assert.notEqual(saved,before);
   await btn('Restore defaults').press('Enter');await expect(status).toHaveText('Restored');await expect(btn('Undo')).toBeFocused();
   await btn('Undo').press('Enter');await expect(btn('Restore defaults')).toBeFocused();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
-  await expect(p.locator('.rt-foot')).toContainText('Designed by Kamikodo');
+  await expect(p.locator('.rt-panel>header .rt-byline')).toHaveText('Designed by Kamikodo');
   await p.locator('[data-role="link"]').click();await field.fill('#003377');await field.press('Enter');await btn('Discard').press('Enter');
   await expect(btn('Save')).toBeDisabled();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();

@@ -22,8 +22,8 @@
   input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}
   input[type=range]::-moz-range-track{height:2px;background:#55575f}
   input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}
-  .rt-byline,.rt-actions{flex-wrap:wrap}
-  .rt-byline [data-save-error]{color:var(--dt-destructive,CanvasText)}
+  .rt-actions{flex-wrap:wrap}
+  .rt-foot [data-save-error]{color:var(--dt-destructive,CanvasText)}
   .primary:not([data-slot]){font-weight:550;padding:5px 14px;border-radius:var(--rt-control-radius)}
   /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
   :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}

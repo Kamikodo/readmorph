@@ -145,6 +145,8 @@ const messageActionsCSS = `/* Redesigned shell: message actions */
 :scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button) {box-sizing: border-box; width: 1.75rem; height: 1.75rem; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 0.375rem; background: transparent; color: var(--ui-text-tertiary); opacity: 1}
 :scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):hover {background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
 :scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):active {background: color-mix(in srgb, var(--ui-text-primary) 12%, transparent)}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):focus-visible {outline: 2px solid var(--dt-primary); outline-offset: 1px; background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
+:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):disabled {opacity: 0.4}
 }
 /* End of message actions */`;
 const calmReadingCSS = d => `

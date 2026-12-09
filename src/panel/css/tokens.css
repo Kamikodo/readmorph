@@ -4,6 +4,8 @@
     --rt-space-1:calc(4px * var(--spacing-mul,1));--rt-space-2:calc(8px * var(--spacing-mul,1));--rt-space-3:calc(12px * var(--spacing-mul,1));
     --rt-space-4:calc(16px * var(--spacing-mul,1));--rt-space-6:calc(24px * var(--spacing-mul,1));
     --rt-row-height:calc(var(--rt-field-height,28px) + 2 * var(--rt-space-1));--rt-setting-height:var(--rt-row-height);--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
+    /* The preview composer's outer height (27px send button, 7px padding, 1px border each side); the Save row matches it so the two line up. */
+    --rt-composer-h:43px;
     /* Radius family: controls (fields, segmented tracks, buttons, icon-button and row hover surfaces) 6px; small samples, strips and segments inside a track 4px; cards 8px. */
     --rt-radius-control:6px;--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:8px;
     --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;--rt-text-lg:.9375rem;
@@ -50,8 +52,9 @@
 }
 /* One field look everywhere, also in the color editor when it is portalled out of the panel. */
 @scope (.rt-panel,.rt-color-layer,.rt-select-layer){
-  :scope{--rt-field-height:28px;--rt-field-bg:var(--ui-bg-quaternary,var(--well));--rt-field-bg-hover:var(--ui-bg-tertiary,var(--active));
-    --rt-field-edge:var(--ui-stroke-quaternary,transparent);--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
+  /* Fields, segmented tracks and the Themes mode switch share one surface; in the redesigned shell it is Portal's own field (Portal also skins the SDK controls). */
+  :scope{--rt-field-height:28px;--rt-field-bg:var(--portal-surface-field,var(--ui-bg-quaternary,var(--well)));--rt-field-bg-hover:var(--ui-bg-tertiary,var(--active));
+    --rt-field-edge:var(--portal-stroke-field,var(--ui-stroke-quaternary,transparent));--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
     --rt-segment-selected:var(--ui-bg-primary,var(--active));
     /* The redesigned shell paints SDK switches, the primary button, chosen segments and focus rings with its own brand blue.
        Inside Readmorph's own UI they follow the theme's accent (Hermes' primary) instead; the rest of Hermes keeps its brand color. */
@@ -76,9 +79,9 @@
   .rt-suffix{gap:var(--rt-space-1)}
   .rt-suffix .unit{min-width:1.5em;text-align:start}
 
-  /* Segmented control (SDK and the plain fallback): the track matches the fields; the chosen option is a clearly brighter pill. */
-  :is(.rt-sdk-segment,.seg){border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg)}
-  :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px)}
+  /* Segmented control (SDK and the plain fallback): the track is a field (same fill, faint edge, 28px, 6px corners); the chosen option is a clearly brighter 4px pill. */
+  :is(.rt-sdk-segment,.seg){box-sizing:border-box;min-height:var(--rt-field-height);padding:2px;border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg);box-shadow:inset 0 0 0 1px var(--rt-field-edge)}
+  :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px);font-size:var(--rt-text-sm,.75rem)}
   :is(.rt-sdk-segment,.seg) button:not(.active,[aria-pressed=true]){background:transparent;color:var(--rt-text-muted,var(--ui-text-secondary))}
   :is(.rt-sdk-segment,.seg) button:is(.active,[aria-pressed=true]){background:var(--rt-segment-selected);color:var(--rt-text,var(--ui-text-primary));box-shadow:none}
   /* Icon-only buttons, panel and color editor alike: a 28px ghost box (at least), 6px hover surface, muted glyph, visible keyboard ring.

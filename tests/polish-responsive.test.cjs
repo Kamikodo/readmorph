@@ -27,12 +27,14 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       const measure=top=>p.locator('.rt-panel').evaluate((el,top)=>{
         const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box(top),side=box('.rt-side');
         const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=el.getBoundingClientRect().right+1};
-        return {panel:el.clientWidth,width:el.scrollWidth,wide:preview.right<=side.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits)};
+        return {panel:el.clientWidth,width:el.scrollWidth,wide:preview.right<=side.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits),
+          // Side by side, Discard/Save sit level with the composer: same bottom edge, same middle.
+          level:(c=>{const f=box('.rt-foot .primary');return !!c&&Math.abs(c.bottom-side.bottom)<=1&&Math.abs((c.top+c.bottom)/2-(f.top+f.bottom)/2)<=1})(el.querySelector('.composer')?.getBoundingClientRect())};
       },top);
       const preview=p.locator('#rt-preview'),collapse=p.locator('.rt-preview-collapse');
       for(const [width,panel] of [[1440,1200],[1024,800],[1024,600],[768,740],[390,370],[320,300]]){
         await p.setViewportSize({width,height:680});await p.locator('.rt-panel').evaluate((el,w)=>el.parentElement.style.width=w+'px',panel);
-        const check=async top=>{const geometry=await measure(top);assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide:geometry.compact),JSON.stringify({width,top,...geometry}));};
+        const check=async top=>{const geometry=await measure(top);assert.equal(geometry.panel,panel);assert.ok(geometry.width<=panel&&geometry.tabs&&(panel>760?geometry.wide&&geometry.level:geometry.compact),JSON.stringify({width,top,...geometry}));};
         // Narrow starts expanded; collapse and restore it before the next independent width check.
         if(panel<=760){
           await collapse.waitFor();assert.equal(await collapse.getAttribute('aria-expanded'),'true');await preview.waitFor();await check('#rt-preview');
@@ -49,8 +51,8 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       assert.match(await pane.innerText(),/Tab.*Alt.*←.*Escape/s);assert.equal(await number.count()+await range.count(),0);
       await pane.getByRole('switch',{name:tr?'Paragraf odağı':'Paragraph focus'}).click();await pane.getByRole('switch',{name:tr?'Okuma cetveli':'Reading ruler'}).click();
       await number.fill('80');await number.press('Enter');assert.equal(await range.inputValue(),'80');
-      const [signature,status]=await byline.locator('span').all();assert.equal(await signature.innerText(),'Designed by Kamikodo');assert.ok(await status.innerText());
-      // Routine status (Unsaved changes) is announced, not shown: the footer shows only the byline and its actions.
+      const status=p.locator('.rt-foot [role=status]');assert.equal(await byline.innerText(),'Designed by Kamikodo');assert.ok(await status.innerText());
+      // Routine status (Unsaved changes) is announced, not shown: the settings column ends with Discard and Save only.
       const st=await status.boundingBox();assert.ok(st.width<=1&&st.height<=1,JSON.stringify(st));
       // The reset beside the category title presses the pane's own reset.
       const headReset=p.locator('.rt-category-head').getByRole('button',{name:tr?'Okuma ayarlarını sıfırla':'Reset reading'});await headReset.click();

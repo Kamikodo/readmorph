@@ -63,15 +63,16 @@
       const offSave=()=>{if(readingOn)return false;say('Readmorph is off, so Save cannot apply changes. Turn it on first.');return true;};
 
       useEffect(()=>supported ? settings.subscribe('chatTextScale',setScale) : undefined,[]);
-      // Size the work area to the settings scroller so the page never scrolls outside; content tightens when space is short.
+      // Size the work area to the settings scroller so the page never scrolls outside: the preview and the settings column each scroll on their own.
       useEffect(()=>{
         const doc=globalThis.document,panel=doc?.querySelector?.('.rt-panel');if(!panel||typeof ResizeObserver!=='function')return;
         let scroller=panel.parentElement;while(scroller&&scroller!==doc.body&&!/auto|scroll/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
         if(!scroller||scroller===doc.body)return;
-        // The settings scrollport ends above the window bottom. Measure from the unscrolled panel origin.
-        const fit=()=>{const origin=panel.getBoundingClientRect().top+scroller.scrollTop;
+        // The settings scrollport ends above the window bottom. Measure from the unscrolled top of the work area (header and tabs above it may wrap), leaving 16px below.
+        const fit=()=>{const work=panel.querySelector(':scope > .rt-work');if(!work)return;
+          const origin=work.getBoundingClientRect().top+scroller.scrollTop;
           const bottom=scroller.getBoundingClientRect().top+scroller.clientTop+scroller.clientHeight;
-          const height=Math.max(240,Math.floor(bottom-origin)-100)+'px';
+          const height=Math.max(240,Math.floor(bottom-origin)-16)+'px';
           if(panel.style.getPropertyValue('--rt-work-h')!==height)panel.style.setProperty('--rt-work-h',height);};
         fit();const watch=new ResizeObserver(fit);watch.observe(scroller);watch.observe(panel);
         return ()=>watch.disconnect();
