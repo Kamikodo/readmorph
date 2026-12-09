@@ -10,7 +10,7 @@ Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in t
 
 In 1.1.3, Chat and Compare measure paragraph width in the selected font and narrow it to fit the window. If Desktop cannot read your Saved Looks list, new looks are saved separately without overwriting it. This protects the original data; it does not repair damaged looks.
 
-In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. The footer has only Discard and Save, plus messages that need your action and a short Undo after Restore or delete. The screenshots below illustrate 1.1.2, not evidence from candidate acceptance.
+In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. Discard and Save close the settings column, level with the preview's reply box, with messages that need your action and a short Undo after Restore or delete; the preview and the settings scroll on their own. The panel screenshots below show 1.3.0.
 
 ![Velvet selected among ten theme cards, with the live reply preview and Compare on the left](assets/screenshots/03-themes.png)
 
@@ -54,7 +54,7 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 <details>
 <summary>Saved Looks</summary>
 
-![Paper study selected under My themes](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/07-saved-looks.png)
+![Paper study selected under My themes, below the theme cards](assets/screenshots/07-saved-looks.png)
 
 </details>
 
