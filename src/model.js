@@ -27,9 +27,15 @@ const themes = {
   'Graphite Gray': { dark: '181818 212121 F5F5F5 9B9B9B 88D8FF FFCA80 FFB8F2 A0EBB4 339CFF E5484D', light: 'FFFFFF F7F7F7 1A1A1A 6F6F6F 124D72 704000 76225F 185837 0169CC C93A36' },
   // Contrast: every text color reads above 7:1 on its grounds. Dark starts at #101010, not black, so a darker sidebar tone or a dark Card still stands apart from the chat.
   Contrast: { dark: '101010 121212 FFFFFF D0D0D0 FFFFFF FFFFFF 9CDCFE FFD479 6CB6FF FF8A80', light: 'FFFFFF F2F2F2 000000 3A3A3A 000000 000000 0A3D91 5C3A00 0A3D91 8E0000' },
+  // Clarity (Workspace V4): neutral grays, headings and bold in the text color, one quiet blue for links and the accent; red is the busy red.
+  Clarity: { dark: '181818 202020 ECECEC A4A4A4 ECECEC ECECEC 9DB9E2 D6BA8C 9DB9E2 E47979', light: 'FDFDFD FFFFFF 242424 666666 242424 242424 2D5C99 7A5520 2D5C99 B93C42' },
 };
+// Optional roles a built-in theme sets beyond its ten colors.
+// Clarity's reading values, applied when the Clarity card is picked (Discard undoes it): system sans at Hermes' 14px, 1.65 lines, 16px paragraphs, the column's 770px.
+const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 'max' };
+const themeExtras = { Clarity: { dark: { sidebar: '#161616' }, light: { sidebar: '#F7F7F7' } } };
 // The listed themes, in card order. Pastel and Moss left the list; their palettes stay above, so applied and saved themes that use them keep loading.
-const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Contrast'];
+const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Clarity','Contrast'];
 const retiredThemes = ['Pastel','Moss'];
 const themeLabel = family => family === 'Graphite Gray' ? 'Graphite' : family;
 const paletteOf = codes => {
@@ -37,7 +43,7 @@ const paletteOf = codes => {
   // Highlight, selection and focus derive from the accent; errors use the palette's red, moved only as far as 4.5:1 needs.
   return {bg,surface,text,muted,accent,textRoles:{heading,label,link,inlineCode},error:fixInkOn(red,[bg,surface])};
 };
-function themePart(family, side) { return paletteOf(themes[family][side]); }
+function themePart(family, side) { return {...paletteOf(themes[family][side]), ...themeExtras[family]?.[side]}; }
 // Colors a built-in theme shipped with earlier. When a theme's colors change, its old line goes here with both sides written out
 // (the unchanged side as it was that day), so a later change to that side does not stop old records from being recognized.
 // applied records from before the `builtIn` mark hold a copy of the palette and are recognized by it.
@@ -80,7 +86,7 @@ function preset(family, scale=110, mode='system') {
     readingLayout:okumaDuzeni.normalize(),codexStyle:codexBicimi.defaultValue};
   // Hermes' own theme starts at the Wide line width too, applied as a type-only rule.
   if (family === 'Current') return {...common,typeLayout:{lineWidth:true}};
-  if (themes[family]) return {...common,light:themePart(family,'light'),dark:themePart(family,'dark')};
+  if (themes[family]) return {...common,...(family==='Clarity'?{readingLayout:okumaDuzeni.normalize(clarityReading)}:{}),light:themePart(family,'light'),dark:themePart(family,'dark')};
   const codes = (family==='Codex'?codexSwatches:families[family])?.split(' ');
   const part = (side, offset) => {
     const base = family === yaziRenkleri.guide.family ? yaziRenkleri.guide[side] :

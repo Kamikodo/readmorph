@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 5605c5944f8d
+// Build: 09f17e0d285d
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2073,9 +2073,15 @@ const themes = {
   'Graphite Gray': { dark: '181818 212121 F5F5F5 9B9B9B 88D8FF FFCA80 FFB8F2 A0EBB4 339CFF E5484D', light: 'FFFFFF F7F7F7 1A1A1A 6F6F6F 124D72 704000 76225F 185837 0169CC C93A36' },
   // Contrast: every text color reads above 7:1 on its grounds. Dark starts at #101010, not black, so a darker sidebar tone or a dark Card still stands apart from the chat.
   Contrast: { dark: '101010 121212 FFFFFF D0D0D0 FFFFFF FFFFFF 9CDCFE FFD479 6CB6FF FF8A80', light: 'FFFFFF F2F2F2 000000 3A3A3A 000000 000000 0A3D91 5C3A00 0A3D91 8E0000' },
+  // Clarity (Workspace V4): neutral grays, headings and bold in the text color, one quiet blue for links and the accent; red is the busy red.
+  Clarity: { dark: '181818 202020 ECECEC A4A4A4 ECECEC ECECEC 9DB9E2 D6BA8C 9DB9E2 E47979', light: 'FDFDFD FFFFFF 242424 666666 242424 242424 2D5C99 7A5520 2D5C99 B93C42' },
 };
+// Optional roles a built-in theme sets beyond its ten colors.
+// Clarity's reading values, applied when the Clarity card is picked (Discard undoes it): system sans at Hermes' 14px, 1.65 lines, 16px paragraphs, the column's 770px.
+const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 'max' };
+const themeExtras = { Clarity: { dark: { sidebar: '#161616' }, light: { sidebar: '#F7F7F7' } } };
 // The listed themes, in card order. Pastel and Moss left the list; their palettes stay above, so applied and saved themes that use them keep loading.
-const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Contrast'];
+const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Clarity','Contrast'];
 const retiredThemes = ['Pastel','Moss'];
 const themeLabel = family => family === 'Graphite Gray' ? 'Graphite' : family;
 const paletteOf = codes => {
@@ -2083,7 +2089,7 @@ const paletteOf = codes => {
   // Highlight, selection and focus derive from the accent; errors use the palette's red, moved only as far as 4.5:1 needs.
   return {bg,surface,text,muted,accent,textRoles:{heading,label,link,inlineCode},error:fixInkOn(red,[bg,surface])};
 };
-function themePart(family, side) { return paletteOf(themes[family][side]); }
+function themePart(family, side) { return {...paletteOf(themes[family][side]), ...themeExtras[family]?.[side]}; }
 // Colors a built-in theme shipped with earlier. When a theme's colors change, its old line goes here with both sides written out
 // (the unchanged side as it was that day), so a later change to that side does not stop old records from being recognized.
 // applied records from before the `builtIn` mark hold a copy of the palette and are recognized by it.
@@ -2126,7 +2132,7 @@ function preset(family, scale=110, mode='system') {
     readingLayout:okumaDuzeni.normalize(),codexStyle:codexBicimi.defaultValue};
   // Hermes' own theme starts at the Wide line width too, applied as a type-only rule.
   if (family === 'Current') return {...common,typeLayout:{lineWidth:true}};
-  if (themes[family]) return {...common,light:themePart(family,'light'),dark:themePart(family,'dark')};
+  if (themes[family]) return {...common,...(family==='Clarity'?{readingLayout:okumaDuzeni.normalize(clarityReading)}:{}),light:themePart(family,'light'),dark:themePart(family,'dark')};
   const codes = (family==='Codex'?codexSwatches:families[family])?.split(' ');
   const part = (side, offset) => {
     const base = family === yaziRenkleri.guide.family ? yaziRenkleri.guide[side] :
@@ -2507,11 +2513,44 @@ ${['light','dark'].filter(side=>!d[side].tableStripe).map(side=>`:scope${side===
   & .touch-none .absolute.inset-0 {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   & .origin-center img {width:98vw!important;height:auto!important;max-width:none!important;max-height:none!important}
 }`;
+// Clarity Workspace V4. Only the Clarity family gets it, so no other look changes. Hermes' own theme colors carry the chrome
+// (hairline border, selected and hovered rows) and the system sans; the workspace shape is Hermes 1.0.0 redesign tokens set on
+// the root, never a selector into its markup. A token Hermes renames simply stops applying and its own value shows.
+const clarity = {
+  chrome: { dark: { border: '#303030', selected: '#2A2A2A', meta: '#919191', ready: '#65B58D', busy: '#E47979' },
+    light: { border: '#DEDEDE', selected: '#E8E8E8', meta: '#707070', ready: '#287B54', busy: '#B93C42' } },
+  font: '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  colors(d, side) {
+    const c = colors(d[side]), k = clarity.chrome[side];
+    return { ...c, border: k.border, input: k.border, sidebarBorder: k.border, userBubbleBorder: k.border, accent: k.selected };
+  },
+  css(d) {
+    if (d.family !== 'Clarity') return '';
+    const root = ':scope:root[data-shell="portal"]';
+    const side = s => { const k = clarity.chrome[s]; return `--portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    return [
+      // One flat workspace: an 8px frame with no shadow, 4px window gaps (the drag strip and resize edges stay Hermes').
+      `${root} {--portal-radius-frame: 8px; --portal-shadow-workspace: none; --portal-shadow-workspace-highlight: none; `
+        + `--portal-workspace-inset-top: 0.25rem; --portal-workspace-inset-end: 0.25rem; `
+        // 36px rail buttons and 18px glyphs; the rail width is Hermes' (it sets it on the page itself).
+        + `--portal-rail-button: 2.25rem; --portal-rail-glyph: 1.125rem; `
+        // No fade above the composer (its corners and padding are set on Hermes' own element, out of a token's reach).
+        + `--portal-composer-dock-fade: 0px; `
+        // Status bar: 24px chips 8px apart on an 8px floor; the frame's open floor gap follows it.
+        + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem}`,
+      // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
+      `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
+      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`
+    ].join('\n');
+  }
+};
 function makeTheme(d, name, lenient=false) {
+  const isClarity = d.family === 'Clarity';
   return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
-    description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
+    description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
+    colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${messageActionsCSS}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
 }
 
 // Hue survives black, white and grays, where the color alone no longer carries it.
@@ -3787,7 +3826,7 @@ export default {
       const family = draft.family || 'Graphite', current=family==='Current';
       const withCurrent=(b)=>{if(!themeNames.includes(family)||activeLook||hermesBase)return b;const n={...b};if(samePalette(draft,preset(family)))delete n[family];else n[family]={light:draft.light,dark:draft.dark};return n;};
       const rememberPalette=()=>{const n=withCurrent(bank);setBank(n);return n;};
-      const resetPalette = f => {const {light,dark}=rememberPalette()[f]??preset(f);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:f,light,dark};});setHermesBase(null);setPinCustom(false);setActiveLook(null);say('');};
+      const resetPalette = f => {const {light,dark}=rememberPalette()[f]??preset(f);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:f,light,dark,...(f==='Clarity'?{readingLayout:okumaDuzeni.normalize({...rest.readingLayout,...clarityReading})}:{})};});setHermesBase(null);setPinCustom(false);setActiveLook(null);say('');};
       const changeLayout=(k,v)=>{setEditedType(true);say('');set(d=>{const next={...d,readingLayout:{...d.readingLayout,[k]:v}};if(d.family==='Current'&&layoutFlags[k])next.typeLayout={...d.typeLayout,[layoutFlags[k]]:true};return next;});};
       const percent=editedScale??scale;
       const mode=current?target.mode:editedMode?draft.mode:appearance.mode;

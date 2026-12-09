@@ -172,10 +172,43 @@ ${['light','dark'].filter(side=>!d[side].tableStripe).map(side=>`:scope${side===
   & .touch-none .absolute.inset-0 {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   & .origin-center img {width:98vw!important;height:auto!important;max-width:none!important;max-height:none!important}
 }`;
+// Clarity Workspace V4. Only the Clarity family gets it, so no other look changes. Hermes' own theme colors carry the chrome
+// (hairline border, selected and hovered rows) and the system sans; the workspace shape is Hermes 1.0.0 redesign tokens set on
+// the root, never a selector into its markup. A token Hermes renames simply stops applying and its own value shows.
+const clarity = {
+  chrome: { dark: { border: '#303030', selected: '#2A2A2A', meta: '#919191', ready: '#65B58D', busy: '#E47979' },
+    light: { border: '#DEDEDE', selected: '#E8E8E8', meta: '#707070', ready: '#287B54', busy: '#B93C42' } },
+  font: '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  colors(d, side) {
+    const c = colors(d[side]), k = clarity.chrome[side];
+    return { ...c, border: k.border, input: k.border, sidebarBorder: k.border, userBubbleBorder: k.border, accent: k.selected };
+  },
+  css(d) {
+    if (d.family !== 'Clarity') return '';
+    const root = ':scope:root[data-shell="portal"]';
+    const side = s => { const k = clarity.chrome[s]; return `--portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    return [
+      // One flat workspace: an 8px frame with no shadow, 4px window gaps (the drag strip and resize edges stay Hermes').
+      `${root} {--portal-radius-frame: 8px; --portal-shadow-workspace: none; --portal-shadow-workspace-highlight: none; `
+        + `--portal-workspace-inset-top: 0.25rem; --portal-workspace-inset-end: 0.25rem; `
+        // 36px rail buttons and 18px glyphs; the rail width is Hermes' (it sets it on the page itself).
+        + `--portal-rail-button: 2.25rem; --portal-rail-glyph: 1.125rem; `
+        // No fade above the composer (its corners and padding are set on Hermes' own element, out of a token's reach).
+        + `--portal-composer-dock-fade: 0px; `
+        // Status bar: 24px chips 8px apart on an 8px floor; the frame's open floor gap follows it.
+        + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem}`,
+      // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
+      `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
+      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`
+    ].join('\n');
+  }
+};
 function makeTheme(d, name, lenient=false) {
+  const isClarity = d.family === 'Clarity';
   return (lenient?applyProblem(d):problem(d)) || d.family === 'Current' ? null : { name, label:readingThemeLabel(d, name),
-    description:'A reading palette for light and dark modes.', typography:{}, colors:colors(d.light), darkColors:colors(d.dark),
+    description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
+    colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${messageActionsCSS}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
 }
 

@@ -38,9 +38,9 @@ for(const lang of ['en','tr']){
     A.equal(native.find(n=>n.props.className==='native-theme').props['aria-pressed'],true);
     const p=mount(lang,{current:false,selected:'Calm',cardColors:{family:'Current'}}),tree=p.themes();
     const tiles=tree.filter(n=>n.props.className?.startsWith('theme rt-tile'));
-    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Contrast',lang==='tr'?'Özel':'Custom','İnci']);
+    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Clarity','Contrast',lang==='tr'?'Özel':'Custom','İnci']);
     A.deepEqual(tiles.filter(n=>n.props['aria-pressed']).map(n=>n.props['aria-label']),['Calm']);
-    for(const i of [1,8,9])tiles[i].props.onClick();
+    for(const i of [1,9,10])tiles[i].props.onClick();
     const modes=tree.find(n=>n.props.role==='group');A.ok(modes.children.every(n=>!n.props.disabled&&!n.props['aria-disabled']));modes.children[1].props.onClick();
     A.deepEqual(p.writes,[['Beacon'],['custom'],['personal'],['mode','light']]);
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);

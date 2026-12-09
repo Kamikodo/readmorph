@@ -82,7 +82,7 @@
       const family = draft.family || 'Graphite', current=family==='Current';
       const withCurrent=(b)=>{if(!themeNames.includes(family)||activeLook||hermesBase)return b;const n={...b};if(samePalette(draft,preset(family)))delete n[family];else n[family]={light:draft.light,dark:draft.dark};return n;};
       const rememberPalette=()=>{const n=withCurrent(bank);setBank(n);return n;};
-      const resetPalette = f => {const {light,dark}=rememberPalette()[f]??preset(f);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:f,light,dark};});setHermesBase(null);setPinCustom(false);setActiveLook(null);say('');};
+      const resetPalette = f => {const {light,dark}=rememberPalette()[f]??preset(f);set(d=>{const {typeLayout,...rest}=d;return {...rest,family:f,light,dark,...(f==='Clarity'?{readingLayout:okumaDuzeni.normalize({...rest.readingLayout,...clarityReading})}:{})};});setHermesBase(null);setPinCustom(false);setActiveLook(null);say('');};
       const changeLayout=(k,v)=>{setEditedType(true);say('');set(d=>{const next={...d,readingLayout:{...d.readingLayout,[k]:v}};if(d.family==='Current'&&layoutFlags[k])next.typeLayout={...d.typeLayout,[layoutFlags[k]]:true};return next;});};
       const percent=editedScale??scale;
       const mode=current?target.mode:editedMode?draft.mode:appearance.mode;
