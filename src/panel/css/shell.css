@@ -8,15 +8,17 @@
 
   /* Category navigation: seven equal columns across the whole panel, a 16px glyph over a 12px caption; the chosen one is a quiet fill.
      Narrow panels keep the glyphs only (each tab keeps its name and tooltip). */
-  .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--rt-space-1);box-sizing:border-box;height:var(--rt-tabs-h);max-width:1500px;margin:auto;
-    padding:var(--rt-space-2) clamp(10px,1.5cqi,24px);border-bottom:1px solid var(--line)}
-  .rt-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rt-space-1);width:100%;height:100%;min-width:0;padding:0 var(--rt-space-1);border:0;border-radius:var(--rt-radius-card);color:var(--rt-text-muted);background:transparent}
-  .rt-tabs button:hover{color:var(--rt-text);background:var(--rt-hover)}
-  .rt-tabs button.active{color:var(--rt-text);background:var(--rt-selected)}
+  /* V5: text tabs between two hairlines; the chosen one is a 2px underline in the text color (a border, so forced colors keep it).
+     Under 620px the captions give way to the glyphs (below). */
+  .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--rt-space-1);box-sizing:border-box;height:var(--rt-tabs-h);max-width:1200px;margin:auto;
+    padding:0 clamp(10px,1.5cqi,24px);border-block:1px solid var(--line)}
+  .rt-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rt-space-1);width:100%;height:100%;min-width:0;padding:0 var(--rt-space-1);border:0;border-block:2px solid transparent;border-radius:0;color:var(--rt-text-muted);background:transparent}
+  .rt-tabs button:hover{color:var(--rt-text);background:transparent}
+  .rt-tabs button.active{color:var(--rt-text);background:transparent;border-bottom-color:currentColor}
   .rt-tabs button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:-2px}
-  .rt-tabs .rt-ic{display:block;flex:none}
-  .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-sm);line-height:1.25}
-  @container rt-panel (max-width:620px){.rt-tab-label{display:none}}
+  .rt-tabs .rt-ic{display:none;flex:none}
+  .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-md);line-height:1.25}
+  @container rt-panel (max-width:620px){.rt-tab-label{display:none}.rt-tabs .rt-ic{display:block}}
 
   /* Only the active category is titled; its reset (or Themes' mode) sits at the right. 36px in every category, so switching never moves the body. */
   .rt-category-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:var(--rt-space-2) var(--rt-space-3) 0 var(--rt-space-4)}

@@ -6,7 +6,7 @@
   .look-name input{flex:1 1 90px;min-width:0}
   .look-name input:not([data-slot]){padding:4px 6px}
   .look-name small{flex-basis:100%;font-weight:400}
-:scope{-webkit-font-smoothing:auto;--rt-tabs-h:64px;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
+:scope{-webkit-font-smoothing:auto;--rt-tabs-h:44px;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
   .seg button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
   .chat ul{list-style:disc outside}
   .chat li{display:list-item}
@@ -30,10 +30,12 @@
   :is(.inspector,header) button:not([data-slot]):hover{color:var(--ink)}
   button.primary:not([data-slot]){background:var(--accent);color:var(--dt-primary-foreground,var(--panel))}
 
-  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1500px;margin:auto;padding:6px clamp(10px,1.5cqi,24px);border-bottom:1px solid;border-color:var(--line)}
+  /* V5: the byline row, the category tabs and the work area share one 1200px column; the tabs carry the only rules (above and below). */
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1200px;margin:auto;padding:6px clamp(10px,1.5cqi,24px)}
   header h1{font-size:19px;line-height:1.25}
   header .rt-restore{margin-inline-start:0}
-  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1500px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,1fr) clamp(330px,34%,410px);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
+  /* Preview and settings about 55/45; the settings column never drops under 330px. */
+  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,55fr) minmax(330px,45fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
   /* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
   .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-start:1px solid var(--line);border-radius:0}
   .rt-tabs[data-pointer] button:focus-visible{outline:none}
@@ -52,7 +54,7 @@
   #rt-preview{position:relative}
   .preview[data-rm-motion] *{animation:none;transition:none;scroll-behavior:auto}
   @container rt-panel (760px < width <= 1100px){
-    .rt-work{grid-template-columns:minmax(0,1fr) minmax(300px,42%);gap:10px;padding-inline:14px}
+    .rt-work{grid-template-columns:minmax(0,55fr) minmax(300px,45fr);gap:10px;padding-inline:14px}
   }
   @container rt-panel (max-width:760px){
     header{gap:4px}
@@ -89,6 +91,12 @@
 }
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
+/* V5: Hermes centres a settings page in an 880px column. The panel keeps that column's left edge (level with Hermes' page title)
+   and grows to the right into the page's free margin, up to 1200px, leaving 40px before the window edge. Only the panel's own box
+   is sized; if Hermes' page geometry differs, the min() falls back to the column it is given. The negative end margin keeps the
+   column's scroll width unchanged, so the page never gains a horizontal scrollbar. */
+:root[data-shell='portal'] .rt-panel{--rt-panel-w:min(1200px,max(100%,100% + (100vw - var(--portal-rail-width,80px) - 100%) / 2 - 40px));
+  box-sizing:border-box;width:var(--rt-panel-w);max-width:none;margin-inline-end:calc(100% - var(--rt-panel-w))}
 /* Readmorph's tooltips (class from withTip): Hermes draws an inverted bubble, white on a dark panel. Here they take the floating surface of the
    current theme with its ink and hairline, like a popover. Unlayered, so this beats the bubble's Tailwind fill; the doubled class beats its arrow fill. */
 .rt-tip{background:var(--portal-surface-elevated,var(--dt-popover,Canvas));color:var(--ui-text-primary,var(--dt-popover-foreground,CanvasText));

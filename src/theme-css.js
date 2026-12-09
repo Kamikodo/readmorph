@@ -200,7 +200,9 @@ const clarity = {
         // No fade above the composer (its corners and padding are set on Hermes' own element, out of a token's reach).
         + `--portal-composer-dock-fade: 0px; `
         // Status bar: 24px chips 8px apart on an 8px floor; the frame's open floor gap follows it.
-        + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem}`,
+        + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem; `
+        // V5: flat readouts. The open bar's chips lose their fill (text, values and controls unchanged); the folded toggle keeps its own surface.
+        + `--portal-status-chip-fill: transparent}`,
       // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
       `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
       `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`,

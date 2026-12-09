@@ -40,7 +40,8 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         await p.setViewportSize({width,height:720});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const shell=p.locator('.rt-panel');
         const g=await shell.evaluate(geometry);assert.equal(g.w,width);assert.ok(g.overflow<=1&&g.search&&g.tabs&&g.foot,JSON.stringify(g));
         if(width===320)assert.ok(g.stacked&&g.preview===g.inspector,JSON.stringify(g));
-        else assert.ok(g.sideBySide&&g.preview>g.inspector&&(width===1440?g.inspector===410:Math.abs(g.inspector-(width-28)*.42)<1),JSON.stringify(g));
+        // V5: about 55/45 (the settings column never under 300px; the work area stops at 1200px).
+        else assert.ok(g.sideBySide&&g.preview>g.inspector&&g.inspector>=300&&Math.abs(g.inspector/(g.preview+g.inspector)-.45)<.02,JSON.stringify(g));
         if(width===320){await p.locator('.rt-preview-collapse').waitFor();assert.equal(await p.locator('.rt-preview-collapse').getAttribute('aria-expanded'),'true')}
         await p.locator('#rt-preview').waitFor();const rightGap=await p.locator('#compare').evaluate(e=>e.parentElement.getBoundingClientRect().right-e.getBoundingClientRect().right);assert.ok(rightGap>=0&&rightGap<=12,String(rightGap));
         const cards=await compareLayout(p);

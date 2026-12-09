@@ -27,12 +27,18 @@ function UnifiedPaper({api,saved,children}){
     align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
     return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
+  // V5: Themes and Layout preview the workspace around the reply: a chat tab strip above it and a status row under the composer, painted from
+  // the same draft palette. Decorative only (aria-hidden); the values are fixed sample text, not live Hermes data.
+  const workspace=api.tab==='Themes'||api.tab==='Layout',T=(en,tr)=>unifiedCopy(api,en,tr);
+  const wsTabs=workspace&&h('div',{className:'rt-ws-tabs','aria-hidden':true},[T('Reading notes','Okuma notları'),T('Release plan','Sürüm planı'),T('Weekly review','Haftalık özet')].map((n,i)=>h('span',{key:i,className:i===0?'active':undefined},n)));
+  const wsStatus=workspace&&h('div',{className:'rt-ws-status','aria-hidden':true},h('span',{},h('i',{className:'dot'}),T('Ready','Hazır')),h('span',{},'186k / 1M',h('b',{className:'bar'},h('i')),'19%'),h('span',{},'88 t/s'),h('span',{},'v1.0.0'));
   const chat={className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
-  return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,
+  return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,'data-rt-family':d.family==='Clarity'?'Clarity':undefined,
     style:pv.style},
     glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),
+    wsTabs,
     // The Sidebar category previews a sidebar sample instead of the reply; Compare still swaps Draft and Saved.
-    api.tab==='Sidebar'?h(SidebarSample,{api,d,side}):html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),api.tab==='Sidebar'?null:children);
+    api.tab==='Sidebar'?h(SidebarSample,{api,d,side}):html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),api.tab==='Sidebar'?null:children,wsStatus);
 }
 
 // Must equal the single-column breakpoint in host-panel.css: @container rt-panel (max-width:760px).
