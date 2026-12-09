@@ -47,9 +47,10 @@ const sidebarV6 = (() => {
       // Less indentation, readable titles, a quiet open-chat fill.
       '--portal-sidebar-chat-start':'0.5rem', '--portal-sidebar-chat-end':'0.5rem', '--portal-sidebar-branch-indent':'1rem', '--rm-sb-indent':'0.5rem',
       '--portal-sidebar-chat-ink':mix(80),
-      '--portal-sidebar-hover':mix(5), '--portal-sidebar-press':mix(7), '--portal-sidebar-row-selected':mix(9), '--portal-sidebar-row-selected-ink':text,
+      '--portal-sidebar-hover':mix(5), '--portal-sidebar-press':mix(7), '--portal-sidebar-row-selected':mix(11), '--portal-sidebar-row-selected-ink':text,
       // Flat agent card: no fill, rule, shadow or texture.
-      '--portal-sidebar-card':mix(4), '--portal-sidebar-machine-fill':'transparent',
+      // A neutral count pill instead of the brand-tinted one (its number keeps Hermes' brand ink).
+      '--portal-sidebar-card':mix(4), '--portal-sidebar-machine-fill':'transparent', '--portal-sidebar-count-fill':mix(8),
       '--portal-sidebar-agent-fill':'transparent', '--portal-sidebar-agent-fill-open':'transparent', '--portal-sidebar-agent-hover':mix(5),
       '--portal-sidebar-agent-avatar':'1.75rem', '--portal-sidebar-agent-pad-block':'0.5rem',
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
@@ -81,7 +82,9 @@ const sidebarV6 = (() => {
       // project rows get their own height, a project's chats their own indent.
       // Type tokens set on the sidebar box only (Hermes 1.0.0 type and sidebar tokens; the rest of Hermes keeps Mona Sans and 14px).
       `${bar} {font-family: var(--rm-sb-font); --portal-font-body: var(--rm-sb-font); --portal-font-display: var(--portal-font-body); --portal-weight-display: 600; `
-        +`--portal-type-ui-size: var(--rm-sb-text); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var(--rm-sb-small); --portal-sidebar-caption: var(--rm-sb-small)}`,
+        +`--portal-type-ui-size: var(--rm-sb-text); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var(--rm-sb-small); --portal-sidebar-caption: var(--rm-sb-small); `
+        // The open chat and other semibold sidebar text at 500 (its fill marks it); the ordering bar's gaps (its only users here) at 8px so "Ordering: …" fits.
+        +`--portal-weight-semibold: 500; --portal-space-compact: 0.5rem}`,
       `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
       // A 32px New chat for a fine pointer only: touch keeps Hermes' own touch-target height.
       `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)}}`,
@@ -105,7 +108,7 @@ const sidebarV6 = (() => {
       ...(v.sections ? [
         ...Object.entries(labels).map(([lang, [p, c]], i) => `${root}${i ? `:lang(${lang})` : ''} .portal-sidebar {--rm-sb-l-projects: "${p}"; --rm-sb-l-chats: "${c}"}`),
         `${projects}::before {content: var(--rm-sb-l-projects) / ""; ${label}}`,
-        `${projects} + .portal-session-list:has(.portal-session-item)::before {content: var(--rm-sb-l-chats) / ""; ${label}; margin-block-start: 0.375rem}`,
+        `${projects} + .portal-session-list:has(.portal-session-item)::before {content: var(--rm-sb-l-chats) / ""; ${label}; margin-block-start: 0.5rem; padding-block-start: 0.625rem; border-block-start: 1px solid var(--rm-sb-guide)}`,
         `${bar} .portal-project-chats {position: relative}`,
         `${bar} .portal-project-chats::before {content: ""; position: absolute; inset-block: 0.125rem; inset-inline-start: calc(var(--portal-sidebar-bleed, 0.5rem) + 0.4375rem - 0.5px); inline-size: 1px; background: var(--rm-sb-guide); pointer-events: none}`
       ] : [])

@@ -50,7 +50,8 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // CSS only, and small: no observers or timers come with it.
   A.ok(css.length<6600,String(css.length));
   // Type: tokens on the sidebar box only — system sans, 13px names (chats 400, projects 500), 12px labels and ages; row heights unchanged.
-  A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\)\}/);
+  A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\); --portal-weight-semibold/);
+  A.match(css,/--portal-weight-semibold: 500; --portal-space-compact: 0\.5rem\}/);A.ok(css.includes('--portal-sidebar-count-fill: color-mix('),'neutral count fill');
   A.match(css,/\.portal-project-item \{--portal-sidebar-chat-row: var\(--rm-sb-project-row\); --portal-weight-semibold: 500\}/);
   for(const k of ['--rm-sb-text: 0.8125rem','--rm-sb-small: 0.75rem','--rm-sb-font: Inter, -apple-system'])A.ok(css.includes(k),k);
   for(const line of css.split("\n").filter(l=>/--portal-(font-body|type-ui-size)/.test(l)))A.match(line,/\] \.portal-sidebar \{/,line);

@@ -50,7 +50,8 @@
   /* The category's type, as the theme sets it for Hermes' sidebar: system sans, 13px names (chats 400, projects 500). */
   .rt-sb[style*="--rm-p-font"]{font-family:var(--rm-p-font)}
   .rt-sb[style*="--rm-p-font"] .rt-sb-row{font-size:var(--rm-p-text);font-weight:400}
-  .rt-sb[style*="--rm-p-font"] .rt-sb-row[aria-current]{font-weight:600}
+  .rt-sb[style*="--rm-p-font"] .rt-sb-row[aria-current]{font-weight:500}
+  .rt-sb-label:has(+ .rt-sb-loose){margin-block-start:8px;padding-block-start:10px;border-block-start:1px solid var(--rm-p-guide,transparent)}
   .rt-sb[style*="--rm-p-font"] .rt-sb-prow{font-size:var(--rm-p-text);font-weight:500}
   .rt-sb[style*="--rm-p-font"] :is(.rt-sb-count,.rt-sb-meta){font-size:var(--rm-p-small)}
   .rt-sb-label:not(:first-child){margin-block-start:2px}
