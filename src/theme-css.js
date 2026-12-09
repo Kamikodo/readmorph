@@ -186,7 +186,11 @@ const clarity = {
   css(d) {
     if (d.family !== 'Clarity') return '';
     const root = ':scope:root[data-shell="portal"]';
-    const side = s => { const k = clarity.chrome[s]; return `--portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    // Per side: the window canvas (rails and band) in the theme's background, as Hermes' own Noir theme does (themes/presets.ts), so the
+    // workspace no longer sits on a second color; the selected tab and nav row fill in the V4 Selected gray; sidebar meta and status colors.
+    const side = s => { const k = clarity.chrome[s];
+      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    const card = `${root} ${duzen.portalSurface}`;
     return [
       // One flat workspace: an 8px frame with no shadow, 4px window gaps (the drag strip and resize edges stay Hermes').
       `${root} {--portal-radius-frame: 8px; --portal-shadow-workspace: none; --portal-shadow-workspace-highlight: none; `
@@ -199,7 +203,14 @@ const clarity = {
         + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem}`,
       // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
       `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
-      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`
+      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`,
+      // The composer card (the Rounded composer group's selector, layout.js): 8px corners, no shadow, 3px padding around the 36px
+      // editor and controls lane, so the empty card is 44px with its 1px frame; it still grows with the draft. Focus is a clearly
+      // stronger frame (55% text color), since the gradient edge that also signalled focus is hidden below.
+      `${card} {padding: 3px; border-radius: 8px; box-shadow: none !important}`,
+      `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
+      // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
+      `${root} .portal-composer-edge {display: none}`
     ].join('\n');
   }
 };
@@ -209,6 +220,6 @@ function makeTheme(d, name, lenient=false) {
     description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
     colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
 }
 

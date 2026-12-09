@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 09f17e0d285d
+// Build: 09220270fab1
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -380,6 +380,8 @@ const EDIT = "[data-slot='aui_edit-composer-root'] .composer-human-message-conta
 const svg = paths => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`;
 
 // wrapCode, tableCopy, wideTables and tableLines are built elsewhere.
+// The Redesigned composer card, written once: the Rounded composer group below and the Clarity theme (theme-css.js) both use it.
+const PORTAL_SURFACE = "[data-portal-composer] [data-slot='composer-surface'][data-slot]";
 const rules = {
   messageBubble: ({ rule, muted, fgStrong, portal }) => [
     rule([".composer-human-message"], `border-radius: 0.75rem;
@@ -492,8 +494,8 @@ const rules = {
     // status stack. Take the larger corner through that token and add the shadow; its fill, frame, edge and docking stay Hermes' own.
     // The repeated [data-slot] matches Hermes' dark-mode shadow rule (0,5,0 !important) so the scoped rule wins the tie.
     rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: 1.25rem;'),
-    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]"], 'box-shadow: var(--cs-shadow-composer) !important;'),
-    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]:focus-within"], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
+    rule([PORTAL_SURFACE], 'box-shadow: var(--cs-shadow-composer) !important;'),
+    rule([PORTAL_SURFACE + ':focus-within'], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
     rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
     // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
     // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.
@@ -918,7 +920,7 @@ const attach = (doc, insert) => {
   };
 };
 
-const duzen = Object.freeze({ groups: Object.freeze(groups), defaults, normalize, css, attach });
+const duzen = Object.freeze({ groups: Object.freeze(groups), defaults, normalize, css, attach, portalSurface: PORTAL_SURFACE });
 
 return duzen;
 })();
@@ -1942,7 +1944,7 @@ const sidebarV6 = (() => {
     return {on:v.sbOn === true, density:densities.includes(v.sbDensity) ? v.sbDensity : 'default',
       radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false,
       // 1.3.1, all off unless stored true: hide project counts, hide the Working text, section labels with nesting guides.
-      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true};
+      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true};
   }
   // Section labels in Hermes' own words for its interface languages (Hermes 1.0.0 `projects.sectionLabel`, `sessions`).
   const labels = {en:['Projects', 'Chats'], de:['Projekte', 'Chats'], es:['Proyectos', 'Chats'], fr:['Projets', 'Chats'], ja:['プロジェクト', 'チャット'],
@@ -2041,7 +2043,33 @@ const sidebarV6 = (() => {
   }
   // The preview cannot use Hermes' names: the live document's own values would leak into it. Same values, panel-local names.
   const previewVars = (raw, p) => Object.fromEntries(Object.entries(vars(raw, p) ?? {}).map(([k, x]) => [k.replace(/^--(?:portal-sidebar|portal-device|rm-sb)-/, '--rm-p-'), x]));
-  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections'], normalize, vars, css, previewVars};
+  // Thin navigation icons (opt-in, separate from Customize sidebar): Tabler 3.49.0 outlines (MIT, licenses/Tabler-Icons-MIT.txt) drawn as a
+  // currentColor mask over Hermes' pixel glyph in the rail's icon box. Each icon is matched by the glyph Hermes draws there (its codicon
+  // class, or the robot mask), so the label, action, state colors, focus ring, alert dot and hit target all stay Hermes'. These are Hermes 1.0.0
+  // class names, not a documented hook: if one changes, that rule matches nothing and Hermes' own glyph shows.
+  const navIconSet = {
+    'codicon-comment-discussion': ['M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10', 'M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2'], // messages
+    'portal-rail-robot': ['M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4', 'M12 2v2', 'M9 12v9', 'M15 12v9', 'M5 16l4 -2', 'M15 14l4 2', 'M9 18h6', 'M10 8v.01', 'M14 8v.01'], // robot
+    'codicon-symbol-misc': ['M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5', 'M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5', 'M3 21l2.5 -2.5', 'M18.5 5.5l2.5 -2.5', 'M10 11l-2 2', 'M13 14l-2 2'], // plug-connected
+    'codicon-plug': ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'], // building-store
+    'codicon-files': ['M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14', 'M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14', 'M5 8h4', 'M9 16h4', 'M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041', 'M14 9l4 -1', 'M16 16l3.923 -.98'], // books
+    'codicon-clock': ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3'], // clock
+    'codicon-bell': ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'], // bell
+    'codicon-settings-gear': ['M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065', 'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0'], // settings
+  };
+  const navMask = paths => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`)}")`;
+  function navIcons(raw) {
+    if (raw?.sbNavIcons !== true) return '';
+    const box = ':scope:root[data-shell="portal"] .portal-nav-row-icon';
+    const glyph = cls => (cls.startsWith('codicon-') ? `svg.codicon.${cls}` : `.${cls}`);
+    return Object.entries(navIconSet).map(([cls, paths]) => {
+      const m = navMask(paths);
+      return `${box}:has(> ${glyph(cls)}) {position: relative}\n${box} > ${glyph(cls)} {visibility: hidden}\n`
+        + `${box}:has(> ${glyph(cls)})::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 1.125rem; block-size: 1.125rem; `
+        + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
+    }).join('\n');
+  }
+  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();
 
 
@@ -2110,7 +2138,7 @@ function normalizeUnified(raw){
     else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
     else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
     else if(k==='sbDensity')valid=['default','compact'].includes(v);
-    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections'].includes(k))valid=typeof v==='boolean';
+    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections','sbNavIcons'].includes(k))valid=typeof v==='boolean';
     if(!valid)throw Error('unified');result[k]=v;
   }
   return result;
@@ -2527,7 +2555,11 @@ const clarity = {
   css(d) {
     if (d.family !== 'Clarity') return '';
     const root = ':scope:root[data-shell="portal"]';
-    const side = s => { const k = clarity.chrome[s]; return `--portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    // Per side: the window canvas (rails and band) in the theme's background, as Hermes' own Noir theme does (themes/presets.ts), so the
+    // workspace no longer sits on a second color; the selected tab and nav row fill in the V4 Selected gray; sidebar meta and status colors.
+    const side = s => { const k = clarity.chrome[s];
+      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    const card = `${root} ${duzen.portalSurface}`;
     return [
       // One flat workspace: an 8px frame with no shadow, 4px window gaps (the drag strip and resize edges stay Hermes').
       `${root} {--portal-radius-frame: 8px; --portal-shadow-workspace: none; --portal-shadow-workspace-highlight: none; `
@@ -2540,7 +2572,14 @@ const clarity = {
         + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem}`,
       // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
       `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
-      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`
+      `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`,
+      // The composer card (the Rounded composer group's selector, layout.js): 8px corners, no shadow, 3px padding around the 36px
+      // editor and controls lane, so the empty card is 44px with its 1px frame; it still grows with the draft. Focus is a clearly
+      // stronger frame (55% text color), since the gradient edge that also signalled focus is hidden below.
+      `${card} {padding: 3px; border-radius: 8px; box-shadow: none !important}`,
+      `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
+      // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
+      `${root} .portal-composer-edge {display: none}`
     ].join('\n');
   }
 };
@@ -2550,7 +2589,7 @@ function makeTheme(d, name, lenient=false) {
     description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
     colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
 }
 
 // Hue survives black, white and grays, where the color alone no longer carries it.
@@ -3385,7 +3424,10 @@ function sidebarControls(api){
         hint:T('The busy spinner stays, and screen readers still hear the status.','Meşgul göstergesi kalır; ekran okuyucular durumu yine duyar.'),describedBy:'rt-hint-sbHideWorking'}),
       ui.switch({label:T('Section labels','Bölüm etiketleri'),checked:v.sections,onChange:on=>flag('sbSections',on),
         hint:T('Projects and Chats labels when both lists show, and a guide line for a project’s chats. Visual only.','İki liste de görünürken Projeler ve Sohbetler etiketleri, bir projenin sohbetleri için kılavuz çizgisi. Yalnız görsel.'),describedBy:'rt-hint-sbSections'})
-    ]:[]));
+    ]:[]),
+    // Separate from Customize sidebar, so it can be turned on or off on its own.
+    ui.switch({label:T('Thin navigation icons','İnce gezinme ikonları'),checked:v.navIcons,onChange:on=>flag('sbNavIcons',on),
+      hint:T('Line icons in the navigation rail instead of Hermes’ pixel icons. Labels and actions stay Hermes’; if Hermes changes its icons, its own show.','Gezinme şeridinde Hermes’in piksel ikonları yerine çizgi ikonlar. Etiketler ve işlevler Hermes’in kalır; Hermes ikonlarını değiştirirse kendi ikonları görünür.'),describedBy:'rt-hint-sbNavIcons'}));
 }
 // The category reset the shell shows by the title. Clears only this category's keys.
 function sidebarCategoryReset({draft,change},api){

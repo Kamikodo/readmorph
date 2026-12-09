@@ -17,7 +17,7 @@ const sidebarV6 = (() => {
     return {on:v.sbOn === true, density:densities.includes(v.sbDensity) ? v.sbDensity : 'default',
       radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false,
       // 1.3.1, all off unless stored true: hide project counts, hide the Working text, section labels with nesting guides.
-      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true};
+      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true};
   }
   // Section labels in Hermes' own words for its interface languages (Hermes 1.0.0 `projects.sectionLabel`, `sessions`).
   const labels = {en:['Projects', 'Chats'], de:['Projekte', 'Chats'], es:['Proyectos', 'Chats'], fr:['Projets', 'Chats'], ja:['プロジェクト', 'チャット'],
@@ -116,5 +116,31 @@ const sidebarV6 = (() => {
   }
   // The preview cannot use Hermes' names: the live document's own values would leak into it. Same values, panel-local names.
   const previewVars = (raw, p) => Object.fromEntries(Object.entries(vars(raw, p) ?? {}).map(([k, x]) => [k.replace(/^--(?:portal-sidebar|portal-device|rm-sb)-/, '--rm-p-'), x]));
-  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections'], normalize, vars, css, previewVars};
+  // Thin navigation icons (opt-in, separate from Customize sidebar): Tabler 3.49.0 outlines (MIT, licenses/Tabler-Icons-MIT.txt) drawn as a
+  // currentColor mask over Hermes' pixel glyph in the rail's icon box. Each icon is matched by the glyph Hermes draws there (its codicon
+  // class, or the robot mask), so the label, action, state colors, focus ring, alert dot and hit target all stay Hermes'. These are Hermes 1.0.0
+  // class names, not a documented hook: if one changes, that rule matches nothing and Hermes' own glyph shows.
+  const navIconSet = {
+    'codicon-comment-discussion': ['M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10', 'M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2'], // messages
+    'portal-rail-robot': ['M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4', 'M12 2v2', 'M9 12v9', 'M15 12v9', 'M5 16l4 -2', 'M15 14l4 2', 'M9 18h6', 'M10 8v.01', 'M14 8v.01'], // robot
+    'codicon-symbol-misc': ['M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5', 'M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5', 'M3 21l2.5 -2.5', 'M18.5 5.5l2.5 -2.5', 'M10 11l-2 2', 'M13 14l-2 2'], // plug-connected
+    'codicon-plug': ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'], // building-store
+    'codicon-files': ['M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14', 'M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14', 'M5 8h4', 'M9 16h4', 'M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041', 'M14 9l4 -1', 'M16 16l3.923 -.98'], // books
+    'codicon-clock': ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3'], // clock
+    'codicon-bell': ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'], // bell
+    'codicon-settings-gear': ['M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065', 'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0'], // settings
+  };
+  const navMask = paths => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`)}")`;
+  function navIcons(raw) {
+    if (raw?.sbNavIcons !== true) return '';
+    const box = ':scope:root[data-shell="portal"] .portal-nav-row-icon';
+    const glyph = cls => (cls.startsWith('codicon-') ? `svg.codicon.${cls}` : `.${cls}`);
+    return Object.entries(navIconSet).map(([cls, paths]) => {
+      const m = navMask(paths);
+      return `${box}:has(> ${glyph(cls)}) {position: relative}\n${box} > ${glyph(cls)} {visibility: hidden}\n`
+        + `${box}:has(> ${glyph(cls)})::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 1.125rem; block-size: 1.125rem; `
+        + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
+    }).join('\n');
+  }
+  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();

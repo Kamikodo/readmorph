@@ -26,7 +26,10 @@ function sidebarControls(api){
         hint:T('The busy spinner stays, and screen readers still hear the status.','Meşgul göstergesi kalır; ekran okuyucular durumu yine duyar.'),describedBy:'rt-hint-sbHideWorking'}),
       ui.switch({label:T('Section labels','Bölüm etiketleri'),checked:v.sections,onChange:on=>flag('sbSections',on),
         hint:T('Projects and Chats labels when both lists show, and a guide line for a project’s chats. Visual only.','İki liste de görünürken Projeler ve Sohbetler etiketleri, bir projenin sohbetleri için kılavuz çizgisi. Yalnız görsel.'),describedBy:'rt-hint-sbSections'})
-    ]:[]));
+    ]:[]),
+    // Separate from Customize sidebar, so it can be turned on or off on its own.
+    ui.switch({label:T('Thin navigation icons','İnce gezinme ikonları'),checked:v.navIcons,onChange:on=>flag('sbNavIcons',on),
+      hint:T('Line icons in the navigation rail instead of Hermes’ pixel icons. Labels and actions stay Hermes’; if Hermes changes its icons, its own show.','Gezinme şeridinde Hermes’in piksel ikonları yerine çizgi ikonlar. Etiketler ve işlevler Hermes’in kalır; Hermes ikonlarını değiştirirse kendi ikonları görünür.'),describedBy:'rt-hint-sbNavIcons'}));
 }
 // The category reset the shell shows by the title. Clears only this category's keys.
 function sidebarCategoryReset({draft,change},api){

@@ -47,6 +47,8 @@ const EDIT = "[data-slot='aui_edit-composer-root'] .composer-human-message-conta
 const svg = paths => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`;
 
 // wrapCode, tableCopy, wideTables and tableLines are built elsewhere.
+// The Redesigned composer card, written once: the Rounded composer group below and the Clarity theme (theme-css.js) both use it.
+const PORTAL_SURFACE = "[data-portal-composer] [data-slot='composer-surface'][data-slot]";
 const rules = {
   messageBubble: ({ rule, muted, fgStrong, portal }) => [
     rule([".composer-human-message"], `border-radius: 0.75rem;
@@ -159,8 +161,8 @@ const rules = {
     // status stack. Take the larger corner through that token and add the shadow; its fill, frame, edge and docking stay Hermes' own.
     // The repeated [data-slot] matches Hermes' dark-mode shadow rule (0,5,0 !important) so the scoped rule wins the tie.
     rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: 1.25rem;'),
-    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]"], 'box-shadow: var(--cs-shadow-composer) !important;'),
-    rule(["[data-portal-composer] [data-slot='composer-surface'][data-slot]:focus-within"], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
+    rule([PORTAL_SURFACE], 'box-shadow: var(--cs-shadow-composer) !important;'),
+    rule([PORTAL_SURFACE + ':focus-within'], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
     rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
     // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
     // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.
@@ -585,7 +587,7 @@ const attach = (doc, insert) => {
   };
 };
 
-const duzen = Object.freeze({ groups: Object.freeze(groups), defaults, normalize, css, attach });
+const duzen = Object.freeze({ groups: Object.freeze(groups), defaults, normalize, css, attach, portalSurface: PORTAL_SURFACE });
 
 return duzen;
 })();

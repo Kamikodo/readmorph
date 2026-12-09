@@ -19,7 +19,10 @@ System font names in the settings panel do not distribute those other fonts.
 
 Icon paths
 ----------
-Tabler Icons: the Copy, Check and Pencil outlines in src/addons/layout.js
+Tabler Icons: the Copy, Check and Pencil outlines in src/addons/layout.js, the
+panel icons in src/panel/icons.js and the Messages, Robot, Plug Connected,
+Building Store, Books, Clock, Bell and Settings outlines (Thin navigation icons)
+in src/addons/sidebar-v6.js
 are rendered as inline SVG paths, not bundled React components.
 Matching host package: @tabler/icons-react 3.49.0, MIT.
 Copyright (c) 2020-2026 Paweł Kuna
