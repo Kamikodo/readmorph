@@ -6,7 +6,7 @@ const stat=p=>p.locator('.rt-foot [aria-live]'),chat=p=>p.locator('#rt-preview >
 const save=async(p,ex)=>{await btn(p,'Save').click();await ex(stat(p)).toHaveText('Saved')};
 const val=(loc,key)=>loc.evaluate((e,k)=>getComputedStyle(e)[k],key),snap=p=>p.evaluate(()=>qa.stored());
 const frames=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
-const en=['Themes','Typography','Colors','Layout','Reading','Accessibility'],tr=['Temalar','Tipografi','Renkler','Düzen','Okuma','Erişilebilirlik'];
+const en=['Themes','Typography','Colors','Layout','Sidebar','Reading','Accessibility'],tr=['Temalar','Tipografi','Renkler','Düzen','Kenar çubuğu','Okuma','Erişilebilirlik'];
 for(const shell of ['Classic','Redesigned'])for(const width of [1440,390,320])for(const lang of ['en','tr']){
   const scheme=(shell==='Classic')===(lang==='en')?'light':'dark';
   add(`${shell}-${width}-${lang}-${scheme}`,async(p,ex,shot)=>{const labels=lang==='en'?en:tr;

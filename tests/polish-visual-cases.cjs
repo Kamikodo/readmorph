@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs');
 const {expect}=require('./polish-visual-host.cjs'),measure=require('./polish-visual-metrics.cjs');
-const names=['Themes','Typography','Colors','Layout','Reading','Accessibility'],tr=['Temalar','Tipografi','Renkler','Düzen','Okuma','Erişilebilirlik'];
+const names=['Themes','Typography','Colors','Layout','Sidebar','Reading','Accessibility'],tr=['Temalar','Tipografi','Renkler','Düzen','Kenar çubuğu','Okuma','Erişilebilirlik'];
 const role=(p,r,name)=>p.getByRole(r,{name,exact:true}),btn=(p,n)=>role(p,'button',n),tab=(p,n)=>role(p,'tab',n);
 async function reveal(locator){await locator.evaluate(el=>{const list=[];for(let a=el.parentElement;a;a=a.parentElement)if(a.tagName==='DETAILS'&&!a.open)list.unshift(a);for(const d of list)d.querySelector(':scope > summary').click()});await locator.scrollIntoViewIfNeeded();await expect(locator).toBeVisible()}
 async function snap(p){const c=await p.context().newCDPSession(p);try{const m=await p.evaluate(measure);const ax=(await c.send('Accessibility.getFullAXTree')).nodes.filter(n=>!n.ignored&&/^(button|switch|slider|spinbutton|tab|combobox|textbox|checkbox|DisclosureTriangle|link)$/.test(n.role?.value));m.ax=ax.map(n=>[n.role.value,n.name?.value||'',n.properties?.some(x=>x.name==='disabled'&&x.value.value===true)?'disabled':'active']);return m}finally{await c.detach()}}

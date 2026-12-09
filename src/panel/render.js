@@ -27,7 +27,7 @@
       const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
         themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,typographyReset,colorsReset,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
-      const preview=h(unifiedCompareView,{...api,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
+      const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
         composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});

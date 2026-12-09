@@ -3,7 +3,7 @@ const test=require('node:test'), assert=require('node:assert/strict'), fs=requir
 const desktop=require('node:module').createRequire(path.join(process.env.QA_DESKTOP || path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop'),'package.json'));
 const React=desktop('react'), {renderToStaticMarkup}=desktop('react-dom/server'),{JSDOM}=desktop('jsdom');
 const src=file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8');
-const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','addons/unified-geometry.js','model.js','theme-css.js','sample.js','panel/messages.js','panel/native-controls.js','panel/icons.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
+const parts=['addons/text-colors.js','addons/reading-layout.js','addons/codex-style.js','addons/layout.js','addons/table-code.js','addons/graphite-colors.js','addons/unified-geometry.js','model.js','addons/sidebar-v6.js','theme-css.js','sample.js','panel/messages.js','panel/native-controls.js','panel/icons.js','panel/controls.js','panel/native-shell.js','panel/unified-compare.js'];
 const {preset,normalizeLayout,UnifiedPaper}=Function('h','useState','useEffect',parts.map(src).join('\n')+'\nreturn {preset,normalizeLayout,UnifiedPaper}')(React.createElement,React.useState,React.useEffect);
 function render(systemSide){
   const h=React.createElement, saved=preset('Beacon',100,'light'),draft=structuredClone(saved);

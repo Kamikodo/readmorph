@@ -24,7 +24,7 @@ function boot(t,initial={}){
 }
 test('bundle: registered React page saves only on Save; active chat follows off/on, Restore/Undo, redraw and disposal',async t=>{
   const {d,w,raw,render,click,disposers}=boot(t,{kayitlar:[]});await render();
-  A.equal(d.querySelectorAll('[role=tab]').length,6);for(const n of ['Typography','Colors','Layout','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
+  A.equal(d.querySelectorAll('[role=tab]').length,7);for(const n of ['Typography','Colors','Layout','Sidebar','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
   // Compare is one hold button on the single preview; with nothing unsaved there is nothing to compare.
   A.equal(d.querySelector('#compare').disabled,true);A.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));
   A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);

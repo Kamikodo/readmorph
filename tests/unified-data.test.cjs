@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'), A=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path');
 const src=p=>fs.readFileSync(path.join(__dirname,'../src',p+'.js'),'utf8');
-const model=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/layout','model','theme-css','panel/look-store'].map(src).join('\n');
+const model=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/layout','model','addons/sidebar-v6','theme-css','panel/look-store'].map(src).join('\n');
 function api(names,extra=''){return Function(model+'\n'+extra+'\nreturn {'+names+'}')();}
 const transfer=()=>api('preset,normalizeLayout,exportLookJSON,parseLookJSON,previewLookImport,importLookRows',src('panel/unified-transfer'));
 function storageFixture(initial={}){const raw=new Map(Object.entries(initial)),area=new Map(),writes=[];

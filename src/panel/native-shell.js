@@ -10,9 +10,9 @@ function nativeTabs(tab,pick){
     if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
   }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:18})),n)));
 }
-const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Reading:'bookOpen',Accessibility:'accessibility'};
+const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar',Reading:'bookOpen',Accessibility:'accessibility'};
 // Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
-const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
+const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
 function CategoryHead({tab,reset,tools}){
   return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
@@ -89,6 +89,7 @@ function nativePane(api,tab){
     case 'Typography': return api.typography();
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
     case 'Layout': return api.layoutView(api.ui);
+    case 'Sidebar': return sidebarControls(api);
     default: return h(NativeReadingPane,{...api,tab});
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: Sidebar category
+
+- **Sidebar** is a new category for the Redesigned interface: Default or Compact rows (32 or 28px), a 0–12px corner radius, flat surfaces without agent-card shadow or texture, a guide line under each project's chats, a softer theme-derived hover and open-chat fill, and status colors. Ready (a reply waiting to be read) shows a green dot that keeps 3:1 on the sidebar; Busy (a running turn) shows the palette's red spinner. Hermes still draws every glyph from its own session state, names it in the row, and stops the spinner under reduced motion.
+- It changes Hermes' sidebar tokens and two glyph colors only, inside the selected Readmorph theme. Off, or with Hermes Original or another theme, Hermes' sidebar is untouched. Widths, the resize sash and folding stay Hermes'.
+- The settings live in the look's record, so Save, Discard, Hold to compare, Restore defaults, Saved Looks and look files carry them. The preview shows a sidebar sample painted with the same values.
+- Known limits: row text (14px) and icon sizes (16px) stay Hermes'; with Layout → Sidebar styling on, its own corners win and the radius control is disabled. Version 1.2.0 cannot read a record that holds Sidebar values: before going back to 1.2.0, use **Reset sidebar** and Save.
+
 ## Readmorph 1.2.0
 
 Hermes Desktop 1.0.0 opens in the Redesigned interface. Readmorph now keeps every Layout choice there too; Classic is unchanged.

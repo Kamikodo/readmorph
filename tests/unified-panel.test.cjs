@@ -8,8 +8,8 @@ function fixture(extra={}){
   return vm.createContext(Object.assign(env,{code:source('native-controls')+'\n'+source('icons')+'\n'+source('controls')+(fs.existsSync(shell)?'\n'+source('native-shell'):'')}));
 }
 const run=(env,expr)=>vm.runInContext(env.code+'\n'+expr,env);
-test('six direct categories use roving focus including the last tab',()=>{
- const env=fixture(),names=run(env,'tabNames');A.deepEqual(Array.from(names),['Themes','Typography','Colors','Layout','Reading','Accessibility']);
+test('seven direct categories use roving focus including the last tab',()=>{
+ const env=fixture(),names=run(env,'tabNames');A.deepEqual(Array.from(names),['Themes','Typography','Colors','Layout','Sidebar','Reading','Accessibility']);
  const selected=[],focused=[],tabs=vm.runInContext('nativeTabs("Themes",pick)',Object.assign(env,{pick:t=>selected.push(t)}));
  for(const key of ['ArrowLeft','End','Home','ArrowRight'])tabs.props.onKeyDown({key,preventDefault(){},currentTarget:{dataset:{},children:names.map(n=>({focus:()=>focused.push(n)}))}});
  A.deepEqual(selected,['Accessibility','Accessibility','Themes','Typography']);A.deepEqual(focused,selected);

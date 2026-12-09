@@ -14,6 +14,7 @@
 // @part addons/unified-chat-reading.js
 // @part addons/unified-chat.js
 // @part addons/unified-geometry.js
+// @part addons/sidebar-v6.js
 
 // @part model.js
 // @part theme-css.js
@@ -48,6 +49,7 @@ const nameOf = s => `okuma-temasi-${s}`;
 // @part panel/look-store.js
 // @part panel/unified-transfer.js
 // @part panel/unified-reading.js
+// @part panel/sidebar-tab.js
 // @part panel/unified-geometry.js
 export default {
   id:'okuma-temasi', name:'Readmorph', get description(){return uiText('Preview reading palettes, check contrast and apply a look to your desktop.');},

@@ -31,7 +31,8 @@ function UnifiedPaper({api,saved,children}){
   return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,
     style:pv.style},
     glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),
-    html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),children);
+    // The Sidebar category previews a sidebar sample instead of the reply; Compare still swaps Draft and Saved.
+    api.tab==='Sidebar'?h(SidebarSample,{api,d,side}):html?h('div',{...chat,'data-message-id':'readmorph-sample',onClick:api.sampleClick,dangerouslySetInnerHTML:html}):h('div',chat,uiText('Original palette unavailable for this mode.')),api.tab==='Sidebar'?null:children);
 }
 
 // Must equal the single-column breakpoint in host-panel.css: @container rt-panel (max-width:760px).

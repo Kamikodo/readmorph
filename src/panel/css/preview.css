@@ -17,4 +17,25 @@
   .rt-saved-tag>*,.rt-saved-tag::after{grid-area:1/1}
   .rt-saved-tag::after{content:attr(data-label);visibility:hidden}
   @media(forced-colors:active){.rt-compare-toggle[aria-pressed=true]{border-color:Highlight}}
+  /* Sidebar sample (Sidebar category). --rm-p-* are the values the theme writes as Hermes' --portal-sidebar-*; unset, Hermes 1.0.0's own. */
+  .rt-sb{display:flex;flex-direction:column;inline-size:min(100%,18.75rem);margin:var(--rt-space-2) auto;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-sb ul{margin:0;padding:0;list-style:none}
+  .rt-sb-cap{padding:10px 12px 6px;color:var(--secondary);font-size:12px;line-height:16px}
+  .rt-sb-prow,.rt-sb-row{display:flex;align-items:center;gap:8px;padding-inline:12px 10px}
+  .rt-sb-prow{min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-row-radius,3px);font-weight:600}
+  .rt-sb-row{position:relative;min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-chat-radius,6px);font-weight:500}
+  .rt-sb-prow:hover,.rt-sb-row:hover{background:var(--rm-p-hover,color-mix(in srgb,var(--text) 4%,transparent))}
+  .rt-sb-row[aria-current]{background:var(--rm-p-row-selected,color-mix(in srgb,var(--text) 5%,transparent));color:var(--rm-p-row-selected-ink,var(--text));font-weight:600}
+  .rt-sb-kids{position:relative;padding-inline-start:var(--rm-p-indent,.75rem)}
+  .rt-sb-kids::before{content:"";position:absolute;inset-block:.25rem;inset-inline-start:calc(.75rem + .375rem);inline-size:1px;background:var(--rm-p-guide,transparent)}
+  .rt-sb-icon{flex:none;inline-size:14px;block-size:14px;color:var(--secondary)}
+  .rt-sb-title{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rt-sb-count{color:var(--secondary);font-size:12px;font-variant-numeric:tabular-nums}
+  .rt-sb-mark{display:grid;flex:none;place-items:center;inline-size:10px;block-size:10px}
+  .rt-sb-spin{inline-size:10px;block-size:10px;color:var(--rm-p-busy,var(--accent));animation:rt-sb-spin 1.2s linear infinite}
+  .rt-sb-dot{inline-size:6px;block-size:6px;border-radius:50%;background:var(--rm-p-ready,var(--text))}
+  @keyframes rt-sb-spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.rt-sb-spin{animation:none}}
+  [data-rm-motion] .rt-sb-spin{animation:none}
+  @media(forced-colors:active){.rt-sb{box-shadow:none;border:1px solid CanvasText}.rt-sb-row[aria-current]{outline:1px solid Highlight}}
 }

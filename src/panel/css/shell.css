@@ -4,7 +4,7 @@
   header .rt-icon-button{width:32px;height:32px}
 
   /* Icon navigation: six equal columns across the inspector, each a 32px-high target with its 18px glyph centered. */
-  .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--rt-space-1);padding:var(--rt-space-2) var(--rt-space-2) 0}
+  .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--rt-space-1);padding:var(--rt-space-2) var(--rt-space-2) 0}
   .rt-tabs button{display:grid;place-items:center;justify-self:center;width:100%;max-width:48px;height:32px;min-width:0;padding:0;border:0;border-radius:var(--rt-radius-control);color:var(--rt-text-muted);background:transparent}
   .rt-tabs button:hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-tabs button.active{color:var(--rt-text);background:var(--rt-selected)}

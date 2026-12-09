@@ -46,7 +46,7 @@ const formerThemes = { Midnight: [{ dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 F7
 // a record from before that mark counts only while it holds a former palette exactly and no saved theme has those colors. Any other record keeps its colors.
 // JSON with object keys sorted: two values that differ only in key order give the same text.
 const stableJSON=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
-const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],rulerPos:[5,95]};
+const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],rulerPos:[5,95],sbRadius:[0,12]};
 const dataObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.prototype.toString.call(v)==='[object Object]';
 function normalizeUnified(raw){
   if(raw===undefined)return {};
@@ -57,7 +57,8 @@ function normalizeUnified(raw){
     if(Object.hasOwn(unifiedRanges,k)){const [lo,hi,step=1]=unifiedRanges[k];valid=Number.isInteger(v)&&v>=lo&&v<=hi&&(v-lo)%step===0;}
     else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
     else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
-    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce'].includes(k))valid=typeof v==='boolean';
+    else if(k==='sbDensity')valid=['default','compact'].includes(v);
+    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus'].includes(k))valid=typeof v==='boolean';
     if(!valid)throw Error('unified');result[k]=v;
   }
   return result;

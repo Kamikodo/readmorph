@@ -10,7 +10,7 @@ Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in t
 
 In 1.1.3, Chat and Compare measure paragraph width in the selected font and narrow it to fit the window. If Desktop cannot read your Saved Looks list, new looks are saved separately without overwriting it. This protects the original data; it does not repair damaged looks.
 
-In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Six icon buttons switch between Themes, Typography, Colors, Layout, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. The footer has only Discard and Save, plus messages that need your action and a short Undo after Restore or delete. The screenshots below illustrate 1.1.2, not evidence from candidate acceptance.
+In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. The footer has only Discard and Save, plus messages that need your action and a short Undo after Restore or delete. The screenshots below illustrate 1.1.2, not evidence from candidate acceptance.
 
 ![Beacon selected among eight theme cards, with a live reply preview and Compare on the left](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/03-themes.png)
 
@@ -29,6 +29,8 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 ## Tune the details
 
 **Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply in the panel. Keep the combination in Saved Looks.
+
+**Sidebar.** In the Redesigned interface, give Hermes' sidebar a quieter look: Default or Compact rows, a corner radius, flat surfaces, a guide line under each project, and status colors (Ready: green dot, Busy: red spinner). Hermes keeps its controls, resizing, status names and reduced-motion behavior. Turn it off for Hermes' own sidebar.
 
 **Colors.** Pick a shade in Spectrum or enter HEX, RGB or HSL. Check the contrast; adjust opacity for highlights, table rows and table lines. Other color roles stay opaque.
 

@@ -22,7 +22,7 @@ test('panel width, tab labels, signature, picker value and reading controls in t
       await p.route('http://localhost/',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><html lang="${lang}"><body></body></html>`}));
       await p.goto('http://localhost/');await p.addScriptTag({content:app});
       const tabs=p.getByRole('tab'),side=p.locator('.rt-side'),byline=p.locator('.rt-byline');
-      await p.locator('.rt-panel:not([inert])').waitFor();assert.equal(await tabs.count(),6);
+      await p.locator('.rt-panel:not([inert])').waitFor();assert.equal(await tabs.count(),7);
       // `top` is what sits beside (wide) or above (compact) the inspector: the inline preview, or only its bar while collapsed.
       const measure=top=>p.locator('.rt-panel').evaluate((el,top)=>{
         const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box(top),side=box('.rt-side');
