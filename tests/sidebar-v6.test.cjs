@@ -50,7 +50,10 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // CSS only, and small: no observers or timers come with it.
   A.ok(css.length<6000,String(css.length));
   // Every rule is inside the Redesigned shell; Classic never matches.
-  for(const line of css.split('\n'))A.ok(line.startsWith(':scope:root[data-shell="portal"]'),line);
+  for(const line of css.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
+  // The shorter New chat never applies to touch: Hermes' touch-target height stays.
+  A.match(css,/@media \(hover: hover\) and \(pointer: fine\) \{[^\n]*\.portal-new-session \{--portal-row-panel: var\(--rm-sb-new-chat-h\)\}\}/);
+  for(const k of ['--portal-sidebar-agent-fill-open: transparent','--portal-sidebar-agent-avatar: 1.75rem','--portal-sidebar-inset: 1.25rem','--portal-sidebar-bleed: 0.5rem'])A.ok(css.includes(k),k);
 });
 
 test('status colors: busy is the palette red, ready a green with 3:1 on the sidebar; off leaves Hermes colors',()=>{
@@ -73,7 +76,7 @@ test('the preview gets the same values under panel-local names',()=>{
   for(const side of ['light','dark']){
     const live=sb.vars(d.unified,d[side]), preview=sb.previewVars(d.unified,d[side]);
     A.equal(Object.keys(preview).length,Object.keys(live).length);
-    for(const [k,v] of Object.entries(live))A.equal(preview[k.replace(/^--(?:portal-sidebar|rm-sb)-/,'--rm-p-')],v,k);
+    for(const [k,v] of Object.entries(live))A.equal(preview[k.replace(/^--(?:portal-sidebar|portal-device|rm-sb)-/,'--rm-p-')],v,k);
     A.ok(Object.keys(preview).every(k=>k.startsWith('--rm-p-')));
   }
 });

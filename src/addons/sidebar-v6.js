@@ -32,7 +32,11 @@ const sidebarV6 = (() => {
       '--portal-sidebar-row-radius':v.radius+'px', '--portal-sidebar-chat-radius':v.radius+'px', '--portal-sidebar-chat-fill-gap':'2px',
       // Compact sans-serif heading on a shorter head.
       '--portal-sidebar-wordmark-size':'1.0625rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
-      '--portal-sidebar-head-top':'1.25rem', '--portal-sidebar-head-bottom':'0.875rem',
+      '--portal-sidebar-head-top':'1rem', '--portal-sidebar-head-bottom':'0.75rem', '--portal-sidebar-head-start':'1.25rem', '--portal-sidebar-head-end':'0.75rem',
+      // Narrow-sidebar room: a 12px gutter (20px text inset less an 8px fill bleed), tighter sections, a shorter device status slot.
+      '--portal-sidebar-inset':'1.25rem', '--portal-sidebar-bleed':'0.5rem', '--portal-sidebar-actions-gap':'0.5rem',
+      '--portal-sidebar-section-gap':'0.25rem', '--portal-sidebar-label-top':'0.375rem', '--portal-sidebar-label-bottom':'0.25rem',
+      '--portal-device-status-slot':'5rem', '--rm-sb-new-chat-h':'2rem',
       // Transparent tools and ordering bar; New chat keeps one neutral fill (set again on its own box below).
       '--portal-sidebar-action':'transparent', '--rm-sb-new-chat':mix(6), '--portal-sidebar-action-key':mix(7), '--portal-sidebar-action-rim':mix(10),
       // Less indentation, readable titles, a quiet open-chat fill.
@@ -41,7 +45,8 @@ const sidebarV6 = (() => {
       '--portal-sidebar-hover':mix(5), '--portal-sidebar-press':mix(7), '--portal-sidebar-row-selected':mix(9), '--portal-sidebar-row-selected-ink':text,
       // Flat agent card: no fill, rule, shadow or texture.
       '--portal-sidebar-card':mix(4), '--portal-sidebar-machine-fill':'transparent',
-      '--portal-sidebar-agent-fill':'transparent', '--portal-sidebar-agent-fill-open':mix(6), '--portal-sidebar-agent-hover':mix(5),
+      '--portal-sidebar-agent-fill':'transparent', '--portal-sidebar-agent-fill-open':'transparent', '--portal-sidebar-agent-hover':mix(5),
+      '--portal-sidebar-agent-avatar':'1.75rem', '--portal-sidebar-agent-pad-block':'0.5rem',
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
       '--portal-sidebar-agent-shadow':'0 0 transparent', '--portal-sidebar-agent-texture-opacity':'0',
       ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {})
@@ -59,6 +64,8 @@ const sidebarV6 = (() => {
       // project rows get their own height, a project's chats their own indent.
       `${bar} {--portal-font-display: var(--portal-font-body); --portal-weight-display: 600}`,
       `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
+      // A 32px New chat for a fine pointer only: touch keeps Hermes' own touch-target height.
+      `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)}}`,
       // The open agent's 1px brand outline is a decorative SVG stroked with the brand token; a clear token there leaves the card flat.
       `${bar} .portal-agent-outline {--portal-text-brand: transparent}`,
       `${bar} .portal-project-item {--portal-sidebar-chat-row: var(--rm-sb-project-row)}`,
@@ -71,6 +78,6 @@ const sidebarV6 = (() => {
     ].join('\n');
   }
   // The preview cannot use Hermes' names: the live document's own values would leak into it. Same values, panel-local names.
-  const previewVars = (raw, p) => Object.fromEntries(Object.entries(vars(raw, p) ?? {}).map(([k, x]) => [k.replace(/^--(?:portal-sidebar|rm-sb)-/, '--rm-p-'), x]));
+  const previewVars = (raw, p) => Object.fromEntries(Object.entries(vars(raw, p) ?? {}).map(([k, x]) => [k.replace(/^--(?:portal-sidebar|portal-device|rm-sb)-/, '--rm-p-'), x]));
   return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus'], normalize, vars, css, previewVars};
 })();
