@@ -12,7 +12,7 @@ In 1.1.3, Chat and Compare measure paragraph width in the selected font and narr
 
 In the candidate, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. The footer has only Discard and Save, plus messages that need your action and a short Undo after Restore or delete. The screenshots below illustrate 1.1.2, not evidence from candidate acceptance.
 
-![Beacon selected among eight theme cards, with a live reply preview and Compare on the left](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/03-themes.png)
+![Velvet selected among ten theme cards, with the live reply preview and Compare on the left](assets/screenshots/03-themes.png)
 
 *Beacon in Live Preview. Start with one of eight presets or keep Hermes Original. Choose light or dark appearance; use Compare before you save.*
 
@@ -38,16 +38,16 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 
 **Colors.** Pick a shade in Spectrum or enter HEX, RGB or HSL. Check the contrast; adjust opacity for highlights, table rows and table lines. Other color roles stay opaque.
 
-![Spectrum color picker with a blue table row set to 48% opacity](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/05-spectrum-opacity.png)
+![Color editor for Background: spectrum, hue strip and HEX value](assets/screenshots/05-spectrum-opacity.png)
 
 **Short Answers** is optional and off by default. It adds a [fixed instruction](sabit-kural.txt) to supported requests, not to existing replies. Turning off appearance changes does not turn it off.
 
 <details>
 <summary>Typography and Layout</summary>
 
-![Typography controls for font, size and line spacing](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/04-typography.png)
+![Typography controls: body font, text size, line height, paragraph gap and reading width](assets/screenshots/04-typography.png)
 
-![Layout controls for message spacing and the width of a reply](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/06-layout.png)
+![Layout controls: rounded messages and composer, compact images and collapsible groups](assets/screenshots/06-layout.png)
 
 </details>
 
@@ -70,7 +70,7 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 <details>
 <summary>Short Answers</summary>
 
-![Short answers control in the Layout panel](https://raw.githubusercontent.com/Kamikodo/readmorph/f22cd4627a28a3ed501e47c3d9264a524091d0c2/assets/screenshots/09-short-answers.png)
+![Short answers switch at the end of the Layout panel](assets/screenshots/09-short-answers.png)
 
 </details>
 
