@@ -1,8 +1,31 @@
 # Install Readmorph 1.3.0
 
-These instructions apply when a matching candidate ZIP and checksum are available; they do not announce a release. Use `Readmorph-1.3.0.zip` and `SHA256SUMS` from the same build. Never substitute an older package or checksum. Do not test the candidate on a live installation.
+Readmorph 1.3.0 is published on the [GitHub releases page](https://github.com/Kamikodo/readmorph/releases/tag/v1.3.0). Install it in one of two ways:
 
-Use the install ZIP, not the source archive. Start with a disposable profile. Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
+- **With Git (recommended):** Hermes tracks the repository and offers updates (see [Install with Git](#install-with-git)).
+- **From the ZIP:** use `Readmorph-1.3.0.zip` and `SHA256SUMS` from the same release, never an older package or checksum, and not the source archive. Hermes cannot detect updates for a copied folder; you repeat the upgrade steps for each release.
+
+Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware; 1.3.0 was checked on Hermes Desktop 1.0.0. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
+
+## Install with Git
+
+Checked on Hermes 1.0.0 in a separate test profile. Readmorph is not in the Hermes catalog, so Hermes warns that the source is custom (unreviewed).
+
+```sh
+hermes plugins install Kamikodo/readmorph
+```
+
+This clones the repository into `plugins/okuma-temasi/` of the active profile and records its source and commit. The clone also contains the source and tests. Then enable Readmorph as in step 4 of [First installation](#first-installation).
+
+**Updates.** `hermes plugins check-updates` lists Readmorph with class `git` and shows **update available** once the repository's main branch has a newer commit. Hermes compares commits, not version numbers. Apply the update with `hermes plugins update okuma-temasi`, or with **Update** on the plugin's row in **Capabilities → Plugins** (Hermes draws that button for Git plugins with an update). Then restart the host (`hermes gateway restart`) and check the Desktop build as in step 4 of the upgrade section. Automatic plugin updates are off unless you turn them on (`hermes plugins auto-update`).
+
+**Switching a ZIP installation to Git.** A copied folder shows as `manual` in `hermes plugins check-updates`. Back up your settings as in step 1 of the upgrade section and quit Desktop. Then replace the folder with a tracked clone:
+
+```sh
+hermes plugins install Kamikodo/readmorph --force
+```
+
+Without `--force` Hermes refuses, because `okuma-temasi` already exists. With it, Hermes replaces the folder's contents with the clone and keeps the plugin's enabled state. The command may still print "installed but not enabled", but `hermes plugins list` showed it enabled. Settings are stored outside the plugin folder and are not touched. `hermes plugins check-updates` then shows `git` and **up to date**. Reopen Desktop and check the build as in step 4 of the upgrade section.
 
 ## Find the profile folder
 
@@ -25,11 +48,11 @@ Before copying files, [find the plugin folder for your active profile](#find-the
 
 ## Upgrade an existing installation
 
-**1.2.0 → 1.3.0** keeps every 1.2.0 record as it is: 1.3.0 reads them unchanged and the Sidebar category starts off. **1.1.3 → 1.3.0** is a candidate test path, not a verified migration. Use a disposable profile. For any later real upgrade, preserve Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep those records with the previous package for rollback.
+**1.2.0 → 1.3.0** keeps every 1.2.0 record as it is: 1.3.0 reads them unchanged and the Sidebar category starts off. **1.1.3 → 1.3.0** has not been verified; try it in a separate profile first. For any later real upgrade, preserve Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep those records with the previous package for rollback.
 
 1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** Back up the plugin’s `looks-v1-…` files from its private Desktop data folder with Desktop closed. Also save the values of the `localStorage` entries `readmorph.appearance.v1.uygulanan`, `readmorph.appearance.v1.geri` and `readmorph.appearance.v1.current-type` (applied look, restore point, typography) and of the Desktop plugin storage entries `hermes.plugin.okuma-temasi.*` (other choices); in Desktop, **View → Toggle Developer Tools** (Option-Command-I on macOS, Ctrl+Shift+I elsewhere) → Console shows each with `localStorage.getItem('…')`. If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
 2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
-3. Place the verified complete 1.3.0 package in the empty test destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
+3. Place the verified complete 1.3.0 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
 4. Confirm that Desktop runs the new build. Desktop runs a copy of `desktop/` kept in the app-level `desktop-plugins/okuma-temasi/` folder of its Hermes home (`~/.hermes/desktop-plugins/okuma-temasi/` on a standard macOS installation), and replaces that copy only when the package’s `plugin.js` is newer than the one it last copied. With Desktop reopened, compare the build line of both files; use the plugin folder found above for the first:
 
    ```sh
