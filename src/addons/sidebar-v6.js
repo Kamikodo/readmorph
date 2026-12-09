@@ -15,8 +15,13 @@ const sidebarV6 = (() => {
   function normalize(raw) {
     const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     return {on:v.sbOn === true, density:densities.includes(v.sbDensity) ? v.sbDensity : 'default',
-      radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false};
+      radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false,
+      // 1.3.1, all off unless stored true: hide project counts, hide the Working text, section labels with nesting guides.
+      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true};
   }
+  // Section labels in Hermes' own words for its interface languages (Hermes 1.0.0 `projects.sectionLabel`, `sessions`).
+  const labels = {en:['Projects', 'Chats'], de:['Projekte', 'Chats'], es:['Proyectos', 'Chats'], fr:['Projets', 'Chats'], ja:['プロジェクト', 'チャット'],
+    ru:['Проекты', 'Чаты'], zh:['项目', '对话'], 'zh-Hant':['專案', '對話'], ar:['المشاريع', 'المحادثات']};
   function inks(p) {
     const c = colors(p), ground = c.sidebarBackground;
     return {text:c.foreground, busy:c.destructive, ready:greens[isDark(ground) ? 'dark' : 'light'].find(g => contrast(g, ground) >= 3) ?? c.foreground};
@@ -49,7 +54,9 @@ const sidebarV6 = (() => {
       '--portal-sidebar-agent-avatar':'1.75rem', '--portal-sidebar-agent-pad-block':'0.5rem',
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
       '--portal-sidebar-agent-shadow':'0 0 transparent', '--portal-sidebar-agent-texture-opacity':'0',
-      ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {})
+      ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {}),
+      // Sections: a wider project indent leaves room for a 1px guide under the folder icon.
+      ...(v.sections ? {'--rm-sb-indent':'1.125rem', '--rm-sb-guide':mix(14)} : {})
     };
   }
   const decl = o => Object.entries(o).map(([k, x]) => `${k}: ${x}`).join('; ');
@@ -58,7 +65,14 @@ const sidebarV6 = (() => {
     const root = ':scope:root[data-shell="portal"]';
     const blocks = [[root+':not(.dark)', light], [root+'.dark', dark]].map(([sel, p]) => { const o = vars(raw, p); return o && `${sel} {${decl(o)}}`; }).filter(Boolean);
     if (!blocks.length) return '';
-    const bar = root+' .portal-sidebar';
+    const bar = root+' .portal-sidebar', v = normalize(raw);
+    // Visually hidden, still read: a project button without a live summary takes its name from its text, count included.
+    const hidden = 'position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap';
+    const projects = `${bar} .portal-agent-projects:has(.portal-project-group)`;
+    // Label boxes: generated text only, with an empty alternative so it is not read as content and never claims heading semantics.
+    const label = 'display: block; padding: var(--portal-sidebar-label-top, 0.375rem) var(--portal-sidebar-bleed, 0.5rem) var(--portal-sidebar-label-bottom, 0.25rem); '
+      +'color: var(--portal-sidebar-meta); font-family: var(--portal-sidebar-label-font, inherit); font-size: var(--portal-sidebar-label-size, 0.75rem); '
+      +'line-height: var(--portal-sidebar-label-line, 1rem); pointer-events: none';
     return [...blocks,
       // Tokens set again on sidebar boxes only: the heading's display face becomes the body sans, New chat keeps its fill,
       // project rows get their own height, a project's chats their own indent.
@@ -73,11 +87,24 @@ const sidebarV6 = (() => {
       // Status: only colors and one dot. Busy recolors Hermes' spinner (working, stalled); Ready fills the empty mark Hermes draws
       // for a settled chat (idle) and never a user-picked chat color. Unread, needs-input, background, delegating, draft and
       // errors keep Hermes' own glyphs. Motion, the reduced-motion stop and each row's accessible name stay Hermes'.
-      ...(normalize(raw).status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`,
-        `${bar} .portal-row-mark[data-state="idle"]:empty::before {content: ""; inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--rm-sb-ready)}`] : [])
+      ...(v.status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`,
+        `${bar} .portal-row-mark[data-state="idle"]:empty::before {content: ""; inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--rm-sb-ready)}`] : []),
+      ...(v.hideCounts ? [`${bar} .portal-project-count {${hidden}}`] : []),
+      // Working text: only a running chat's (working, stalled) and a folded project's running summary. The spinner stays, and so does
+      // each row's accessible name ("…, Working"); subagent and background counts, needs-input, unread, error and ages are untouched.
+      ...(v.hideWorking ? [`${bar} .portal-session-row:has(> .portal-row-mark:is([data-state="working"], [data-state="stalled"])) > .portal-session-meta {display: none}`,
+        `${bar} .portal-collapsed-rollup--project:is([data-state="working"], [data-state="stalled"]) .portal-type-slot {display: none}`] : []),
+      // Sections: Projects above a non-empty project list, Chats above the agent's other chats when both lists show, a guide for a project's chats.
+      ...(v.sections ? [
+        ...Object.entries(labels).map(([lang, [p, c]], i) => `${root}${i ? `:lang(${lang})` : ''} .portal-sidebar {--rm-sb-l-projects: "${p}"; --rm-sb-l-chats: "${c}"}`),
+        `${projects}::before {content: var(--rm-sb-l-projects) / ""; ${label}}`,
+        `${projects} + .portal-session-list:has(.portal-session-item)::before {content: var(--rm-sb-l-chats) / ""; ${label}; margin-block-start: 0.375rem}`,
+        `${bar} .portal-project-chats {position: relative}`,
+        `${bar} .portal-project-chats::before {content: ""; position: absolute; inset-block: 0.125rem; inset-inline-start: calc(var(--portal-sidebar-bleed, 0.5rem) + 0.4375rem - 0.5px); inline-size: 1px; background: var(--rm-sb-guide); pointer-events: none}`
+      ] : [])
     ].join('\n');
   }
   // The preview cannot use Hermes' names: the live document's own values would leak into it. Same values, panel-local names.
   const previewVars = (raw, p) => Object.fromEntries(Object.entries(vars(raw, p) ?? {}).map(([k, x]) => [k.replace(/^--(?:portal-sidebar|portal-device|rm-sb)-/, '--rm-p-'), x]));
-  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus'], normalize, vars, css, previewVars};
+  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections'], normalize, vars, css, previewVars};
 })();

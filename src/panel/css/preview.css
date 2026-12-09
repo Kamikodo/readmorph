@@ -44,7 +44,10 @@
   .rt-sb-row{position:relative;min-block-size:var(--rm-p-chat-row,2.5rem);border-radius:var(--rm-p-chat-radius,6px);color:var(--rm-p-chat-ink,color-mix(in srgb,var(--text) 62%,transparent));font-weight:500}
   .rt-sb-prow:hover,.rt-sb-row:hover{background:var(--rm-p-hover,color-mix(in srgb,var(--text) 4%,transparent))}
   .rt-sb-row[aria-current]{background:var(--rm-p-row-selected,color-mix(in srgb,var(--text) 5%,transparent));color:var(--rm-p-row-selected-ink,var(--text));font-weight:600}
-  .rt-sb-kids{padding-inline-start:var(--rm-p-indent,.75rem)}
+  .rt-sb .rt-sb-kids{position:relative;padding-inline-start:var(--rm-p-indent,.75rem)}
+  .rt-sb-kids::before{content:"";position:absolute;inset-block:2px;inset-inline-start:calc(var(--rm-p-chat-start,12px) + 7px - .5px);inline-size:1px;background:var(--rm-p-guide,transparent);pointer-events:none}
+  .rt-sb-label{padding:var(--rm-p-label-top,6px) var(--rm-p-chat-start,12px) var(--rm-p-label-bottom,4px);color:var(--secondary);font-size:12px;line-height:16px}
+  .rt-sb-label:not(:first-child){margin-block-start:2px}
   .rt-sb-icon{flex:none;inline-size:14px;block-size:14px;color:var(--secondary)}
   .rt-sb-title{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rt-sb-count,.rt-sb-meta{color:var(--secondary);font-size:12px;font-variant-numeric:tabular-nums}

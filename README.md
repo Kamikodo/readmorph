@@ -4,13 +4,13 @@
 
 Give long replies in Hermes Desktop a typeface, palette and reading width that work for you.
 
-**Readmorph 1.3.0** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
+**Readmorph 1.3.1** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
 
 Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English; Turkish text appears only when Hermes Desktop offers a Turkish interface language.
 
 In 1.1.3, Chat and Compare measure paragraph width in the selected font and narrow it to fit the window. If Desktop cannot read your Saved Looks list, new looks are saved separately without overwriting it. This protects the original data; it does not repair damaged looks.
 
-In Readmorph 1.3.0, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. Discard and Save close the settings column, level with the preview's reply box, with messages that need your action and a short Undo after Restore or delete; the preview and the settings scroll on their own. The panel screenshots below show 1.3.0.
+In Readmorph 1.3.1, open **Settings → Plugins → Readmorph** to change appearance. There is no separate Aa menu in chat or inside the panel. Seven icon buttons switch between Themes, Typography, Colors, Layout, Sidebar, Reading and Accessibility; each has a tooltip, and the active category's title sits below them with its reset icon where one exists. Press and hold **Hold to compare** to see the saved look, release to return to your draft; there is no separate Preview tab. Discard and Save close the settings column, level with the preview's reply box, with messages that need your action and a short Undo after Restore or delete; the preview and the settings scroll on their own. The panel screenshots below show 1.3.0.
 
 ![Velvet selected among ten theme cards, with the live reply preview and Compare on the left](assets/screenshots/03-themes.png)
 
@@ -30,7 +30,7 @@ In Readmorph 1.3.0, open **Settings → Plugins → Readmorph** to change appear
 
 **Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply in the panel. Keep the combination in Saved Looks.
 
-**Sidebar.** In the Redesigned interface, give Hermes' sidebar a quieter look: a compact sans-serif heading, transparent tools, a flat agent card, a 12px gutter, 30px projects and 28px chats (Compact), a corner radius, and status colors (Ready: green dot for settled chats, Busy: red spinner; unread, waiting and error marks stay Hermes'). Hermes keeps its controls, resizing, status names and reduced-motion behavior. Turn it off for Hermes' own sidebar.
+**Sidebar.** In the Redesigned interface, give Hermes' sidebar a quieter look: a compact sans-serif heading, transparent tools, a flat agent card, a 12px gutter, 30px projects and 28px chats (Compact), a corner radius, and status colors (Ready: green dot for settled chats, Busy: red spinner; unread, waiting and error marks stay Hermes'). Optionally hide project counts and the "Working" label (the spinner and screen-reader names stay), or add small Projects and Chats labels with a guide line for a project's chats. Hermes keeps its controls, resizing, status names and reduced-motion behavior. Turn it off for Hermes' own sidebar.
 
 ![Readmorph Sidebar in dark and light: Chats heading, New chat, projects with green Ready dots and a red Working spinner](assets/screenshots/12-sidebar.png)
 

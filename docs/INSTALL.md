@@ -1,11 +1,11 @@
-# Install Readmorph 1.3.0
+# Install Readmorph 1.3.1
 
-Readmorph 1.3.0 is published on the [GitHub releases page](https://github.com/Kamikodo/readmorph/releases/tag/v1.3.0). Install it in one of two ways:
+Readmorph releases are published on the [GitHub releases page](https://github.com/Kamikodo/readmorph/releases). Install 1.3.1 in one of two ways:
 
 - **With Git (recommended):** Hermes tracks the repository and offers updates (see [Install with Git](#install-with-git)).
-- **From the ZIP:** use `Readmorph-1.3.0.zip` and `SHA256SUMS` from the same release, never an older package or checksum, and not the source archive. Hermes cannot detect updates for a copied folder; you repeat the upgrade steps for each release.
+- **From the ZIP:** use `Readmorph-1.3.1.zip` and `SHA256SUMS` from the same release, never an older package or checksum, and not the source archive. Hermes cannot detect updates for a copied folder; you repeat the upgrade steps for each release.
 
-Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware; 1.3.0 was checked on Hermes Desktop 1.0.0. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
+Hermes must support unified agent/Desktop plugins, the Desktop SDK, React, the dashboard API and request middleware; 1.3.1 was checked on Hermes Desktop 1.0.0. Read the [data-access notes](../SECURITY.md); a minimum host version has not been established.
 
 ## Install with Git
 
@@ -41,18 +41,18 @@ For a named profile, replace `default` with that exact profile name. The command
 
 Before copying files, [find the plugin folder for your active profile](#find-the-profile-folder).
 
-1. On macOS, run `shasum -a 256 Readmorph-1.3.0.zip` and compare the result with that filename’s entry in `SHA256SUMS`. Stop on a mismatch. Extract the verified ZIP to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
+1. On macOS, run `shasum -a 256 Readmorph-1.3.1.zip` and compare the result with that filename’s entry in `SHA256SUMS`. Stop on a mismatch. Extract the verified ZIP to a staging folder. Find `plugin.yaml`: its containing folder is the package root.
 2. Fully quit Desktop and stop the host using the target profile. If Readmorph is already installed or a former `reading-theme` copy is present, use the **upgrade** section instead.
 3. Put the whole package in the profile folder identified above. The final path must end in `plugins/okuma-temasi/plugin.yaml`, with `dashboard/` and `desktop/` beside the manifest. Do not copy only `plugin.js` or install a second Desktop mirror.
 4. Reopen the same profile. In **Capabilities → Plugins**, enable the agent and Desktop components as needed. Open **Settings → Plugins → Readmorph**. One panel and one set of actions should appear; try Beacon in Live Preview before saving a change.
 
 ## Upgrade an existing installation
 
-**1.2.0 → 1.3.0** keeps every 1.2.0 record as it is: 1.3.0 reads them unchanged and the Sidebar category starts off. **1.1.3 → 1.3.0** has not been verified; try it in a separate profile first. For any later real upgrade, preserve Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep those records with the previous package for rollback.
+**1.3.0 → 1.3.1** keeps every 1.3.0 record as it is; the three new Sidebar options start off. **1.2.0 → 1.3.x** keeps every 1.2.0 record as it is: 1.3.x reads them unchanged and the Sidebar category starts off. **1.1.3 → 1.3.x** has not been verified; try it in a separate profile first. For any later real upgrade, preserve Desktop plugin preferences (including named looks), the active host theme and chat scale separately, and the active profile’s Short Answers preference if present. Keep those records with the previous package for rollback.
 
 1. Record the installed components, their enabled states, Saved Looks, selected appearance and Short Answers. **A copy of the plugin folder is not a backup of your looks.** Back up the plugin’s `looks-v1-…` files from its private Desktop data folder with Desktop closed. Also save the values of the `localStorage` entries `readmorph.appearance.v1.uygulanan`, `readmorph.appearance.v1.geri` and `readmorph.appearance.v1.current-type` (applied look, restore point, typography) and of the Desktop plugin storage entries `hermes.plugin.okuma-temasi.*` (other choices); in Desktop, **View → Toggle Developer Tools** (Option-Command-I on macOS, Ctrl+Shift+I elsewhere) → Console shows each with `localStorage.getItem('…')`. If the settings you want to keep cannot be backed up and restored, do not upgrade that profile.
 2. Quit Desktop and stop the affected host. Preserve the verified old package and any matching Desktop mirror outside all plugin discovery folders. Use `.hermes-package.json` to check mirror ownership; stop if it belongs to another profile or is unclear. Keep pre-upgrade preferences: older releases cannot read a translucent 1.1.2 look.
-3. Place the verified complete 1.3.0 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
+3. Place the verified complete 1.3.1 package in the empty destination; never merge versions. Reopen the same profile with the previous enablement settings. Open **Settings → Plugins → Readmorph**, not an Aa shortcut. Check your looks and Short Answers after switching between Classic and Redesigned and after restarting.
 4. Confirm that Desktop runs the new build. Desktop runs a copy of `desktop/` kept in the app-level `desktop-plugins/okuma-temasi/` folder of its Hermes home (`~/.hermes/desktop-plugins/okuma-temasi/` on a standard macOS installation), and replaces that copy only when the package’s `plugin.js` is newer than the one it last copied. With Desktop reopened, compare the build line of both files; use the plugin folder found above for the first:
 
    ```sh
@@ -63,6 +63,8 @@ Before copying files, [find the plugin folder for your active profile](#find-the
    The two lines must match; builds made before this line was added (including earlier 1.1.4 builds) have none, so a missing line means an old build. If they differ or the second prints nothing, the old build is still running. Quit Desktop, check that the copy’s `.hermes-package.json` names this package’s `desktop` folder as its `source`, move the `desktop-plugins/okuma-temasi/` folder outside every plugin discovery folder, and reopen Desktop: it copies the package again when that folder is missing. Never edit the copy.
 
 ## Undo an installation or upgrade
+
+**Going back from 1.3.1 to 1.3.0:** a look is stored with the new Sidebar options only while one of them is on (**Hide project counts**, **Hide “Working” text**, **Section labels**). 1.3.0 cannot read such a look and treats it as unreadable, the same way 1.2.0 treats Sidebar values below. Turn those three options off and **Save** in 1.3.1 first; Saved Looks with any of them on need the same before 1.3.0 can open them.
 
 **Going back from 1.3.0 to 1.2.0:** 1.2.0 cannot read a look that holds Sidebar values. It then treats the applied look as unreadable, turns its theme off and writes nothing, so the record survives for a later 1.3.0. To keep using it in 1.2.0, open **Sidebar** in 1.3.0 first, press **Reset sidebar** and **Save**, then replace the package. Saved Looks saved with Sidebar values stay unreadable in 1.2.0 until they are saved again without them in 1.3.0.
 

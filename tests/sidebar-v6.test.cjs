@@ -71,6 +71,44 @@ test('status colors: busy is the palette red, ready a green with 3:1 on the side
   A.doesNotMatch(on,/unread|needs-input|attention|indicator-error|indicator-orbit/);
 });
 
+test('1.3.1 options: off by default, each on its own, no app markup selectors, accessible names kept',()=>{
+  const d=draft({}), base={sbOn:true,sbDensity:'compact',sbRadius:8}, css=u=>sb.css(u,d.light,d.dark);
+  // Off unless stored true: a 1.3.0 record paints exactly what 1.3.0 painted.
+  A.deepEqual([sb.normalize(base).hideCounts,sb.normalize(base).hideWorking,sb.normalize(base).sections],[false,false,false]);
+  const plain=css(base);
+  A.doesNotMatch(plain,/portal-project-count|portal-session-meta|portal-collapsed-rollup|rm-sb-l-|portal-project-chats::before|--rm-sb-guide/);
+  A.match(plain,/--rm-sb-indent: 0\.5rem/);
+  // With the category off, the options paint nothing.
+  A.equal(css({sbHideCounts:true,sbHideWorking:true,sbSections:true}),'');
+  // Counts: visually hidden, never display:none, so the project button's text name keeps its count.
+  const counts=css({...base,sbHideCounts:true});
+  A.match(counts,/\.portal-project-count \{position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset\(50%\)/);
+  A.doesNotMatch(counts,/portal-project-count \{[^}]*(display: none|visibility)/);
+  // Working text: only running chats (working, stalled) and a folded project's running summary; the spinner glyph is never hidden.
+  const working=css({...base,sbHideWorking:true});
+  A.match(working,/\.portal-session-row:has\(> \.portal-row-mark:is\(\[data-state="working"\], \[data-state="stalled"\]\)\) > \.portal-session-meta \{display: none\}/);
+  A.match(working,/\.portal-collapsed-rollup--project:is\(\[data-state="working"\], \[data-state="stalled"\]\) \.portal-type-slot \{display: none\}/);
+  for(const line of working.split('\n').filter(l=>l.includes('display: none')))A.match(line,/ > \.portal-session-meta \{display: none\}$| \.portal-type-slot \{display: none\}$/,line);
+  A.doesNotMatch(working.split("\n").filter(l=>l.includes("display: none")).join("\n"),/unread|needs-input|failed|delegating|background\b/);
+  // Sections: generated text with an empty alternative (not content, not a heading), only above non-empty lists.
+  const sections=css({...base,sbSections:true});
+  A.match(sections,/\.portal-agent-projects:has\(\.portal-project-group\)::before \{content: var\(--rm-sb-l-projects\) \/ "";/);
+  A.match(sections,/\.portal-agent-projects:has\(\.portal-project-group\) \+ \.portal-session-list:has\(\.portal-session-item\)::before \{content: var\(--rm-sb-l-chats\) \/ "";/);
+  A.match(sections,/:scope:root\[data-shell="portal"\] \.portal-sidebar \{--rm-sb-l-projects: "Projects"; --rm-sb-l-chats: "Chats"\}/);
+  A.match(sections,/:lang\(de\) \.portal-sidebar \{--rm-sb-l-projects: "Projekte"/);
+  A.ok(sections.indexOf(':lang(zh-Hant)')>sections.indexOf(':lang(zh)'),'zh-Hant after zh');
+  A.match(sections,/--rm-sb-indent: 1\.125rem/);A.match(sections,/\.portal-project-chats::before \{content: "";[^}]*pointer-events: none\}/);
+  A.doesNotMatch(sections,/role|aria-|heading/);
+  // All together: no app markup selectors (rule 8), Redesign-scoped, no width, still small.
+  const all=css({...base,sbHideCounts:true,sbHideWorking:true,sbSections:true});
+  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9000,String(all.length));
+  for(const line of all.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
+  // Stored as booleans only; Reset sidebar clears them.
+  A.deepEqual(api.normalizeUnified({sbHideCounts:true,sbHideWorking:false,sbSections:true}),{sbHideCounts:true,sbHideWorking:false,sbSections:true});
+  for(const bad of [{sbHideCounts:1},{sbHideWorking:'yes'},{sbSections:null}])A.throws(()=>api.normalizeUnified(bad),/unified/);
+  for(const k of ['sbHideCounts','sbHideWorking','sbSections'])A.ok(sb.keys.includes(k),k);
+});
+
 test('the preview gets the same values under panel-local names',()=>{
   const d=draft({sbOn:true,sbDensity:'compact',sbRadius:9});
   for(const side of ['light','dark']){

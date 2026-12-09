@@ -58,7 +58,7 @@ function normalizeUnified(raw){
     else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
     else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
     else if(k==='sbDensity')valid=['default','compact'].includes(v);
-    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus'].includes(k))valid=typeof v==='boolean';
+    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections'].includes(k))valid=typeof v==='boolean';
     if(!valid)throw Error('unified');result[k]=v;
   }
   return result;

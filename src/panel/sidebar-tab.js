@@ -6,6 +6,8 @@ const redesignedShell=()=>globalThis.document?.documentElement?.dataset.shell===
 function sidebarControls(api){
   const {h,ui,draft,change}=api,T=(en,tr)=>sidebarCopy(api,en,tr),raw=draft.unified||{},v=sidebarV6.normalize(raw);
   const put=(key,value)=>change('unified',{...raw,[key]:value});
+  // The 1.3.1 options are stored only while on, so a look with them off stays readable by 1.3.0.
+  const flag=(key,on)=>{const next={...raw};if(on)next[key]=true;else delete next[key];change('unified',next);};
   const note=(id,en,tr)=>h('p',{key:id,id,className:'rt-hint'},T(en,tr));
   return h('div',{className:'rt-layout rt-sidebar'},
     ui.switch({label:T('Customize sidebar','Kenar çubuğunu özelleştir'),checked:v.on,onChange:on=>put('sbOn',on),
@@ -17,7 +19,13 @@ function sidebarControls(api){
         options:[{value:'default',label:T('Default','Varsayılan')},{value:'compact',label:T('Compact','Sıkı')}],onChange:value=>put('sbDensity',value)})),
       ui.range({label:T('Corner radius','Köşe yarıçapı'),value:v.radius,min:0,max:sidebarV6.MAX_RADIUS,step:1,unit:'px',onChange:n=>put('sbRadius',n)}),
       ui.switch({label:T('Status colors','Durum renkleri'),checked:v.status,onChange:on=>put('sbStatus',on),
-        hint:T('Ready: green dot. Busy: red spinner. Unread, waiting and error marks stay Hermes’.','Hazır: yeşil nokta. Meşgul: kırmızı dönen gösterge. Okunmamış, bekleyen ve hata işaretleri Hermes’in kalır.'),describedBy:'rt-hint-sbStatus'})
+        hint:T('Ready: green dot. Busy: red spinner. Unread, waiting and error marks stay Hermes’.','Hazır: yeşil nokta. Meşgul: kırmızı dönen gösterge. Okunmamış, bekleyen ve hata işaretleri Hermes’in kalır.'),describedBy:'rt-hint-sbStatus'}),
+      ui.switch({label:T('Hide project counts','Proje sayılarını gizle'),checked:v.hideCounts,onChange:on=>flag('sbHideCounts',on),
+        hint:T('Screen readers still read them.','Ekran okuyucular yine okur.'),describedBy:'rt-hint-sbHideCounts'}),
+      ui.switch({label:T('Hide “Working” text','“Çalışıyor” yazısını gizle'),checked:v.hideWorking,onChange:on=>flag('sbHideWorking',on),
+        hint:T('The busy spinner stays, and screen readers still hear the status.','Meşgul göstergesi kalır; ekran okuyucular durumu yine duyar.'),describedBy:'rt-hint-sbHideWorking'}),
+      ui.switch({label:T('Section labels','Bölüm etiketleri'),checked:v.sections,onChange:on=>flag('sbSections',on),
+        hint:T('Projects and Chats labels when both lists show, and a guide line for a project’s chats. Visual only.','İki liste de görünürken Projeler ve Sohbetler etiketleri, bir projenin sohbetleri için kılavuz çizgisi. Yalnız görsel.'),describedBy:'rt-hint-sbSections'})
     ]:[]));
 }
 // The category reset the shell shows by the title. Clears only this category's keys.
@@ -30,6 +38,10 @@ function sidebarCategoryReset({draft,change},api){
 // Each state is spelled out for assistive technology, as Hermes puts it in each row's name.
 function SidebarSample({api,d,side}){
   const {h}=api,T=(en,tr)=>sidebarCopy(api,en,tr),p=d.family==='Current'?null:d[side];
+  // The 1.3.1 options as the theme applies them: only with the category on and a Readmorph palette.
+  const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections;
+  const label=text=>sections&&h('div',{className:'rt-sb-label','aria-hidden':true},text);
+  const count=n=>h('span',{className:hideCounts?'rt-sb-count rt-visually-hidden':'rt-sb-count'},n);
   const svg=(cls,...paths)=>h('svg',{className:cls,viewBox:'0 0 24 24','aria-hidden':true},...paths.map((d,i)=>h('path',{key:i,d,fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'})));
   const spin=h('svg',{className:'rt-sb-spin',viewBox:'0 0 10 10'},h('circle',{cx:5,cy:5,r:4,fill:'none',stroke:'currentColor',strokeOpacity:.25,strokeWidth:1.6}),
     h('path',{d:'M5 1a4 4 0 0 1 4 4',fill:'none',stroke:'currentColor',strokeLinecap:'round',strokeWidth:1.6}));
@@ -48,8 +60,12 @@ function SidebarSample({api,d,side}){
     h('div',{className:'rt-sb-section'},T('Agents','Ajanlar'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
     h('div',{className:'rt-sb-device'},h('span',{className:'rt-sb-dot rt-sb-online','aria-hidden':true}),h('span',{className:'rt-sb-title'},T('This device','Bu cihaz')),h('span',{className:'rt-sb-connected'},T('Connected','Bağlı'))),
     h('div',{className:'rt-sb-agent'},h('span',{className:'rt-sb-avatar','aria-hidden':true}),h('span',{className:'rt-sb-agent-text'},h('span',{className:'rt-sb-title'},'Hermes'),h('small',{},T('3 projects · 5 chats','3 proje · 5 sohbet')))),
-    h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),h('span',{className:'rt-sb-count'},'3')),
-      h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),
-    h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},T('Weekly plan','Haftalık plan')),h('span',{className:'rt-sb-count'},'1')),
-      h('ul',{className:'rt-sb-kids'},row(T('Reading list','Okuma listesi'),'ready',false,'2d'))));
+    label(T('Projects','Projeler')),
+    h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),count('3')),
+      h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,hideWorking?null:T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),
+    h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},T('Weekly plan','Haftalık plan')),count('1')),
+      h('ul',{className:'rt-sb-kids'},row(T('Reading list','Okuma listesi'),'ready',false,'2d'))),
+    // A chat outside any project, as Hermes lists them under the projects.
+    label(T('Chats','Sohbetler')),
+    h('ul',{className:'rt-sb-loose'},row(T('Draft review','Taslak inceleme'),'ready',false,'3d')));
 }

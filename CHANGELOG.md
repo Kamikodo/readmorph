@@ -1,5 +1,15 @@
 # Changelog
 
+## Readmorph 1.3.1
+
+Readmorph 1.3.1 adds three **Sidebar** options for the Redesigned interface. All three start off, so the sidebar looks exactly as in 1.3.0 until you turn one on; they live in the look, so Save, Discard, Compare, Reset sidebar and Saved Looks carry them.
+
+- **Hide project counts:** the chat count beside each project is hidden visually; screen readers still read it as part of the project's name.
+- **Hide “Working” text:** a running chat (and a folded project with a running chat) no longer shows the "Working" label. The busy spinner stays (red with Status colors), and each chat's accessible name still says "Working". Ages, subagent and background labels, needs-input, unread and error marks are unchanged.
+- **Section labels:** small "Projects" and "Chats" labels, in Hermes' interface language, above an agent's projects and its other chats when both lists show; nothing is added above an empty list. They are drawn by CSS, are not headings and are not read by screen readers. A project's chats get a wider indent with a faint guide line under the folder icon.
+- **Sidebar preview:** the sample shows the three options, a chat outside any project, and the chat indent (the indent was not applied in the 1.3.0 preview).
+- **Compatibility:** no Hermes code changes, no added or reordered sidebar elements, no new `data-slot` selectors (the catalog rule 8 count is unchanged). The options rely on Hermes 1.0.0 class names; if Hermes renames one, that option stops applying and Hermes' own sidebar shows. Going back to 1.3.0: see [Undo an installation or upgrade](docs/INSTALL.md#undo-an-installation-or-upgrade).
+
 ## Readmorph 1.3.0
 
 Readmorph 1.3.0 adds a **Sidebar** category for Hermes Desktop 1.0.0's Redesigned interface and refines the settings panel and message actions. Every setting and record works as in 1.2.0.
