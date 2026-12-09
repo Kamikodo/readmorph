@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.2.0
+// Version: 1.3.0
 // Build: 0afd1fea792e
 const yaziRenkleri = (() => {
 const fields = Object.freeze({

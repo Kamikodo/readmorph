@@ -4,7 +4,7 @@
 
 Give long replies in Hermes Desktop a typeface, palette and reading width that work for you.
 
-**Readmorph 1.2.0** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
+**Readmorph 1.3.0** · [What changed](CHANGELOG.md) · [Install or upgrade](docs/INSTALL.md)
 
 Kamikodo · [GPL-3.0-only](LICENSE) · Independent distribution, not listed in the official Marketplace. Interface: English; Turkish text appears only when Hermes Desktop offers a Turkish interface language.
 
@@ -30,7 +30,11 @@ In the candidate, open **Settings → Plugins → Readmorph** to change appearan
 
 **Typography & Layout.** Choose a font, adjust line spacing and set the width of a reply in the panel. Keep the combination in Saved Looks.
 
-**Sidebar.** In the Redesigned interface, give Hermes' sidebar a quieter look: a compact sans-serif heading, transparent tools, a flat agent card, 30px projects and 28px chats (Compact), a corner radius, and status colors (Ready: green dot for settled chats, Busy: red spinner; unread and error marks stay Hermes'). Hermes keeps its controls, resizing, status names and reduced-motion behavior. Turn it off for Hermes' own sidebar.
+**Sidebar.** In the Redesigned interface, give Hermes' sidebar a quieter look: a compact sans-serif heading, transparent tools, a flat agent card, a 12px gutter, 30px projects and 28px chats (Compact), a corner radius, and status colors (Ready: green dot for settled chats, Busy: red spinner; unread, waiting and error marks stay Hermes'). Hermes keeps its controls, resizing, status names and reduced-motion behavior. Turn it off for Hermes' own sidebar.
+
+![Readmorph Sidebar in dark and light: Chats heading, New chat, projects with green Ready dots and a red Working spinner](assets/screenshots/12-sidebar.png)
+
+*Rendered preview, not a screen capture: the live Hermes 1.0.0 sidebar markup with Readmorph 1.3.0, drawn with the app's own CSS in Chrome; chat and project names replaced with samples.*
 
 **Colors.** Pick a shade in Spectrum or enter HEX, RGB or HSL. Check the contrast; adjust opacity for highlights, table rows and table lines. Other color roles stay opaque.
 

@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased: Sidebar category
+## Readmorph 1.3.0
+
+Readmorph 1.3.0 adds a **Sidebar** category for Hermes Desktop 1.0.0's Redesigned interface. Every other category, setting and record works as in 1.2.0.
 
 - **Sidebar** is a category for the Redesigned interface with the V7 look: a compact sans-serif Chats heading, transparent tools and ordering bar, one neutral New chat fill, a flat agent card (no fill, rule, outline, shadow or texture) with a 28px avatar, a 32px New chat for mouse and trackpad (touch keeps its target), a 12px gutter with tighter sections so device names, ordering and titles truncate less, less indentation, readable chat titles and a quiet open-chat fill. Compact is the approved rhythm (30px projects, 28px chats); Default is 32/30. The corner radius is adjustable from 0 to 12px.
 - **Status colors:** Ready shows a green dot on chats Hermes marks settled (idle) and draws no mark for; a user-picked chat color stays. Busy recolors Hermes' spinner (working, stalled) with the palette's red. Unread, waiting, background, delegating, draft and error marks stay Hermes'; readiness is never taken from unread. Hermes still draws every glyph from its own session state, names it in the row and stops the spinner under reduced motion.
 - It changes Hermes' sidebar tokens, sets a few of them again on sidebar boxes, and colors two glyphs, inside the selected Readmorph theme. Off, or with Hermes Original or another theme, Hermes' sidebar is untouched. Widths, the resize sash and folding stay Hermes'. No app markup selectors are added.
 - In the Redesigned interface this category owns the sidebar: Layout → Sidebar styling keeps its chat edge and scrollbar there and leaves the sidebar's corners, row fills and dot colors to it. Classic and saved records are unchanged.
 - The settings live in the look's record, so Save, Discard, Hold to compare, Restore defaults, Saved Looks and look files carry them. The preview shows a sidebar sample painted with the same values.
-- Known limits: row text (14px) and icon sizes stay Hermes'. Version 1.2.0 cannot read a record that holds Sidebar values: before going back to 1.2.0, use **Reset sidebar** and Save.
+- **Upgrade and rollback:** 1.2.0 records load unchanged and the category starts off. 1.2.0 cannot read a look that holds Sidebar values; it then leaves that record alone and turns its theme off. Before going back to 1.2.0, use **Reset sidebar** and Save (see docs/INSTALL.md).
+- **Checked for this release:** on Hermes Desktop 1.0.0 (macOS arm64, Redesigned interface) with real settings: every Sidebar control, preview against live sidebar, 280 and 344px sidebars, resize, light and dark, native reload, real Busy and unread states, Saved Looks and look files. Keyboard focus was checked with real key presses in Chrome on a rendered copy of the live sidebar (its markup and the app's own CSS, no app script): row actions appear and the time hides on focus, as in Hermes; touch keeps actions visible and New chat at Hermes' touch height; reduced motion stops the spinner. Classic output is unchanged (automated comparison); Classic was not opened on Hermes 1.0.0.
+- **Known limits:** row text (14px) and icon sizes, the "Ordering"/"Reset to defaults" labels and the "Working" text stay Hermes'. Long titles still shorten at 280px. Layouts under a 640px window were not checked. The tokens and class names used are not SDK surface; if Hermes renames one, that part returns to Hermes' look.
 
 ## Readmorph 1.2.0
 
