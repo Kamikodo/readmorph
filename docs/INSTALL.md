@@ -64,7 +64,7 @@ Before copying files, [find the plugin folder for your active profile](#find-the
 
 ## Undo an installation or upgrade
 
-**Going back from 1.3.1 to 1.3.0:** a look is stored with the new Sidebar options only while one of them is on (**Hide project counts**, **Hide “Working” text**, **Section labels**). 1.3.0 cannot read such a look and treats it as unreadable, the same way 1.2.0 treats Sidebar values below. Turn those three options off and **Save** in 1.3.1 first; Saved Looks with any of them on need the same before 1.3.0 can open them.
+**Going back from 1.3.1 to 1.3.0:** a look is stored with the new Sidebar options only while one of them is on (**Hide project counts**, **Hide “Working” text**, **Section labels**). 1.3.0 cannot read such a look and treats it as unreadable, the same way 1.2.0 treats Sidebar values below. Turn those three options off and **Save** in 1.3.1 first; Saved Looks with any of them on need the same before 1.3.0 can open them. The same holds for **Thin navigation icons** (turn it off) and for the **Clarity** theme, which 1.3.0 does not have: pick another theme and **Save** first.
 
 **Going back from 1.3.0 to 1.2.0:** 1.2.0 cannot read a look that holds Sidebar values. It then treats the applied look as unreadable, turns its theme off and writes nothing, so the record survives for a later 1.3.0. To keep using it in 1.2.0, open **Sidebar** in 1.3.0 first, press **Reset sidebar** and **Save**, then replace the package. Saved Looks saved with Sidebar values stay unreadable in 1.2.0 until they are saved again without them in 1.3.0.
 
