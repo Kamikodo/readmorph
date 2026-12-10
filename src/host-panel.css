@@ -34,10 +34,10 @@
   header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1200px;margin:auto;padding:6px clamp(10px,1.5cqi,24px)}
   header h1{font-size:19px;line-height:1.25}
   header .rt-restore{margin-inline-start:0}
-  /* Preview and settings about 55/45; the settings column never drops under 330px. */
-  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,55fr) minmax(330px,45fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
+  /* Settings at the left, preview at the right, about 45/55; the settings column never drops under 330px. */
+  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(330px,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
   /* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
-  .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-start:1px solid var(--line);border-radius:0}
+  .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-end:1px solid var(--line);border-radius:0}
   .rt-tabs[data-pointer] button:focus-visible{outline:none}
   .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}
   .rt-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
@@ -51,13 +51,14 @@
   .preview .copybtn{background:var(--card);color:var(--text)}
   #rt-preview{position:relative}
   @container rt-panel (760px < width <= 1100px){
-    .rt-work{grid-template-columns:minmax(0,55fr) minmax(300px,45fr);gap:10px;padding-inline:14px}
+    .rt-work{grid-template-columns:minmax(300px,45fr) minmax(0,55fr);gap:10px;padding-inline:14px}
   }
   @container rt-panel (max-width:760px){
     header{gap:4px}
     .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px 10px;gap:8px}
     .rt-work:has(>.rt-preview-workspace[data-expanded=false]){grid-template-rows:auto minmax(200px,1fr)}
-    .rt-side{border-inline-start:0;border-top:1px solid var(--line)}
+    .rt-preview-workspace{order:-1}
+    .rt-side{border-inline-end:0;border-top:1px solid var(--line)}
   }
   @container rt-panel (max-width:620px){:is(.rt-tabs,.rt-work){--rt-tabs-h:48px}}
   @container rt-inspector (max-width:375px){

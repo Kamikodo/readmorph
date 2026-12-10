@@ -8,8 +8,7 @@ function sidebarControls(api){
   const put=(key,value)=>change('unified',{...raw,[key]:value});
   // The 1.3.1 options are stored only while on, so a look with them off stays readable by 1.3.0.
   const flag=(key,on)=>{const next={...raw};if(on)next[key]=true;else delete next[key];change('unified',next);};
-  // On by default: stored only while off, so a look that keeps them on stays readable by an older Readmorph.
-  const unflag=(key,on)=>{const next={...raw};if(on)delete next[key];else next[key]=false;change('unified',next);};
+  const x=sidebarV6.extras.normalize(api.extras);
   const note=(id,en,tr)=>h('p',{key:id,id,className:'rt-hint'},T(en,tr));
   const head=(id,en,tr)=>h('div',{key:id,className:'sectionhead'},h('h3',{},T(en,tr)));
   // One switch row. Its hint is not drawn under the label: it is the row's tooltip, and the same text stays in the row for
@@ -30,8 +29,11 @@ function sidebarControls(api){
       sw('sbSections','Section labels','Bölüm etiketleri',v.sections,on=>flag('sbSections',on),'Projects and Chats headings, and a guide line for a project’s chats.','Projeler ve Sohbetler başlıkları, proje sohbetleri için kılavuz çizgi.'),
       sw('sbHideCounts','Hide project counts','Proje sayılarını gizle',v.hideCounts,on=>flag('sbHideCounts',on),'Screen readers still read them.','Ekran okuyucular yine okur.'),
       sw('sbHideWorking','Hide “Working” text','“Çalışıyor” yazısını gizle',v.hideWorking,on=>flag('sbHideWorking',on),'The spinner stays.','Dönen gösterge kalır.'),
-      sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',v.hideFilterBar,on=>unflag('sbHideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
-      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',v.compactDevice,on=>unflag('sbCompactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
+      // Two space savers kept apart from themes (their own stored preference): they apply when switched, without Save.
+      head('rows','Compact rows','Sıkı satırlar'),
+      note('rt-sb-rows','These two need no Save and stay as set when you change theme. They show once a theme with Customize sidebar is saved.','Bu ikisi Kaydet gerektirmez ve tema değişince olduğu gibi kalır. Kenar çubuğunu özelleştiren bir tema kaydedilince görünürler.'),
+      sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',x.hideFilterBar,on=>api.changeExtras('hideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
+      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
     ]:[]),
     // Layout options, each on its own: not tied to Customize sidebar, to each other or to a color theme. Off unless turned on.
     head('layout','Layout','Yerleşim'),
@@ -50,7 +52,7 @@ function sidebarCategoryReset({draft,change},api){
 function SidebarSample({api,d,side}){
   const {h}=api,T=(en,tr)=>sidebarCopy(api,en,tr),p=d.family==='Current'?null:d[side];
   // The 1.3.1 options as the theme applies them: only with the category on and a Readmorph palette.
-  const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections,hideFilterBar=live&&o.hideFilterBar;
+  const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections,x=sidebarV6.extras.normalize(api.extras),hideFilterBar=live&&x.hideFilterBar;
   const shellOptions=unifiedShell.normalize(d.unified),uni=shellOptions.unified;
   const label=text=>sections&&h('div',{className:'rt-sb-label','aria-hidden':true},text);
   const count=n=>h('span',{className:hideCounts?'rt-sb-count rt-visually-hidden':'rt-sb-count'},n);
@@ -66,7 +68,7 @@ function SidebarSample({api,d,side}){
   const tool=(label,...paths)=>h('span',{className:'rt-sb-tool',title:label,'aria-hidden':true},svg('rt-sb-icon',...paths));
   // Clarity sets its own status colors on the live sidebar (theme-css.js clarity.css); the sample shows those, not the general pick.
   const own=d.family==='Clarity'&&live&&o.status?clarity.chrome[side]:null;
-  const sample=h('nav',{key:'sb',className:'rt-sb','aria-label':T('Sidebar preview','Kenar çubuğu önizlemesi'),style:{...sidebarV6.previewVars(d.unified,p),...(own?{'--rm-p-ready':own.ready,'--rm-p-busy':own.busy}:{})}},
+  const sample=h('nav',{key:'sb',className:'rt-sb','aria-label':T('Sidebar preview','Kenar çubuğu önizlemesi'),style:{...sidebarV6.previewVars(d.unified,p),...(live&&x.compactDevice?{'--rm-p-machine-head':sidebarV6.DEVICE+'rem'}:{}),...(own?{'--rm-p-ready':own.ready,'--rm-p-busy':own.busy}:{})}},
     h('div',{className:'rt-sb-head'},h('span',{className:'rt-sb-heading'},T('Chats','Sohbetler')),h('span',{className:'rt-sb-tools'},
       tool(T('Filter','Filtre'),'M4 6h16','M7 12h10','M10 18h4'),tool(T('Search','Ara'),'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z','m20 20-4-4'))),
     h('div',{className:'rt-sb-new'},svg('rt-sb-icon','M12 5v14','M5 12h14'),h('span',{className:'rt-sb-title'},T('New chat','Yeni sohbet')),h('kbd',{className:'rt-sb-key'},'⌘N')),

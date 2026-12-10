@@ -48,7 +48,7 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // Width, resizing and folding stay Hermes': no pane width, sash or collapse token, no width on any sidebar box.
   A.doesNotMatch(css,/sessions-pane|(?:^|[;{\s])(?:min-|max-)?width\s*:/);
   // CSS only, and small: no observers or timers come with it.
-  A.ok(css.length<6850,String(css.length)); // 6600 before the filter summary rule (about 200 characters)
+  A.ok(css.length<6600,String(css.length));
   // Type: tokens on the sidebar box only — system sans, 13px names (chats 400, projects 500), 12px labels and ages; row heights unchanged.
   A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\); --portal-weight-semibold/);
   A.match(css,/--portal-weight-semibold: 500; --portal-space-compact: 0\.5rem\}/);A.ok(css.includes('--portal-sidebar-count-fill: color-mix('),'neutral count fill');
@@ -113,7 +113,7 @@ test('1.3.1 options: off by default, each on its own, no app markup selectors, a
   A.doesNotMatch(sections,/role|aria-|heading/);
   // All together: no app markup selectors (rule 8), Redesign-scoped, no width, still small.
   const all=css({...base,sbHideCounts:true,sbHideWorking:true,sbSections:true});
-  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<10050,String(all.length));
+  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9800,String(all.length));
   for(const line of all.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // Stored as booleans only; Reset sidebar clears them.
   A.deepEqual(api.normalizeUnified({sbHideCounts:true,sbHideWorking:false,sbSections:true}),{sbHideCounts:true,sbHideWorking:false,sbSections:true});
@@ -139,19 +139,24 @@ test('Layout → Sidebar styling leaves the Redesigned sidebar to this category 
   A.match(portal,/\[data-chat-surface\] \{\n  border-inline-start/);
 });
 
-test('V5: Hide filter summary and Compact device row are on unless stored false, each on its own, and only with the category on',()=>{
-  const sb=api.sidebarV6,P=api.preset('Clarity'),css=u=>sb.css(u,P.light,P.dark),bar=/\.portal-sidebar \.portal-sidebar-filter-bar:not\(:focus-within\) \{position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset\(50%\); white-space: nowrap\}/;
-  A.deepEqual([sb.normalize({}).hideFilterBar,sb.normalize({}).compactDevice],[true,true]);
-  A.deepEqual([sb.normalize({sbHideFilterBar:false}).hideFilterBar,sb.normalize({sbCompactDevice:false}).compactDevice],[false,false]);
-  A.equal(css({}),'','nothing while Customize sidebar is off');
-  const on=css({sbOn:true});A.match(on,bar);A.match(on,/--portal-sidebar-machine-head: 1\.75rem/);
-  // Out of view, not removed: no display or visibility rule, and focus inside brings it back.
-  A.doesNotMatch(on,/portal-sidebar-filter-bar[^{]*\{[^}]*(?:display: none|visibility)/);
-  const shown=css({sbOn:true,sbHideFilterBar:false});A.doesNotMatch(shown,/portal-sidebar-filter-bar/);A.match(shown,/--portal-sidebar-machine-head: 1\.75rem/);
-  const tall=css({sbOn:true,sbCompactDevice:false});A.match(tall,bar);A.match(tall,/--portal-sidebar-machine-head: 2\.25rem/);
-  A.match(css({sbOn:true,sbCompactDevice:false,sbDensity:'compact'}),/--portal-sidebar-machine-head: 2rem/);
-  // Stored like every other switch; a look that keeps both on carries neither key.
-  A.deepEqual(api.normalizeUnified({sbHideFilterBar:false,sbCompactDevice:false}),{sbHideFilterBar:false,sbCompactDevice:false});
-  for(const bad of [{sbHideFilterBar:0},{sbCompactDevice:'no'}])A.throws(()=>api.normalizeUnified(bad),/unified/);
-  for(const k of ['sbHideFilterBar','sbCompactDevice'])A.ok(sb.keys.includes(k),k);
+test('V5: Hide filter summary and Compact device row are a preference of their own, never part of a look record',()=>{
+  const sb=api.sidebarV6,x=sb.extras,P=api.preset('Clarity'),css=u=>sb.css(u,P.light,P.dark),R=':root[data-shell="portal"]';
+  // On unless stored false; anything unreadable reads as both on.
+  for(const raw of [undefined,null,{},[],'x',{hideFilterBar:true,compactDevice:1}])A.deepEqual(x.normalize(raw),{hideFilterBar:true,compactDevice:true});
+  A.deepEqual(x.normalize({hideFilterBar:false}),{hideFilterBar:false,compactDevice:true});
+  // Stored: only what is off; nothing at all while both are on.
+  A.equal(x.stored(x.normalize({})),undefined);A.deepEqual(x.stored(x.normalize({compactDevice:false})),{compactDevice:false});
+  A.deepEqual(x.stored({hideFilterBar:false,compactDevice:false}),{hideFilterBar:false,compactDevice:false});
+  // Each rule on its own. The summary is clipped out of view, never display:none, and comes back while focus is inside it.
+  const both=x.css(R,x.normalize({}));
+  A.equal(both,R+' .portal-sidebar {--portal-sidebar-machine-head: 1.75rem}\n'+R+' .portal-sidebar .portal-sidebar-filter-bar:not(:focus-within) {position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap}');
+  A.doesNotMatch(both,/display: none|visibility|:has\(/);
+  A.equal(x.css(R,{hideFilterBar:false,compactDevice:true}),R+' .portal-sidebar {--portal-sidebar-machine-head: 1.75rem}');
+  A.doesNotMatch(x.css(R,{hideFilterBar:true,compactDevice:false}),/machine-head/);A.equal(x.css(R,{hideFilterBar:false,compactDevice:false}),'');
+  // The look record is as 1.3.1 knows it: the theme sheet has neither rule, the device row keeps the density's height,
+  // and a record carrying either name is refused (so none can be written).
+  const on=css({sbOn:true});A.doesNotMatch(on,/portal-sidebar-filter-bar/);A.match(on,/--portal-sidebar-machine-head: 2\.25rem/);
+  A.match(css({sbOn:true,sbDensity:'compact'}),/--portal-sidebar-machine-head: 2rem/);
+  for(const bad of [{sbHideFilterBar:false},{sbCompactDevice:false},{hideFilterBar:false}])A.throws(()=>api.normalizeUnified(bad),/unified/);
+  for(const k of sb.keys)A.doesNotMatch(k,/FilterBar|CompactDevice/);
 });

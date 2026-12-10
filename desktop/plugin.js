@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 098384edf053
+// Build: 5e4f6b0ede8e
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1715,6 +1715,23 @@ const sidebarV6 = (() => {
   const RADIUS = 6, MAX_RADIUS = 12;
   // Compact device row: 28px, the height of Hermes' own status button in that row (measured live), so nothing in it is clipped.
   const DEVICE = 1.75;
+  // Two space savers, kept apart from every look: a look record with a key an older Readmorph does not know is refused by it,
+  // so these live in a storage key of their own ('sidebar-extras') that older builds never read. Both are on unless stored false;
+  // the stored value holds only what is off, and nothing is stored while both are on.
+  const clip = 'position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap';
+  const extras = {
+    key: 'sidebar-extras',
+    normalize: raw => { const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; return {hideFilterBar: v.hideFilterBar !== false, compactDevice: v.compactDevice !== false}; },
+    stored: v => { const out = {}; if (!v.hideFilterBar) out.hideFilterBar = false; if (!v.compactDevice) out.compactDevice = false; return Object.keys(out).length ? out : undefined; },
+    // Filter summary ("Ordering: Created · Reset to defaults"): Hermes shows it only while the list is filtered or reordered. It is a
+    // summary, not the control: filters, ordering and Reset are in Hermes' Filters menu, whose icon stays lit. Out of view it is still
+    // read (role=status) and its Reset button still takes keyboard focus, which brings the line back (measured live: 36px freed).
+    // Device row: Hermes' own height token, set on the sidebar box so it wins over the theme's value on the root.
+    css: (root, v) => [
+      ...(v.compactDevice ? [`${root} .portal-sidebar {--portal-sidebar-machine-head: ${DEVICE}rem}`] : []),
+      ...(v.hideFilterBar ? [`${root} .portal-sidebar .portal-sidebar-filter-bar:not(:focus-within) {${clip}}`] : [])
+    ].join('\n')
+  };
   // Unread (a finished turn the user has not opened): the first green that keeps 3:1 (WCAG non-text contrast) against the sidebar
   // ground and against a row's hover and selected fills on it, else the text color, which is the color of Hermes' own unread dot.
   // A dark ground tries the lighter greens first, a light ground the deeper ones. The value keeps its 1.3.x name, --rm-sb-ready.
@@ -1727,9 +1744,7 @@ const sidebarV6 = (() => {
     return {on:v.sbOn === true, density:densities.includes(v.sbDensity) ? v.sbDensity : 'default',
       radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false,
       // 1.3.1, all off unless stored true: hide project counts, hide the Working text, section labels with nesting guides.
-      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true,
-      // On unless stored false: the filter summary line out of view, the device row at 28px.
-      hideFilterBar:v.sbHideFilterBar !== false, compactDevice:v.sbCompactDevice !== false};
+      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true};
   }
   // Section labels in Hermes' own words for its interface languages (Hermes 1.0.0 `projects.sectionLabel`, `sessions`).
   const labels = {en:['Projects', 'Chats'], de:['Projekte', 'Chats'], es:['Proyectos', 'Chats'], fr:['Projets', 'Chats'], ja:['プロジェクト', 'チャット'],
@@ -1746,7 +1761,7 @@ const sidebarV6 = (() => {
     const r = rows[v.density], {text, busy, ready} = inks(p), mix = n => `color-mix(in srgb, ${text} ${n}%, transparent)`;
     return {
       '--portal-sidebar-chat-row':r.chat+'rem', '--portal-sidebar-pin-row':r.pin+'rem', '--portal-sidebar-branch-row':r.branch+'rem',
-      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':(v.compactDevice ? DEVICE : r.head)+'rem', '--rm-sb-project-row':r.project+'rem',
+      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':r.head+'rem', '--rm-sb-project-row':r.project+'rem',
       '--portal-sidebar-row-radius':v.radius+'px', '--portal-sidebar-chat-radius':v.radius+'px', '--portal-sidebar-chat-fill-gap':'2px',
       // Compact sans-serif heading on a shorter head.
       '--portal-sidebar-wordmark-size':'1.0625rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
@@ -1815,10 +1830,6 @@ const sidebarV6 = (() => {
       ...(v.status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`,
         `${bar} .portal-row-mark[data-state="unread"] > .portal-indicator-dot--unread {background: var(--rm-sb-ready)}`] : []),
       ...(v.hideCounts ? [`${bar} .portal-project-count {${hidden}}`] : []),
-      // Filter summary ("Ordering: Created · Reset to defaults"): Hermes shows it only while the list is filtered or reordered. It is a
-      // summary, not the control: ordering and Reset are in Hermes' Filters menu, whose icon stays lit. Out of view it is still read
-      // (role=status) and its Reset button still takes keyboard focus, which brings the line back (measured live: 36px freed).
-      ...(v.hideFilterBar ? [`${bar} .portal-sidebar-filter-bar:not(:focus-within) {${hidden}}`] : []),
       // Working text: only a running chat's (working, stalled) and a folded project's running summary. The spinner stays, and so does
       // each row's accessible name ("…, Working"); subagent and background counts, needs-input, unread, error and ages are untouched.
       ...(v.hideWorking ? [`${bar} .portal-session-row:has(> .portal-row-mark:is([data-state="working"], [data-state="stalled"])) > .portal-session-meta {display: none}`,
@@ -1861,7 +1872,7 @@ const sidebarV6 = (() => {
         + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
     }).join('\n');
   }
-  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons', 'sbHideFilterBar', 'sbCompactDevice'], normalize, vars, css, previewVars, navIcons, navIconSet};
+  return {densities, RADIUS, MAX_RADIUS, DEVICE, extras, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();
 // @part at module scope, after addons/sidebar-v6.js (it reuses that part's icon outlines).
 // Unified sidebar and Compact Overview: two opt-in layout options for the Redesigned interface, both off unless stored true and
@@ -2109,7 +2120,7 @@ function normalizeUnified(raw){
     else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
     else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
     else if(k==='sbDensity')valid=['default','compact'].includes(v);
-    else if(['trackVisible','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections','sbNavIcons','sbHideFilterBar','sbCompactDevice','uiUnified','uiOverview'].includes(k))valid=typeof v==='boolean';
+    else if(['trackVisible','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections','sbNavIcons','uiUnified','uiOverview'].includes(k))valid=typeof v==='boolean';
     if(!valid)throw Error('unified');result[k]=v;
   }
   return result;
@@ -2683,12 +2694,12 @@ const hostPanelCSS=`@scope (.rt-panel){
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}.preview:not([data-layout-flags~=stripedRows]) tbody tr:nth-child(even) td{background:transparent}.preview .examples span{border-radius:3px}header button .rt-ic{display:block;width:16px;height:16px;margin:auto}:is(.popover .hexrow,.popover .opacity-row,.look-name,.rt-color-fields) input[aria-invalid=true]{border-color:var(--dt-destructive,MarkText);border-style:dashed}.role,.hexrow button,.hint,.contrast,.readability,.readability button{color:var(--muted)}.role:is(:hover,.active),.seg{background:var(--well)}.seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}.rt-color-row,.role{min-height:35px}.rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}:is(.inspector,header) button:not([data-slot]):hover{color:var(--ink)}button.primary:not([data-slot]){background:var(--accent);color:var(--dt-primary-foreground,var(--panel))}
 
   /* V5: the byline row, the category tabs and the work area share one 1200px column; the tabs carry the only rules (above and below). */
-  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1200px;margin:auto;padding:6px clamp(10px,1.5cqi,24px)}header h1{font-size:19px;line-height:1.25}header .rt-restore{margin-inline-start:0}/* Preview and settings about 55/45; the settings column never drops under 330px. */
-  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(0,55fr) minmax(330px,45fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}/* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
-  .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-start:1px solid var(--line);border-radius:0}.rt-tabs[data-pointer] button:focus-visible{outline:none}.rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}.rt-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}.rt-actions button:not([data-slot]){min-height:30px}.rt-actions .primary:not([data-slot]){min-width:57px}/* Native <dialog>: an SDK Dialog portals out of this scoped style and away from the settings it searches. The skin follows Hermes DialogContent. */
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1200px;margin:auto;padding:6px clamp(10px,1.5cqi,24px)}header h1{font-size:19px;line-height:1.25}header .rt-restore{margin-inline-start:0}/* Settings at the left, preview at the right, about 45/55; the settings column never drops under 330px. */
+  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(330px,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}/* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
+  .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-end:1px solid var(--line);border-radius:0}.rt-tabs[data-pointer] button:focus-visible{outline:none}.rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}.rt-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}.rt-actions button:not([data-slot]){min-height:30px}.rt-actions .primary:not([data-slot]){min-width:57px}/* Native <dialog>: an SDK Dialog portals out of this scoped style and away from the settings it searches. The skin follows Hermes DialogContent. */
   .rt-dialog{margin:auto;padding:16px;border:1px solid var(--stroke-nous,var(--line));border-radius:var(--radius-xl,12px);background:var(--ui-chat-bubble-background,var(--panel));box-shadow:var(--shadow-nous,none);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}dialog::backdrop{background:rgb(0 0 0 / .22);backdrop-filter:blur(2px)}.rt-dialog-head,.rt-results button{display:flex;align-items:center;justify-content:space-between;gap:12px}.rt-dialog-head h2{font-size:16px}.rt-dialog input[type=search]{width:100%;background:var(--ui);color:var(--ink);padding:6px;border:1px solid var(--line)}.rt-results{padding:0;list-style:none}.rt-results button{padding:6px 4px;width:100%;text-align:start}.rt-results small{color:var(--muted)}.preview .copybtn{background:var(--card);color:var(--text)}#rt-preview{position:relative}@container rt-panel (760px < width <= 1100px){
-    .rt-work{grid-template-columns:minmax(0,55fr) minmax(300px,45fr);gap:10px;padding-inline:14px}}@container rt-panel (max-width:760px){
-    header{gap:4px}  .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px 10px;gap:8px}  .rt-work:has(>.rt-preview-workspace[data-expanded=false]){grid-template-rows:auto minmax(200px,1fr)}  .rt-side{border-inline-start:0;border-top:1px solid var(--line)}}@container rt-panel (max-width:620px){:is(.rt-tabs,.rt-work){--rt-tabs-h:48px}}@container rt-inspector (max-width:375px){
+    .rt-work{grid-template-columns:minmax(300px,45fr) minmax(0,55fr);gap:10px;padding-inline:14px}}@container rt-panel (max-width:760px){
+    header{gap:4px}  .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px 10px;gap:8px}  .rt-work:has(>.rt-preview-workspace[data-expanded=false]){grid-template-rows:auto minmax(200px,1fr)}  .rt-preview-workspace{order:-1}  .rt-side{border-inline-end:0;border-top:1px solid var(--line)}}@container rt-panel (max-width:620px){:is(.rt-tabs,.rt-work){--rt-tabs-h:48px}}@container rt-inspector (max-width:375px){
     .rt-body{--rt-number-width:54px}}.setting [role=switch]{flex:none;margin-inline-start:auto}:is(.setting,header) input[role=switch]{margin-block:0;margin-inline-end:0;accent-color:var(--accent)}@media(prefers-reduced-motion:reduce){:scope *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}@media(prefers-contrast:more){
     :is(.rt-side,header,.rt-dialog){--muted:var(--ink);--line:var(--ink);--rt-focus:var(--ink)}}@media(forced-colors:active){
     .rt-tabs button.active{border-color:Highlight}  /* The SDK marks the chosen segment with fill and shadow only, which forced colors drop. */
@@ -3392,8 +3403,7 @@ function sidebarControls(api){
   const put=(key,value)=>change('unified',{...raw,[key]:value});
   // The 1.3.1 options are stored only while on, so a look with them off stays readable by 1.3.0.
   const flag=(key,on)=>{const next={...raw};if(on)next[key]=true;else delete next[key];change('unified',next);};
-  // On by default: stored only while off, so a look that keeps them on stays readable by an older Readmorph.
-  const unflag=(key,on)=>{const next={...raw};if(on)delete next[key];else next[key]=false;change('unified',next);};
+  const x=sidebarV6.extras.normalize(api.extras);
   const note=(id,en,tr)=>h('p',{key:id,id,className:'rt-hint'},T(en,tr));
   const head=(id,en,tr)=>h('div',{key:id,className:'sectionhead'},h('h3',{},T(en,tr)));
   // One switch row. Its hint is not drawn under the label: it is the row's tooltip, and the same text stays in the row for
@@ -3414,8 +3424,11 @@ function sidebarControls(api){
       sw('sbSections','Section labels','Bölüm etiketleri',v.sections,on=>flag('sbSections',on),'Projects and Chats headings, and a guide line for a project’s chats.','Projeler ve Sohbetler başlıkları, proje sohbetleri için kılavuz çizgi.'),
       sw('sbHideCounts','Hide project counts','Proje sayılarını gizle',v.hideCounts,on=>flag('sbHideCounts',on),'Screen readers still read them.','Ekran okuyucular yine okur.'),
       sw('sbHideWorking','Hide “Working” text','“Çalışıyor” yazısını gizle',v.hideWorking,on=>flag('sbHideWorking',on),'The spinner stays.','Dönen gösterge kalır.'),
-      sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',v.hideFilterBar,on=>unflag('sbHideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
-      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',v.compactDevice,on=>unflag('sbCompactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
+      // Two space savers kept apart from themes (their own stored preference): they apply when switched, without Save.
+      head('rows','Compact rows','Sıkı satırlar'),
+      note('rt-sb-rows','These two need no Save and stay as set when you change theme. They show once a theme with Customize sidebar is saved.','Bu ikisi Kaydet gerektirmez ve tema değişince olduğu gibi kalır. Kenar çubuğunu özelleştiren bir tema kaydedilince görünürler.'),
+      sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',x.hideFilterBar,on=>api.changeExtras('hideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
+      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
     ]:[]),
     // Layout options, each on its own: not tied to Customize sidebar, to each other or to a color theme. Off unless turned on.
     head('layout','Layout','Yerleşim'),
@@ -3434,7 +3447,7 @@ function sidebarCategoryReset({draft,change},api){
 function SidebarSample({api,d,side}){
   const {h}=api,T=(en,tr)=>sidebarCopy(api,en,tr),p=d.family==='Current'?null:d[side];
   // The 1.3.1 options as the theme applies them: only with the category on and a Readmorph palette.
-  const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections,hideFilterBar=live&&o.hideFilterBar;
+  const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections,x=sidebarV6.extras.normalize(api.extras),hideFilterBar=live&&x.hideFilterBar;
   const shellOptions=unifiedShell.normalize(d.unified),uni=shellOptions.unified;
   const label=text=>sections&&h('div',{className:'rt-sb-label','aria-hidden':true},text);
   const count=n=>h('span',{className:hideCounts?'rt-sb-count rt-visually-hidden':'rt-sb-count'},n);
@@ -3450,7 +3463,7 @@ function SidebarSample({api,d,side}){
   const tool=(label,...paths)=>h('span',{className:'rt-sb-tool',title:label,'aria-hidden':true},svg('rt-sb-icon',...paths));
   // Clarity sets its own status colors on the live sidebar (theme-css.js clarity.css); the sample shows those, not the general pick.
   const own=d.family==='Clarity'&&live&&o.status?clarity.chrome[side]:null;
-  const sample=h('nav',{key:'sb',className:'rt-sb','aria-label':T('Sidebar preview','Kenar çubuğu önizlemesi'),style:{...sidebarV6.previewVars(d.unified,p),...(own?{'--rm-p-ready':own.ready,'--rm-p-busy':own.busy}:{})}},
+  const sample=h('nav',{key:'sb',className:'rt-sb','aria-label':T('Sidebar preview','Kenar çubuğu önizlemesi'),style:{...sidebarV6.previewVars(d.unified,p),...(live&&x.compactDevice?{'--rm-p-machine-head':sidebarV6.DEVICE+'rem'}:{}),...(own?{'--rm-p-ready':own.ready,'--rm-p-busy':own.busy}:{})}},
     h('div',{className:'rt-sb-head'},h('span',{className:'rt-sb-heading'},T('Chats','Sohbetler')),h('span',{className:'rt-sb-tools'},
       tool(T('Filter','Filtre'),'M4 6h16','M7 12h10','M10 18h4'),tool(T('Search','Ara'),'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z','m20 20-4-4'))),
     h('div',{className:'rt-sb-new'},svg('rt-sb-icon','M12 5v14','M5 12h14'),h('span',{className:'rt-sb-title'},T('New chat','Yeni sohbet')),h('kbd',{className:'rt-sb-key'},'⌘N')),
@@ -3699,12 +3712,25 @@ export default {
     if (currentType) displayType(currentType);
     displayDefaultWidth();
 
+    // Sidebar space savers (sidebarV6.extras): a preference of their own, applied when changed. Their sheet is on the page only
+    // while a Readmorph look with Customize sidebar is the one applied; cleanup removes it with the other sheets.
+    const extrasId=nameOf('sidebar-extras');let sidebarExtras=sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null));
+    function displayExtras(on){const doc=globalThis.document,old=doc?.getElementById(extrasId),text=on?sidebarV6.extras.css(':root[data-shell="portal"]',sidebarExtras):'';
+      if(!text){old?.remove();return;}if(!doc?.head)return;
+      const sheet=old??doc.createElement('style');sheet.id=extrasId;sheet.textContent=text;if(!old)ownSheets[extrasId]=doc.head.appendChild(sheet);}
+    // Stores first (and reads back), then shows: a refused write changes nothing on the page.
+    // One switch at a time, on top of what is stored now (another window may have changed the other one since this one loaded).
+    function setSidebarExtras(key,on){const v={...sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null)),[key]:on===true},record=sidebarV6.extras.stored(v);
+      if(record)storage.set(sidebarV6.extras.key,record);else storage.remove(sidebarV6.extras.key);
+      if(stableJSON(sidebarV6.extras.stored(sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null))))!==stableJSON(record))throw Error(sidebarV6.extras.key);
+      sidebarExtras=v;syncUnified();return v;}
     // Only committed preferences follow the theme; editing a draft paints the preview alone.
     const themeRoot=globalThis.document?.documentElement;
     function syncUnified(theme=themeRoot?.dataset?.hermesTheme){
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
       shell.apply(active?.unified??{});
+      displayExtras(!!active&&!!applied&&active===applied.draft&&sidebarV6.normalize(active.unified).on);
     }
     var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
     themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
@@ -3820,6 +3846,9 @@ export default {
       const [folds,setFolds]=useState({}),[colorFormat,setColorFormat]=useState('HEX'),[opacityDraft,setOpacityDraft]=useState(null),[previousColor,setPreviousColor]=useState('');
       const fold=(name,...children)=>h('details',{key:name,className:'rt-fold',open:!!folds[name]},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[name]:!f[name]}));}},name,name==='Fonts'?h('small',{},'Body & code'):name==='Colors'?h('small',{},'15 roles'):null),...children);
       const [notice,say] = useState('');
+      // Sidebar space savers: applied and stored when switched, apart from the draft (Save and Discard do not touch them).
+      const [extras,showExtras]=useState(sidebarExtras);
+      const changeExtras=(key,on)=>{try{showExtras(setSidebarExtras(key,on));say('');}catch{say('Not saved');}};
       // "Saved" leaves the status line after 1.5 seconds; any notice that came after it stays.
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
@@ -4276,7 +4305,7 @@ export default {
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):blocker&&!localBlocker?blocker:restoredNow?uiText('Restored'):deletedNow||(savedNow||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||(dirty?uiText(readingEnabled?'Unsaved changes':'Readmorph is off, so Save cannot apply changes.'):'');
       const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode);
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
+      const api={h,t,draft,saved,change,extras,changeExtras,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
         themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,typographyReset,colorsReset,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
@@ -4297,8 +4326,9 @@ export default {
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
-        // Categories run across the whole panel; preview and settings scroll on their own below them.
-        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab,iconTabs),h('main',{className:'work rt-work'},preview,inspector),
+        // Categories run across the whole panel; settings (first, at the left) and the preview scroll on their own below them.
+        // Stacked (narrow panel), the preview is drawn above the settings (CSS order) so a change stays in view.
+        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab,iconTabs),h('main',{className:'work rt-work'},inspector,preview),
 
         search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,extra:[...tabNames.flatMap(n=>{const r=categoryReset(api,n);return r&&!r.disabled?[{tab:n,label:uiText(r.label)}]:[];}),...(fallback?[]:['Appearance mode','System','Light','Dark'].map(l=>({tab:'Themes',label:uiText(l)})))],pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));
     }

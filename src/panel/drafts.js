@@ -17,6 +17,9 @@
       const [folds,setFolds]=useState({}),[colorFormat,setColorFormat]=useState('HEX'),[opacityDraft,setOpacityDraft]=useState(null),[previousColor,setPreviousColor]=useState('');
       const fold=(name,...children)=>h('details',{key:name,className:'rt-fold',open:!!folds[name]},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[name]:!f[name]}));}},name,name==='Fonts'?h('small',{},'Body & code'):name==='Colors'?h('small',{},'15 roles'):null),...children);
       const [notice,say] = useState('');
+      // Sidebar space savers: applied and stored when switched, apart from the draft (Save and Discard do not touch them).
+      const [extras,showExtras]=useState(sidebarExtras);
+      const changeExtras=(key,on)=>{try{showExtras(setSidebarExtras(key,on));say('');}catch{say('Not saved');}};
       // "Saved" leaves the status line after 1.5 seconds; any notice that came after it stays.
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');

@@ -27,7 +27,7 @@
       const statusText=saveError?(notice==='Not saved'?t('notSaved'):notice):blocker&&!localBlocker?blocker:restoredNow?uiText('Restored'):deletedNow||(savedNow||notice==='Copy unavailable'||notice==='Eyedropper unavailable'?uiText(notice):'')||uiText(alertNotice)||unsupported||(dirty?uiText(readingEnabled?'Unsaved changes':'Readmorph is off, so Save cannot apply changes.'):'');
       const displayed=readingEnabled?draft:baseDraft(target.theme,target.mode);
       const sampleClick=e=>{if(e.target.closest('a'))e.preventDefault();const btn=e.target.closest('.copybtn');if(!btn)return;const text=btn.closest('pre,table')?.innerText;if(text)globalThis.navigator?.clipboard?.writeText(text).catch(()=>say('Copy unavailable'));};
-      const api={h,t,draft,saved,change,host,ctx,lookStore,store,setStore,showRecords,
+      const api={h,t,draft,saved,change,extras,changeExtras,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
         themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,typographyReset,colorsReset,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
       const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
@@ -48,7 +48,8 @@
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
-        // Categories run across the whole panel; preview and settings scroll on their own below them.
-        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab,iconTabs),h('main',{className:'work rt-work'},preview,inspector),
+        // Categories run across the whole panel; settings (first, at the left) and the preview scroll on their own below them.
+        // Stacked (narrow panel), the preview is drawn above the settings (CSS order) so a change stays in view.
+        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab,iconTabs),h('main',{className:'work rt-work'},inspector,preview),
 
         search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,extra:[...tabNames.flatMap(n=>{const r=categoryReset(api,n);return r&&!r.disabled?[{tab:n,label:uiText(r.label)}]:[];}),...(fallback?[]:['Appearance mode','System','Light','Dark'].map(l=>({tab:'Themes',label:uiText(l)})))],pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));

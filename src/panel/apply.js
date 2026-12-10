@@ -62,12 +62,25 @@
     if (currentType) displayType(currentType);
     displayDefaultWidth();
 
+    // Sidebar space savers (sidebarV6.extras): a preference of their own, applied when changed. Their sheet is on the page only
+    // while a Readmorph look with Customize sidebar is the one applied; cleanup removes it with the other sheets.
+    const extrasId=nameOf('sidebar-extras');let sidebarExtras=sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null));
+    function displayExtras(on){const doc=globalThis.document,old=doc?.getElementById(extrasId),text=on?sidebarV6.extras.css(':root[data-shell="portal"]',sidebarExtras):'';
+      if(!text){old?.remove();return;}if(!doc?.head)return;
+      const sheet=old??doc.createElement('style');sheet.id=extrasId;sheet.textContent=text;if(!old)ownSheets[extrasId]=doc.head.appendChild(sheet);}
+    // Stores first (and reads back), then shows: a refused write changes nothing on the page.
+    // One switch at a time, on top of what is stored now (another window may have changed the other one since this one loaded).
+    function setSidebarExtras(key,on){const v={...sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null)),[key]:on===true},record=sidebarV6.extras.stored(v);
+      if(record)storage.set(sidebarV6.extras.key,record);else storage.remove(sidebarV6.extras.key);
+      if(stableJSON(sidebarV6.extras.stored(sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null))))!==stableJSON(record))throw Error(sidebarV6.extras.key);
+      sidebarExtras=v;syncUnified();return v;}
     // Only committed preferences follow the theme; editing a draft paints the preview alone.
     const themeRoot=globalThis.document?.documentElement;
     function syncUnified(theme=themeRoot?.dataset?.hermesTheme){
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
       shell.apply(active?.unified??{});
+      displayExtras(!!active&&!!applied&&active===applied.draft&&sidebarV6.normalize(active.unified).on);
     }
     var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
     themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
