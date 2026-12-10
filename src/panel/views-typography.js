@@ -1,6 +1,9 @@
       const typography=()=>h('div',{className:'rt-typography'},
         font('bodyFont','Body font',bodyFonts),
         range('Text size',percent,scales[0],scales.at(-1),5,'%',v=>setEditedScale(v),false,v=>scales.includes(v)?v:v>percent?scales.find(s=>s>v):scales.findLast(s=>s<v)),
+        // Below Hermes' default 110% the conversation (and Kamikodo's heading sizes, which are shares of it) is smaller than designed.
+        // The row only offers the size: pressing it changes the draft like the slider does, and Save applies it.
+        percent<110&&setting('Recommended size',sdkButton({label:'Use 110%',variant:'outline',className:'rt-recommend','aria-describedby':'rt-hint-recommend',onClick:e=>{const size=e?.currentTarget?.closest?.('.setting')?.previousElementSibling?.querySelector?.('input,button');setEditedScale(110);size?.focus?.();}}),'110% is Hermes’ default text size; headings and spacing are drawn for it.','rt-hint-recommend'),
         range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),
         range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'em',v=>changeLayout('paragraphEm',v)),
         setting('Reading width',api.ui.segment({label:'Reading width',sizing:'content',value:layout.lineWidthCh,options:lineWidths.map(([value,label,,description])=>({value,label,description})),onChange:v=>changeLayout('lineWidthCh',v)})),

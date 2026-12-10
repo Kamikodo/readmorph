@@ -48,12 +48,12 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // Width, resizing and folding stay Hermes': no pane width, sash or collapse token, no width on any sidebar box.
   A.doesNotMatch(css,/sessions-pane|(?:^|[;{\s])(?:min-|max-)?width\s*:/);
   // CSS only, and small: no observers or timers come with it.
-  A.ok(css.length<6600,String(css.length));
+  A.ok(css.length<6850,String(css.length)); // 6600 before the filter summary rule (about 200 characters)
   // Type: tokens on the sidebar box only — system sans, 13px names (chats 400, projects 500), 12px labels and ages; row heights unchanged.
   A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\); --portal-weight-semibold/);
   A.match(css,/--portal-weight-semibold: 500; --portal-space-compact: 0\.5rem\}/);A.ok(css.includes('--portal-sidebar-count-fill: color-mix('),'neutral count fill');
   A.match(css,/\.portal-project-item \{--portal-sidebar-chat-row: var\(--rm-sb-project-row\); --portal-weight-semibold: 500\}/);
-  for(const k of ['--rm-sb-text: 0.8125rem','--rm-sb-small: 0.75rem','--rm-sb-font: Inter, -apple-system'])A.ok(css.includes(k),k);
+  for(const k of ['--rm-sb-text: 0.8125rem','--rm-sb-small: 0.75rem','--rm-sb-font: var(--rm-ui-font, Inter, -apple-system'])A.ok(css.includes(k),k);
   for(const line of css.split("\n").filter(l=>/--portal-(font-body|type-ui-size)/.test(l)))A.match(line,/\] \.portal-sidebar \{/,line);
   // Every rule is inside the Redesigned shell; Classic never matches.
   for(const line of css.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
@@ -62,19 +62,25 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   for(const k of ['--portal-sidebar-agent-fill-open: transparent','--portal-sidebar-agent-avatar: 1.75rem','--portal-sidebar-inset: 1.25rem','--portal-sidebar-bleed: 0.5rem'])A.ok(css.includes(k),k);
 });
 
-test('status colors: busy is the palette red, ready a green with 3:1 on the sidebar; off leaves Hermes colors',()=>{
+test('status colors: busy is the palette red, unread a green with 3:1 on the sidebar and on its hover and open-row fills; off leaves Hermes colors',()=>{
+  const over=(fg,bg,a)=>[1,3,5].map(i=>Math.round(a*parseInt(fg.slice(i,i+2),16)+(1-a)*parseInt(bg.slice(i,i+2),16)));
   for(const name of api.themeNames)for(const side of ['light','dark']){
-    const p=api.preset(name)[side], v=sb.vars({sbOn:true},p), c=api.colors(p);
+    const p=api.preset(name)[side], v=sb.vars({sbOn:true},p), c=api.colors(p), g=v['--rm-sb-ready'];
     A.equal(v['--rm-sb-busy'],c.destructive,name+' '+side);
-    A.ok(v['--rm-sb-ready']===c.foreground||api.contrast(v['--rm-sb-ready'],c.sidebarBackground)>=3,name+' '+side);
+    // Either a green that reads on all three fills a row can have, or the text color (the color of Hermes' own unread dot).
+    A.ok(g===c.foreground||[c.sidebarBackground,over(c.foreground,c.sidebarBackground,.05),over(c.foreground,c.sidebarBackground,.11)].every(f=>api.contrast(g,f)>=3),name+' '+side+' '+g);
   }
   const d=draft({sbOn:true,sbStatus:false}), css=sb.css(d.unified,d.light,d.dark);
   A.doesNotMatch(css,/portal-indicator|--rm-sb-busy|--rm-sb-ready/);
   const on=sb.css({sbOn:true},d.light,d.dark);
   A.match(on,/\.portal-sidebar \.portal-indicator-spin \{color: var\(--rm-sb-busy\)\}/);
-  // Ready is Hermes' settled (idle) mark, only while it is empty (no user-picked chat color). Unread is never recolored.
-  A.match(on,/\.portal-row-mark\[data-state="idle"\]:empty::before \{[^}]*background: var\(--rm-sb-ready\)\}/);
-  A.doesNotMatch(on,/unread|needs-input|attention|indicator-error|indicator-orbit/);
+  // Green is Hermes' own unread dot (a finished turn not yet opened), recolored and nothing else: Hermes lights and clears it.
+  A.match(on,/\.portal-sidebar \.portal-row-mark\[data-state="unread"\] > \.portal-indicator-dot--unread \{background: var\(--rm-sb-ready\)\}/);
+  // A settled (idle) chat gets no mark from Readmorph, and no generated content is drawn in any row mark.
+  A.doesNotMatch(on,/data-state="idle"|portal-row-mark[^{]*::before/);
+  A.equal((on.match(/unread/g)||[]).length,2);
+  A.doesNotMatch(on,/needs-input|attention|indicator-error|indicator-orbit/);
+  A.doesNotMatch(on.split('\n').filter(l=>l.includes('unread')).join('\n'),markup);
 });
 
 test('1.3.1 options: off by default, each on its own, no app markup selectors, accessible names kept',()=>{
@@ -107,7 +113,7 @@ test('1.3.1 options: off by default, each on its own, no app markup selectors, a
   A.doesNotMatch(sections,/role|aria-|heading/);
   // All together: no app markup selectors (rule 8), Redesign-scoped, no width, still small.
   const all=css({...base,sbHideCounts:true,sbHideWorking:true,sbSections:true});
-  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9800,String(all.length));
+  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<10050,String(all.length));
   for(const line of all.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // Stored as booleans only; Reset sidebar clears them.
   A.deepEqual(api.normalizeUnified({sbHideCounts:true,sbHideWorking:false,sbSections:true}),{sbHideCounts:true,sbHideWorking:false,sbSections:true});
@@ -131,4 +137,21 @@ test('Layout → Sidebar styling leaves the Redesigned sidebar to this category 
   A.doesNotMatch(portal,/sessions-sidebar|--ui-row-active-background|rounded-full/);
   // The chat edge stays in both shells.
   A.match(portal,/\[data-chat-surface\] \{\n  border-inline-start/);
+});
+
+test('V5: Hide filter summary and Compact device row are on unless stored false, each on its own, and only with the category on',()=>{
+  const sb=api.sidebarV6,P=api.preset('Clarity'),css=u=>sb.css(u,P.light,P.dark),bar=/\.portal-sidebar \.portal-sidebar-filter-bar:not\(:focus-within\) \{position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset\(50%\); white-space: nowrap\}/;
+  A.deepEqual([sb.normalize({}).hideFilterBar,sb.normalize({}).compactDevice],[true,true]);
+  A.deepEqual([sb.normalize({sbHideFilterBar:false}).hideFilterBar,sb.normalize({sbCompactDevice:false}).compactDevice],[false,false]);
+  A.equal(css({}),'','nothing while Customize sidebar is off');
+  const on=css({sbOn:true});A.match(on,bar);A.match(on,/--portal-sidebar-machine-head: 1\.75rem/);
+  // Out of view, not removed: no display or visibility rule, and focus inside brings it back.
+  A.doesNotMatch(on,/portal-sidebar-filter-bar[^{]*\{[^}]*(?:display: none|visibility)/);
+  const shown=css({sbOn:true,sbHideFilterBar:false});A.doesNotMatch(shown,/portal-sidebar-filter-bar/);A.match(shown,/--portal-sidebar-machine-head: 1\.75rem/);
+  const tall=css({sbOn:true,sbCompactDevice:false});A.match(tall,bar);A.match(tall,/--portal-sidebar-machine-head: 2\.25rem/);
+  A.match(css({sbOn:true,sbCompactDevice:false,sbDensity:'compact'}),/--portal-sidebar-machine-head: 2rem/);
+  // Stored like every other switch; a look that keeps both on carries neither key.
+  A.deepEqual(api.normalizeUnified({sbHideFilterBar:false,sbCompactDevice:false}),{sbHideFilterBar:false,sbCompactDevice:false});
+  for(const bad of [{sbHideFilterBar:0},{sbCompactDevice:'no'}])A.throws(()=>api.normalizeUnified(bad),/unified/);
+  for(const k of ['sbHideFilterBar','sbCompactDevice'])A.ok(sb.keys.includes(k),k);
 });

@@ -6,16 +6,23 @@ const rtDropEmpty = (el, name) => { if (el.getAttribute(name) === '') el.removeA
 function rtSweeps(doc, skip, sweep) {
   const win = doc.defaultView, pending = new Map();
   const user = "[data-slot='aui_user-message-root']";
-  let frame = 0;
+  let frame = 0, timer = 0, last = -Infinity;
+  const now = () => win.performance?.now?.() ?? Date.now();
   const flush = () => {
-    frame = 0;
+    frame = 0; last = now();
     for (const [root, streamed] of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root, streamed);
     pending.clear();
   };
   // streamed: queued only by nodes added or removed inside the row (a stream); one other cause makes the sweep a full one.
   const add = (root, streamed = false) => {
     pending.set(root, streamed && pending.get(root) !== false);
-    if (!frame) frame = win.requestAnimationFrame(flush);
+    if (frame) return;
+    // Only streamed rows waiting: the sweep waits until STREAM_GAP has passed since the last one (at once after a pause).
+    let streaming = true; for (const s of pending.values()) if (s !== true) { streaming = false; break; }
+    const wait = streaming ? Math.max(0, rtSweeps.STREAM_GAP - (now() - last)) : 0;
+    if (wait > 0) { if (!timer) timer = win.setTimeout(() => { timer = 0; if (!frame) frame = win.requestAnimationFrame(flush); }, wait); return; }
+    if (timer) { win.clearTimeout(timer); timer = 0; }
+    frame = win.requestAnimationFrame(flush);
   };
   const all = () => doc.querySelectorAll(rtSurface).forEach(el => add(el));
   const change = r => {
@@ -33,5 +40,7 @@ function rtSweeps(doc, skip, sweep) {
     // Auto-prompt visibility depends on the image in either neighbouring user row.
     if (row?.matches(user)) for (const n of [row.previousElementSibling,row.nextElementSibling]) if (n?.matches(user)) add(n);
   };
-  return {all, change, stop(){ if (frame) win.cancelAnimationFrame(frame); pending.clear(); }};
+  return {all, change, stop(){ if (frame) win.cancelAnimationFrame(frame); if (timer) win.clearTimeout(timer); frame = timer = 0; pending.clear(); }};
 }
+// Milliseconds between two sweeps of a reply that is streaming.
+rtSweeps.STREAM_GAP = 250;

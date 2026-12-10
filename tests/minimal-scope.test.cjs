@@ -88,8 +88,8 @@ test('Settings chrome uses host surface tokens without recoloring the reading pa
 }));
 
 test('Increased contrast uses full host ink for preference labels and the inspector border',()=>withPage(async p=>{
-  await p.getByRole('tab',{name:'Accessibility',exact:true}).click();await p.emulateMedia({contrast:'more'});
-  const measured=await p.getByRole('switch',{name:'System colors'}).evaluate(el=>{
+  await p.getByRole('tab',{name:'Layout',exact:true}).click();await p.emulateMedia({contrast:'more'});
+  const measured=await p.locator('.rt-side .setting [role=switch]').first().evaluate(el=>{
     const side=el.closest('.rt-side');return [getComputedStyle(side).color,getComputedStyle(el.closest('.setting')).color,getComputedStyle(side).borderTopColor];
   });
   assert.equal(measured[1],measured[0]);assert.equal(measured[2],measured[0]);

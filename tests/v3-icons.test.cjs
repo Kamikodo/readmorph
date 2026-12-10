@@ -4,7 +4,7 @@ const test=require('node:test'),A=require('node:assert/strict'),fs=require('node
 const src=f=>fs.readFileSync(path.join(__dirname,'../src/panel',f+'.js'),'utf8');
 const h=(type,props,...children)=>({type,props:props??{},children:children.flat(Infinity)});
 const load=sdk=>vm.runInNewContext(src('messages')+src('native-controls')+src('icons')+'\n({icon,iconButton})',{h,document:{documentElement:{lang:'en'}},...(sdk?{sdk}:{})});
-const names=['palette','type','pipette','layout','bookOpen','accessibility','monitor','sun','moon','search','reset','restore','copy','check','plus','trash','upload','import','download','export','chevron','chevronRight','compare','eye','eyeOff','hide','show','close'];
+const names=['palette','type','pipette','layout','monitor','sun','moon','search','reset','restore','copy','check','plus','trash','upload','import','download','export','chevron','chevronRight','compare','eye','eyeOff','hide','show','close'];
 test('every icon name draws a 24-grid outline without the SDK set',()=>{
   const {icon}=load();
   for(const n of names){const el=icon(n,{size:14});A.equal(el.type,'svg',n);A.equal(el.props.viewBox,'0 0 24 24');A.equal(el.props.width,14);A.ok(el.children.length>0&&el.children.every(p=>p.type==='path'&&p.props.d),n);A.equal(el.props['aria-hidden'],'true');}

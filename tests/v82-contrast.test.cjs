@@ -33,12 +33,13 @@ test('Beacon painted code card, inline size and chat scale follow their separate
     assert.notEqual(b.chatStyle.fontSize,paint(d,side,175).chatStyle.fontSize);
   }
 });
-test('system inks belong to their own model; Original and invalid paint have no numeric minimum',()=>{
-  const saved=preset('Beacon');for(const flag of ['systemColors','highContrast']){
-    const d={...saved,unified:{[flag]:true}};assert.equal(worst(d,'dark'),null);
-    assert.equal(paint(d,'dark').style['--links'],'LinkText');assert.equal(paint(d,'dark').style['--rt-code-card'],'Canvas');
-    assert.equal(paint(saved,'dark').style['--links'],saved.dark.textRoles.link);
-  }
+test('forced colors: system inks belong to their own model; Original and invalid paint have no numeric minimum',()=>{
+  const saved=preset('Beacon');
+  globalThis.matchMedia=()=>({matches:true});
+  try{assert.equal(worst(saved,'dark'),null);assert.equal(paint(saved,'dark').style['--links'],'LinkText');assert.equal(paint(saved,'dark').style['--rt-code-card'],'Canvas');}finally{delete globalThis.matchMedia;}
+  assert.equal(paint(saved,'dark').style['--links'],saved.dark.textRoles.link);
+  // The retired opt-in switches no longer switch the sample to system inks.
+  for(const flag of ['systemColors','highContrast'])assert.equal(paint({...saved,unified:{[flag]:true}},'dark').style['--links'],saved.dark.textRoles.link);
   assert.equal(worst({family:'Current'},'light'),null);saved.light.highlight='red';assert.equal(worst(saved,'light'),null);
 });
 test('stripe alpha reads once on Calm paper; decorative hairline is never a text failure',()=>{

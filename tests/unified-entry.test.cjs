@@ -24,37 +24,36 @@ function boot(t,initial={}){
 }
 test('bundle: registered React page saves only on Save; active chat follows off/on, Restore/Undo, redraw and disposal',async t=>{
   const {d,w,raw,render,click,disposers}=boot(t,{kayitlar:[]});await render();
-  A.equal(d.querySelectorAll('[role=tab]').length,7);for(const n of ['Typography','Colors','Layout','Sidebar','Accessibility','Themes','Reading'])await click('#rt-tab-'+n);
+  A.equal(d.querySelectorAll('[role=tab]').length,5);A.equal(d.querySelector('#rt-tab-Reading, #rt-tab-Accessibility'),null);for(const n of ['Typography','Colors','Layout','Sidebar','Themes'])await click('#rt-tab-'+n);
   // Compare is one hold button on the single preview; with nothing unsaved there is nothing to compare.
   A.equal(d.querySelector('#compare').disabled,true);A.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));
   A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
   await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
-  const focus='[aria-label="Paragraph focus"]',root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!root().querySelector('[data-rm-reading]');
-  await click(focus);A.equal(active(),false);await click('.rt-discard');A.equal(d.querySelector(focus).getAttribute('aria-checked'),'false');
-  await click(focus);await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');
-  A.equal(active(),true);A.ok(root().hasAttribute('data-rt-geometry-root'));A.ok(w.localStorage.getItem('readmorph.appearance.v1.current-type'));A.equal(raw.has('current-type'),false);
-  for(const [sel,on] of [['header [role=switch]',false],['header [role=switch]',true],['.rt-restore',false],['.rt-undo',true]]){await click(sel);A.equal(active(),on,sel);A.equal(root().hasAttribute('data-rt-geometry-root'),on,sel);}
+  const root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!d.querySelector('[data-rm-reading],[data-rm-map],[data-rm-scope]');
+  await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');
+  A.equal(active(),false);A.ok(root().hasAttribute('data-rt-geometry-root'));A.ok(w.localStorage.getItem('readmorph.appearance.v1.current-type'));A.equal(raw.has('current-type'),false);
+  for(const [sel,on] of [['header [role=switch]',false],['header [role=switch]',true],['.rt-restore',false],['.rt-undo',true]]){await click(sel);A.equal(active(),false,sel);A.equal(root().hasAttribute('data-rt-geometry-root'),on,sel);}
   const old=root(),next=d.createRange().createContextualFragment(chat); // Fixed test markup, not session content.
-  old.replaceWith(next);await new Promise(setImmediate);A.equal(old.hasAttribute('data-rt-geometry-root'),false);A.ok(root().hasAttribute('data-rt-geometry-root'));A.equal(active(),true);
+  old.replaceWith(next);await new Promise(setImmediate);A.equal(old.hasAttribute('data-rt-geometry-root'),false);A.ok(root().hasAttribute('data-rt-geometry-root'));
   root().dataset.sessionAnchor='session-tile:B';await new Promise(setImmediate);A.equal(root().hasAttribute('data-rt-geometry-root'),false);A.equal(active(),false);
   root().dataset.sessionAnchor='session-tile:A';await new Promise(setImmediate);for(const f of disposers)f();A.equal(active(),false);A.equal(root().hasAttribute('data-rt-geometry-root'),false);
 });
 test('bundle: a refused theme switch rolls back storage and keeps the committed live effects',async t=>{
   const type={theme:'Native',layout:{},unified:{radius:7,focus:true}},before=JSON.stringify(type);
   const {d,raw,w,render,click,theme}=boot(t,{'current-type':type,kayitlar:[]});await render();
-  await click('[aria-label="Beacon"]');await click('#rt-tab-Reading');await click('[aria-label="Paragraph focus"]');
+  await click('[aria-label="Beacon"]');
   theme.setTheme=n=>n==='Native';await click('.rt-foot .primary');
   A.match(d.querySelector('.rt-foot').textContent,/Not saved/);A.equal(JSON.stringify(raw.get('current-type')),before);A.equal(w.localStorage.length,0);
-  const root=d.querySelector('[data-chat-surface]');A.ok(root.hasAttribute('data-rm-scope'));A.ok(root.hasAttribute('data-rt-geometry-root'));
+  const root=d.querySelector('[data-chat-surface]');A.equal(root.hasAttribute('data-rm-scope'),false);A.ok(root.hasAttribute('data-rt-geometry-root'));
 });
 test('bundle: saved legacy appearance at boot; another window invalidates the live look',async t=>{
   const type={theme:'Native',layout:{spacing:'wide'},unified:{outer:12,focus:true}};
   const {d,w,render,click,raw,written}=boot(t,{'current-type':type,kayitlar:[]});const root=d.querySelector('[data-chat-surface]');
-  A.ok(root.hasAttribute('data-rt-geometry-root'));A.ok(root.hasAttribute('data-rm-scope'));A.deepEqual(written,[]);
+  A.ok(root.hasAttribute('data-rt-geometry-root'));A.equal(root.hasAttribute('data-rm-scope'),false);A.deepEqual(written,[]);
   A.ok(Array.from(d.head.querySelectorAll('style')).some(s=>s.textContent.includes('margin-block-end: 20px')));
-  await render();await click('#rt-tab-Reading');await click('[aria-label="Paragraph focus"]');
+  await render();await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');
   raw.set('current-type',{...type,unified:{radius:1}});w.dispatchEvent(new w.StorageEvent('storage'));
-  A.equal(root.hasAttribute('data-rt-geometry-root'),false);A.equal(root.hasAttribute('data-rm-scope'),false);
+  A.equal(root.hasAttribute('data-rt-geometry-root'),false);
   await click('.rt-foot .primary');A.deepEqual(written,[]);A.deepEqual(raw.get('current-type').unified,{radius:1});
 });
 for(const state of ['blocked','stale','fresh'])test('bundle: first-run timer and storage — '+state,t=>{

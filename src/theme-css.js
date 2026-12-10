@@ -22,7 +22,7 @@ const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGrap
     css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
   return css;
 };
-const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout) + '\n' + codexBicimi.css(root, d.codexStyle);
+const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout, false, d.family === 'Clarity' ? kamikodoType : {}) + '\n' + codexBicimi.css(root, d.codexStyle);
 const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.prose :is(strong, b, span[data-streamdown="strong"]):not(pre *) {color:${color} !important}`:'';
 // The layout groups (ten, plus Chat scrollbar) are one setting for every theme, not part of a look.
 const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
@@ -190,6 +190,14 @@ const clarity = {
     // workspace no longer sits on a second color; the selected tab and nav row fill in the V4 Selected gray; sidebar meta and status colors.
     const side = s => { const k = clarity.chrome[s];
       return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+    // Hermes' green accent reads the same raw green for its fill, with a dark ink on it; Kamikodo's deeper light green would drop that
+    // pair to 3.7:1, so the Ready green is left alone while green is the picked accent.
+    const ready = s => `--portal-raw-green: ${clarity.chrome[s].ready}`;
+    // Hermes' brand color (selected chips, switches, primary buttons, small brand text, the focus ring) is its accent, a saturated
+    // blue unless the person picked another in Hermes. While it is that default, Clarity's own accent stands in, with the ink on it
+    // taken from whichever of the theme's background and text reads better. A picked accent is the person's choice and stays.
+    const brand = s => { const a = d[s].accent, on = contrast(d[s].bg, a) >= contrast(d[s].text, a) ? d[s].bg : d[s].text;
+      return `--portal-raw-accent: ${a}; --portal-raw-accent-on: ${on}; --portal-raw-accent-ink-light: ${a}; --portal-raw-accent-ink-dark: ${a}`; };
     const card = `${root} ${duzen.portalSurface}`;
     return [
       // One flat workspace: an 8px frame with no shadow, 4px window gaps (the drag strip and resize edges stay Hermes').
@@ -197,22 +205,61 @@ const clarity = {
         + `--portal-workspace-inset-top: 0.25rem; --portal-workspace-inset-end: 0.25rem; `
         // 36px rail buttons and 18px glyphs; the rail width is Hermes' (it sets it on the page itself).
         + `--portal-rail-button: 2.25rem; --portal-rail-glyph: 1.125rem; `
+        // Menus round like the frame, the composer and popovers (8px; Hermes draws menus, tooltips, banners and cards at 4px), and
+        // a control (a menu row, a button, a chat tab) at 4px, which sits evenly inside a menu's 4px padding.
+        + `--portal-radius-card: 8px; --portal-radius-control: 4px; `
+        // Rows of the chat list that read Hermes' row token (projects, pins, Show more, the device heading, the empty project's New
+        // row, the import banner) round like its chat rows and the rail's rows: 6px. Hermes takes this token from the control
+        // radius above (4px). The Sidebar tab's own Corner radius still wins: sidebar-v6.js sets the token with a stronger selector.
+        + `--portal-sidebar-row-radius: 6px; `
         // No fade above the composer (its corners and padding are set on Hermes' own element, out of a token's reach).
         + `--portal-composer-dock-fade: 0px; `
-        // Status bar: 24px chips 8px apart on an 8px floor; the frame's open floor gap follows it.
-        + `--portal-status-bar-height: 1.5rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.5rem; --portal-status-bar-open-inset: 2.375rem; `
+        // Status bar: chips on a 22px line (24px drawn with their frame) 8px apart, centered in a 36px floor under the frame (7px below and above). Its text stays Hermes'
+        // 12px micro step: that token also sizes badges, counts, menu shortcuts and composer hints, so it is not changed for the bar.
+        // At rest the bar steps back to 80% so the conversation leads; the pointer or the keyboard brings it to full, as in Hermes.
+        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.4375rem; --portal-status-bar-open-inset: 2.25rem; --portal-status-bar-rest-opacity: 0.8; `
+        // The bar over the chat column and every panel (tabs, the side-panel toggle, View): 36px instead of 48px. Hermes' tabs are
+        // 32px tall on their own (no token), so this is the shortest bar that still holds them. Hermes' layout
+        // editor places its edit veil by a fixed 48px, so in layout-edit mode a 12px strip under the bar stays uncovered.
+        + `--portal-chat-bar-height: 2.25rem; `
+        // One typeface for the interface: Hermes draws its body text in Mona Sans, its titles in Oswald and its signal text (status
+        // bar, tags, keycaps) in the mono face; here all three are the theme's system sans, as the conversation already is. A font
+        // the person chose in Hermes' Appearance still leads. Code keeps the mono face (--portal-font-mono is not touched).
+        + `--portal-font-body: var(--dt-font-chosen, ${clarity.font}), ${clarity.font}; --portal-font-display: var(--dt-font-chosen, ${clarity.font}), ${clarity.font}; `
+        + `--portal-font-signal: var(--dt-font-chosen, ${clarity.font}), ${clarity.font}; --rm-ui-font: var(--dt-font-chosen, ${clarity.font}), ${clarity.font}; `
+        // One weight ladder: regular 400, medium 500, semibold 600 (Hermes shifts each a step up for Mona Sans on dark grounds).
+        + `--portal-weight-regular: 400; --portal-weight-medium: 500; --font-weight-normal: 400; --font-weight-medium: 500; `
         // V5: flat readouts. The open bar's chips lose their fill (text, values and controls unchanged); the folded toggle keeps its own surface.
         + `--portal-status-chip-fill: transparent}`,
       // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
       `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
       `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`,
-      // The composer card (the Rounded composer group's selector, layout.js): 8px corners, no shadow, 3px padding around the 36px
+      `${root}:not([data-portal-accent]):not(.dark) {${brand('light')}}`, `${root}:not([data-portal-accent]).dark {${brand('dark')}}`,
+      // Hermes' Ready dots (the agent overview, a live screen) read its one raw green, a neon; they take Kamikodo's green instead.
+      `${root}:not([data-portal-accent="green"]):not(.dark) {${ready('light')}}`, `${root}:not([data-portal-accent="green"]).dark {${ready('dark')}}`,
+      // The composer card (the Rounded composer group's selector, layout.js): 16px corners, no shadow, 3px padding around the 36px
       // editor and controls lane, so the empty card is 44px with its 1px frame; it still grows with the draft. Focus is a clearly
       // stronger frame (55% text color), since the gradient edge that also signalled focus is hidden below.
-      `${card} {padding: 3px; border-radius: 8px; box-shadow: none !important}`,
+      // No bottom margin either: the Layout tab's outer spacing (unified-geometry.js) would put its 20px under the card, where
+      // nothing follows it, and push the composer away from the status bar.
+      `${card} {padding: 3px; border-radius: 16px; box-shadow: none !important; margin-block-end: 0 !important}`,
+      // Three rules that reach Hermes' markup, because it has no token for them. Each names one documented data-slot hook, changes
+      // size (and, for the status readouts, the font) only, and stops applying (Hermes' own look shows) if Hermes renames the hook.
+      // 1. Tabs in every tab strip: 28px tall in 13px text, the size Hermes' own terminal tabs already have (chat tabs: 32px, 14px).
+      `${root} [data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}`,
+      // 2. The composer's floor inside the frame: 4px instead of 12px, so the card sits 12px above the status bar (it was 40px).
+      `${root} [data-slot="composer-dock"] {--portal-composer-dock-floor: 0.25rem !important}`,
+      // 3. Status bar readouts in 11px. Only the bar: Hermes' shared micro text step (badges, counts, shortcuts) stays 12px.
+      // The family names Readmorph's two-glyph meter font first: Hermes writes the context meter as block characters, and that font
+      // draws them as a thin bar on a hairline track. The numbers and every other character use the interface font; if the font
+      // is missing, the interface font draws the blocks at their usual full height.
+      `${root} [data-slot="portal-status-bar-chip"] > * {font-size: 0.6875rem; font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
       // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
-      `${root} .portal-composer-edge {display: none}`
+      `${root} .portal-composer-edge {display: none}`,
+      // The arrow of the composer's pickers: Hermes draws it at half of an already muted ink (about 3:1 on the card). 70% of that ink
+      // keeps it quieter than its label and readable. Opacity only; the open picker's turn of the arrow is Hermes'.
+      `${card} .portal-composer-pill-caret {opacity: 0.7}`
     ].join('\n');
   }
 };

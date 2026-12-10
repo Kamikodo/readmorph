@@ -1,5 +1,5 @@
 // Module scope, after controls.js. No host state lives in the shell.
-function nativeTabs(tab,pick){
+function nativeTabs(tab,pick,iconOnly=false){
   const count=tabNames.length,i=tabNames.indexOf(tab);
   // A lone modifier key after a click makes Chromium match :focus-visible; keep the ring for real keyboard use only.
   const pointer=(e,on)=>{if(on)e.currentTarget.dataset.pointer='';else delete e.currentTarget.dataset.pointer;};
@@ -8,11 +8,11 @@ function nativeTabs(tab,pick){
     if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
     if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
-  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
+  }},tabNames.map(n=>withTip(iconOnly&&uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(iconOnly&&uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
 }
-const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar',Reading:'bookOpen',Accessibility:'accessibility'};
+const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar'};
 // Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
-const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
+const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
 function CategoryHead({tab,reset,tools}){
   return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
@@ -49,10 +49,13 @@ function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inhe
     '--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):style['--code'],'--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):style['--links']});
   if(previewSystemColors(d))Object.assign(style,{'--bg':'Canvas','--rt-painted-bg':'Canvas','--card':'Canvas','--rt-code-card':'Canvas','--rt-inline-bg':'Canvas','--rt-header':'Canvas','--tablerows':'Canvas','--sidebar':'Canvas',
     '--text':'CanvasText','--secondary':'CanvasText','--headings':'CanvasText','--bold':'CanvasText','--code':'CanvasText','--rt-row-ink':'CanvasText','--rt-header-ink':'CanvasText','--rt-syntax':'CanvasText','--rt-keyword':'CanvasText','--rt-body-fill':'currentColor','--links':'LinkText','--accent':'Highlight','--selection':'Highlight','--rt-selection-ink':'HighlightText','--highlight':'Mark','--errors':'CanvasText','--tablelines':'CanvasText'});
-  const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em'};
+  const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em',
+    // Kamikodo's own type (model.js kamikodoType): the sample heading is an h2.
+    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
   return {style,chatStyle,native,tokens};
 }
-function previewSystemColors(d){return d.unified?.highContrast||d.unified?.systemColors||globalThis.matchMedia?.('(forced-colors: active)').matches;}
+// The system's forced colors (Windows High Contrast): the sample shows system inks, and the contrast checker gives no ratio.
+function previewSystemColors(){return !!globalThis.matchMedia?.('(forced-colors: active)').matches;}
 function validPreviewPalette(p){return !!p&&yaziRenkleri.validate(p).canSave&&['highlight','selection','sidebar','tableStripe','tableLine'].every(k=>!(k in p)||roleHex(k,p[k]));}
 // Compare and the editor inspect the same paint tokens as the sample, not the palette seeds.
 function previewWorstPair(d,side,layout,role,visit){
@@ -82,7 +85,6 @@ function previewWorstPair(d,side,layout,role,visit){
   if(role==='tableLine')add(role,'bg',s['--tablelines'],ground);
   return worst;
 }
-function NativeReadingPane(api){return unifiedReadingControls(api,api.tab);}
 function nativePane(api,tab){
   switch(tab){
     case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
@@ -90,17 +92,8 @@ function nativePane(api,tab){
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
     case 'Layout': return api.layoutView(api.ui);
     case 'Sidebar': return sidebarControls(api);
-    default: return h(NativeReadingPane,{...api,tab});
+    default: return null;
   }
-}
-function bindSampleReading(root,prefs){
-  if(!root||!['nav','focus','systemColors','highContrast','reduceMotion'].some(k=>prefs?.[k]===true))return;
-  const chat=root.querySelector(':scope > .rt-chat');if(!chat)return;
-  // This adapter can see only the shipped example; the session adapter is separate.
-  const owner=createUnifiedReading(root,prefs,{rows:()=>[{id:'readmorph-sample',el:chat,parts:[chat]}],
-    text:(el,limit)=>el.innerText.slice(0,limit),live:el=>chat.contains(el)&&el.getClientRects().length>0,
-    valid:()=>root.isConnected&&chat.isConnected,busy:()=>false});
-  return ()=>owner.dispose();
 }
 function revealSetting(target){
   const closed=[];

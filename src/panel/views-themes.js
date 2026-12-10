@@ -8,7 +8,7 @@
         store.snapshot&&hasDamaged(store.snapshot.raw)&&withTip(removeLabel,h('button',{type:'button',className:'rt-removebad','data-armed':removeArmed,'aria-label':removeLabel,...tipProps(removeLabel),onClick:pressRemoveDamaged,onPointerLeave:disarm,onBlur:disarm},uiText('Remove'))));
       const conflictRows=store.conflicts.map(c=>h('div',{key:c.at,className:'rt-damaged'},h('span',{},t('conflict')+': '+c.name),naming?.conflict===c?nameForm:button(t('rename'),()=>{say('');setNaming({conflict:c});setTitle(c.name);})));
       // One preview for every card; p null draws the live Hermes colors (Hermes original, Current-family drafts).
-      const swatch=(p,on)=>h('span',{key:'swatch',className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),on&&h('span',{className:'check'},icon('check',{size:14})));
+      const swatch=(p,on)=>h('span',{key:'swatch',className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),h('span',{key:'dots',className:'rt-dots'},['heading','label','link','inlineCode'].map(k=>h('b',{key:k,style:{background:p?.textRoles[k]??roleColor(k)}}))),on&&h('span',{className:'check'},icon('check',{size:14})));
       const tile=(id,name,d,click)=>{const on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},swatch(d.family==='Current'?null:d[side],on),h('span',{className:'personal-name'},name));};
       const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout,...(draft.unified?{unified:draft.unified}:{})});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
       // Monitor/Sun/Moon sit at the right of the Themes title row (the shell draws it); the lock reason shares that row, so neither state adds or removes a line.
@@ -21,16 +21,17 @@
             Object.keys(modePaths).map(v=>iconButton({key:v,icon:modeIcons[v],label:v[0].toUpperCase()+v.slice(1),size:'xs',pressed:mode===v,'aria-disabled':current||undefined,onClick:current?undefined:()=>{setEditedMode(true);change('mode',v);}})))];};
       const themes=()=>{
         const open=store.rows.find(r=>look?.name===r.name),deleteArmed=!!open&&armed===open.name,deleteLabel=open?uiText(deleteArmed?'Press again to delete {0}':'Delete {0}',open.name):uiText('Delete theme');
-        // Hermes original and the eight presets are one 3×3 block; retired themes and Custom get a row block of their own below it.
-        const more=[...[...seenRetired].map(v=>tile(v,v,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);})),cardColors&&tile('Custom',uiText(paletteName),cardColors,pickCustom)].filter(Boolean);
+        // Hermes original and eight presets are one 3×3 block. A retired theme (Pastel, Moss, Contrast) shows in the row block
+        // below only while it is the selected theme, so the selection is never invisible. Custom is the first card of My themes.
+        const main=themeTiles,more=[...seenRetired].map(v=>tile(v,v,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);}));
         return h('div',{className:'rt-view'},
         h('div',{className:'themes rt-tiles'},
           sdkButton({key:'native',className:'native-theme','aria-pressed':current&&selected===null,onClick:native,children:[swatch(null,current&&selected===null),uiText('Hermes original')]}),
-          themeTiles.map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);}))),
+          main.map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);}))),
         more.length>0&&h('div',{className:'themes rt-tiles rt-tiles-more'},more),damagedRow,conflictRows,
         h('div',{className:'inline-looks'},section('My themes',naming&&!naming.conflict?nameForm:h('div',{className:'rt-look-actions'},
             // Delete acts on the open personal theme; it is laid out whenever there are themes, so opening one moves nothing.
             store.rows.length>0&&iconButton({key:'delete',icon:'trash',label:deleteLabel,size:'xs',className:'delete-theme'+(deleteArmed?' rt-armed':''),disabled:!open||!!naming,onClick:()=>pressDelete(open.name)}),
             iconButton({key:'new',icon:'plus',label:'New theme',size:'xs',id:'saveLook',className:'new-theme rt-add',disabled:store.unavailable||store.loading,onClick:()=>{setNaming({draft,editedScale,editedType,editedMode,activeLook,hermesBase,pinCustom});setTitle('');}}),
             h('span',{key:'status',role:'status',className:'rt-sr'},deleteArmed?deleteLabel:''))),
-          h('div',{id:'savedList'},store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}))))))};
+          h('div',{id:'savedList'},cardColors&&h('div',{key:'custom-palette',className:'personal-card'},tile('Custom',uiText(paletteName),cardColors,pickCustom)),store.rows.map(r=>h('div',{key:r.id,className:'personal-card'},tile('look:'+r.name,r.name,look?.name===r.name?draft:lookDrafts.get(r.name)??r.draft,()=>{rememberLook();openLook(r);say('');}))))))};

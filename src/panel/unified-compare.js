@@ -19,10 +19,6 @@ function UnifiedPaper({api,saved,children}){
   const missing=!valid||(pv.native&&!pv.tokens&&(saved||api.nativeMissing)),html=missing?null:previewFixture(api.t('sampleLocale')==='tr',api.short?.enabled);
   const [node,setNode]=useState(null),[clip,setClip]=useState(null);
   useEffect(()=>{if(node&&!api.busy)return unifiedGeometry.apply(node,prefs,spacing);},[node,prefsKey,spacing,api.busy]);
-  useEffect(()=>{if(html)return bindSampleReading(node,prefs);
-    // Without the sample (palette unavailable) only the marks are needed.
-    if(node)for(const [key,attr] of [['systemColors','colors'],['highContrast','contrast'],['reduceMotion','motion']])node.toggleAttribute('data-rm-'+attr,!!prefs?.[key]);
-  },[node,prefsKey,html]);
   useEffect(()=>{if(!clip)return;const align=()=>{const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
     align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
     return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);

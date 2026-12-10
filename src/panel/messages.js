@@ -18,6 +18,7 @@ const panelTR = {
   'Delete {0}':'{0} temasını sil', '{0} deleted':'{0} silindi', 'Custom':'Özel', 'Custom (palette)':'Özel (palet)',
   'Remove':'Kaldır', 'Remove damaged records':'Bozuk kayıtları kaldır', 'Press again to remove damaged records':'Bozuk kayıtları kaldırmak için tekrar basın',
   'Damaged records were skipped. Valid records were kept.':'Bozuk kayıtlar atlandı. Geçerli kayıtlar korundu.', '⚠ Damaged records skipped':'⚠ Bozuk kayıtlar atlandı', '. Valid records were kept.':'. Geçerli kayıtlar korundu.',
+  'Recommended size':'Önerilen boyut', 'Use 110%':'%110 kullan', '110% is Hermes’ default text size; headings and spacing are drawn for it.':'%110, Hermes’in varsayılan metin boyutudur; başlıklar ve aralıklar buna göre çizilir.',
   'Reading':'Okuma', 'Body font':'Gövde yazı tipi', 'Text size':'Metin boyutu', 'Line height':'Satır yüksekliği', 'Paragraph gap':'Paragraf aralığı',
   'Reading width':'Okuma genişliği', 'Code':'Kod', 'Code font':'Kod yazı tipi', 'Code size':'Kod boyutu', 'Ligatures':'Bitişik harfler',
   'Default':'Varsayılan', 'Font appears available':'Yazı tipi kullanılabilir görünüyor', 'Font not detected · fallback may be used':'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir', '{0} value':'{0} değeri',

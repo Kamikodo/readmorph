@@ -47,13 +47,8 @@
     .rt-foot{padding-inline:var(--rt-space-3) var(--rt-space-2)}
   }
 
-  /* Quiet structure, as in the reference: hairlines between rows in Reading and Accessibility, between groups in Layout,
+  /* Quiet structure, as in the reference: hairlines between groups in Layout,
      and before a category's closing section (Typography's Code, Colors' code colors, Sidebar's sections). */
-  :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>.setting{padding-block:var(--rt-space-3)}
-  :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>:is(.setting,.rt-v9-fold){border-bottom:1px solid var(--rt-divider)}
-  :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>.rt-v9-fold{margin-top:0;padding-block:var(--rt-space-2)}
-  /* Rules only separate rows: nothing under the last one. */
-  :is([data-rt-category=Reading],[data-rt-category=Accessibility]) .rt-reading>:is(.setting,.rt-v9-fold):last-child{border-bottom:0}
   [data-rt-category=Layout] .rt-v9-fold:not(:first-child){margin-top:0;border-top:1px solid var(--rt-divider);padding-top:var(--rt-space-2)}
   @media (forced-colors:active){
     .rt-tabs button.active{outline:1px solid Highlight;outline-offset:-1px}

@@ -38,9 +38,18 @@ for(const lang of ['en','tr']){
     A.equal(native.find(n=>n.props.className==='native-theme').props['aria-pressed'],true);
     const p=mount(lang,{current:false,selected:'Calm',cardColors:{family:'Current'}}),tree=p.themes();
     const tiles=tree.filter(n=>n.props.className?.startsWith('theme rt-tile'));
-    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Clarity','Contrast',lang==='tr'?'Özel':'Custom','İnci']);
+    // Eight presets after Hermes original (nine main cards); Custom is the first card of My themes.
+    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Kamikodo',lang==='tr'?'Özel':'Custom','İnci']);
+    // The main 3x3 block is Hermes original plus the eight presets, nothing else: Custom and the saved look sit in My themes.
+    const block=tree.find(n=>n.props.className==='themes rt-tiles'),inBlock=nodes(block).filter(n=>n.props.className==='native-theme'||n.props.className?.startsWith('theme rt-tile'));
+    A.equal(inBlock.length,9);A.equal(inBlock[0].props.className,'native-theme');
+    A.deepEqual(nodes(tree.find(n=>n.props.id==='savedList')).filter(n=>n.props.className?.startsWith('theme rt-tile')).map(n=>n.props['aria-label']),[lang==='tr'?'Özel':'Custom','İnci']);
+    // Contrast is a retired theme: it shows under the block only while it is the selected theme (the panel then lists it as seen).
+    const withContrast=mount(lang,{current:false,selected:'Contrast',seenRetired:new Set(['Contrast'])}).themes(),more=withContrast.find(n=>n.props.className==='themes rt-tiles rt-tiles-more');
+    A.deepEqual(nodes(more).filter(n=>n.props.className?.startsWith('theme rt-tile')).map(n=>[n.props['aria-label'],n.props['aria-pressed']]),[['Contrast',true]]);
+    A.equal(tree.some(n=>n.props.className==='themes rt-tiles rt-tiles-more'),false);
     A.deepEqual(tiles.filter(n=>n.props['aria-pressed']).map(n=>n.props['aria-label']),['Calm']);
-    for(const i of [1,9,10])tiles[i].props.onClick();
+    for(const i of [1,8,9])tiles[i].props.onClick();
     const modes=tree.find(n=>n.props.role==='group');A.ok(modes.children.every(n=>!n.props.disabled&&!n.props['aria-disabled']));modes.children[1].props.onClick();
     A.deepEqual(p.writes,[['Beacon'],['custom'],['personal'],['mode','light']]);
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);

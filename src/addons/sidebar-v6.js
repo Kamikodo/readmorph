@@ -9,22 +9,31 @@ const sidebarV6 = (() => {
   // Compact is the approved V7 rhythm (30px projects, 28px chats) and keeps the 28px chats a 1.2.x Compact record already had.
   const rows = {default:{chat:1.875, project:2, pin:2, branch:1.875, row:2, head:2.25}, compact:{chat:1.75, project:1.875, pin:1.875, branch:1.75, row:1.75, head:2}};
   const RADIUS = 6, MAX_RADIUS = 12;
-  // Ready (idle): the first green that keeps 3:1 against the sidebar ground (WCAG non-text contrast), else the text color.
-  // A dark ground tries the lighter greens first, a light ground the deeper ones.
-  const greens = {light:['#1F883D', '#2DA44E', '#3FB950'], dark:['#3FB950', '#56D364', '#2DA44E']};
+  // Compact device row: 28px, the height of Hermes' own status button in that row (measured live), so nothing in it is clipped.
+  const DEVICE = 1.75;
+  // Unread (a finished turn the user has not opened): the first green that keeps 3:1 (WCAG non-text contrast) against the sidebar
+  // ground and against a row's hover and selected fills on it, else the text color, which is the color of Hermes' own unread dot.
+  // A dark ground tries the lighter greens first, a light ground the deeper ones. The value keeps its 1.3.x name, --rm-sb-ready.
+  // The two deepest light greens are for tinted light sidebars (Midnight, Ember), where the first one falls short on the open-row fill.
+  const greens = {light:['#1F883D', '#2DA44E', '#3FB950', '#1A7F37', '#116329'], dark:['#3FB950', '#56D364', '#2DA44E']};
+  // The fills a row can sit on: the bare sidebar, hover (5% text) and the open row (11% text), as vars() sets them below.
+  const rowGrounds = (ground, text) => [ground, ...[.05, .11].map(a => blend(text, ground, a).map(Math.round))];
   function normalize(raw) {
     const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     return {on:v.sbOn === true, density:densities.includes(v.sbDensity) ? v.sbDensity : 'default',
       radius:Number.isInteger(v.sbRadius) && v.sbRadius >= 0 && v.sbRadius <= MAX_RADIUS ? v.sbRadius : RADIUS, status:v.sbStatus !== false,
       // 1.3.1, all off unless stored true: hide project counts, hide the Working text, section labels with nesting guides.
-      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true};
+      hideCounts:v.sbHideCounts === true, hideWorking:v.sbHideWorking === true, sections:v.sbSections === true, navIcons:v.sbNavIcons === true,
+      // On unless stored false: the filter summary line out of view, the device row at 28px.
+      hideFilterBar:v.sbHideFilterBar !== false, compactDevice:v.sbCompactDevice !== false};
   }
   // Section labels in Hermes' own words for its interface languages (Hermes 1.0.0 `projects.sectionLabel`, `sessions`).
   const labels = {en:['Projects', 'Chats'], de:['Projekte', 'Chats'], es:['Proyectos', 'Chats'], fr:['Projets', 'Chats'], ja:['プロジェクト', 'チャット'],
     ru:['Проекты', 'Чаты'], zh:['项目', '对话'], 'zh-Hant':['專案', '對話'], ar:['المشاريع', 'المحادثات']};
   function inks(p) {
     const c = colors(p), ground = c.sidebarBackground;
-    return {text:c.foreground, busy:c.destructive, ready:greens[isDark(ground) ? 'dark' : 'light'].find(g => contrast(g, ground) >= 3) ?? c.foreground};
+    const grounds = rowGrounds(ground, c.foreground);
+    return {text:c.foreground, busy:c.destructive, ready:greens[isDark(ground) ? 'dark' : 'light'].find(g => grounds.every(f => contrast(g, f) >= 3)) ?? c.foreground};
   }
   // One palette side -> custom properties. The preview and the theme both use this, so they get the same values.
   function vars(raw, p) {
@@ -33,7 +42,7 @@ const sidebarV6 = (() => {
     const r = rows[v.density], {text, busy, ready} = inks(p), mix = n => `color-mix(in srgb, ${text} ${n}%, transparent)`;
     return {
       '--portal-sidebar-chat-row':r.chat+'rem', '--portal-sidebar-pin-row':r.pin+'rem', '--portal-sidebar-branch-row':r.branch+'rem',
-      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':r.head+'rem', '--rm-sb-project-row':r.project+'rem',
+      '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':(v.compactDevice ? DEVICE : r.head)+'rem', '--rm-sb-project-row':r.project+'rem',
       '--portal-sidebar-row-radius':v.radius+'px', '--portal-sidebar-chat-radius':v.radius+'px', '--portal-sidebar-chat-fill-gap':'2px',
       // Compact sans-serif heading on a shorter head.
       '--portal-sidebar-wordmark-size':'1.0625rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
@@ -56,7 +65,7 @@ const sidebarV6 = (() => {
       '--portal-sidebar-agent-rule':'transparent', '--portal-sidebar-agent-rule-open':'transparent',
       '--portal-sidebar-agent-shadow':'0 0 transparent', '--portal-sidebar-agent-texture-opacity':'0',
       // Type: the system sans (Inter where the system has it), 13px names (chats 400, projects 500), 12px labels and ages.
-      '--rm-sb-font':'Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      '--rm-sb-font':'var(--rm-ui-font, Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif)',
       '--rm-sb-text':'0.8125rem', '--rm-sb-small':'0.75rem',
       ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {}),
       // Sections: a wider project indent leaves room for a 1px guide under the folder icon.
@@ -94,12 +103,18 @@ const sidebarV6 = (() => {
       `${bar} .portal-project-chats {padding-inline-start: var(--rm-sb-indent)}`,
       // Ages and statuses at 400 (they inherit 500 from the page otherwise).
       `${bar} .portal-session-meta {font-weight: 400}`,
-      // Status: only colors and one dot. Busy recolors Hermes' spinner (working, stalled); Ready fills the empty mark Hermes draws
-      // for a settled chat (idle) and never a user-picked chat color. Unread, needs-input, background, delegating, draft and
-      // errors keep Hermes' own glyphs. Motion, the reduced-motion stop and each row's accessible name stay Hermes'.
+      // Status: only two colors. Busy recolors Hermes' spinner (working, stalled). Unread recolors the dot Hermes itself draws on a
+      // chat whose turn finished while it was not open: Hermes lights it, clears it when the chat is opened and keeps it across
+      // restarts; this rule only makes that dot green. A settled (idle) chat gets no mark from Readmorph (1.3.1 drew a green one
+      // there). Hermes uses the same unread state for "Mark as unread", and never lights it for the chat being watched.
+      // Needs-input, background, delegating, draft and errors keep Hermes' own glyphs, as do motion and each row's accessible name.
       ...(v.status ? [`${bar} .portal-indicator-spin {color: var(--rm-sb-busy)}`,
-        `${bar} .portal-row-mark[data-state="idle"]:empty::before {content: ""; inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--rm-sb-ready)}`] : []),
+        `${bar} .portal-row-mark[data-state="unread"] > .portal-indicator-dot--unread {background: var(--rm-sb-ready)}`] : []),
       ...(v.hideCounts ? [`${bar} .portal-project-count {${hidden}}`] : []),
+      // Filter summary ("Ordering: Created · Reset to defaults"): Hermes shows it only while the list is filtered or reordered. It is a
+      // summary, not the control: ordering and Reset are in Hermes' Filters menu, whose icon stays lit. Out of view it is still read
+      // (role=status) and its Reset button still takes keyboard focus, which brings the line back (measured live: 36px freed).
+      ...(v.hideFilterBar ? [`${bar} .portal-sidebar-filter-bar:not(:focus-within) {${hidden}}`] : []),
       // Working text: only a running chat's (working, stalled) and a folded project's running summary. The spinner stays, and so does
       // each row's accessible name ("…, Working"); subagent and background counts, needs-input, unread, error and ages are untouched.
       ...(v.hideWorking ? [`${bar} .portal-session-row:has(> .portal-row-mark:is([data-state="working"], [data-state="stalled"])) > .portal-session-meta {display: none}`,
@@ -142,5 +157,5 @@ const sidebarV6 = (() => {
         + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
     }).join('\n');
   }
-  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
+  return {densities, RADIUS, MAX_RADIUS, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons', 'sbHideFilterBar', 'sbCompactDevice'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();

@@ -11,21 +11,25 @@
 // @part addons/color-extras.js
 // @part addons/table-code.js
 // @part addons/graphite-colors.js
-// @part addons/unified-chat-reading.js
 // @part addons/unified-chat.js
 // @part addons/unified-geometry.js
 // @part addons/sidebar-v6.js
+// @part addons/unified-shell.js
 
 // @part model.js
 // @part theme-css.js
 // @part picker.js
 const codeFontFiles = {"Fira Code":/* @base64 fonts/FiraCode-Regular.woff2 */ null};
+// Two glyphs only (U+2588 full block, U+2591 light shade), drawn as a thin bar and a hairline track; made by scripts/make-meter-font.py.
+// Hermes writes its context meter as text in those two characters; a theme that names this family first on the status bar gets a
+// thin meter, and every other character falls through to the next font. Nothing uses it unless a theme rule names it.
+const meterFontFile = /* @base64 fonts/ReadmorphMeter.ttf */ null;
 // Static visual assets only: the reference script and its storage are never loaded.
 const v9CSS=/* @json-css panel.css */ null;
 // Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
 const hostPanelCSS=/* @template-css host-panel.css */ null;
 // V3 area sheets, after the old ones; their order is the cascade order.
-const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null+/* @json-css panel/css/reading-a11y.css */ null;
+const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null;
 // @part sample.js
 import { createElement as h, useEffect, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';
@@ -39,7 +43,6 @@ const nameOf = s => `okuma-temasi-${s}`;
 // @part panel/messages-colors.js
 // @part panel/messages-color-editor.js
 // @part panel/messages-layout.js
-// @part panel/messages-reading-a11y.js
 // @part panel/native-controls.js
 // @part panel/icons.js
 // @part panel/controls.js
@@ -48,7 +51,6 @@ const nameOf = s => `okuma-temasi-${s}`;
 // @part panel/contrast-view.js
 // @part panel/look-store.js
 // @part panel/unified-transfer.js
-// @part panel/unified-reading.js
 // @part panel/sidebar-tab.js
 // @part panel/unified-geometry.js
 export default {
@@ -57,7 +59,7 @@ export default {
     const storage=createAppearanceStorage(ctx.storage);
     const appearanceProtected=()=>storage.appearanceBlocked()||storage.appearanceStale();
     // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
-    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
+    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,KEYBINDS_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
     // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
     // Added here, not at module load, so cleanup can take it out and the next register adds it again.
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
@@ -69,7 +71,7 @@ export default {
     // Once only: the value returned is also an onDispose callback, and a late call must not touch the next register().
     let disposed=false;
     const cleanup=()=>{if(disposed)return;disposed=true;let failure;const run=f=>{try{f();}catch(e){failure??=e;}};
-      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat?.dispose());run(()=>stopFirst?.());run(()=>stopScale?.());
+      run(()=>globalThis.window?.removeEventListener('storage',storageChanged));run(()=>themeObserver?.disconnect());run(()=>unifiedChat?.dispose());run(()=>shell?.dispose());run(()=>stopFirst?.());run(()=>stopScale?.());
       for(const sheet of Object.values(ownSheets??{}))sheet.remove();for(const stop of detach??[])run(stop);
       if(shortRequest){clearTimeout(shortRequest.timer);shortRequest=null;}
       for(const face of faces)run(()=>globalThis.document?.fonts?.delete?.(face));
@@ -81,9 +83,15 @@ export default {
       // fromBase64 decodes natively (~0.1 ms vs ~3 ms for the per-character copy); same bytes, older engines take the fallback.
       try{const face=new FontFace(family,Uint8Array.fromBase64?.(file)??Uint8Array.from(atob(file),c=>c.charCodeAt(0)));document.fonts.add(face);faces.push(face);}catch{}
     }
+    if(typeof FontFace==='function'&&globalThis.document?.fonts){
+      try{const face=new FontFace('Readmorph Meter',Uint8Array.fromBase64?.(meterFontFile)??Uint8Array.from(atob(meterFontFile),c=>c.charCodeAt(0)),{unicodeRange:'U+2588, U+2591'});document.fonts.add(face);faces.push(face);}catch{}
+    }
     const settings = host.settings;
     const lookStore=createLookStore(ctx,appearanceProtected);
     var unifiedChat=createUnifiedChat(host,ctx);
+    // Unified sidebar and Compact Overview (addons/unified-shell.js). The slot name is Hermes' documented sidebar.profileGroup.header.
+    var shell=unifiedShell.create({ctx,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
+      areas:{groupHeader:'sidebar.profileGroup.header',keybinds:typeof KEYBINDS_AREA==='string'?KEYBINDS_AREA:null,palette:typeof PALETTE_AREA==='string'?PALETTE_AREA:null}});
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.

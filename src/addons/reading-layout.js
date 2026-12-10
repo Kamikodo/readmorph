@@ -65,7 +65,7 @@ const proseHeadings = `${prose} :is(h1, h2, h3, h4, h5, h6)${outsideOf(structure
 const headingScale = [1.5, 1.3, 1.15, 1], h1to4 = ':is(h1, h2, h3, h4)';
 
 /** The caller supplies the scope surrounding the chat surface. typeOnly may be {lineWidth,paragraph} to opt those rules in. */
-function css(scope, value, typeOnly=false) {
+function css(scope, value, typeOnly=false, type={}) {
   if (typeof scope !== 'string' || !scope.trim()) throw new TypeError('A theme or preview scope is required.');
   const { bodyPx, lineHeight, lineWidthCh, paragraphEm, textAlign, bodyFont, codeFont, spacing, codeSize, ligatures } = normalize(value);
   const chat = `:is(${scope}) [data-chat-surface]`;
@@ -73,15 +73,16 @@ function css(scope, value, typeOnly=false) {
   const textSize = bodyPx ? 'var(--okuma-duzeni-body-size)' : 'var(--conversation-text-font-size, 13px)';
   // One heading scale (h1 1.5, h2 1.3, h3 1.15, h4 1 × the prose size) and a top gap in em, so both follow Size.
   // Hermes' own themes without a saved size keep Hermes' headings.
-  const headings = (bodyPx || !typeOnly) && [...headingScale.map((k, i) =>
-    `${chat} ${prose} h${i + 1}${outsideOf(structures)} { font-size: calc(${textSize} * ${k}); }`),
+  // A family may bring its own scale and weights (type: {headingScale, weight, strong}); without one, nothing below changes.
+  const headings = (bodyPx || !typeOnly) && [...(type.headingScale || headingScale).map((k, i) =>
+    `${chat} ${prose} h${i + 1}${outsideOf(structures)} { font-size: calc(${textSize} * ${k});${type.strong ? ` font-weight: ${type.strong}; line-height: 1.3;` : ''} }`),
     `${chat} ${prose} ${h1to4}${outsideOf(structures)} { margin-block: 0 0.35em; }`,
     // The first line of a reply stays flush; a heading right under another one keeps only a small gap.
     `${chat} ${prose} :not(${h1to4}) + ${h1to4}${outsideOf(structures)} { margin-top: 1.4em; }`].join('\n');
 
   // An absent declaration leaves the host cascade (including heading and code sizes) intact.
   const body = [bodyPx && `--okuma-duzeni-body-size: calc(${bodyPx}px * var(--chat-text-scale, 1)); font-size: var(--okuma-duzeni-body-size);`,
-    bodyStack(bodyFont) && `font-family: ${bodyStack(bodyFont)};`, lineHeight && `line-height: ${lineHeight};`,
+    bodyStack(bodyFont) && `font-family: ${bodyStack(bodyFont)};`, lineHeight && `line-height: ${lineHeight};`, type.weight && `font-weight: ${type.weight};`, type.strong && `--rt-strong-weight: ${type.strong};`,
     !typeOnly && `text-align: ${textAlign};`,
     // Wide: the WCAG 1.4.12 text spacing values.
     spacing === 'wide' && 'letter-spacing: 0.12em; word-spacing: 0.16em;'].filter(Boolean).join(' ');

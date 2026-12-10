@@ -95,7 +95,7 @@ function layer(scope, colors) {
   return `@layer okuma-yazi-renkleri {
 ${s} :is(${headings}):not(pre *),
 ${s} li:not(pre *)::marker { color: ${colors.heading} !important; }
-${s} :is(${bold}):not(pre *) { color: ${colors.label} !important; font-weight: 700 !important; }
+${s} :is(${bold}):not(pre *) { color: ${colors.label} !important; font-weight: var(--rt-strong-weight, 700) !important; }
 ${s} code:not(pre *) { color: ${colors.inlineCode} !important; }
 ${s} a:any-link:not(pre *),
 ${s} a:any-link :is(${headings}, ${bold}, code):not(pre *) { color: ${colors.link} !important; text-decoration: underline !important; }

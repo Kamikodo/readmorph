@@ -8,11 +8,11 @@ function fixture(extra={}){
   return vm.createContext(Object.assign(env,{code:source('native-controls')+'\n'+source('icons')+'\n'+source('controls')+(fs.existsSync(shell)?'\n'+source('native-shell'):'')}));
 }
 const run=(env,expr)=>vm.runInContext(env.code+'\n'+expr,env);
-test('seven direct categories use roving focus including the last tab',()=>{
- const env=fixture(),names=run(env,'tabNames');A.deepEqual(Array.from(names),['Themes','Typography','Colors','Layout','Sidebar','Reading','Accessibility']);
+test('five direct categories use roving focus including the last tab',()=>{
+ const env=fixture(),names=run(env,'tabNames');A.deepEqual(Array.from(names),['Themes','Typography','Colors','Layout','Sidebar']);
  const selected=[],focused=[],tabs=vm.runInContext('nativeTabs("Themes",pick)',Object.assign(env,{pick:t=>selected.push(t)}));
  for(const key of ['ArrowLeft','End','Home','ArrowRight'])tabs.props.onKeyDown({key,preventDefault(){},currentTarget:{dataset:{},children:names.map(n=>({focus:()=>focused.push(n)}))}});
- A.deepEqual(selected,['Accessibility','Accessibility','Themes','Typography']);A.deepEqual(focused,selected);
+ A.deepEqual(selected,['Sidebar','Sidebar','Themes','Typography']);A.deepEqual(focused,selected);
 });
 test('search opens the closed groups outside-in, including a group result, then focuses the target',()=>{
  const log=[],detail=(name,parent)=>{const d={open:false,parentElement:{closest:()=>parent},querySelector:()=>({click(){d.open=true;log.push(name)}})};return d};
@@ -54,24 +54,20 @@ test('NativeSettingsSearch uses the panel language for labels, queries and trans
 test('native category routes keep old settings and mount the feature views',()=>{
  // V8.2: Layout has one owner; the route hands the shared kit to layoutView and adds no sibling view.
  const part=()=>'', fn=n=>()=>n, kit={}, api={tab:'Themes',ui:kit,themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:ui=>{A.equal(ui,kit);return 'unified layout'}};
- const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part,unifiedReadingControls:part});run(env,'0');
+ const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part});run(env,'0');
  for(const [tab,label] of [['Themes','legacy themes'],['Typography','font and scale'],['Colors','picker roles'],['Layout','unified layout']]){env.tab=tab;const view=vm.runInContext('nativePane(api,tab)',env);A.ok([view].flat(Infinity).some(v=>v===label));if(tab==='Themes'||tab==='Colors')A.ok(view.some(v=>v?.tag===part));if(tab==='Layout')A.equal(view,label);}
- for(const tab of ['Reading','Accessibility']){env.tab=tab;const v=vm.runInContext('nativePane(api,tab)',env);A.equal(v.props.tab,tab);}
+ // A category that no longer exists (a stale route) draws nothing.
+ for(const tab of ['Reading','Accessibility']){env.tab=tab;A.equal(vm.runInContext('nativePane(api,tab)',env),null);}
 });
 test('modal uses the native focus boundary, Escape dismisses and close restores the opener',()=>{
  const log=[],node={showModal:()=>log.push('modal'),close:()=>log.push('close')},trigger={isConnected:true,focus:()=>log.push('return')};let cleanup;
  const env=fixture({trigger,useState:()=>[node,()=>{}],useEffect:fn=>{cleanup=fn()},dismiss:()=>log.push('dismiss')});
  const dialog=run(env,'NativeDialog({title:"Search settings",trigger,onDismiss:dismiss})');A.equal(dialog.tag,'dialog');A.equal(dialog.props['aria-modal'],true);dialog.props.onCancel({preventDefault(){}});cleanup();A.deepEqual(log,['modal','dismiss','close','return']);
 });
-test('preview reading adapter never reads the host and disposes its one sample binding',()=>{
- const chat={isConnected:true},root={isConnected:true,querySelector:s=>s===':scope > .rt-chat'?chat:null},calls=[];
- const env=fixture({root,createUnifiedReading:(r,p,o)=>{A.equal(r,root);A.equal(o.rows()[0].el,chat);A.equal(o.busy(),false);calls.push(p);return {dispose:()=>calls.push('disposed')}}});
- run(env,'bindSampleReading(root,{}); bindSampleReading(root,{radius:12}); bindSampleReading(root,{focus:true})()');A.equal(calls.length,2);A.equal(calls[0].focus,true);A.equal(calls[1],'disposed');
-});
 // Exercise the registered Page, not a copy of its inspector. Expand source fragments only in this VM.
-test('registered Page opens actual TR controls, retains 175%, dispatches geometry/reading edits, and keeps its signature',()=>{
+test('registered Page opens actual TR controls, retains 175%, dispatches geometry edits, and keeps its signature',()=>{
  const read=f=>fs.readFileSync(path.join(__dirname,'../src',f),'utf8');let entry=read('entry.mjs');
- const helpers=['addons/unified-geometry.js','addons/unified-chat-reading.js','addons/unified-chat.js','panel/unified-reading.js','panel/unified-geometry.js','panel/unified-transfer.js','panel/unified-compare.js','panel/native-shell.js'];
+ const helpers=['addons/unified-geometry.js','addons/unified-chat.js','panel/unified-geometry.js','panel/unified-transfer.js','panel/unified-compare.js','panel/native-shell.js'];
  const extra=helpers.filter(f=>!entry.includes('// @part '+f+'\n')).map(read).join('\n');
  entry=entry.replace(/^\/\/ @part (.+)$/gm,(_,f)=>read(f)+(f==='panel/controls.js'?'\n'+extra:'')).replace(/^import .*$/gm,'').replace('export default {','globalThis.plugin={');
  let cursor=0,page;const state=[],noop=()=>{},env={h,navigator:{language:'tr'},host:{settings:{get:()=>175,set:noop,subscribe:()=>noop}},THEMES_AREA:'themes',useTheme:()=>({themeName:'host',mode:'light',resolvedMode:'light',availableThemes:[]}),useState:init=>{const i=cursor++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v}]},useEffect:noop};
@@ -83,9 +79,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  let tree=render();A.equal(tree.props.dir,'ltr');A.ok(text(tree).includes('Özgün Hermes'));tree=tab('Tipografi');A.equal(walk(tree).find(n=>n.props['aria-label']==='Metin boyutu değeri').props.defaultValue,175);
  tree=tab('Renkler');A.equal(walk(tree).filter(n=>n.props['data-role']).length,15);
  tree=tab('Düzen');const geom=walk(tree).find(n=>n.tag?.name==='unifiedLayoutControls');let view=geom.tag(geom.props);walk(view).find(n=>n.props['aria-label']==='İç boşluk').props.onChange({target:{value:'21'}});
- tree=tab('Okuma');let part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');view=part.tag(part.props);
- const focus=walk(view).find(n=>n.props['aria-label']==='Paragraf odağı');A.equal(focus.props.type,'checkbox');A.equal(focus.props.checked,false);focus.props.onChange({target:{checked:true}});
- tree=tab('Erişilebilirlik');part=walk(tree).find(n=>n.tag?.name==='NativeReadingPane');A.equal(part.props.draft.unified.inner,21);A.equal(part.props.draft.unified.focus,true);A.ok(text(part.tag(part.props)).includes('Sistem renkleri'));
+ tree=tab('Kenar çubuğu');A.equal(walk(tree).some(n=>n.props.role==='tab'&&['Okuma','Erişilebilirlik'].includes(n.props['aria-label'])),false);A.equal(walk(tree).filter(n=>n.props.role==='tab').length,5);
  const foot=walk(tree).find(n=>n.tag==='footer'),head=walk(tree).find(n=>n.tag==='header');A.ok(text(head).includes('Designed by Kamikodo'));A.ok(!text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();
  const launcher=()=>{const comp=walk(render()).find(n=>n.tag?.name==='unifiedCompareView');return comp.tag(comp.props)};

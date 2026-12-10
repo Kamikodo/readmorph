@@ -139,7 +139,7 @@
           if(reason)return; // A valid named draft can be kept even when the host cannot display it.
           if(layoutDirty)store('duzen',layoutDraft);
           if(!changeTheme){if(layoutDirty)showLayout();return;}
-          function showLayout(){const before=appliedLayout;step('duzen',()=>{appliedLayout=layoutDraft;displayLayout();},()=>{appliedLayout=before;displayLayout();});}
+          function showLayout(){const before=appliedLayout;const next=layoutDraft;step('duzen',()=>{appliedLayout=next;displayLayout();restartHelpers(before,next);},()=>{appliedLayout=before;displayLayout();restartHelpers(next,before);});}
           if(current){const switching=curr.theme!==target.theme;goal={...(switching?target:curr),scale:percent};
             const beforeScale=appearanceOK(ledger?.before)&&curr.scale===ledger.last?.scale?ledger.before.scale:curr.scale;
             if(switching||editedScale!==null){if(beforeScale!==percent)store('geri',{before:{...goal,scale:beforeScale},last:goal});else if(ledger)store('geri',undefined);}

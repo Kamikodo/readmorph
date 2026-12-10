@@ -3,7 +3,7 @@ const button = (label,onClick,disabled=false,className,variant) => variant?sdkBu
 const backButton=close=>h('button',{type:'button',className:'rt-back','aria-label':uiText('Back to settings'),onClick:close},icon(18,'m15 6-6 6 6 6'));
 const validOpacity=s=>s!==null&&s!==''&&Number.isFinite(+s)&&+s>=0&&+s<=100;
 const themeTiles=themeNames.map(n=>[n,themeLabel(n)]);
-const tabNames=['Themes','Typography','Colors','Layout','Sidebar','Reading','Accessibility'];
+const tabNames=['Themes','Typography','Colors','Layout','Sidebar'];
 const paletteKey=d=>stableJSON([d.light,d.dark]);
 const colorRoles=[['bg','Background'],['surface','Card'],['text','Body text'],['muted','Secondary'],['heading','Headings'],['label','Bold'],['link','Links'],['inlineCode','Inline code'],['accent','Accent']];
 const extraRoles=[['highlight','Highlight'],['selection','Selection'],['error','Errors']];

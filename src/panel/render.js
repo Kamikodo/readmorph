@@ -6,6 +6,9 @@
       // Another tab hides the color page, so it closes instead of waiting for an Escape the user cannot see act. An open name field and its selection wait on Themes.
       const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
       const [root,setRoot]=useState(null),[search,setSearch]=useState(null),[destination,setDestination]=useState(null);
+      // Tab labels hide at 620px (host-panel.css); only then do the tabs need tooltips. Follows the panel as it is resized.
+      const [iconTabs,setIconTabs]=useState(false);
+      useEffect(()=>{if(!root)return;const fit=()=>setIconTabs(root.clientWidth<=620);fit();if(typeof ResizeObserver!=='function')return;const watch=new ResizeObserver(fit);watch.observe(root);return ()=>watch.disconnect();},[root]);
       useEffect(()=>{
         if(!destination||!root)return;
         const {node,label,tab}=destination;
@@ -46,6 +49,6 @@
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
         // Categories run across the whole panel; preview and settings scroll on their own below them.
-        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab),h('main',{className:'work rt-work'},preview,inspector),
+        h('style',{},v9CSS+hostPanelCSS+v3CSS),header,nativeTabs(tab,goTab,iconTabs),h('main',{className:'work rt-work'},preview,inspector),
 
         search&&root&&h(NativeDialog,{title:'Search settings',initialFocus:'input',trigger:search,onDismiss:()=>setSearch(null)},h(NativeSettingsSearch,{root,extra:[...tabNames.flatMap(n=>{const r=categoryReset(api,n);return r&&!r.disabled?[{tab:n,label:uiText(r.label)}]:[];}),...(fallback?[]:['Appearance mode','System','Light','Dark'].map(l=>({tab:'Themes',label:uiText(l)})))],pick:(n,label,node)=>{setSearch(null);goTab(n);setDestination({tab:n,label,node});}})));

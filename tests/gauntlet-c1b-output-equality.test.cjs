@@ -49,6 +49,16 @@ function withoutRedesignRules(html){
   return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length,actions:actions.length};
 }
 
+// The 1.3.1 local build moves the time/action row up under the user's bubble: the row's own margin is 1px (was 9px) and the bubble
+// takes no bottom margin. Both are plain declaration changes on two rules that already existed; they are put back to the base's text
+// only after proving each is present, so any other difference still fails.
+function withoutBubbleGap(html,k){
+  const row=/(margin-inline-start: auto !important;\n\s*margin-top: )0\.0625rem( !important;\n\s*justify-content: flex-end !important;)/g;
+  const bubble=/(> \.composer-human-message\s*\{\s*padding-right: 0\.875rem !important;) margin-block-end: 0 !important;/g;
+  A.ok((html.match(row)||[]).length>=1,`${k}: the row margin is 1px`);A.ok((html.match(bubble)||[]).length>=1,`${k}: the bubble has no bottom margin`);
+  return html.replace(row,'$10.5625rem$2').replace(bubble,'$1');
+}
+
 async function snapshots(browser,A0,bundle,chat){
   const A1={...A0,files:{...A0.files,'/plugin.js':bundle}},pg=await lib.openPage(browser,A1),out={};
   const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(()=>document.documentElement.outerHTML);};
@@ -78,7 +88,7 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(after[k]);
       A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
       A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
-      const b=withoutLayerMove(rb.html),n=withoutLayerMove(rn.html);
+      const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(rn.html,k));
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
       if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
     }

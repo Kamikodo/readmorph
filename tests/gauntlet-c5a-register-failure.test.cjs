@@ -14,7 +14,7 @@ for(const [fail,where] of [['settings','after the font'],['register','after the 
     const {w,d,p}=fontPage(),{plugin}=load(w),clean=html(d);
     const m=mount({w,d,p},{plugin,initial:INITIAL,fail});
     A.match(String(m.error),/injected/);A.ok(m.disposers.length>0,'cleanup was bound before the failure');
-    A.ok(d.fonts.size===1,'the font was added before the failure');
+    A.ok(d.fonts.size===2,'the code font and the meter font were added before the failure');
     if(fail!=='settings')A.ok(sheets(d).length>0,'style sheets were live');
     for(const f of m.disposers)try{f();}catch{}// as the host: a throwing disposer does not stop the rest
     await p.run();await settle();
@@ -23,7 +23,7 @@ for(const [fail,where] of [['settings','after the font'],['register','after the 
     const again=mount({w,d,p},{plugin,initial:INITIAL});await p.run();
     // The same resources as a first register() on a fresh page: nothing doubled.
     const fresh=fontPage(),first=mount(fresh,{plugin:load(fresh.w).plugin,initial:INITIAL});await fresh.p.run();
-    A.equal(d.fonts.size,1);A.deepEqual(sheets(d),sheets(fresh.d));A.deepEqual(p.counts(),fresh.p.counts());first.cleanup();
+    A.equal(d.fonts.size,2);A.deepEqual(sheets(d),sheets(fresh.d));A.deepEqual(p.counts(),fresh.p.counts());first.cleanup();
     again.cleanup();await p.run();await settle();
     A.equal(d.fonts.size,0);A.deepEqual(sheets(d),[]);A.deepEqual(p.counts(),p.zero);
   });

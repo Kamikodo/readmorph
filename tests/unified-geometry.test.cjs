@@ -99,3 +99,12 @@ test('Chromium: both scoped roots paint, scroll, keep other surfaces untouched a
   assert.equal(m.wide,'40px');assert.deepEqual(m.hover,['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);assert.deepEqual(m.resting,m.hover);
   assert.equal(m.scrolling,'rgba(17, 34, 51, 0.6)');assert.equal(m.idle,m.hover[0]);assert.deepEqual(m.restored,m.original);assert.equal(m.unknown,0);assert.equal(m.clean,true);
 });
+
+test('Rounded messages: the bubble has no bottom margin, so outer spacing cannot push the action row away from it', () => {
+  const layout = source('addons/layout.js');
+  // The row keeps its own 1px (its content sits 8 to 9px lower inside it); the bubble's margin (outer spacing, not !important) is
+  // cancelled on the same rule that already targets it.
+  assert.match(layout, /rule\(\[ROW\], `position: static !important;[^`]*margin-top: 0\.0625rem !important;/);
+  assert.match(layout, /rule\(\["\[data-slot='aui_user-bubble-actions'\] \[data-context-menu-skip\] > \.composer-human-message"\], '[^']*margin-block-end: 0 !important;'\)/);
+  assert.doesNotMatch(engine().css('chat', {outer: 20}), /!important/);
+});

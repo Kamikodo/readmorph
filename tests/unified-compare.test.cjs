@@ -12,14 +12,16 @@ function subject(hooks={}) {
   assert.ok(fs.existsSync(path.join(__dirname,'../src',module)), 'compare and contrast module exists');
   return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module,'panel/contrast-view.js'].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, UnifiedPaper, unifiedGeometry, unifiedContrastView};')(h,hooks.state,hooks.effect);
 }
-test('minimum measured text pair opens its own editor; invalid and system colors report no ratio', () => {
+test('minimum measured text pair opens its own editor; invalid colors and forced colors report no ratio', () => {
   const {preset, unifiedContrastView} = subject(); const draft = preset('Beacon',100,'light');
   // Actual mixed background is not the white seed.
   draft.light.textRoles.link='#FEFEFE'; let edited, focused;
   const view = () => unifiedContrastView({h,draft,side:'light',openColor:k=>edited=k,refocus:s=>focused=s});
   const tree=view(); assert.match(text(tree),/1\.00:1/); assert.match(text(tree),/Links.*Background/);
   nodes(tree).find(n=>n.type==='button').props.onClick(); assert.equal(edited,'link'); assert.ok(focused);
-  draft.unified={systemColors:true}; assert.doesNotMatch(text(view()),/\d:\d/);
+  globalThis.matchMedia=()=>({matches:true}); try { assert.doesNotMatch(text(view()),/\d:\d/); } finally { delete globalThis.matchMedia; }
+  // The switch an older Readmorph stored no longer changes the answer.
+  draft.unified={systemColors:true}; assert.match(text(view()),/1\.00:1/);
   draft.unified={}; draft.light.text='invalid'; assert.doesNotMatch(text(view()),/\d:\d/);
 });
 

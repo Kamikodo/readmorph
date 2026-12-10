@@ -58,7 +58,7 @@
       sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
       if(!old)ownSheets[defaultWidthId]=doc.head.appendChild(sheet);
     }
-    let currentType=appearanceProtected()?null:storage.get('current-type',null);
+    let currentType=appearanceProtected()?null:withoutRetiredUnified(storage.get('current-type',null));
     if (currentType) displayType(currentType);
     displayDefaultWidth();
 
@@ -67,6 +67,7 @@
     function syncUnified(theme=themeRoot?.dataset?.hermesTheme){
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
+      shell.apply(active?.unified??{});
     }
     var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
     themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
@@ -110,8 +111,11 @@
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
     displayLayout();
-    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
+    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     var detach=readingOn?attachAll():[];
+    // The page helpers read the Layout switches below; a save that changes one of them starts the helpers afresh.
+    const scanKeys=['smallImages','roundedRoomy','messageBubble','tableCopy','wideTables'];
+    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;for(const stop of detach.splice(0))stop();detach=attachAll();}
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
     function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.

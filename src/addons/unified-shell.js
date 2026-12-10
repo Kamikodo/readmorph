@@ -1,0 +1,164 @@
+// @part at module scope, after addons/sidebar-v6.js (it reuses that part's icon outlines).
+// Unified sidebar and Compact Overview: two opt-in layout options for the Redesigned interface, both off unless stored true and
+// neither tied to a color theme. Everything here is Hermes' own interface, moved or resized by CSS in one style sheet this plugin
+// adds and removes; nothing in Hermes is queried, observed, re-parented or rewritten.
+//
+// Unified sidebar. Hermes' navigation rail leaves the layout and becomes a drawer over the left edge: it opens when the pointer
+// reaches that edge, when keyboard focus enters it, or from Readmorph's own button, shortcut and palette command. The rail stays
+// mounted, so its notification tray, update row, Settings menu, alert dots, other plugins' pages and the status bar's data source
+// all keep working. Its foot (notifications, update, Settings) stays on screen at the bottom of the chat list as labelled rows.
+// Where it applies: only while the chat list is docked at the left (Hermes' own data-sessions-docked root attribute) in a window
+// at least 1024px wide. On a page, with the list hidden, in a narrow window or in the Classic interface, Hermes' own layout shows.
+// No rule tests the whole document with :has(): the two :has() here start at the rail, so only changes inside the rail re-test them.
+//
+// Host names this depends on (Hermes 1.0.0).
+// Documented in the SDK guide: the sidebar.profileGroup.header slot, ctx.runAction and its action ids, the keybind and palette areas.
+// Everything else is Hermes' own markup and tokens, named nowhere in the guide. Each may stop matching in a later Hermes, and then
+// Hermes' own look shows for that part:
+//   data-slot values: global-nav, rail-alert (the guide names data-slot as its hook convention, not these two values);
+//   attributes: data-shell, data-sessions-docked, data-route-covered and data-global-nav-collapsed on the root, data-collapsed on the rail;
+//   element: the rail is recognised from script only as a <nav> that this sheet has made position: fixed;
+//   tokens: --portal-sidebar-panel-background, --portal-sidebar-gutter, --portal-sidebar-agent-inset, --portal-sidebar-chat-row, --portal-rail-width, --portal-rail-popover-offset, --portal-space-tight, --portal-surface-canvas, --portal-sidebar-head-top,
+//     --window-native-top, --portal-status-attention, --portal-sidebar-hover, --portal-focus-ring-color, --portal-font-body,
+//     --portal-border-subtle, --portal-sidebar-chat-start, --portal-sidebar-chat-title, --portal-sidebar-chat-end, and the rail's own
+//     --nav-p, --nav-glyph-size, --nav-label-opacity, --nav-label-x, --nav-count-opacity, --nav-unread-opacity, --nav-row-radius;
+//   classes: .portal-rail, .portal-rail-foot, .portal-rail-group, .portal-nav-row-label, .portal-nav-resize-handle, .portal-sidebar,
+//     .portal-overview-inner, .portal-overview-agent, .portal-overview-orb, .portal-overview-name, .portal-overview-status.
+const unifiedShell = (() => {
+  const keys = ['uiUnified', 'uiOverview'];
+  const normalize = raw => ({unified: raw?.uiUnified === true, overview: raw?.uiOverview === true});
+  // data-rm-native is this plugin's own attribute: the palette command sets it to show Hermes' layout without changing the setting.
+  const gate = ':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])';
+  const shellCSS = ['@media (min-width: 64rem) {',
+    // 1. The rail's column closes. Hermes derives its rail popovers' offset from that width; it keeps the small gap Hermes uses beside the rail.
+    `${gate} {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}`,
+    // 2. The rail as a drawer: out of the layout, 6px of it at the window edge to open it by pointer; open on hover, on keyboard
+    //    focus inside it, or while Readmorph's data-rm-drawer attribute is set. Its foot stays at the bottom of the chat list.
+    `${gate} [data-slot="global-nav"].portal-rail {position: fixed; inset-block: 0; inset-inline-start: -4.625rem; z-index: 40; inline-size: 5rem !important; min-inline-size: 5rem; --portal-rail-width: 5rem; background: transparent; transition: inset-inline-start 140ms ease;`
+      // Hermes writes the rail's width inline (80px folded, 200 to 240px opened out), so the drawer's width is set here against it;
+      // the rail's own rows size themselves from --portal-rail-width, which is 0 on the root, so the rail gets its real width back.
+      + ' &[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.125rem; --portal-rail-width: 12.5rem}'
+      + ' & > :not(.portal-rail-foot) {opacity: 0}'
+      + ' & > .portal-nav-resize-handle {pointer-events: none}'
+      + ' &:is(:hover, :focus-within):not(:has(.portal-rail-foot:is(:hover, :focus-within))), :root[data-rm-drawer] & {inset-inline-start: 0; background: var(--portal-surface-canvas, Canvas); box-shadow: 0.5rem 0 1.75rem rgb(0 0 0 / 0.28); transition-delay: 120ms;'
+      + ' & > :not(.portal-rail-foot) {opacity: 1} & > .portal-nav-resize-handle {pointer-events: auto}}'
+      + ' :root[data-rm-drawer] & {transition-delay: 0s}'
+      // The foot starts where the chat list's rows start (the list's own gutter and agent inset, which differ between themes), is as
+      // wide as those rows at the chat list's smallest width (17.5rem), and has the chat list's ground, so a
+      // third or fourth row (update, sign-in) covers the list's end cleanly instead of showing through.
+      // The foot as labelled rows, drawn by Hermes the way it draws its opened-out rail (32px rows, 16px icons, labels): the rail's
+      // own --nav-* values are set on the foot, so the result is the same whether the person keeps the rail folded or opened out.
+      + ' & .portal-rail-foot {position: fixed; --rm-foot-inset: calc(var(--portal-sidebar-gutter, 0.75rem) + var(--portal-sidebar-agent-inset, 0.25rem)); inset-inline-start: calc(var(--rm-foot-inset) + 1px); inset-block-end: 3rem; inline-size: calc(17.5rem - 2 * var(--rm-foot-inset) + 6px); z-index: 1; padding-block-start: 0.375rem; background: var(--portal-sidebar-panel-background, var(--portal-surface-canvas, Canvas)); border-block-start: 1px solid var(--portal-border-subtle, color-mix(in srgb, currentColor 12%, transparent));'
+      + ' --nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; --nav-label-x: 0px; --nav-count-opacity: 1; --nav-unread-opacity: 0; --nav-row-radius: 6px}'
+      + ' & .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}}',
+    // 3. The chat list: its heading clears the window buttons that sat over the rail, and its end leaves room for the foot's two rows.
+    `${gate} .portal-sidebar {--portal-sidebar-head-top: max(1rem, var(--window-native-top, 0px)); padding-block-end: 5.5rem}`,
+    // 4. A mark at the window's edge while a destination in the closed drawer carries Hermes' alert dot. It starts at the rail,
+    //    not at the document, and goes while the drawer is open (the dots themselves show then).
+    `${gate}:not([data-rm-drawer]) [data-slot="global-nav"].portal-rail:has(.portal-rail-group:not(.portal-rail-foot) [data-slot="rail-alert"]):not(:hover, :focus-within)::after {content: ""; position: fixed; inset-inline-start: 0; inset-block-start: calc(50% - 0.75rem); inline-size: 3px; block-size: 1.5rem; border-start-end-radius: 2px; border-end-end-radius: 2px; background: var(--portal-status-attention, currentColor)}`,
+    '@media (prefers-reduced-motion: reduce) {' + `${gate} [data-slot="global-nav"].portal-rail {transition: none}` + '}',
+    '}',
+    // Readmorph's own navigation list (drawn in Hermes' sidebar.profileGroup.header slot): one destination per row, icon and label.
+    // The slot is inset to the chat titles' column; the list reaches back out to the chat rows' edges, so its rows are as wide as they are.
+    '.rm-nav {display: flex; flex-direction: column; gap: 2px; margin-inline: calc(-1 * var(--portal-sidebar-chat-title, 0px)) calc(-1 * var(--portal-sidebar-chat-end, 0px)); padding-block: 0.5rem 0.375rem}',
+    '.rm-nav-b {display: flex; align-items: center; gap: 0.625rem; inline-size: 100%; min-block-size: max(2rem, var(--portal-sidebar-chat-row, 2rem)); padding: 0 0.5rem; border: 0; border-radius: 6px; background: none; color: inherit; font: 400 0.8125rem/1.2 var(--portal-font-body, system-ui, sans-serif); letter-spacing: 0; text-align: start; cursor: pointer}',
+    '.rm-nav-b:hover {background: var(--portal-sidebar-hover, color-mix(in srgb, currentColor 8%, transparent))}',
+    '.rm-nav-b:focus-visible {outline: 2px solid var(--portal-focus-ring-color, Highlight); outline-offset: -2px}',
+    '.rm-nav-b svg {inline-size: 1rem; block-size: 1rem; flex: none}',
+    '.rm-nav-b span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
+    '@media (forced-colors: active) {.rm-nav-b {color: ButtonText} .rm-nav-b:hover {outline: 1px solid Highlight; outline-offset: -1px} .rm-nav-b:focus-visible {outline-color: Highlight}}'
+  ].join('\n');
+  // Compact Overview: the right panel's agent header as one row (32px avatar, 15px name, status under the name), top aligned.
+  const ov = ':root[data-shell="portal"] .portal-overview-agent:has(> .portal-overview-orb)';
+  const overviewCSS = [
+    ':root[data-shell="portal"] .portal-overview-inner:has(> .portal-overview-agent > .portal-overview-orb) {margin-block: 0 auto; gap: 1rem}',
+    `${ov} {display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: 0.625rem; row-gap: 0.125rem; align-items: center; text-align: start}`,
+    `${ov} > .portal-overview-orb {grid-row: 1 / span 2; inline-size: 2rem; block-size: 2rem; box-shadow: none}`,
+    `${ov} > .portal-overview-orb > * {inline-size: 100% !important; block-size: 100% !important}`,
+    `${ov} > .portal-overview-name {font-family: var(--portal-font-body); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; letter-spacing: 0}`,
+    `${ov} > .portal-overview-status {margin: 0; justify-self: start}`
+  ].join('\n');
+  const css = raw => { const v = normalize(raw); return [v.unified ? shellCSS : '', v.overview ? overviewCSS : ''].filter(Boolean).join('\n'); };
+  // Rows of Readmorph's navigation list: each runs one of Hermes' documented app actions; the last opens the drawer with the rest
+  // (other plugins' pages, Connections). Hermes has no action that opens the chat list itself or its Connections page (nav.messaging
+  // opens another page), so neither has a row, and search is the icon in the list's own head. A row whose action this Hermes does not list (ctx.listActions) is left out, not faked.
+  const set = sidebarV6.navIconSet;
+  const items = [
+    // Agents: the page behind the rail's robot button (Hermes' PROFILES_ROUTE), which nav.profiles opens.
+    {id: 'agents', en: 'Agents', tr: 'Ajanlar', action: 'nav.profiles', paths: set['portal-rail-robot']},
+    {id: 'market', en: 'Hermes Market', tr: 'Hermes Market', action: 'nav.capabilities', paths: set['codicon-plug']},
+    {id: 'library', en: 'Library', tr: 'Kitaplık', action: 'nav.artifacts', paths: set['codicon-files']},
+    {id: 'routines', en: 'Routines', tr: 'Rutinler', action: 'nav.cron', paths: set['codicon-clock']},
+    {id: 'drawer', en: 'More', tr: 'Diğer', paths: ['M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z', 'M9 4v16']}
+  ];
+  // The live part: the style sheet, the navigation row, the shortcut and the palette commands. apply(raw) is called with the
+  // committed settings whenever they or the theme change; dispose() leaves nothing behind.
+  function create({ctx, h, hooks, sheetId, areas, tr}) {
+    const doc = globalThis.document, root = doc?.documentElement, T = (en, t) => (tr() ? t : en);
+    let sheet = null, stops = [], listening = false, shown = '';
+    const watchers = new Set(), mounted = [];
+    const supported = () => !!root && typeof ctx.runAction === 'function' && typeof ctx.register === 'function';
+    const drawerOpen = () => !!root?.hasAttribute('data-rm-drawer');
+    const setDrawer = open => { if (!root) return; if (open) root.setAttribute('data-rm-drawer', ''); else root.removeAttribute('data-rm-drawer'); for (const tell of watchers) tell(); };
+    // The drawer's width as the sheet sets it (80px, or 200px while Hermes' rail is opened out), measured from the side it is on.
+    const inDrawer = e => { const wide = root.getAttribute('data-global-nav-collapsed') === 'false' ? 200 : 80, rtl = doc.dir === 'rtl' || root.getAttribute('dir') === 'rtl';
+      return (rtl ? (globalThis.innerWidth ?? 0) - e.clientX : e.clientX) <= wide; };
+    // Close on Escape, on a press outside the drawer, and after a button or link inside it was used: Hermes' router gives no event
+    // to listen for, and picking a destination is what the drawer is for.
+    // The sheet also keeps the drawer open while focus is inside the rail, and a mouse click leaves focus on the button it hit.
+    // So after a pointer pick, and on Escape, focus is taken off a control that sits in the rail; a keyboard pick
+    // (Enter or Space: a click with detail 0) keeps its focus, and the drawer with it, until the person moves on.
+    // The rail, told from the chat list by what this sheet did to it: a <nav> that is position: fixed. No Hermes name is asked for.
+    const railOf = el => { const nav = el?.closest?.('nav'); return nav && doc.defaultView?.getComputedStyle?.(nav).position === 'fixed' ? nav : null; };
+    const release = () => { const el = doc.activeElement; if (el && el !== doc.body && railOf(el)) el.blur?.(); };
+    const onKey = e => { if (e.key !== 'Escape') return; if (drawerOpen()) setDrawer(false); else return; release(); };
+    const onDown = e => { if (drawerOpen() && !inDrawer(e) && !e.target?.closest?.('.rm-nav')) setDrawer(false); };
+    const onClick = e => { if (!e.target?.closest?.('button, a') || !railOf(e.target)) return; if (drawerOpen()) setDrawer(false); if (e.detail > 0) release(); };
+    function listen(on) {
+      if (on === listening || !doc) return;
+      listening = on;
+      const f = on ? 'addEventListener' : 'removeEventListener';
+      doc[f]('keydown', onKey, true); doc[f]('pointerdown', onDown, true); doc[f]('click', onClick);
+    }
+    const run = id => { try { return ctx.runAction(id); } catch { return {ok: false}; } };
+    const known = (() => { try { const list = ctx.listActions?.(); return Array.isArray(list) ? new Set(list.map(a => a?.id)) : null; } catch { return null; } })();
+    const rows = items.filter(it => !it.action || !known || known.has(it.action));
+    // Hermes draws the slot once in every open agent group. The list is drawn in one of them only: the one mounted first.
+    const Nav = () => { const [me] = hooks.useState(() => ({})), [open, setOpen] = hooks.useState(drawerOpen()), [first, setFirst] = hooks.useState(false);
+      hooks.useEffect(() => { const tell = () => { setOpen(drawerOpen()); setFirst(mounted[0] === me); };
+        mounted.push(me); watchers.add(tell); for (const t of watchers) t();
+        return () => { const i = mounted.indexOf(me); if (i >= 0) mounted.splice(i, 1); watchers.delete(tell); for (const t of watchers) t(); }; }, []);
+      if (!first) return null;
+      return h('div', {className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme')}, rows.map(it => h('button', {
+      key: it.id, type: 'button', className: 'rm-nav-b' + (it.id === 'drawer' ? ' rm-nav-drawer' : ''),
+      ...(it.id === 'drawer' ? {'aria-expanded': open} : {}),
+      onClick: e => { e.stopPropagation(); if (it.action) { setDrawer(false); run(it.action); } else setDrawer(!drawerOpen()); }
+    }, h('svg', {viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true},
+      ...it.paths.map((d, i) => h('path', {key: i, d}))), h('span', null, T(it.en, it.tr))))); };
+    function contribute(on) {
+      for (const stop of stops.splice(0)) try { stop(); } catch {}
+      if (!on) return;
+      const add = c => { try { const stop = ctx.register(c); if (typeof stop === 'function') stops.push(stop); } catch {} };
+      add({id: 'unified-nav', area: areas.groupHeader, data: {render: () => h(Nav)}});
+      if (areas.keybinds) add({id: 'unified-drawer-key', area: areas.keybinds, data: {id: 'okuma-temasi.drawer', label: T('Readmorph: show navigation', 'Readmorph: gezinmeyi göster'), category: 'Readmorph', defaults: [], run: () => setDrawer(!drawerOpen())}});
+      if (areas.palette) {
+        add({id: 'unified-drawer-cmd', area: areas.palette, data: {id: 'okuma-temasi.drawer', label: T('Readmorph: show navigation', 'Readmorph: gezinmeyi göster'), keywords: ['navigation', 'rail', 'drawer', 'sidebar'], run: () => setDrawer(!drawerOpen())}});
+        add({id: 'unified-native-cmd', area: areas.palette, data: {id: 'okuma-temasi.native-layout', label: T('Readmorph: switch between Hermes’ layout and Unified sidebar', 'Readmorph: Hermes yerleşimi ile Tek kenar çubuğu arasında geç'), keywords: ['original', 'layout', 'rail', 'unified'],
+          run: () => { setDrawer(false); if (root.hasAttribute('data-rm-native')) root.removeAttribute('data-rm-native'); else root.setAttribute('data-rm-native', ''); }}});
+      }
+    }
+    function apply(raw) {
+      const v = normalize(raw), ok = supported(), text = ok ? css({uiUnified: v.unified, uiOverview: v.overview}) : '';
+      const unified = ok && v.unified, key = text + '|' + unified;
+      if (key === shown) return;
+      shown = key;
+      if (!text) { sheet?.remove(); sheet = null; }
+      else if (doc?.head) { if (!sheet) { sheet = doc.createElement('style'); sheet.id = sheetId; doc.head.appendChild(sheet); } sheet.textContent = text; }
+      if (!unified) { setDrawer(false); root?.removeAttribute('data-rm-native'); }
+      listen(unified); contribute(unified);
+    }
+    function dispose() { shown = ''; watchers.clear(); mounted.length = 0; sheet?.remove(); sheet = null; listen(false); contribute(false); setDrawer(false); root?.removeAttribute('data-rm-native'); }
+    return {apply, dispose};
+  }
+  return {keys, normalize, css, create, items, gate};
+})();

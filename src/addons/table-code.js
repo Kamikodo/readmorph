@@ -192,14 +192,18 @@ const pin = wrap => {
   wrap.toggleAttribute('data-rt-pin', area >= PIN_BOX && area - (first?.offsetWidth || 0) >= PIN_REST);
 };
 
-function attach(doc) {
+// options(): the applied Layout switches, read at each sweep. The copy button is added only with Copy tables on; the pin and the
+// hand-sized column widths are measured only with Scroll wide tables on (their rules exist only then). With both off a sweep does nothing.
+// Without options every part runs.
+function attach(doc, options) {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
+  const on = key => { const v = typeof options === 'function' ? options() : null; return !v || v[key] === true; };
   let active = true;
   const stopped = () => !active;
   const copiedTimers = new Map(), observed = new WeakSet();
   // A window resize, or rows that widen the first column, change the room without a new table.
-  const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected ? pin(target) : ro.unobserve(target))) : null;
+  const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected && on('wideTables') ? pin(target) : ro.unobserve(target))) : null;
   const make = () => {
     const box = doc.createElement('span');
     box.setAttribute('data-rt-table-tools', '');
@@ -208,7 +212,10 @@ function attach(doc) {
     return box;
   };
   const sweep = root => {
+    const wide = on('wideTables'), copy = on('tableCopy');
+    if (!wide && !copy) return;
     root.querySelectorAll(TABLE).forEach(wrap => {
+      if (wide) {
       const table = wrap.querySelector(':scope > table'), cols = table?.querySelectorAll(':scope > colgroup > col').length;
       // Hand-sized columns use a fixed layout: the rule needs their count to know when the table stops fitting,
       // and the width below which a column would fall under Hermes' own floor or cut its header.
@@ -217,13 +224,14 @@ function attach(doc) {
       // A new box is pinned by the observer's first report, after the frame's own layout and before it is painted; measured here it laid the page out once more.
       if (!ro || observed.has(wrap)) pin(wrap); else observed.add(wrap);
       ro?.observe(wrap);
-      if (wrap.closest('[data-okuma-preview]') || wrap.querySelector(':scope > [data-rt-table-tools]')) return;
+      }
+      if (!copy || wrap.closest('[data-okuma-preview]') || wrap.querySelector(':scope > [data-rt-table-tools]')) return;
       wrap.prepend(make());
     });
   };
   const scans = rtSweeps(doc, SKIP, sweep);
   // Child lists, and the style of a <col> (a drag in Hermes rewrites only its width).
-  const mo = new win.MutationObserver(records => { for (const r of records) if (r.type === 'childList' || r.target.nodeName === 'COL') scans.change(r); });
+  const mo = new win.MutationObserver(records => { if (!on('wideTables') && !on('tableCopy')) return; for (const r of records) if (r.type === 'childList' || r.target.nodeName === 'COL') scans.change(r); });
   // One listener serves the chat's button and the preview's.
   const onClick = e => {
     const button = e.target.closest?.('[data-rt-table-tools] [data-rt-tool]'), wrap = button?.closest('.aui-md-table');

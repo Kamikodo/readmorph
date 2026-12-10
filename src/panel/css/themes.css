@@ -20,6 +20,10 @@
   .swatch strong{display:block;font-size:16px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
   .swatch i{display:block;width:62%;height:1px;margin-top:var(--rt-space-1);background:currentColor;opacity:.55}
   .swatch i:last-of-type{width:42%}
+  /* The theme's four text colors (headings, bold, links, inline code) as dots along the card's bottom edge. */
+  .swatch .rt-dots{position:absolute;inset-inline-start:var(--rt-space-2);inset-block-end:var(--rt-space-2);display:flex;gap:4px}
+  .swatch .rt-dots b{inline-size:8px;block-size:8px;border-radius:50%}
+  @media(forced-colors:active){.swatch .rt-dots{display:none}}
   /* The check takes the card's own heading color, so it reads on every palette. */
   .swatch .check{position:absolute;top:var(--rt-space-1);right:var(--rt-space-1);display:grid;color:inherit}
   :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:var(--accent)}

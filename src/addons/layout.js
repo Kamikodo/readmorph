@@ -69,18 +69,21 @@ const rules = {
     // The clamp is four lines tall whatever they hold; attach takes off the empty lines at its end (a paragraph break under the last line in view).
     rule([".composer-human-message[style*='--rt-clamp-height'] .sticky-human-clamp[data-clamped='true']"], 'max-height: var(--rt-clamp-height);'),
     rule(["[data-slot='aui_user-message-root']"], 'position: static !important; top: auto !important; padding-bottom: 0 !important;'),
-    // 12px from the bubble to the 14px icon boxes: 9px here, and the 20px row centers them 3px lower.
+    // About 10px of clear space from the bubble to the time and the icons: Hermes' row is 32px tall and centers the 15px time and
+    // the 14px icons 8 to 9px below its top, so the row itself starts 1px under the bubble.
     rule([ROW], `position: static !important;
   display: flex !important;
   width: max-content !important;
   margin-inline-start: auto !important;
-  margin-top: 0.5625rem !important;
+  margin-top: 0.0625rem !important;
   justify-content: flex-end !important;
   align-items: center !important;
   gap: 0.375rem !important;
   padding-left: 0 !important;
   background: transparent !important;`),
-    rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > .composer-human-message"], 'padding-right: 0.875rem !important;'),
+    // No bottom margin on the bubble: the row sits right under it, and the Layout tab's outer spacing (a 20px bottom margin on every
+    // card, unified-geometry.js) would collapse with the row's own margin and put the row 20px away instead.
+    rule(["[data-slot='aui_user-bubble-actions'] [data-context-menu-skip] > .composer-human-message"], 'padding-right: 0.875rem !important; margin-block-end: 0 !important;'),
     // 0.75 (was 0.5): the dimmed icons keep 3:1 or more on every built-in palette; 0.5 gave 2.0 to 3.3.
     rule([`${ROW} button:has(> .codicon)`], `color: ${muted} !important;
   opacity: ${portal ? 1 : 0.75};
@@ -207,7 +210,7 @@ const rules = {
   order: -1;
   margin-bottom: 0.25rem !important;`),
     // With the automatic question hidden, the time/icon row sits under the picture as under a bubble: 12px to the 14px icons
-    // (3px here + Hermes' 6px flex gap + the 20px row's 3px centering); the bubble's 9px row margin and the root's 4px top padding go.
+    // (3px here + Hermes' 6px flex gap + the 20px row's 3px centering); the bubble's own row margin and the root's 4px top padding go.
     rule(['[data-cs-auto-root]'], 'padding-top: 0 !important;'),
     rule([`[data-cs-auto-root] ${ROW}`], 'margin-top: 0 !important;'),
     rule(['[data-cs-auto-root] + div.mb-2.flex-wrap'], 'margin-bottom: 0.1875rem !important;'),
@@ -363,7 +366,8 @@ const css = (scope, value, colours, {portal = false} = {}) => {
 };
 
 // Features 13, 15, 18 and 5a need the DOM. Only neutral data-cs-* markers are set here; css() decides
-// whether they change anything, so a switched-off group returns to Hermes' look without re-attaching.
+// whether they change anything. attach() skips the parts whose option is off (see its options argument);
+// the panel starts the helpers afresh when a Layout save changes one of those options.
 const MARKERS = ['data-cs-auto-prompt', 'data-cs-auto-root', 'data-cs-broken-image', 'data-cs-code-fade', 'data-cs-code-fits'];
 const FITS = 'data-cs-code-fits';
 const AUTO = 'What do you see in this image?';
@@ -377,12 +381,18 @@ const CLAMP = '--rt-clamp-width', CLAMP_H = '--rt-clamp-height', CODE_W = '--rt-
 const SETTING_SHEETS = ['duzen', 'current-type', 'default-width', 'chat-scale'].map(s => 'okuma-temasi-' + s);
 const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [data-slot='composer-input'], textarea, [contenteditable]:not([contenteditable='false'])";
 
-const attach = (doc, insert) => {
+// options(): the applied Layout switches, read at each sweep. A part of the sweep runs only while the option that shows its result is on:
+// Small images (the auto-prompt marks), Rounded and roomy (the code fade), Message bubble (the bubble tools and the clamp width).
+// The code-card width stays: Typography's line width uses it too; it reads nothing for a reply with fewer than two code cards.
+// Without options (a caller that passes none) every part runs.
+const attach = (doc, insert, options) => {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
+  const on = key => { const v = typeof options === 'function' ? options() : null; return !v || v[key] !== false; };
   const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
   const sweep = (scope, streamed) => {
-    scope.querySelectorAll('.composer-human-message').forEach(el => {
+    const images = on('smallImages'), roomy = on('roundedRoomy'), bubbles = on('messageBubble');
+    if (images) scope.querySelectorAll('.composer-human-message').forEach(el => {
       // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
       const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
       const auto = (el.textContent || '').trim() === AUTO && (image(root?.previousElementSibling) || image(root?.nextElementSibling));
@@ -391,7 +401,7 @@ const attach = (doc, insert) => {
     });
     // All cards are read first, then marked: a mark set between two reads made the next read lay the page out again.
     const scrollers = [];
-    scope.querySelectorAll(CARD).forEach(card => card.querySelectorAll("[class*='overflow-y-auto']").forEach(scroller => {
+    if (roomy) scope.querySelectorAll(CARD).forEach(card => card.querySelectorAll("[class*='overflow-y-auto']").forEach(scroller => {
       const closed = scroller.parentElement?.querySelector(CLOSED);
       // Hermes shows its arrow past 121px; a closed card whose code all shows (Rounded and roomy's 15 lines) gets no fade and no arrow.
       scrollers.push([scroller, closed, Boolean(closed) && scroller.scrollHeight <= scroller.clientHeight + 1]);
@@ -401,7 +411,7 @@ const attach = (doc, insert) => {
       scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
     }
     // Hidden until the Message bubble rules show them, like the table's copy button.
-    scope.querySelectorAll(ROW).forEach(row => {
+    if (bubbles) scope.querySelectorAll(ROW).forEach(row => {
       const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
       // A time drawn after the tools were placed: the tools move behind it. In place already, nothing is touched (a move would wake the observer again).
       if (old) { if (time && time.nextElementSibling !== old) time.after(old); return; }
@@ -413,7 +423,7 @@ const attach = (doc, insert) => {
     });
     // --rt-clamp-width: the widest line in view of a clamped bubble plus the bubble's own padding. Measured once per text, column width and font.
     // shortcut: a bubble with a code fence is left alone (the fence is a full-width block); measure it too if such bubbles look too wide.
-    scope.querySelectorAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
+    if (bubbles) scope.querySelectorAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
       const bubble = clamp.closest('.composer-human-message'), root = bubble.closest("[data-slot='aui_user-message-root']") || bubble;
       const cs = win.getComputedStyle(bubble), key = [clamp.textContent, root.clientWidth, cs.fontSize, cs.fontFamily].join('|');
       if (clampKeys.get(bubble) === key) return;
@@ -437,7 +447,7 @@ const attach = (doc, insert) => {
       if (empty >= 1 && kept >= line) bubble.style.setProperty(CLAMP_H, kept.toFixed(2) + 'px');
     });
     // --rt-code-width: the widest code card of a reply. Measured once per set of cards, column width, code style and setting sheets.
-    // shortcut: while a reply streams, its cards are measured again on every change; measure only finished replies if that ever shows as lag.
+    // While a reply streams its sweeps come at most four a second (rtSweeps.STREAM_GAP), and one follows the last token.
     const replies = new Map();
     if (scope.matches('.aui-md')) replies.set(scope, []);
     scope.querySelectorAll(`[data-chat-surface] .aui-md ${CARD_SLOT}`).forEach(card => {
