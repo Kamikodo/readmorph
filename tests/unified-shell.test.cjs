@@ -39,12 +39,14 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // while no row is drawn; the alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (CHR-04 + Connections),
   // and one finds Market by its glyph.
   // V6.2 acceptance D1: one more keeps a Tab-opened drawer in place during a pointer press inside it.
-  // V6.8: one more, starting at the frame row's column (the chat list's column on Market).
-  A.equal((css.match(/:has\(/g)||[]).length,13);
+  // V6.8: one more, starting at the frame row's column (the chat list's column on Market); V6.9 one more (the other columns on Agents).
+  A.equal((css.match(/:has\(/g)||[]).length,14);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
-  // V6.8: or Hermes Market (Readmorph's own data-rm-market).
-  A.equal(U.gate,':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market]):not([data-rm-native])');
+  // V6.8: or Hermes Market (Readmorph's own data-rm-market); V6.9: or Agents (data-rm-agents).
+  A.equal(U.gate,':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market], [data-rm-agents]):not([data-rm-native])');
+  // V6.9 Agents: the covered layout painted, its other columns out of paint/focus/AT, the page from the list's end.
+  for(const r of ['[data-rm-agents] [data-slot="layout-cover"] {content-visibility: visible}','[data-rm-agents] [data-slot="layout-tree"] > [data-tree-split] > div:not(:has(> [data-zone-pane="sessions"])) {visibility: hidden}','[data-rm-agents] [data-overlay-surface][data-page-surface] {inset-inline-start: var(--rm-list-end, 17.5rem) !important}'])A.ok(css.includes(U.gate+r),r);
   A.ok(css.includes(U.gate+' {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}'));
   // The drawer sets its width against Hermes' inline width, and gives the rail's own rows the real rail width back (the root's is 0).
   A.match(css,/\.portal-rail \{position: fixed; [^{}]*inline-size: 5rem !important; min-inline-size: 5rem; --portal-rail-width: 5rem;/);
@@ -53,7 +55,9 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(css.includes('background: var(--portal-surface-canvas, Canvas);'));A.doesNotMatch(css,/--theme-background|--theme-ring/);
   // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list, another plugin's row outside the layout (V6.2), and on a rail
   // destination the visible rows already show (V6 CHR-04), so its tray, update row and status source stay mounted.
-  A.doesNotMatch(css,/visibility:\s*hidden|content-visibility/);
+  // V6.9: the only exceptions are the Agents rules (the cover painted again, the frame row's other columns hidden under the page).
+  A.doesNotMatch(css.split('\n').filter(l=>!l.includes('[data-rm-agents] [data-slot="layout-cover"]')).join('\n'),/visibility:\s*hidden|content-visibility/);
+  A.doesNotMatch(css,/global-nav[^{}]*\{[^}]*visibility/,'never on the rail');
   for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|^\[data-rm-nav-row\]$|:root\[data-rm-nav~="connections"\] & /,m[1].slice(-80));
   // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
   A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), &:active:focus-within:not(:has(.portal-rail-foot :focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
@@ -200,7 +204,7 @@ test('live (V6.7): one list, placed right after Hermes\' New chat block while Un
     const obs=()=>mo.made.flatMap(o=>o.targets);
     // V6.8: plus the shell's own page watch (two root attributes) for the Market attribute.
     A.equal(obs().length,3,'two root watches, one column watch');for(const [,opts] of obs())A.ok(!opts.subtree,'never subtree');
-    A.deepEqual(obs().filter(([t])=>t===m.doc.documentElement).map(o=>o[1]),[{attributes:true,attributeFilter:['data-route-covered','data-sessions-docked']},{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav','data-rm-market']}]);
+    A.deepEqual(obs().filter(([t])=>t===m.doc.documentElement).map(o=>o[1]),[{attributes:true,attributeFilter:['data-route-covered','data-sessions-docked']},{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav','data-rm-market','data-rm-agents']}]);
     A.deepEqual(obs().find(([t])=>t===col)[1],{childList:true});
     // Drawn again with nothing changed: no further move.
     m.draw(C);A.equal(m.dom.log.filter(l=>l[0]==='after').length,1,'not moved again');
@@ -239,14 +243,19 @@ test('bundle: the sheet id is this plugin\'s, the slot is Hermes\' documented on
   // V6.7: the query and watches of Hermes' markup are bounded: one querySelector (the chat list column), no getElementBy*, and the
   // observers use an attribute filter or {childList: true} only, never a subtree; each is disconnected in the cleanup.
   const part=src('addons/unified-shell');A.doesNotMatch(part,/getElementBy|querySelectorAll|subtree\s*:/);
-  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar')","querySelector?.('.portal-sidebar-content')"]);
-  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),[".observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']})",'.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
-  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market'];"));
+  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar')","querySelector?.('.portal-sidebar')","querySelector?.('[data-overlay-surface]')","querySelector?.('.portal-sidebar-content')"]);
+  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),[".observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']})",'.observe(layer, {childList: true})','.observe(el, {childList: true})','.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
+  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market', 'data-rm-agents'];"));
   A.ok(part.includes("return () => { rootWatch?.disconnect(); columnWatch?.disconnect(); wide?.removeEventListener?.('change', bump); me.watchColumn = null; };"));
   // V6.5: the only placement is Readmorph's own list, after New chat and back into its own wrapper.
   // V6.7: placed again on each trigger (layout effect keyed on [tick]), a focused row keeps focus.
   A.match(part,/\}, \[tick\]\);/);A.match(part,/had\?\.focus\?\.\(\{preventScroll: true\}\)/);
   A.deepEqual(part.match(/\b\w+\.(?:appendChild|after)\([^)]*\)/g),['anchor.after(x)','wrap.appendChild(x)','wrap.appendChild(el)','head.appendChild(sheet)']);
+  // V6.9: on Agents the cover's inert/aria-hidden are lifted and the other columns take them, marked data-rm-held and given back;
+  // the cover gets Hermes' attributes back only while Hermes still covers it.
+  A.ok(part.includes("cover.removeAttribute('inert'); cover.removeAttribute('aria-hidden');"));
+  A.ok(part.includes("el.setAttribute('data-rm-held', ''); el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true');"));
+  A.ok(part.includes("if (cover.isConnected && cover.getAttribute('data-route-covered') === 'true') { cover.setAttribute('inert', ''); cover.setAttribute('aria-hidden', 'true'); }"));
   // No selector tests the whole document with :has().
   A.doesNotMatch(part,/\$\{gate\}:has\(|:root[^ ,{]*:has\(/);
 });
