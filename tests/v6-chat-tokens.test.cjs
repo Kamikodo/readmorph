@@ -3,6 +3,7 @@
 // Every change is Kamikodo's (family key Clarity): other families' theme CSS stays byte-identical to the V6 base, and the shared
 // Layout sheet differs only by var() hooks whose fallbacks are the base's own values (so computed styles cannot change without Kamikodo).
 const {test}=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {canon}=require('./selector-canon.cjs');
 const root=path.join(__dirname,'..'),BASE=process.env.RT_V6_BASE||'8cede43';
 const files=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/dom-sweeps','addons/layout','addons/color-extras','addons/table-code','addons/graphite-colors','model','addons/sidebar-v6','theme-css'];
 const names='preset,problem,makeTheme,themeNames,familyNames,readDraft,appliedDraft,readRecords,storedDraftFieldsOK,validAppearanceRecord,shapeProblem,appLayoutCSS,okumaDuzeni,duzen,clarityReading,layoutDefaults';
@@ -67,7 +68,7 @@ test('CHR-02: Kamikodo clears only the chat tab bar tools group\'s resting chrom
 // ── Other families: byte-identical theme CSS ────────────────────────────────────────────────────────────────────────────────────
 test('every family but Kamikodo: theme CSS byte-identical to the V6 base',{skip:skipBase},()=>{
   for(const f of now.familyNames.filter(f=>f!=='Clarity'&&now.themeNames.concat(['Pastel','Moss','Contrast']).includes(f))){
-    A.equal(css(now,f),css(base,f),f);
+    A.equal(canon(css(now,f)),canon(css(base,f)),f); // up to the V6.4.1 selector rewrite (tests/selector-canon.cjs)
     // With Customize sidebar on, the sidebar package (NAV items) changes every family on purpose; tests/v6-sidebar-*.test.cjs cover that output.
   }
 });

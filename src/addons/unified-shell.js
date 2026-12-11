@@ -111,8 +111,9 @@ const unifiedShell = (() => {
     '@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} :is(.rm-nav-b, [data-rm-nav-row]) {min-block-size: 1.75rem}}',
     ':is(.rm-nav-b, [data-rm-nav-row]):hover {background: var(--portal-sidebar-hover, color-mix(in srgb, currentColor 8%, transparent))}',
     ':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid var(--portal-focus-ring-color, Highlight); outline-offset: -2px}',
-    ':is(.rm-nav-b, [data-rm-nav-row]) svg {inline-size: 1rem; block-size: 1rem; flex: none}',
-    ':is(.rm-nav-b, [data-rm-nav-row]) span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
+    // Lists, not :is(...) before the last tag: the browser then skips them quickly for spans and svgs outside the rows.
+    '.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 1rem; block-size: 1rem; flex: none}',
+    '.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
     '@media (forced-colors: active) {:is(.rm-nav-b, [data-rm-nav-row]) {color: ButtonText} :is(.rm-nav-b, [data-rm-nav-row]):hover {outline: 1px solid Highlight; outline-offset: -1px} :is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline-color: Highlight}}'
   ].join('\n');
   // Compact Overview: the right panel's agent header as one row (32px avatar, 15px name, status under the name), top aligned.

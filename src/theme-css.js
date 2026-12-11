@@ -14,7 +14,12 @@ const textCSS = (root, p, side, own) => textLayer(root, p, own)+'\n'+renkEkleri.
   +`${root} [data-chat-surface] [data-slot="aui_markdown-alert"] {position:relative;overflow:hidden;padding-inline-start:calc(0.75rem + 0.3em)}\n${root} [data-chat-surface] [data-slot="aui_markdown-alert"] > :first-child::before {content:"";position:absolute;inset-block:0;inset-inline-start:0;width:0.3em;background:currentColor}\n`
   // The user's bubble is the chat ground with a share of the text color, so it stands apart on every palette (Hermes' own mix lands on the ground on some). Fixed Graphite's rule below comes later and wins.
   +`${root} [data-slot='aui_user-message-root'] [data-slot='aui_user-bubble-actions'] {--dt-user-bubble: color-mix(in srgb, color-mix(in srgb, ${p.text} ${isDark(p.bg)?10:8}%, var(--ui-chat-surface-background)) var(--user-bubble-keep, 100%), transparent)}\n`
-  +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} [data-chat-surface] ::selection {background:${p.selection??p.accent};color:${legibleInk(p.selection??p.accent)}}`);
+  +(side?graphiteRenkleri.chat(root, side, p.textRoles.heading, p.tableLine, p.tableStripe):`${root} {--rt-sel-bg:${p.selection??p.accent};--rt-sel-ink:${legibleInk(p.selection??p.accent)}}`);
+// The chat's selection, from --rt-sel-bg/--rt-sel-ink. One rule for both sides: a ::selection rule is tried on every element at each
+// style recalc, so two cost twice. :is(.dark, :not(.dark)) keeps the specificity the per-side rules had. A fixed Graphite side
+// keeps its own rule (graphite-colors.js), so then only the other side gets one.
+const selectionCSS = d => { const g = side => fixedGraphite(d, side), rule = root => `${root} [data-chat-surface] ::selection {background:var(--rt-sel-bg);color:var(--rt-sel-ink)}`;
+  return !g('light') && !g('dark') ? rule(':scope:is(.dark, :not(.dark))') : !g('light') ? rule(':scope:not(.dark)') : !g('dark') ? rule(':scope.dark') : ''; };
 const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGraphite(d, side) && side;
   let css=(wholeApp?`${root} [data-slot="aui_assistant-message-content"] .aui-md p:not(blockquote p) {color:${p.text}}\n`:'') + textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed, wholeApp) + (fixed && wholeApp ? '\n' + graphiteRenkleri.app(root, side, p.sidebar) : '');
   // The table and pinned cell share an opaque underlay; the chosen stripe paints once on each.
@@ -29,6 +34,8 @@ const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.pros
 const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
 const groupsCSS = (scope, value, inks) => [duzen.css(scope, value, inks), tabloKod.css(scope, duzen.normalize(value))].filter(Boolean).join('\n');
 // SDK Select and Popover content can be portalled past the panel. Exclude their owned roots too.
+// The tags Hermes' status readouts are made of (a tag not listed keeps Hermes' own size).
+const chipTags = ['span', 'div', 'button', 'time', 'small', 'strong', 'b', 'i', 'em', 'kbd', 'code', 'a', 'p', 'svg', 'img', 'abbr', 'label', 'output', 'data'];
 const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-layer`;
 // Chrome rebuilds its cascade-layer map, every font and the whole page layout whenever a sheet that holds a layer changes, and Hermes rewrites a
 // theme's customCSS on every switch. So the layered rules of this plugin's themes sit once in a sheet of its own that never changes, for the given theme names.
@@ -303,7 +310,8 @@ const clarity = {
       // icon to text, and every icon 16px (Hermes mixes 12, 14 and 15px). Colors are not touched: the update pill's brand ink, a
       // warning's or the running spinner's own color stay. Nested, so the bar's one data-slot hook is still named once.
       `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; `
-        + `& * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
+        // Its descendants by tag, not `& *`, which was tried on every element of the page at each style recalc.
+        + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
         // V6.3: the context readout shows its token count only. Hermes' trailing `[bar] N%` (and the layers count after a compression)
         // repeat what its panel shows; they are clipped to 1px, not removed, so the button's name still reads them and the panel
         // (percent, compressions) is unchanged. The negative margin takes back the 4px gap. Hermes' item id, not a documented hook:
@@ -324,6 +332,6 @@ function makeTheme(d, name, lenient=false) {
     description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
     colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS(d)}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${selectionCSS(d)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS(d)}\n}` };
 }
 

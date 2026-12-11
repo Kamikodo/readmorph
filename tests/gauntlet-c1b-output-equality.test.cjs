@@ -3,6 +3,7 @@
 // must leave the very same DOM in real Chrome (offline fixture host of tests/bench) after mount, a stream, a theme switch and a resize.
 // RT_EQUALITY_BASE=<git ref> picks another base. Skipped when the base ref or the Chrome/Playwright runtime is missing.
 const test=require('node:test'),A=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {canon}=require('./selector-canon.cjs');
 const root=path.join(__dirname,'..'),base=process.env.RT_EQUALITY_BASE||'gauntlet-kabul-0';
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']});
 let lib,baseBundle,skip=false;
@@ -105,7 +106,9 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
       const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(withoutV6Chat(rn.html,k),k));
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
-      if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
+      // V6.4.1 wrote some selectors as lists (tests/selector-canon.cjs): style texts compared up to that rewrite, bodies byte-exact.
+      const bh=canon(b.html),nh=canon(n.html);
+      if(nh!==bh){let i=0;while(nh[i]===bh[i])i++;A.fail(`${k}: differs at ${i}: base …${bh.slice(i-120,i+120)}… now …${nh.slice(i-120,i+120)}…`);}
     }
   }finally{await browser.close();}
 });

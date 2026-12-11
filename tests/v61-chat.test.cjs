@@ -5,6 +5,7 @@
 // compiled stylesheet (dist/assets/main-*.css) with this plugin's sheets on a static fixture written with Hermes' own class names
 // and attributes (read from its source), and measures computed sizes; it proves the cascade, not Hermes' live markup.
 const {test}=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{execFileSync}=require('node:child_process');
+const {canon}=require('./selector-canon.cjs');
 const root=path.join(__dirname,'..'),BASE=process.env.RT_V61_BASE||'0de96b9';
 const files=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/dom-sweeps','addons/layout','addons/color-extras','addons/table-code','addons/graphite-colors','model','addons/sidebar-v6','addons/unified-shell','theme-css'];
 const build=read=>Function(files.map(read).join('\n')+'\nreturn {preset,makeTheme,appLayoutCSS,familyNames,themeNames,unifiedShell};')();
@@ -41,7 +42,9 @@ test('item 9: status readouts one text size, 16px icons and toggle glyph; colors
   const out=css(now,'Clarity');
   A.match(out,/--portal-status-bar-floor: 0\.25rem; --portal-status-bar-open-inset: 1\.875rem; --portal-status-bar-rest-opacity: 0\.8; --portal-status-bar-glyph: 1rem;/);
   const line=out.split('\n').find(l=>l.includes('[data-slot="portal-status-bar-chip"] > *'));
-  A.ok(line.includes('& * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}'));
+  // Descendants by tag (a list of `& tag`), not `& *`; the svg/.codicon rule after it unchanged.
+  A.match(line,/ (?:& [a-z]+, )+& [a-z]+ \{font-size: inherit\} & :is\(svg, \.codicon\) \{flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important\}/);
+  A.doesNotMatch(line,/& \* \{/);
   A.doesNotMatch(line,/color|background|opacity/);
   A.doesNotMatch(out,/--portal-type-micro-size\s*:/,'Hermes\' shared micro step is read, never set');
 });
@@ -66,7 +69,8 @@ test('item 8: Compact Overview lists on 28px rows, 13px text, 12px labels, 16px 
 });
 
 test('other families byte-identical to the installed V6 build; bundle adds only the justified page-column hook',{skip:skipBase},()=>{
-  for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.equal(css(now,f),css(base,f),f);
+  // Up to the V6.4.1 selector rewrite (same rules as lists; tests/selector-canon.cjs), bodies byte-exact.
+  for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.equal(canon(css(now,f)),canon(css(base,f)),f);
   A.equal(now.appLayoutCSS(),base.appLayoutCSS(),'Layout sheet unchanged');
   const bundle=fs.readFileSync(path.join(root,'desktop/plugin.js'),'utf8');
   const old=execFileSync('git',['show',`${BASE}:desktop/plugin.js`],{cwd:root,encoding:'utf8',maxBuffer:64<<20});

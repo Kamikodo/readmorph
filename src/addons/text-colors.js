@@ -91,14 +91,17 @@ function colorsOf(value) {
 const css = (scope, value) => layer(scope, colorsOf(value));
 // The layered rules alone; colors are taken as given (a validated hex, or a var() that stands for one).
 function layer(scope, colors) {
-  const s = `:is(${scope})`, headings = 'h1, h2, h3, h4, h5, h6', bold = 'strong, b, span[data-streamdown="strong"]';
+  // Lists, not :is(...) as the last compound: such a rule is tried on every element of the page at each style recalc (harness:
+  // the costliest Readmorph selectors on a long chat). B keeps the specificity :is() took from span[data-streamdown].
+  const s = `:is(${scope})`, B = ':not([data-rt-never])', headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], bold = [`strong${B}`, `b${B}`, 'span[data-streamdown="strong"]'];
+  const each = (pre, list, post) => list.map(x => `${pre}${x}${post}`).join(',\n');
   return `@layer okuma-yazi-renkleri {
-${s} :is(${headings}):not(pre *),
+${each(`${s} `, headings, ':not(pre *)')},
 ${s} li:not(pre *)::marker { color: ${colors.heading} !important; }
-${s} :is(${bold}):not(pre *) { color: ${colors.label} !important; font-weight: var(--rt-strong-weight, 700) !important; }
+${each(`${s} `, bold, ':not(pre *)')} { color: ${colors.label} !important; font-weight: var(--rt-strong-weight, 700) !important; }
 ${s} code:not(pre *) { color: ${colors.inlineCode} !important; }
 ${s} a:any-link:not(pre *),
-${s} a:any-link :is(${headings}, ${bold}, code):not(pre *) { color: ${colors.link} !important; text-decoration: underline !important; }
+${each(`${s} a:any-link `, [...headings.map(h => h + B), ...bold, `code${B}`], ':not(pre *)')} { color: ${colors.link} !important; text-decoration: underline !important; }
 }`;
 }
 

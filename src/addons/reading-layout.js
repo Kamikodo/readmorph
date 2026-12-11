@@ -62,6 +62,12 @@ const diagram = 'div[class*="group/zoomable"]:has(> button img[src^="data:image/
 const outsideOf = blocks => `:not(${blocks.map(s => `${s} *`).join(', ')})`;
 const proseText = `${prose} :is(p, li)${outsideOf(structures)}`;
 const proseHeadings = `${prose} :is(h1, h2, h3, h4, h5, h6)${outsideOf(structures)}`;
+// The same as lists ending in a tag (a rule ending in :is(...) is tried on every element at each style recalc). B adds 0,1,0 and
+// T 0,0,1 (both match every element), so each item keeps the specificity the :is() of its rule gave it.
+const B = ':not([data-rt-never])', T = ':not(rt-never)';
+const proseTexts = ['p', 'li'].map(t => `${prose} ${t}${outsideOf(structures)}`);
+const proseHeadingList = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(t => `${prose} ${t}${outsideOf(structures)}`);
+const under = (chat, items) => items.map(s => `${chat} ${s}`).join(', ');
 const headingScale = [1.5, 1.3, 1.15, 1], h1to4 = ':is(h1, h2, h3, h4)';
 
 /** The caller supplies the scope surrounding the chat surface. typeOnly may be {lineWidth,paragraph} to opt those rules in.
@@ -87,18 +93,18 @@ function css(scope, value, typeOnly=false, type={}) {
     !typeOnly && `text-align: ${textAlign};`,
     // Wide: the WCAG 1.4.12 text spacing values.
     spacing === 'wide' && 'letter-spacing: 0.12em; word-spacing: 0.16em;'].filter(Boolean).join(' ');
-  const codeText = `${chat} :is(${prose}, ${userText}) :is(pre, code)`;
+  const codeText = under(`${chat} :is(${prose}, ${userText})`, ['pre', 'code']);
   const code = [codeStack(codeFont) && `font-family: ${codeStack(codeFont)};`,
     bodyPx && 'font-size: max(1em, var(--okuma-duzeni-body-size));'].filter(Boolean).join(' ');
-  return [body && `${chat} :is(${prose}, ${proseText}, ${userText}) { ${body} }`,
-    code && `${chat} :is(${prose} code${outsideOf(codeBlocks)}, ${userText} code) { ${code} }`,
+  return [body && `${under(chat, [prose + B + T, ...proseTexts, userText + B + B + T])} { ${body} }`,
+    code && `${under(chat, [`${prose} code${outsideOf(codeBlocks)}`, `${userText} code${B}${B}`])} { ${code} }`,
     codeStack(codeFont) && `${chat} ${prose} pre code { font-family: ${codeStack(codeFont)}; }`,
     // Code keeps its own spacing: wider letters would push lines sideways and turn ligatures off.
     spacing === 'wide' && `${codeText} { letter-spacing: normal; word-spacing: normal; }`,
     ligatures === 'off' && `${codeText} { font-variant-ligatures: none; }`,
     // A share of the size the code block has today; the card's width stays tied to the prose size (rule below).
     codeSize !== 100 && `${chat} ${prose} pre code { font-size: ${codeSize / 100}em; }`,
-    (!typeOnly || typeOnly.lineWidth) && `${chat} :is(${proseText}:not(:has(${structures.join(', ')})), ${proseHeadings}) {
+    (!typeOnly || typeOnly.lineWidth) && `${under(chat, [...proseTexts.map(s => `${s}:not(:has(${structures.join(', ')}))`), ...proseHeadingList.map(s => s + B)])} {
   max-width: ${lineWidthCh === 'max' ? '100%' : `min(100%, ${lineWidthCh}ch)`};
   min-width: 0;
   overflow-wrap: anywhere;
