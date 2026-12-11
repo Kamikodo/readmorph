@@ -1,7 +1,7 @@
 @scope (.rt-panel){
   /* Panel interface: header, workspace, side panel and its controls. These follow the Hermes colors. */
   *{box-sizing:border-box}
-  :scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:2.5px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}
+  :scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:6px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}
   button:where(:not([data-slot],.rt-sdk-segment button)),input,select{font:inherit;color:inherit}
   button:where(:not([data-slot],.rt-sdk-segment button)){cursor:pointer;background:none;border:0;padding:0}
   :is(button,input,select,summary,.spectrum):where(:not([data-slot],.rt-sdk-search input)):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
@@ -12,9 +12,9 @@
   .quiet{font-size:12px;color:var(--muted)}
   .pane{display:none;min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:16px}
   .pane.active{display:block}
-  .sectionhead button{font-size:11px;font-weight:400;color:var(--muted)}
-  .seg{display:flex;padding:2px;border-radius:5px;gap:1px}
-  .seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:3px;font-size:11px;white-space:nowrap}
+  .sectionhead button{font-size:12px;font-weight:400;color:var(--muted)}
+  .seg{display:flex;padding:2px;border-radius:6px;gap:1px}
+  .seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:4px;font-size:13px;white-space:nowrap}
   .setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}
   .setting option{background:var(--panel)}
   input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}
@@ -24,18 +24,18 @@
   input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}
   .rt-actions{flex-wrap:wrap}
   .rt-foot [data-save-error]{color:var(--dt-destructive,CanvasText)}
-  .primary:not([data-slot]){font-weight:550;padding:5px 14px;border-radius:var(--rt-control-radius)}
+  .primary:not([data-slot]){font-weight:500;padding:5px 14px;border-radius:var(--rt-control-radius)}
   /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
   :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}
   .rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}
-  .hint{font-size:11px;line-height:1.45;margin:3px 0 10px}
+  .hint{font-size:12px;line-height:1.45;margin:3px 0 10px}
   .pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}
   .pane::-webkit-scrollbar{width:3px}
   .pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}
   .meta svg,.details svg,button svg{vertical-align:middle}
-  .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:11px;color:var(--muted)}
+  .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:12px;color:var(--muted)}
   .numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}
-  .numeric>input{grid-area:1/1;width:100%;min-height:26px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
+  .numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
   .numeric:has(>[data-slot]){display:block;width:calc(var(--rt-number-width,58px) + 27px)}
   .rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}
   .rt-suffix .localized-number{color:var(--ink);padding:0}
@@ -56,12 +56,10 @@
   #hexError{margin:5px 0}
   #resetRole:disabled{opacity:.35;cursor:default}
   .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
-  #layout .hint{font-size:11px}
+  #layout .hint{font-size:12px}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
-  /* The unit sits 4px away: keep the 2px ring clear of it. */
-  .numeric>input:focus-visible{outline-offset:0}
-  .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .rt-hint{display:block;color:var(--muted);font-size:11px}
+    .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .rt-hint{display:block;color:var(--muted);font-size:12px}
   .range input[type=number]{appearance:textfield}
   .rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}
   .rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}
@@ -76,7 +74,7 @@
   @container rt-panel (max-width:760px){.rt-side{top:auto}}
 
   /* Preview sample: the example conversation. Only .preview owns the draft palette. */
-  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
+  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:8px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
   .chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}
   .question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}
   .meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}
@@ -196,7 +194,7 @@
   .hexrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
   .rt-code{display:flex;flex:1 1 min(100%,13rem);align-items:center;gap:4px;min-width:0}
   .hexrow input{flex:1;min-width:0;font:12px/1rem ui-monospace,monospace}
-  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:24px}
+  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:28px}
   .hexrow [data-slot=select-trigger]{width:auto}
   @media(max-height:560px){.spectrum{height:110px}}
 }

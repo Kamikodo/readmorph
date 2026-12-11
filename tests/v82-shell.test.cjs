@@ -24,11 +24,11 @@ function geometry(el){
   const box=e=>e.getBoundingClientRect(),hit=e=>{const r=box(e);return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
   const side=box(el.querySelector('.rt-side')),preview=box(el.querySelector('.rt-preview-workspace')||el.querySelector('#rt-preview'));
   const tabs=[...el.querySelectorAll('[role=tab]')],foot=el.querySelector('.rt-foot'),save=foot.querySelector('.primary');
-  const search=el.querySelector('header>button[aria-haspopup=dialog]'),s=box(search);
+  const search=el.querySelector('header>.rt-tools>button[aria-haspopup=dialog]'),s=box(search);
   const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=box(e);return t.width>0&&t.left>=b.left-1&&t.right<=b.right+1};
   return {w:el.clientWidth,overflow:el.scrollWidth-el.clientWidth,preview:Math.round(preview.width),inspector:Math.round(side.width),stacked:preview.bottom<=side.top,
-    sideBySide:side.right<=preview.left,search:hit(search)&&s.width>=28&&s.height>=30,tabs:tabs.length===5&&tabs.every(e=>hit(e)&&textFits(e)),
-    foot:hit(save)&&box(foot).bottom<=innerHeight&&!!foot.closest('.rt-side')&&el.querySelector(':scope>header .rt-byline')?.textContent==='Designed by Kamikodo'};
+    sideBySide:side.right<=preview.left,search:hit(search)&&s.width>=28&&s.height>=28,tabs:tabs.length===5&&tabs.every(e=>hit(e)&&textFits(e)),
+    foot:hit(save)&&box(foot).bottom<=innerHeight&&!!foot.closest('.rt-side')&&el.querySelector(':scope .rt-foot>.rt-byline')?.textContent==='Designed by Kamikodo'&&!el.querySelector(':scope>header .rt-byline')};
 }
 test('V8.2 source shell and CSS Compare contract',async t=>{
   const bundle=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});

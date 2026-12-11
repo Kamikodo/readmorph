@@ -11,11 +11,11 @@ function nativeTabs(tab,pick,iconOnly=false){
   }},tabNames.map(n=>withTip(iconOnly&&uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(iconOnly&&uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar'};
-// Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
+// The chosen tab is the visible title; the category's heading is kept for assistive technology only. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
 const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
 function CategoryHead({tab,reset,tools}){
-  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
+  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){

@@ -80,7 +80,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  tree=tab('Renkler');A.equal(walk(tree).filter(n=>n.props['data-role']).length,15);
  tree=tab('Düzen');const geom=walk(tree).find(n=>n.tag?.name==='unifiedLayoutControls');let view=geom.tag(geom.props);walk(view).find(n=>n.props['aria-label']==='İç boşluk').props.onChange({target:{value:'21'}});
  tree=tab('Kenar çubuğu');A.equal(walk(tree).some(n=>n.props.role==='tab'&&['Okuma','Erişilebilirlik'].includes(n.props['aria-label'])),false);A.equal(walk(tree).filter(n=>n.props.role==='tab').length,5);
- const foot=walk(tree).find(n=>n.tag==='footer'),head=walk(tree).find(n=>n.tag==='header');A.ok(text(head).includes('Designed by Kamikodo'));A.ok(!text(foot).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
+ const foot=walk(tree).find(n=>n.tag==='footer'),head=walk(tree).find(n=>n.tag==='header');A.ok(text(foot).includes('Designed by Kamikodo'));A.ok(!text(head).includes('Designed by Kamikodo'));A.ok(text(foot).includes('Kaydedilmemiş değişiklikler'));
  tree=tab('Temalar');walk(tree).find(n=>n.props['aria-label']==='Beacon').props.onClick();
  const launcher=()=>{const comp=walk(render()).find(n=>n.tag?.name==='unifiedCompareView');return comp.tag(comp.props)};
  // Compare only switches the one preview between Draft and Saved; it reads no chat text.

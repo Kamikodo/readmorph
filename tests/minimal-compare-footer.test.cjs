@@ -19,7 +19,7 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   const el=s=>{const node=d.querySelector(s);assert.ok(node,s);return node;},click=async s=>{const node=el(s);assert.ok(!node.disabled,s);await React.act(async()=>node.click());};
   const save=el('.rt-foot .primary'),discard=el('.rt-discard'),status=el('.rt-foot [role=status]');
   assert.equal(save.textContent,tr?'Kaydet':'Save');assert.equal(discard.textContent,tr?'Vazgeç':'Discard');assert.ok(save.disabled&&discard.disabled);
-  assert.equal(el('.rt-panel>header>.rt-byline').textContent,'Designed by Kamikodo');assert.ok(el('.rt-side').contains(el('.rt-foot')));assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
+  assert.equal(el('.rt-panel .rt-foot>.rt-byline').textContent,'Designed by Kamikodo');assert.equal(el('.rt-panel>header').querySelector('.rt-byline'),null);assert.ok(el('.rt-side').contains(el('.rt-foot')));assert.equal(status.getAttribute('aria-live'),'polite');assert.equal(status.getAttribute('aria-atomic'),'true');
   assert.equal(status.textContent,'');
   await click('[aria-label="Beacon"]');assert.equal(status.textContent,tr?'Kaydedilmemiş değişiklikler':'Unsaved changes');
   // Held Compare shows the saved look in the same preview, with a small tag; release goes back to the draft. Mouse and keyboard.

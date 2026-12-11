@@ -100,7 +100,7 @@ const sidebarV6 = (() => {
     // Label boxes: generated text only, with an empty alternative so it is not read as content and never claims heading semantics.
     const label = 'display: block; padding: var(--portal-sidebar-label-top, 0.375rem) var(--portal-sidebar-bleed, 0.5rem) var(--portal-sidebar-label-bottom, 0.25rem); '
       +'color: var(--portal-sidebar-meta); font-family: var(--rm-sb-font); font-size: var(--rm-sb-small); font-weight: 500; '
-      +'line-height: 1rem; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none';
+      +'line-height: 1rem; pointer-events: none';
     return [...blocks,
       // Tokens set again on sidebar boxes only: the heading's display face becomes the body sans, New chat keeps its fill,
       // project rows get their own height, a project's chats their own indent.

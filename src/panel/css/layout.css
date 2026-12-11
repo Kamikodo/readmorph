@@ -2,7 +2,8 @@
   /* A range or color row with its own reset icon at the end. */
   .rt-geometry-field{display:flex;align-items:center;gap:var(--rt-space-1)}
   .rt-geometry-field>:first-child{flex:1;min-width:0}
-  /* Group-wide reset sits at the row end, like Reset layout. */
+  /* Resets keep the panel's control size: a 28px box, 13/500 text. Group-wide reset sits at the row end, like Reset layout. */
+  .rt-geometry-reset{min-width:var(--rt-hit);min-height:var(--rt-hit);border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500}
   .rt-layout .rt-v9-fold>.rt-geometry-reset{display:flex;margin-inline-start:auto}
   /* Preset rows wrap under their label in a narrow inspector and stay right-aligned. */
   .rt-layout :is(.rt-density-presets,.rt-geometry-presets){flex-wrap:wrap;row-gap:var(--rt-space-1)}
@@ -12,9 +13,8 @@
   .immediate [role=alert]{display:block;margin-block:var(--rt-space-1);color:var(--rt-text)}
   /* Compatibility note: one faint small line at the end, not a block. */
   .rt-layout .layout-reset{display:block;margin:var(--rt-space-2) 0 0;padding-top:0;border-top:0}
-  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-xs);line-height:1.45;color:var(--rt-text-muted)}
+  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-sm);line-height:1.45;color:var(--rt-text-muted)}
   /* Sidebar tab: one line per setting. A row's hint is its tooltip; the text stays in the row for assistive technology. */
   .rt-sidebar .rt-setting-hint{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .rt-sidebar .sectionhead:not(:first-child){margin-top:var(--rt-space-4);padding-top:var(--rt-space-3);border-top:1px solid var(--rt-divider)}
-  .rt-sidebar>.rt-hint{margin:0 0 var(--rt-space-2);font-size:var(--rt-text-xs);color:var(--rt-text-muted)}
+    .rt-sidebar>.rt-hint{margin:0 0 var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
 }

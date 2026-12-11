@@ -18,7 +18,7 @@
   /* Contrast: the Colors block's language. Ratio, then the pair on one baseline; Fix at the row end; the minimum note right under it. */
   #picker .contrast{display:flex;align-items:baseline;gap:var(--rt-space-2);min-height:var(--rt-hit);line-height:var(--rt-hit);font-size:var(--rt-text-md);color:var(--rt-text)}
   #picker .contrast>button{margin-inline-start:auto;align-self:center}
-  #picker #contrastHint{margin-top:calc(-1 * var(--rt-space-2));font-size:var(--rt-text-xs);color:var(--rt-text-muted)}
+  #picker #contrastHint{margin-top:calc(-1 * var(--rt-space-2));font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
 }
 /* Both editors; Layout's may be portalled out of .rt-panel, so the shared variables need fallbacks here. */
 @scope (.popover,.rt-color-layer){

@@ -4,7 +4,24 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**Supported sidebar layout and settings layout (latest local build).** Readmorph's navigation list names more of Hermes' pages, Customize sidebar gains two switches, and the settings page puts the controls at the left.
+**One design system for the settings page (latest local build).** The settings page is redrawn on one set of sizes. No setting is added or removed, no stored value changes, and every theme keeps its colors. Who sees a change: everyone who opens Readmorph's settings; outside the settings page only the sidebar's section labels change (below).
+
+- **One top row.** The five tabs sit at the left, as wide as their names, with Search, Restore defaults and the Enabled switch at the right of the same row. The separate strip above the tabs is gone, and so is one of its two lines. "Designed by Kamikodo" moved to the footer, left of Discard and Save.
+- **No repeated title.** The large tab name under the tabs (for example "Typography" under the chosen Typography tab) is no longer drawn; a screen reader still finds it as the category's heading. The row keeps the category's reset (and Themes' appearance mode) at the right.
+- **One left edge, one right edge.** In the Redesigned interface the tabs, the setting labels and the signature start exactly under Hermes' own "Readmorph" page title. In the settings column every control, the reset icon and Save end on one line, 16px before the hairline between the columns; the preview starts 16px after it and ends at the page edge with the Enabled switch and Hold to compare. In the Classic interface the page keeps its small inset.
+- **Sizes.** Setting rows are 32px (were 36px). Fields, number boxes, segmented choices, buttons and icon buttons are 28px (were 24 to 36px; segmented choices were 36px in the Redesigned interface). Corners are 6px on controls, 4px inside a segmented choice and 8px on cards and the preview (Save was 2.5px in the Classic interface, the preview 7px). Icons are 16px; only the small disclosure arrow and a theme card's check are 12px.
+- **Text.** Control text (segmented choices, number boxes, the font field, buttons, tabs) is 13px medium, the same size as the labels beside it (in the Redesigned interface it was 14px semibold). Section labels ("Style", "Chat list", "My themes", "Surfaces") are 12px medium in the secondary color. Hints are 12px (some were 11px). The signature is 11px.
+- **Save and Discard.** With nothing to save, Save is a neutral grey box with faint text instead of a faded accent block, so it no longer looks pressable. Both are 28px.
+- **Footer.** The footer stays in place under the settings, with one thin line above it; the settings scroll above that line and the last row has 16px of space under it. No fade.
+- **Fewer lines.** Lines remain only under the top row, between the two columns, above the footer and between Layout's groups. The lines between the Sidebar tab's sections are gone.
+- **Secondary buttons look the same.** "Use 110%", "Fix all", "Edit color", the import review buttons and Hold to compare share one look: a neutral fill, no outline.
+- **Focus ring.** The panel's own controls show the same 2px ring, 2px away, for keyboard focus. Hermes' own controls (switches, fields, segmented choices) keep Hermes' ring.
+- **Sidebar section labels in sentence case.** With Section labels on, Readmorph's "Projects" and "Chats" labels in the chat list were upper case with wide spacing; they are now written like Hermes' own "Agents" heading. The Sidebar tab's preview follows.
+- **Shorter note.** The note over the two Compact rows switches is one line: "Applied at once, kept across themes; needs Customize sidebar."
+- **Narrow window.** Under 620px the tabs are icons, 4px apart, and the Enabled switch drops its caption (its name stays for screen readers and Search) so the row fits 300px. In the Classic interface the page title takes its own line there.
+- **Not changed:** what any setting does, the order of settings, the preview's sample conversation, the color editor's layout, tooltips, and everything outside the settings page except the section labels above.
+
+**Supported sidebar layout and settings layout.** Readmorph's navigation list names more of Hermes' pages, Customize sidebar gains two switches, and the settings page puts the controls at the left.
 
 - **Settings at the left, preview at the right.** In all five tabs the settings column (with Discard and Save) is now at the left and the preview at the right, about 45/55 as before. The settings come first for the keyboard and screen readers too. In a narrow panel the preview is still drawn above the settings; there the keyboard and screen readers now reach the settings first and the preview's two buttons (Collapse, Hold to compare) after them. No setting, name or shortcut changes.
 

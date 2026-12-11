@@ -57,6 +57,6 @@ function unifiedCompareView(api) {
         h('button',{type:'button',id:'compare',className:'rt-compare-toggle','aria-pressed':saved,'aria-description':idle||undefined,disabled:!dirty,
           onPointerDown:e=>{if(e.button)return;e.currentTarget.setPointerCapture?.(e.pointerId);press();},
           onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release,onBlur:release,onContextMenu:e=>e.preventDefault(),
-          onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},icon('compare',{size:14}),unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
+          onKeyDown:e=>{if(holdKey(e)){e.preventDefault();if(!e.repeat)press();}},onKeyUp:e=>{if(holdKey(e)){e.preventDefault();release();}}},icon('compare',{size:16}),unifiedCopy(api,'Hold to compare','Basılı tutup karşılaştır')))),
     visible&&h(UnifiedPaper,{api,saved},api.composer));
 }

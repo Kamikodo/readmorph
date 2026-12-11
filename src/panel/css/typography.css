@@ -8,7 +8,7 @@
   .font-options [role=option]{display:flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);font-size:var(--rt-text-sm);color:var(--rt-text);text-align:start;cursor:pointer}
   .font-options [role=option]:hover{background:var(--rt-hover)}
   .font-options [aria-selected=true]{background:var(--rt-selected)}
-  .font-status{margin:0 0 var(--rt-space-1);text-align:end;font-size:var(--rt-text-xs)}
+  .font-status{margin:0 0 var(--rt-space-1);text-align:end;font-size:var(--rt-text-sm)}
 
   /* Wide inspector: every row shares one grid (label · slider · value) so fonts, sliders and values line up. */
   @container rt-inspector (width > 375px){

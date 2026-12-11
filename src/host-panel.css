@@ -1,12 +1,12 @@
 @scope (.rt-panel){
 .rt-view>.sectionhead{margin-bottom:10px}
-  .rt-view>.seg button{min-height:30px}
+  .rt-view>.seg button{min-height:24px}
 .look-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 200px;min-width:0}
   .look-name input:not([data-slot]),.font-options{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--rt-control-radius)}
   .look-name input{flex:1 1 90px;min-width:0}
   .look-name input:not([data-slot]){padding:4px 6px}
   .look-name small{flex-basis:100%;font-weight:400}
-:scope{-webkit-font-smoothing:auto;--rt-tabs-h:44px;--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
+:scope{-webkit-font-smoothing:auto;--rt-tabs-h:44px;--rt-gutter:clamp(10px,1.5cqi,24px);--ui:var(--ui-bg-chrome,var(--theme-background-seed,Canvas));--panel:var(--ui-bg-editor,var(--theme-card-seed,Canvas));--ink:var(--ui-text-primary,var(--theme-foreground,CanvasText));--muted:var(--ui-text-secondary,var(--dt-muted-foreground,GrayText))}
   .seg button[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
   .chat ul{list-style:disc outside}
   .chat li{display:list-item}
@@ -14,7 +14,7 @@
   .wide-spacing :is(code,pre){letter-spacing:normal;word-spacing:normal}
   .details svg,.rt-restore svg{display:inline;vertical-align:middle}
   .composer .send svg{margin:0}
-  header>button:is([aria-haspopup=dialog],.rt-restore):not([data-slot]){min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:6px}
+  header button:is([aria-haspopup=dialog],.rt-restore):not([data-slot]){min-width:28px;min-height:28px;display:grid;place-items:center;border-radius:6px}
   #rt-preview .rt-chat{box-sizing:content-box;width:stretch}
 
   .preview[data-layout-flags~=wideTables] .tablewrap{overflow-x:auto}
@@ -26,22 +26,25 @@
   .role:is(:hover,.active),.seg{background:var(--well)}
   .seg button:is(.active,[aria-pressed=true]){background:var(--active);color:var(--ink)}
   .rt-color-row,.role{min-height:35px}
-  .rt-color-trigger{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .rt-color-trigger{font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
   :is(.inspector,header) button:not([data-slot]):hover{color:var(--ink)}
   button.primary:not([data-slot]){background:var(--accent);color:var(--dt-primary-foreground,var(--panel))}
 
-  /* V5: the byline row, the category tabs and the work area share one 1200px column; the tabs carry the only rules (above and below). */
-  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;min-height:46px;max-width:1200px;margin:auto;padding:6px clamp(10px,1.5cqi,24px)}
+  /* The top row (tabs and tools) and the work area share one 1200px column and one inline gutter: --rt-gutter, which is 0 in the redesigned
+     shell so every text edge meets Hermes' own page title (below), and a small inset elsewhere. One hairline under the top row. */
+  header{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;position:relative;min-height:var(--rt-tabs-h);max-width:1200px;margin:auto;padding:0 var(--rt-gutter);border-bottom:1px solid var(--line)}
   header h1{font-size:19px;line-height:1.25}
   header .rt-restore{margin-inline-start:0}
-  /* Settings at the left, preview at the right, about 45/55; the settings column never drops under 330px. */
-  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px clamp(10px,1.5cqi,24px);gap:12px;grid-template-columns:minmax(330px,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 76px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
+  /* Settings at the left, preview at the right, about 45/55; the settings column never drops under 330px. Each column keeps 16px to the
+     hairline between them (the settings rows pad themselves, shell.css). */
+  .rt-work{display:grid;align-items:stretch;margin:auto;max-width:1200px;padding:12px var(--rt-gutter);gap:0;grid-template-columns:minmax(330px,45fr) minmax(0,55fr);grid-template-rows:minmax(0,1fr);height:min(100dvh - 30px - var(--rt-tabs-h),var(--rt-work-h,100dvh))}
+  .rt-preview-workspace{padding-inline-start:var(--rt-space-4)}
   /* The inspector is part of the panel, not a card of its own: a hairline separates it from the preview. */
   .rt-side{container:rt-inspector / inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;border:0;border-inline-end:1px solid var(--line);border-radius:0}
   .rt-tabs[data-pointer] button:focus-visible{outline:none}
-  .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}
+  .rt-foot{display:flex;flex:none;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
   .rt-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
-  .rt-actions button:not([data-slot]){min-height:30px}.rt-actions .primary:not([data-slot]){min-width:57px}
+  .rt-actions button:not([data-slot]){min-height:28px}.rt-actions .primary:not([data-slot]){min-width:57px}
   /* Native <dialog>: an SDK Dialog portals out of this scoped style and away from the settings it searches. The skin follows Hermes DialogContent. */
   .rt-dialog{margin:auto;padding:16px;border:1px solid var(--stroke-nous,var(--line));border-radius:var(--radius-xl,12px);background:var(--ui-chat-bubble-background,var(--panel));box-shadow:var(--shadow-nous,none);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}
   dialog::backdrop{background:rgb(0 0 0 / .22);backdrop-filter:blur(2px)}
@@ -51,11 +54,12 @@
   .preview .copybtn{background:var(--card);color:var(--text)}
   #rt-preview{position:relative}
   @container rt-panel (760px < width <= 1100px){
-    .rt-work{grid-template-columns:minmax(300px,45fr) minmax(0,55fr);gap:10px;padding-inline:14px}
+    .rt-work{grid-template-columns:minmax(300px,45fr) minmax(0,55fr)}
   }
   @container rt-panel (max-width:760px){
     header{gap:4px}
-    .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px 10px;gap:8px}
+    .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px var(--rt-gutter);gap:8px}
+    .rt-preview-workspace{padding-inline-start:0}
     .rt-work:has(>.rt-preview-workspace[data-expanded=false]){grid-template-rows:auto minmax(200px,1fr)}
     .rt-preview-workspace{order:-1}
     .rt-side{border-inline-end:0;border-top:1px solid var(--line)}
@@ -89,12 +93,17 @@
 }
 /* Portal draws its own "Readmorph" page title; ours would be a second heading on screen and for screen readers. */
 :root[data-shell='portal'] .rt-panel>header>h1{display:none}
-/* V5: Hermes centres a settings page in an 880px column. The panel keeps that column's left edge (level with Hermes' page title)
+/* V5: Hermes centres a settings page in an 880px column. The panel keeps that column's left edge (level with Hermes' page title;
+   --rt-gutter is 0 here, so the tabs, the setting labels and the signature start on that same edge)
    and grows to the right into the page's free margin, up to 1200px, leaving 40px before the window edge. Only the panel's own box
    is sized; if Hermes' page geometry differs, the min() falls back to the column it is given. The negative end margin keeps the
    column's scroll width unchanged, so the page never gains a horizontal scrollbar. */
-:root[data-shell='portal'] .rt-panel{--rt-panel-w:min(1200px,max(100%,100% + (100vw - var(--portal-rail-width,80px) - 100%) / 2 - 40px));
+:root[data-shell='portal'] .rt-panel{--rt-gutter:0px;--rt-panel-w:min(1200px,max(100%,100% + (100vw - var(--portal-rail-width,80px) - 100%) / 2 - 40px));
   box-sizing:border-box;width:var(--rt-panel-w);max-width:none;margin-inline-end:calc(100% - var(--rt-panel-w))}
+/* Portal draws a segmented control on a page at its 36px page scale (3px track padding, 28px options) with rules that outrank the panel's
+   scoped ones. Readmorph's own segments (class given by the panel) keep the panel's 28px control height: a 2px track and 24px options. */
+:root[data-shell='portal'] .rt-panel .rt-sdk-segment.rt-sdk-segment{min-height:28px;padding:2px}
+:root[data-shell='portal'] .rt-panel .rt-sdk-segment.rt-sdk-segment>button{min-height:24px;font-weight:500}
 /* Readmorph's tooltips (class from withTip): Hermes draws an inverted bubble, white on a dark panel. Here they take the floating surface of the
    current theme with its ink and hairline, like a popover. Unlayered, so this beats the bubble's Tailwind fill; the doubled class beats its arrow fill. */
 .rt-tip{background:var(--portal-surface-elevated,var(--dt-popover,Canvas));color:var(--ui-text-primary,var(--dt-popover-foreground,CanvasText));

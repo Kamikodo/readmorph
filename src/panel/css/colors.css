@@ -9,13 +9,13 @@
   .role:hover{background:var(--rt-hover)}
   /* Focus returns here when the editor closes, so the last edited role stays marked. */
   .role:focus{background:var(--rt-selected)}
-  .role:focus-visible{outline:2px solid var(--rt-focus);outline-offset:-2px}
+  .role:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   .role .color-dot{width:var(--rt-icon-size);height:var(--rt-icon-size)}
 
   /* After the groups: Code colors (shared setting row), 8px, then the contrast block; or the native note right over Contrast unavailable. */
   .rt-colors>.setting{margin:0 0 var(--rt-space-2)}
   /* The two quiet lines (native note, contrast unavailable) share one helper style. */
-  :is(.readability,.rt-lowest-empty p){margin:0;font-size:var(--rt-text-xs);line-height:var(--rt-hit);color:var(--rt-text-muted)}
+  :is(.readability,.rt-lowest-empty p){margin:0;font-size:var(--rt-text-sm);line-height:var(--rt-hit);color:var(--rt-text-muted)}
 
   /* Contrast: one grid. Column 1 heading/warning and ratio + pair; column 2 the level badge; column 3 Fix all and Edit color, both ending at the content edge. */
   .rt-lowest{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;column-gap:var(--rt-space-2);font-size:var(--rt-text-sm)}
@@ -29,7 +29,7 @@
   /* Level badge: small, quiet fill; a failing level takes the native error ink. */
   .rt-contrast-level{padding:0 var(--rt-space-1);border-radius:var(--rt-radius-icon);font-size:var(--rt-text-xs);line-height:1.6;font-weight:600;font-variant-numeric:tabular-nums;color:var(--rt-text-muted);background:var(--rt-hover)}
   .rt-contrast-level[data-pass=false]{color:var(--dt-destructive,CanvasText);background:color-mix(in srgb,var(--dt-destructive,CanvasText) 12%,transparent)}
-  .rt-lowest button{display:inline-flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-control);font-size:var(--rt-text-sm);font-weight:550;color:var(--rt-text);background:none;white-space:nowrap}
-  .rt-lowest button:hover{background:var(--rt-hover)}
-  .rt-lowest button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
+  .rt-lowest button{display:inline-flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-3);border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500;color:var(--rt-text);background:var(--rt-segment-track);white-space:nowrap}
+  .rt-lowest button:hover{background:var(--rt-segment-selected)}
+  .rt-lowest button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
 }

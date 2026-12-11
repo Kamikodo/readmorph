@@ -1,58 +1,71 @@
 @scope (.rt-panel){
-  header{gap:var(--rt-space-2)}
-  /* Search and Restore: 32px ghost boxes with 16px glyphs (iconSize). The on/off switch closes the row with a visible caption. */
-  header .rt-icon-button{width:32px;height:32px}
-  /* The signature: small and faint beside the title (or leading the row where Portal draws the page title). */
-  .rt-byline{flex:none;white-space:nowrap;font-size:var(--rt-text-sm);line-height:1.25;color:var(--rt-text-faint)}
-  .rt-enable{display:inline-flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:var(--rt-space-2);font-size:var(--rt-text-md);color:var(--rt-text-muted)}
+  /* One top row: the category tabs at the left; Search, Restore and the on/off switch (with its visible caption) at the right.
+     One hairline under it. The signature sits in the footer. */
+  .rt-tools{display:flex;flex:none;align-items:center;gap:var(--rt-space-1)}
+  .rt-tools .rt-icon-button{width:var(--rt-hit);height:var(--rt-hit)}
+  .rt-byline{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-xs);line-height:1.25;color:var(--rt-text-faint)}
+  .rt-enable{display:inline-flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
 
-  /* Category navigation: seven equal columns across the whole panel, a 16px glyph over a 12px caption; the chosen one is a quiet fill.
-     Narrow panels keep the glyphs only (each tab keeps its name and tooltip). */
-  /* V5: text tabs between two hairlines; the chosen one is a 2px underline in the text color (a border, so forced colors keep it).
+  /* Category tabs: as wide as their labels, left-aligned, 16px apart; the first label starts on the content edge.
+     The chosen one is a 2px underline in the text color, as wide as its label, on the row's hairline (a border, so forced colors keep it).
+     The row scrolls sideways when the tabs do not fit beside the tools; 4px of padding (taken back by the margin) leaves room for the focus ring.
      Under 620px the captions give way to the glyphs (below). */
-  .rt-tabs{display:grid;flex:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--rt-space-1);box-sizing:border-box;height:var(--rt-tabs-h);max-width:1200px;margin:auto;
-    padding:0 clamp(10px,1.5cqi,24px);border-block:1px solid var(--line)}
-  .rt-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rt-space-1);width:100%;height:100%;min-width:0;padding:0 var(--rt-space-1);border:0;border-block:2px solid transparent;border-radius:0;color:var(--rt-text-muted);background:transparent}
+  .rt-tabs{display:flex;flex:0 1 auto;align-items:center;gap:var(--rt-space-4);box-sizing:border-box;height:var(--rt-tabs-h);min-width:0;margin-inline:-4px;padding-inline:4px;overflow-x:auto;scrollbar-width:none}
+  .rt-tabs button{position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:var(--rt-hit);min-width:0;padding:0;border:0;border-radius:var(--rt-radius-icon);color:var(--rt-text-muted);background:transparent;font-size:var(--rt-text-md);font-weight:500}
   .rt-tabs button:hover{color:var(--rt-text);background:transparent}
-  .rt-tabs button.active{color:var(--rt-text);background:transparent;border-bottom-color:currentColor}
-  .rt-tabs button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:-2px}
+  .rt-tabs button.active{color:var(--rt-text);background:transparent}
+  .rt-tabs button.active::after{content:"";position:absolute;inset-inline:0;bottom:calc((var(--rt-hit) - var(--rt-tabs-h)) / 2);border-bottom:2px solid currentColor}
+  .rt-tabs button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   .rt-tabs .rt-ic{display:none;flex:none}
-  .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-md);line-height:1.25}
-  @container rt-panel (max-width:620px){.rt-tab-label{display:none}.rt-tabs .rt-ic{display:block}}
+  .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+  @container rt-panel (max-width:620px){.rt-tab-label{display:none}.rt-tabs .rt-ic{display:block}.rt-tabs button{min-width:var(--rt-hit)}
+    /* Five glyph tabs and the tools share a 300px row: the tabs close up and the switch drops its caption (its name stays). */
+    .rt-tabs{gap:var(--rt-space-1)}.rt-enable-caption{display:none}
+    /* Where the panel draws its own title (not in the redesigned shell), the title takes a line of its own above the row. */
+    header{flex-wrap:wrap}header h1{flex-basis:100%;padding-top:var(--rt-space-2)}}
 
-  /* Only the active category is titled; its reset (or Themes' mode) sits at the right. 36px in every category, so switching never moves the body. */
-  .rt-category-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:var(--rt-space-2) var(--rt-space-3) 0 var(--rt-space-4)}
-  .rt-category-head h2{margin:0;font-size:1rem;font-weight:600;line-height:1.3;color:var(--rt-text)}
-  .rt-body{scrollbar-gutter:stable;padding:var(--rt-space-2) var(--rt-space-4) var(--rt-space-4)}
+  /* The chosen tab is the category's only visible title; its heading stays for assistive technology. The row keeps the category's tools
+     (its reset, Themes' mode) at the right: a 28px box and 8px under it in every category, level with the preview's bar, so switching never moves the body. */
+  .rt-category-head{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:0 var(--rt-space-4) var(--rt-space-2) 0}
+  /* The settings scroll on their own between the tools row and the footer. 4px at the start (taken back by the margin) keeps focus rings
+     of edge-aligned controls from being cut by the scroll box. */
+  .rt-body{scrollbar-gutter:stable;margin-inline-start:-4px;padding:0 var(--rt-space-4) var(--rt-space-4) 4px}
 
-  /* Actions close the settings column at its bottom right, level with the preview's composer (same height, same bottom edge); no bar or rule of their own.
-     Both buttons are 32px with 6px corners; Save is the accent-filled primary, Discard a quiet text button with a hover fill.
-     Routine status is for screen readers only; a problem the user must act on sits before the buttons. */
-  .rt-foot{gap:var(--rt-space-1) var(--rt-space-3);box-sizing:border-box;min-height:var(--rt-composer-h);margin-top:var(--rt-space-2);padding:0 var(--rt-space-3) 0 var(--rt-space-4)}
+  /* Footer: fixed under the scrolling settings, one hairline above it; the signature at the left, Discard and Save at the right, level with
+     the preview's composer (same bottom edge). Both buttons are 28px with 6px corners; Save is the accent-filled primary, Discard a quiet
+     text button with a hover fill. Routine status is for screen readers only; a problem the user must act on sits before the buttons. */
+  .rt-foot{gap:var(--rt-space-1) var(--rt-space-3);box-sizing:border-box;min-height:var(--rt-composer-h);padding:0 var(--rt-space-4) 0 0;border-top:1px solid var(--rt-divider)}
   .rt-status{flex:1 1 0;min-width:0;font-size:var(--rt-text-sm);line-height:1.35;overflow-wrap:anywhere}
   .rt-actions{gap:var(--rt-space-2)}
-  .rt-actions button{height:32px;min-height:32px;padding:0 var(--rt-space-3);border:0;border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500;line-height:1}
+  .rt-actions button{height:var(--rt-hit);min-height:var(--rt-hit);padding:0 var(--rt-space-3);border:0;border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500;line-height:1}
   .rt-actions .rt-discard{color:var(--rt-text-muted);background:transparent;box-shadow:none}
   .rt-actions .rt-undo{color:var(--rt-text-muted);background:transparent;box-shadow:none}
   .rt-actions :is(.rt-discard,.rt-undo):not(:disabled):hover{color:var(--rt-text);background:var(--rt-hover)}
-  .rt-actions .primary{min-width:72px;padding-inline:var(--rt-space-4);font-weight:600;color:var(--portal-text-on-brand,var(--dt-primary-foreground,#fcfcfc));background:var(--portal-surface-brand,var(--accent));box-shadow:none}
+  .rt-actions .primary{min-width:64px;padding-inline:var(--rt-space-4);color:var(--portal-text-on-brand,var(--dt-primary-foreground,#fcfcfc));background:var(--portal-surface-brand,var(--accent));box-shadow:none}
   .rt-actions .primary:not(:disabled):hover{background:var(--portal-surface-brand-hover,color-mix(in srgb,var(--accent) 88%,var(--rt-text)))}
-  .rt-actions button:disabled{opacity:.45;cursor:default}
+  /* Disabled: neutral, never a faded accent. Save keeps a quiet neutral fill so the pair does not change width; the ink says it is off. */
+  /* Portal fades a disabled button to 40% and fills the primary from its brand variables, with rules that outrank these; the same result is
+     reached through its own variables, set on the row and on the disabled primary only. */
+  .rt-actions{--portal-opacity-disabled:1;--rt-off-ink:color-mix(in srgb,var(--rt-text) 40%,transparent)}
+  .rt-actions button:disabled{opacity:1;cursor:default;color:var(--rt-off-ink)}
+  .rt-actions .primary:disabled{--portal-surface-brand:var(--rt-segment-track);--portal-text-on-brand:var(--rt-off-ink);color:var(--rt-off-ink);background:var(--rt-segment-track)}
   .rt-actions button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   .rt-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
   @container rt-inspector (max-width:375px){
-    .rt-category-head{padding-inline:var(--rt-space-3) var(--rt-space-2)}
-    .rt-body{padding:var(--rt-space-2) var(--rt-space-3)}
-    .rt-foot{padding-inline:var(--rt-space-3) var(--rt-space-2)}
+    :is(.rt-category-head,.rt-body,.rt-foot){padding-inline-end:var(--rt-space-3)}
+  }
+  /* Stacked (narrow panel): no hairline beside the settings, so they run to the panel's edge like the preview above them. */
+  @container rt-panel (max-width:760px){
+    :is(.rt-category-head,.rt-body,.rt-foot){padding-inline-end:0}
   }
 
-  /* Quiet structure, as in the reference: hairlines between groups in Layout,
-     and before a category's closing section (Typography's Code, Colors' code colors, Sidebar's sections). */
+  /* Quiet structure: hairlines only under the top row, between the columns, above the footer and between Layout's groups. */
   [data-rt-category=Layout] .rt-v9-fold:not(:first-child){margin-top:0;border-top:1px solid var(--rt-divider);padding-top:var(--rt-space-2)}
   @media (forced-colors:active){
     .rt-tabs button.active{outline:1px solid Highlight;outline-offset:-1px}
     .rt-actions .primary{color:HighlightText;background:Highlight}
+    .rt-actions .primary:disabled{color:GrayText;background:Canvas;border:1px solid GrayText}
     .rt-actions .rt-discard{border:1px solid ButtonText}
   }
 }

@@ -5,11 +5,11 @@
   .rt-preview-collapse{border:0;background:transparent;color:var(--muted)}
   .rt-preview-collapse:hover{color:var(--ink);background:var(--rt-hover)}
   .rt-compare-hold{display:flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:auto}
-  /* Same 1px border in every state, so the width never changes; only fill and ink do. No long-press menu or text selection on touch. */
-  .rt-compare-toggle{display:inline-flex;align-items:center;gap:var(--rt-space-1);min-height:var(--rt-hit);padding:0 var(--rt-space-2);border:1px solid var(--line);border-radius:var(--rt-radius-control);background:var(--well);color:var(--ink);font-size:var(--rt-text-sm);font-weight:500;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  /* The shared secondary button: a neutral fill, no outline (the transparent 1px border only carries the forced-colors edge), so the width never changes; only fill and ink do. No long-press menu or text selection on touch. */
+  .rt-compare-toggle{display:inline-flex;align-items:center;gap:var(--rt-space-1);min-height:var(--rt-hit);padding:0 var(--rt-space-3);border:1px solid transparent;border-radius:var(--rt-radius-control);background:var(--rt-segment-track);color:var(--ink);font-size:var(--rt-text-md);font-weight:500;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .rt-compare-toggle .rt-ic{flex:none;color:var(--muted)}
-  .rt-compare-toggle:hover:not(:disabled){border-color:var(--muted)}
-  .rt-compare-toggle[aria-pressed=true]{background:var(--active);border-color:var(--muted)}
+  .rt-compare-toggle:hover:not(:disabled){background:var(--rt-segment-selected)}
+  .rt-compare-toggle[aria-pressed=true]{background:var(--rt-segment-selected)}
   .rt-compare-toggle[aria-pressed=true] .rt-ic{color:var(--accent)}
   .rt-compare-toggle:disabled{border-color:transparent;background:none;color:var(--muted);cursor:default}
   /* The hidden copy of the label reserves the tag's width, so showing it moves nothing. */
@@ -27,7 +27,7 @@
   /* Clarity's composer as the theme draws it in Hermes: a 44px card with 8px corners and no shadow. */
   .preview[data-rt-family=Clarity][data-okuma-preview] .composer{box-sizing:border-box;min-height:44px;padding:3px 3px 3px 12px;border-radius:16px;box-shadow:none}
   /* Sidebar sample (Sidebar category). --rm-p-* are the values the theme writes as Hermes' --portal-sidebar-*; unset, Hermes 1.0.0's own. */
-  .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:0 auto var(--rt-space-2) 0;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:0 auto var(--rt-space-2) 0;padding:var(--rt-space-2);border-radius:var(--rt-radius-card);background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb ul{margin:0;padding:0;list-style:none}
   .rt-sb-head{display:flex;align-items:center;justify-content:space-between;padding:var(--rm-p-head-top,14px) 6px var(--rm-p-head-bottom,12px)}
   .rt-sb-heading{font-family:var(--portal-font-display,sans-serif);font-size:var(--rm-p-wordmark-size,1.75rem);line-height:var(--rm-p-wordmark-line,2rem);letter-spacing:var(--rm-p-wordmark-tracking,-1px);font-weight:300}
@@ -55,7 +55,7 @@
   .rt-sb-row[aria-current]{background:var(--rm-p-row-selected,color-mix(in srgb,var(--text) 5%,transparent));color:var(--rm-p-row-selected-ink,var(--text));font-weight:600}
   .rt-sb .rt-sb-kids{position:relative;padding-inline-start:var(--rm-p-indent,.75rem)}
   .rt-sb-kids::before{content:"";position:absolute;inset-block:2px;inset-inline-start:calc(var(--rm-p-chat-start,12px) + 7px - .5px);inline-size:1px;background:var(--rm-p-guide,transparent);pointer-events:none}
-  .rt-sb-label{padding:var(--rm-p-label-top,6px) var(--rm-p-chat-start,12px) var(--rm-p-label-bottom,4px);color:var(--secondary);font-size:12px;font-weight:500;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+  .rt-sb-label{padding:var(--rm-p-label-top,6px) var(--rm-p-chat-start,12px) var(--rm-p-label-bottom,4px);color:var(--secondary);font-size:12px;font-weight:500;line-height:16px}
   /* The category's type, as the theme sets it for Hermes' sidebar: system sans, 13px names (chats 400, projects 500). */
   .rt-sb[style*="--rm-p-font"]{font-family:var(--rm-p-font)}
   .rt-sb[style*="--rm-p-font"] .rt-sb-row{font-size:var(--rm-p-text);font-weight:400}
@@ -82,7 +82,7 @@
   .rt-sb-foot{display:flex;flex-direction:column;gap:2px;margin-block-start:6px;padding:6px 0 0;border-block-start:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rt-space-3)}
   .rt-sb-pair>.rt-sb{flex:none;margin:0 0 var(--rt-space-2)}
-  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);padding:var(--rt-space-2) var(--rt-space-3) var(--rt-space-3);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);padding:var(--rt-space-2) var(--rt-space-3) var(--rt-space-3);border-radius:var(--rt-radius-card);background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-ov-caption{display:block;margin-block-end:var(--rt-space-2);color:var(--secondary);font-size:12px;line-height:16px}
   .rt-ov-agent{display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:12px;align-items:center}
   .rt-ov-avatar{grid-row:1 / span 2;inline-size:2rem;block-size:2rem;border-radius:50%;background:var(--accent)}
