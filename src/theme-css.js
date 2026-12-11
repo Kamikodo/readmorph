@@ -22,7 +22,8 @@ const sideCSS = (root, d, side, wholeApp) => { const p=d[side],fixed = fixedGrap
     css+=`\n${table} table {--rt-stripe-ground:${ground};background-color:${ground}}\n${table} tbody td {color:${rowInk}}`;}
   return css;
 };
-const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout, false, d.family === 'Clarity' ? kamikodoType : {}) + '\n' + codexBicimi.css(root, d.codexStyle);
+// Kamikodo's list items sit 0.25em apart (as Calm's do), so a list reads as one block between its 1.15em paragraphs.
+const layoutCSS = (root, d) => okumaDuzeni.css(root, d.readingLayout, false, d.family === 'Clarity' ? {...kamikodoType, listGapEm: 0.25} : {}) + '\n' + codexBicimi.css(root, d.codexStyle);
 const boldCSS=(root,color)=>hex(color)?`${root} [data-chat-surface] .aui-md.prose :is(strong, b, span[data-streamdown="strong"]):not(pre *) {color:${color} !important}`:'';
 // The layout groups (ten, plus Chat scrollbar) are one setting for every theme, not part of a look.
 const layoutGroups = duzen.groups, layoutDefaults = duzen.defaults, normalizeLayout = duzen.normalize;
@@ -41,7 +42,7 @@ ${groupsCSS(':where(:scope)', value)}
 ${duzen.css(":where(:scope):root[data-shell='portal']", value, undefined, {portal:true})}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
-.thread-timeline-tick {left:auto;right:.25rem;width:max-content;padding-inline:2px;pointer-events:auto}
+.thread-timeline-tick {left:auto;right:.25rem;width:max-content;min-inline-size:var(--rt-timeline-target, auto);padding-inline:2px;pointer-events:auto}
 [data-delegate-card] > div {border-radius:1rem !important}
 /* Desktop puts the model and final duration in one text node. Let a long model wrap rather than ellipsizing the seconds. */
 [data-delegate-card] [data-conversation-scaffold] > button ~ span {color:var(--theme-foreground)}
@@ -137,18 +138,21 @@ const commentCSS=(root,p,side,bg=codeCardBg(p))=>{const c=codeComment[side];if(c
 const sidebarCSS=':scope [data-tour="sessions-sidebar"] {--ui-sidebar-surface-background: var(--ui-bg-sidebar)}';
 // Message actions in the redesigned shell: one quiet toolbar under replies and beside prompts. 28px targets with 6px corners, no resting plate,
 // a light fill under the pointer, the theme's accent for the keyboard ring. Fine pointers only: touch keeps Hermes' larger targets and layout.
-const messageActionsCSS = `/* Redesigned shell: message actions */
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'], [data-slot='aui_user-bubble-actions']) {--portal-focus-ring-color: var(--dt-primary); --portal-text-brand: var(--dt-primary)}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] time, [data-slot='timeline-timestamp']) {color: var(--ui-text-tertiary); font-variant-numeric: tabular-nums}
+// Kamikodo's ring stands 2px off the button, the one focus ring of the design system (outline 2px, offset 2px); other families keep 1px.
+// Under forced colors (Kamikodo) the hover fill is dropped by the system, so a 1px Highlight line marks the button under the pointer.
+const messageActionsCSS = d => { const thread = ":scope[data-shell='portal'] [data-slot='aui_thread-content']", button = `${thread} :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button)`;
+  return `/* Redesigned shell: message actions */
+${thread} :is([data-slot='aui_msg-actions'], [data-slot='aui_user-bubble-actions']) {--portal-focus-ring-color: var(--dt-primary); --portal-text-brand: var(--dt-primary)}
+${thread} :is([data-slot='aui_msg-actions'] time, [data-slot='timeline-timestamp']) {color: var(--ui-text-tertiary); font-variant-numeric: tabular-nums}
 @media (hover: hover) and (pointer: fine) {
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_msg-actions'] .aui-message-actions-desktop {gap: 0.125rem}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button) {box-sizing: border-box; width: 1.75rem; height: 1.75rem; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 0.375rem; background: transparent; color: var(--ui-text-tertiary); opacity: 1}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):hover {background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):not(:disabled):active {background: color-mix(in srgb, var(--ui-text-primary) 12%, transparent)}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):focus-visible {outline: 2px solid var(--dt-primary); outline-offset: 1px; background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
-:scope[data-shell='portal'] [data-slot='aui_thread-content'] :is([data-slot='aui_msg-actions'] .aui-message-actions-desktop > button, [data-slot='aui_user-bubble-tail'] button):disabled {opacity: 0.4}
+${thread} [data-slot='aui_msg-actions'] .aui-message-actions-desktop {gap: 0.125rem}
+${button} {box-sizing: border-box; width: 1.75rem; height: 1.75rem; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 0.375rem; background: transparent; color: var(--ui-text-tertiary); opacity: 1}
+${button}:not(:disabled):hover {background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
+${button}:not(:disabled):active {background: color-mix(in srgb, var(--ui-text-primary) 12%, transparent)}
+${button}:focus-visible {outline: 2px solid var(--dt-primary); outline-offset: ${d.family === 'Clarity' ? 2 : 1}px; background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary)}
+${button}:disabled {opacity: 0.4}
 }
-/* End of message actions */`;
+${d.family === 'Clarity' ? `@media (forced-colors: active) {\n${button}:not(:disabled):hover {outline: 1px solid Highlight; outline-offset: -1px}\n}\n` : ''}/* End of message actions */`; };
 const calmReadingCSS = d => `
 :scope {--rt-chart-colors:#F8F8F8 #2D3032 #595D60 #496775 #ECEEEF;--rt-paper:#F8F8F8;--rt-ink:#2D3032;--rt-note:#595D60;--rt-link:#395B70;--rt-band:#ECEEEF}
 :scope.dark {--rt-chart-colors:#202224 #E3E4E4 #BBC0C2 #A4C1CE #2B2E30;--rt-paper:#202224;--rt-ink:#E3E4E4;--rt-note:#BBC0C2;--rt-link:#A9C7D6;--rt-band:#2B2E30}
@@ -188,8 +192,11 @@ const clarity = {
     const root = ':scope:root[data-shell="portal"]';
     // Per side: the window canvas (rails and band) in the theme's background, as Hermes' own Noir theme does (themes/presets.ts), so the
     // workspace no longer sits on a second color; the selected tab and nav row fill in the V4 Selected gray; sidebar meta and status colors.
+    // The chat list's open row (Hermes' --portal-sidebar-row-selected) takes the same Selected gray as the tab and the rail, so one
+    // selected state has one tone. Light only: the reply footer's meta line (time, Worked for) at 64% of the text color, Hermes' own
+    // tertiary share, instead of 52% (3.3:1 on the light ground; 64% gives about 4.7:1). Dark keeps 52% (above 5:1 there).
     const side = s => { const k = clarity.chrome[s];
-      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}`; };
+      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-row-selected: var(--portal-nav-fill-selected); --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}${s === 'light' ? '; --rt-meta-mix: 64%' : ''}`; };
     // Hermes' green accent reads the same raw green for its fill, with a dark ink on it; Kamikodo's deeper light green would drop that
     // pair to 3.7:1, so the Ready green is left alone while green is the picked accent.
     const ready = s => `--portal-raw-green: ${clarity.chrome[s].ready}`;
@@ -214,10 +221,10 @@ const clarity = {
         + `--portal-sidebar-row-radius: 6px; `
         // No fade above the composer (its corners and padding are set on Hermes' own element, out of a token's reach).
         + `--portal-composer-dock-fade: 0px; `
-        // Status bar: chips on a 22px line (24px drawn with their frame) 8px apart, centered in a 36px floor under the frame (7px below and above). Its text stays Hermes'
-        // 12px micro step: that token also sizes badges, counts, menu shortcuts and composer hints, so it is not changed for the bar.
+        // Status bar: chips on a 22px line (24px drawn with their frame) 8px apart, centered in a 30px floor under the frame (4px below and above).
+        // Its text is Hermes' 12px micro step, as the sidebar's ages and counts are.
         // At rest the bar steps back to 80% so the conversation leads; the pointer or the keyboard brings it to full, as in Hermes.
-        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.4375rem; --portal-status-bar-open-inset: 2.25rem; --portal-status-bar-rest-opacity: 0.8; `
+        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; `
         // The bar over the chat column and every panel (tabs, the side-panel toggle, View): 36px instead of 48px. Hermes' tabs are
         // 32px tall on their own (no token), so this is the shortest bar that still holds them. Hermes' layout
         // editor places its edit veil by a fixed 48px, so in layout-edit mode a 12px strip under the bar stays uncovered.
@@ -230,7 +237,15 @@ const clarity = {
         // One weight ladder: regular 400, medium 500, semibold 600 (Hermes shifts each a step up for Mona Sans on dark grounds).
         + `--portal-weight-regular: 400; --portal-weight-medium: 500; --font-weight-normal: 400; --font-weight-medium: 500; `
         // V5: flat readouts. The open bar's chips lose their fill (text, values and controls unchanged); the folded toggle keeps its own surface.
-        + `--portal-status-chip-fill: transparent}`,
+        + `--portal-status-chip-fill: transparent; `
+        // Corners of the Layout tab's groups while they are on (layout.js reads these; a group that is off draws nothing, as before):
+        // Round code cards and Compact images 8px like a table; Rounded composer 12px for the card and the completion list (rows at
+        // the 4px control corner); Round menus and dialogs hands menus, popovers and their rows to Hermes' own tokens (8px and 4px above).
+        + `--rt-card-radius: 8px; --rt-composer-radius: 12px; --rt-composer-row-radius: var(--portal-radius-control); `
+        + `--rt-menu-radius: var(--portal-radius-card); --rt-menu-row-radius: var(--portal-radius-control); `
+        // Rounded composer's plain status row (Goal done, the queue) stands 4px off the composer, so its text is about 8px above the card.
+        // Soften sidebar edges' timeline rail is 28px wide with 24px-wide marks (the drawn line keeps its size and place).
+        + `--rt-status-gap: 0.25rem; --rt-timeline-width: 1.75rem; --rt-timeline-target: 1.5rem}`,
       // Reading width 770px for Hermes' Comfortable width; Wide and Full stay the user's choice.
       `${root}:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {--portal-column-conversation: 48.125rem}`,
       `${root}:not(.dark) {${side('light')}}`, `${root}.dark {${side('dark')}}`,
@@ -242,24 +257,26 @@ const clarity = {
       // stronger frame (55% text color), since the gradient edge that also signalled focus is hidden below.
       // No bottom margin either: the Layout tab's outer spacing (unified-geometry.js) would put its 20px under the card, where
       // nothing follows it, and push the composer away from the status bar.
-      `${card} {padding: 3px; border-radius: 16px; box-shadow: none !important; margin-block-end: 0 !important}`,
+      // Corners: 12px while Rounded composer is on (the group's own token, one value for card, Hermes' token and the completion list),
+      // 16px as before while it is off. The model and effort pickers: 13px (Hermes' body step is 14px) in one ink, Effort's 72%; the
+      // tokens are set on the card, so nothing outside it changes.
+      `${card} {padding: 3px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; `
+        + `--portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent)}`,
       // Three rules that reach Hermes' markup, because it has no token for them. Each names one documented data-slot hook, changes
       // size (and, for the status readouts, the font) only, and stops applying (Hermes' own look shows) if Hermes renames the hook.
       // 1. Tabs in every tab strip: 28px tall in 13px text, the size Hermes' own terminal tabs already have (chat tabs: 32px, 14px).
       `${root} [data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}`,
-      // 2. The composer's floor inside the frame: 4px instead of 12px, so the card sits 12px above the status bar (it was 40px).
-      `${root} [data-slot="composer-dock"] {--portal-composer-dock-floor: 0.25rem !important}`,
-      // 3. Status bar readouts in 11px. Only the bar: Hermes' shared micro text step (badges, counts, shortcuts) stays 12px.
+      // 2. The composer's floor inside the frame: 8px instead of 12px, so the card sits 12px above the status bar (it was 40px).
+      `${root} [data-slot="composer-dock"] {--portal-composer-dock-floor: 0.5rem !important}`,
+      // 3. Status bar readouts: Hermes' own 12px micro step (no size here), in the interface font with even digits.
       // The family names Readmorph's two-glyph meter font first: Hermes writes the context meter as block characters, and that font
       // draws them as a thin bar on a hairline track. The numbers and every other character use the interface font; if the font
       // is missing, the interface font draws the blocks at their usual full height.
-      `${root} [data-slot="portal-status-bar-chip"] > * {font-size: 0.6875rem; font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}`,
+      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
       // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
-      `${root} .portal-composer-edge {display: none}`,
-      // The arrow of the composer's pickers: Hermes draws it at half of an already muted ink (about 3:1 on the card). 70% of that ink
-      // keeps it quieter than its label and readable. Opacity only; the open picker's turn of the arrow is Hermes'.
-      `${card} .portal-composer-pill-caret {opacity: 0.7}`
+      `${root} .portal-composer-edge {display: none}`
+      // The pickers' arrow keeps Hermes' own ink (no extra opacity): at 70% it fell to about 1.9:1.
     ].join('\n');
   }
 };
@@ -269,6 +286,6 @@ function makeTheme(d, name, lenient=false) {
     description:'A reading palette for light and dark modes.', typography:isClarity?{fontSans:clarity.font}:{},
     colors:isClarity?clarity.colors(d,'light'):colors(d.light), darkColors:isClarity?clarity.colors(d,'dark'):colors(d.dark),
     // Keep the applied theme out of the draft preview.
-    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS}\n}` };
+    customCSS:`@scope (:root[data-hermes-theme="${name}"]) to (${panelBoundaries}) {\n${sideCSS(':scope:not(.dark)', d, 'light', true)}\n${sideCSS(':scope.dark', d, 'dark', true)}\n${commentCSS(':scope:not(.dark)', d.light, 'light')}\n${commentCSS(':scope.dark', d.dark, 'dark', fixedGraphite(d,'dark')?graphiteRenkleri.codeCard:undefined)}\n${layoutCSS(':scope', d)}\n${sidebarCSS}\n${d.family==='Calm'?calmReadingCSS(d):''}\n${sidebarV6.css(d.unified, d.light, d.dark)}\n${sidebarV6.navIcons(d.unified)}\n${clarity.css(d)}\n${messageActionsCSS(d)}\n}` };
 }
 

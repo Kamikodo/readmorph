@@ -12,7 +12,7 @@ test('Clarity: listed, valid, the V4 palettes and reading values',()=>{
   const d=api.preset('Clarity');A.equal(api.problem(d),'');
   A.deepEqual([d.dark.bg,d.dark.surface,d.dark.text,d.dark.muted,d.dark.sidebar],['#181818','#202020','#ECECEC','#A4A4A4','#161616']);
   A.deepEqual([d.light.bg,d.light.surface,d.light.text,d.light.muted,d.light.sidebar],['#FDFDFD','#FFFFFF','#242424','#666666','#F7F7F7']);
-  A.deepEqual([d.readingLayout.bodyFont,d.readingLayout.lineHeight,d.readingLayout.paragraphEm,d.readingLayout.lineWidthCh,d.readingLayout.bodyPx],['system',1.65,1.15,'max','']);
+  A.deepEqual([d.readingLayout.bodyFont,d.readingLayout.lineHeight,d.readingLayout.paragraphEm,d.readingLayout.lineWidthCh,d.readingLayout.bodyPx],['system',1.65,1.15,75,'']);
   for(const s of ['light','dark'])A.ok(api.contrast(d[s].textRoles.link,d[s].bg)>=4.5,s);
 });
 
@@ -41,7 +41,7 @@ test('Clarity theme: chrome colors, system sans, workspace tokens only; other fa
   A.deepEqual([t.darkColors.border,t.darkColors.accent,t.darkColors.sidebarBackground],['#303030','#2A2A2A','#161616']);
   A.match(t.typography.fontSans,/^-apple-system, BlinkMacSystemFont, system-ui/);
   for(const k of ['--portal-radius-frame: 8px','--portal-shadow-workspace: none','--portal-rail-glyph: 1.125rem',
-    '--portal-composer-dock-fade: 0px','--portal-status-bar-height: 1.375rem','--portal-status-bar-open-inset: 2.25rem','--portal-chat-bar-height: 2.25rem',
+    '--portal-composer-dock-fade: 0px','--portal-status-bar-height: 1.375rem','--portal-status-bar-open-inset: 1.875rem','--portal-chat-bar-height: 2.25rem',
     '--portal-column-conversation: 48.125rem','--rm-sb-ready: #65B58D','--rm-sb-busy: #B93C42'])A.ok(t.customCSS.includes(k),k);
   // Hermes' Wide and Full reading widths stay the user's.
   A.match(t.customCSS,/:not\(\[data-portal-reading-width="wide"\], \[data-portal-reading-width="full"\]\) \{--portal-column-conversation/);
@@ -55,7 +55,8 @@ test('Clarity V4 precision: unified canvas, selected fill, 44px composer through
   const t=api.makeTheme({...api.preset('Clarity'),unified:{}},'okuma-temasi-a'),css=t.customCSS;
   A.match(css,/:not\(\.dark\) \{--portal-skin-window: #FDFDFD; --portal-nav-fill-selected: #E8E8E8;/);
   A.match(css,/\.dark \{--portal-skin-window: #181818; --portal-nav-fill-selected: #2A2A2A;/);
-  A.ok(css.includes(`[data-portal-composer] [data-slot='composer-surface'][data-slot] {padding: 3px; border-radius: 16px; box-shadow: none !important; margin-block-end: 0 !important}`));
+  // V6 CH-06/CM-01: the corner follows Rounded composer while it is on (12px), 16px as before while it is off; the pickers' tokens ride on the card.
+  A.ok(css.includes(`[data-portal-composer] [data-slot='composer-surface'][data-slot] {padding: 3px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; --portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent)}`));
   A.match(css,/\[data-slot\]:focus-within \{box-shadow: none !important; border-color: color-mix\(in srgb, var\(--theme-foreground\) 55%, transparent\) !important\}/);
   A.match(css,/\.portal-composer-edge \{display: none\}/);
   // The composer selector is written once in the source (layout.js), shared by the Rounded composer group and Clarity.
@@ -82,8 +83,8 @@ test('Clarity chrome polish: Hermes\' default brand and Ready green take Clarity
   const d=api.preset('Clarity'),css=api.makeTheme(d,'t').customCSS,line=re=>(css.match(re)||[])[0]||'';
   const over=(fg,bg,a)=>'#'+[1,3,5].map(i=>Math.round(a*parseInt(fg.slice(i,i+2),16)+(1-a)*parseInt(bg.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('');
   A.match(css,/--portal-radius-card: 8px; --portal-radius-control: 4px; /);
-  // 22px bar centered in a 36px floor (7 + 22 + 7).
-  A.match(css,/--portal-status-bar-height: 1\.375rem; --portal-status-bar-gap: 0\.5rem; --portal-status-bar-floor: 0\.4375rem; --portal-status-bar-open-inset: 2\.25rem; --portal-status-bar-rest-opacity: 0\.8; /);
+  // 22px bar centered in a 30px floor (4 + 22 + 4; V6 CHR-08, was 36px).
+  A.match(css,/--portal-status-bar-height: 1\.375rem; --portal-status-bar-gap: 0\.5rem; --portal-status-bar-floor: 0\.25rem; --portal-status-bar-open-inset: 1\.875rem; --portal-status-bar-rest-opacity: 0\.8; /);
   // Hermes' micro text step is shared by badges, counts and shortcuts: it is not changed for the bar.
   A.doesNotMatch(css,/--portal-type-micro-size/);
   for(const [s,gate,ready,on] of [['light',':not(.dark)','#287B54','#FDFDFD'],['dark','.dark','#65B58D','#181818']]){
@@ -148,8 +149,8 @@ test('Kamikodo interface type and compact rules: one family and weight ladder by
   const hooks=css.split('\n').filter(l=>/data-slot="(pane-tab|composer-dock|portal-status-bar-chip)"/.test(l));
   A.deepEqual(hooks.map(l=>l.slice(l.indexOf('] [')+2)),[
     '[data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}',
-    '[data-slot="composer-dock"] {--portal-composer-dock-floor: 0.25rem !important}',
-    '[data-slot="portal-status-bar-chip"] > * {font-size: 0.6875rem; font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}']);
+    '[data-slot="composer-dock"] {--portal-composer-dock-floor: 0.5rem !important}',
+    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}']);
   for(const l of hooks){A.match(l,/^:scope:root\[data-shell="portal"\]|^:root\[data-shell="portal"\]|data-shell="portal"/,l);A.doesNotMatch(l,/display|visibility|content\s*:|position|order\s*:/,l);}
   for(const f of api.themeNames.filter(n=>n!=='Clarity')){const o=api.makeTheme({...api.preset(f),unified:{}},'okuma-temasi-a').customCSS;
     A.doesNotMatch(o,/data-slot="pane-tab"|data-slot="composer-dock"|portal-status-bar-chip|Readmorph Meter|--portal-font-signal|--rm-ui-font:|--portal-weight-regular/,f);}
