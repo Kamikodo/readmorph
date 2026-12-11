@@ -25,11 +25,12 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(lines[0]==='@media (min-width: 64rem) {');
   const host=lines.filter(l=>markup.test(l));
   // V6.6 (user-approved chrome): seven more, each a documented data-slot or Hermes' sidebar classes: the frame's floor (2, notice strip),
-  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1), V6.7.1 the frame's edge on its three inset sides (1). (The 14px icons rule names Hermes' sidebar classes only.)
+  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1), V6.7.1 the frame's edge on its three inset sides (1) and V6.8 the chat list's column on Market (the same line). (The 14px icons rule names Hermes' sidebar classes only.)
   const v66=host.filter(l=>/layout-cover|layout-tree|data-slot=\"portal-status-bar\"|portal-sidebar-head|portal-new-session-icon|rail-foot \{inset-block-end: calc\(var\(--portal-(?:status-bar-floor|notice-strip-height, 1\.5rem\) \+ var\(--portal-status-bar-floor)/.test(l));A.equal(v66.length,8,v66.join('\n').slice(0,400));
   A.equal(host.length-v66.length,3,'rail drawer, alert mark, reduced motion');
   // V6.6.1: only the top row's sash hairline, only at rest, never with more contrast or forced colors; the sash itself is not styled.
   A.ok(lines.includes('  '+U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}')||css.includes(U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}'),'V6.7.1 frame edge');
+  A.ok(css.includes(U.gate+'[data-rm-market] [data-slot="layout-tree"] > [data-tree-split] > div:has(> [data-zone-pane="sessions"]) {display: flex !important;'),'V6.8 Market column');
   const seam=lines.filter(l=>l.includes('data-sash-overlap'));A.equal(seam.length,1);
   A.ok(seam[0].startsWith('@media not ((prefers-contrast: more) or (forced-colors: active)) {'+U.gate+' [data-slot="layout-tree"] > [data-tree-split] > * > [data-sash-overlap="trailing"]:not(:hover, :focus-visible, :active) > span:first-child {opacity: 0}}'),seam[0]);
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
@@ -38,10 +39,12 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // while no row is drawn; the alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (CHR-04 + Connections),
   // and one finds Market by its glyph.
   // V6.2 acceptance D1: one more keeps a Tab-opened drawer in place during a pointer press inside it.
-  A.equal((css.match(/:has\(/g)||[]).length,12);
+  // V6.8: one more, starting at the frame row's column (the chat list's column on Market).
+  A.equal((css.match(/:has\(/g)||[]).length,13);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
-  A.equal(U.gate,':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])');
+  // V6.8: or Hermes Market (Readmorph's own data-rm-market).
+  A.equal(U.gate,':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market]):not([data-rm-native])');
   A.ok(css.includes(U.gate+' {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}'));
   // The drawer sets its width against Hermes' inline width, and gives the rail's own rows the real rail width back (the root's is 0).
   A.match(css,/\.portal-rail \{position: fixed; [^{}]*inline-size: 5rem !important; min-inline-size: 5rem; --portal-rail-width: 5rem;/);
@@ -195,8 +198,9 @@ test('live (V6.7): one list, placed right after Hermes\' New chat block while Un
     // Bounded scope: one selector, the column; the root watched for its layout attributes only, the column for its own children only.
     A.ok(m.asked.length>=1&&m.asked.every(q=>q==='.portal-sidebar-content'),m.asked.join());
     const obs=()=>mo.made.flatMap(o=>o.targets);
-    A.equal(obs().length,2,'one root watch, one column watch');for(const [,opts] of obs())A.ok(!opts.subtree,'never subtree');
-    A.deepEqual(obs().find(([t])=>t===m.doc.documentElement)[1],{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav']});
+    // V6.8: plus the shell's own page watch (two root attributes) for the Market attribute.
+    A.equal(obs().length,3,'two root watches, one column watch');for(const [,opts] of obs())A.ok(!opts.subtree,'never subtree');
+    A.deepEqual(obs().filter(([t])=>t===m.doc.documentElement).map(o=>o[1]),[{attributes:true,attributeFilter:['data-route-covered','data-sessions-docked']},{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav','data-rm-market']}]);
     A.deepEqual(obs().find(([t])=>t===col)[1],{childList:true});
     // Drawn again with nothing changed: no further move.
     m.draw(C);A.equal(m.dom.log.filter(l=>l[0]==='after').length,1,'not moved again');
@@ -211,7 +215,8 @@ test('live (V6.7): one list, placed right after Hermes\' New chat block while Un
     m.column=m.dom.column().col;mo.fire(t=>t===m.doc.documentElement);m.draw(C);A.ok(list.hasAttribute('data-rm-top'));A.ok(m.attrs.has('data-rm-nav'));
     // Unmount: the list goes back into its wrapper, the root is cleared, every observer is disconnected.
     m.one.gone();A.equal(list.parentNode,wrap);A.ok(!list.hasAttribute('data-rm-top'));A.equal(m.attrs.has('data-rm-nav'),false);
-    A.equal(obs().length,0,'every observer disconnected');
+    A.equal(obs().length,1,'every list observer disconnected (the shell\'s page watch stays until off)');
+    m.shell.apply({});A.equal(obs().length,0,'off: nothing watched');m.shell.apply({uiUnified:true});
     // A wrapper React already took away: the list removes itself.
     const n=m.mount();m.column=m.dom.column().col;n.draw(C);A.ok(n.list.hasAttribute('data-rm-top'));n.wrap.isConnected=false;n.gone();A.equal(n.list.parentNode,null);
     // Unified off while a list is placed, then on again and dispose: nothing left.
@@ -234,9 +239,9 @@ test('bundle: the sheet id is this plugin\'s, the slot is Hermes\' documented on
   // V6.7: the query and watches of Hermes' markup are bounded: one querySelector (the chat list column), no getElementBy*, and the
   // observers use an attribute filter or {childList: true} only, never a subtree; each is disconnected in the cleanup.
   const part=src('addons/unified-shell');A.doesNotMatch(part,/getElementBy|querySelectorAll|subtree\s*:/);
-  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar-content')"]);
-  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),['.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
-  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav'];"));
+  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar')","querySelector?.('.portal-sidebar-content')"]);
+  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),[".observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']})",'.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
+  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market'];"));
   A.ok(part.includes("return () => { rootWatch?.disconnect(); columnWatch?.disconnect(); wide?.removeEventListener?.('change', bump); me.watchColumn = null; };"));
   // V6.5: the only placement is Readmorph's own list, after New chat and back into its own wrapper.
   // V6.7: placed again on each trigger (layout effect keyed on [tick]), a focused row keeps focus.

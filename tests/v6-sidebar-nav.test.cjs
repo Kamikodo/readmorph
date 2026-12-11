@@ -113,7 +113,7 @@ test('CHR-04 live: data-rm-nav names the drawn rows\' destinations while a list 
 
 test('CHR-05 live: Hermes\' own rail key ([) opens and closes the drawer once Hermes has taken it, only where the drawer applies',t=>{
   const m=live();t.after(m.restore);m.shell.apply({uiUnified:true});
-  A.deepEqual(m.winL.map(l=>[l[0],l[2]]),[['keydown',true]]);
+  A.deepEqual(m.winL.map(l=>[l[0],l[2]]),[['keydown',true],['hashchange',undefined],['popstate',undefined]]);
   const press=(o={})=>{const e={key:'[',defaultPrevented:false,...o};m.key(e);return e;};
   let e=press();e.defaultPrevented=true;m.flush();A.ok(m.attrs.has('data-rm-drawer'),'Hermes took the key: open');
   e=press();e.defaultPrevented=true;m.flush();A.ok(!m.attrs.has('data-rm-drawer'),'again: closed');

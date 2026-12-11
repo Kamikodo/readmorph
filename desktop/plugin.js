@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 82e195be7875
+// Build: 0093933cd2e9
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1976,7 +1976,9 @@ const unifiedShell = (() => {
   const keys = ['uiUnified', 'uiOverview'];
   const normalize = raw => ({unified: raw?.uiUnified === true, overview: raw?.uiOverview === true});
   // data-rm-native is this plugin's own attribute: the palette command sets it to show Hermes' layout without changing the setting.
-  const gate = ':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])';
+  // V6.8: or Hermes Market (data-rm-market, this plugin's own attribute, below): Hermes takes the chat list off screen beside a
+  // page (route collapse: the list stays mounted, its column display: none) and covers the chat; on Market the list comes back.
+  const gate = ':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market]):not([data-rm-native])';
   const shellCSS = ['@media (min-width: 64rem) {',
     // 1. The rail's column closes. Hermes derives its rail popovers' offset from that width; it keeps the small gap Hermes uses beside the rail.
     `${gate} {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}`,
@@ -2045,7 +2047,11 @@ const unifiedShell = (() => {
     // V6.7.1: the frame's 1px edge only where it meets the window. Hermes insets the frame 4px from the window's top, end and
     // bottom (flush at its start), and the system draws the window's own edge there too, so those three sides showed two
     // parallel lines. The 1px stays (geometry unchanged), drawn in no color on those sides; the start side, flush with the window, keeps it.
-    `${gate} [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}`,
+    // (V6.8's Market rule shares this line: one line per frame hook in the bundle.)
+    `${gate} [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent} ${gate}[data-rm-market] [data-slot="layout-tree"] > [data-tree-split] > div:has(> [data-zone-pane="sessions"]) {display: flex !important; flex: 0 1 var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)); min-inline-size: var(--sessions-pane-min-width, 14.8125rem); max-inline-size: var(--sessions-pane-max-width, 22.5rem)}`,
+    // V6.8: on Market the chat list's column, which Hermes collapsed for the route (an inline display: none, list still mounted),
+    // is shown again at the list's own width; the page takes the rest. The chat under the page stays covered and inert, the right
+    // panel stays off for the page as Hermes has it. :has() starts at the frame's top row, not at the document.
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
@@ -2122,7 +2128,7 @@ const unifiedShell = (() => {
   // committed settings whenever they or the theme change; dispose() leaves nothing behind.
   function create({ctx, navigate, h, hooks, sheetId, areas, tr}) {
     const doc = globalThis.document, root = doc?.documentElement, T = (en, t) => (tr() ? t : en);
-    let sheet = null, stops = [], listening = false, shown = '';
+    let sheet = null, stops = [], listening = false, shown = '', pageWatch = null;
     const watchers = new Set();
     const supported = () => !!root && typeof ctx.runAction === 'function' && typeof ctx.register === 'function';
     const drawerOpen = () => !!root?.hasAttribute('data-rm-drawer');
@@ -2154,8 +2160,18 @@ const unifiedShell = (() => {
       listening = on;
       const f = on ? 'addEventListener' : 'removeEventListener';
       doc[f]('keydown', onKey, true); doc[f]('pointerdown', onDown, true); doc[f]('click', onClick);
-      win?.[f]?.('keydown', onRailKey, true);
+      win?.[f]?.('keydown', onRailKey, true); win?.[f]?.('hashchange', onRoute); win?.[f]?.('popstate', onRoute);
+      pageWatch?.disconnect(); pageWatch = null;
+      if (on && root && globalThis.MutationObserver) { pageWatch = new globalThis.MutationObserver(syncMarket); pageWatch.observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']}); }
+      syncMarket();
     }
+    // V6.8: Hermes Market is open (its route, /capabilities, the page nav.capabilities opens; Hermes' hash router) and the chat list
+    // is mounted, only collapsed for the route (a list the person hid is unmounted: then nothing comes back). Read on the router's
+    // own events (hashchange, popstate), on apply, and when Hermes flips the root's own page attributes (data-route-covered,
+    // data-sessions-docked: its router moves by pushState, which fires no event); one attribute on the root.
+    const onMarket = () => /^#\/capabilities(?:[/?]|$)/.test(win?.location?.hash || '') && !!doc.querySelector?.('.portal-sidebar');
+    const syncMarket = () => { if (!root) return; const want = listening && onMarket(); if (want !== root.hasAttribute('data-rm-market')) { if (want) root.setAttribute('data-rm-market', ''); else root.removeAttribute('data-rm-market'); } };
+    const onRoute = () => { syncMarket(); win?.requestAnimationFrame?.(syncMarket); };
     const run = id => { try { return ctx.runAction(id); } catch { return {ok: false}; } };
     const known = (() => { try { const list = ctx.listActions?.(); return Array.isArray(list) ? new Set(list.map(a => a?.id)) : null; } catch { return null; } })();
     const rows = items.filter(it => it.route ? !!navigate : (!it.action || !known || known.has(it.action)));
@@ -2167,7 +2183,7 @@ const unifiedShell = (() => {
     // own) is placed right after Hermes' New chat block of the chat list column while the unified layout applies, and goes back
     // into its own wrapper otherwise and before React removes it. It is placed again only when something that can move it
     // changes: the root's layout attributes, the column's own children (not its subtree), or the window crossing the wide width.
-    const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav'];
+    const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market'];
     // The instance whose list is placed (a re-registration mounts the new one before the old one's cleanup runs).
     let placed = null;
     // Written only when it differs, so the root watch below (which also covers data-rm-nav, for another instance's cleanup during a
