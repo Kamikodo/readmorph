@@ -30,7 +30,9 @@ test('CHR-05: no pointer opening while the rows (with More) are drawn; closed, t
   A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
   // Hover opens it only while no row is drawn (no More row to click): every hover selector starts at :root:not([data-rm-nav]).
   for(const m of css.matchAll(/[^,{}']*&:hover[^,{]*/g))A.match(m[0].trim(),/^:root:not\(\[data-rm-nav\]\)/,m[0]);
-  A.ok(css.includes(':root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {translate: 6px 0}'));
+  A.ok(css.includes(':root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {margin-inline-start: 6px}'));
+  // No transform on the rail: it would become the containing block of the fixed foot and alert mark (acceptance review).
+  A.doesNotMatch(css,/portal-rail[^{}]*\{[^}]*(?:translate|transform):/);A.doesNotMatch(css,/&[^{}]*\{(?:translate|transform):/);
   A.doesNotMatch(css,/transition-delay/);
   A.match(css,/:has\(\.portal-rail-group:not\(\.portal-rail-foot\) \[data-slot="rail-alert"\]\)[^{]*::after \{content: ""; position: fixed; inset-inline-start: 0;/);
 });

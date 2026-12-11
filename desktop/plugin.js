@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 72a970a9b6d4
+// Build: 86d8b0087bfc
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1966,8 +1966,9 @@ const unifiedShell = (() => {
       + ' & > :not(.portal-rail-foot) {opacity: 0}'
       + ' & > .portal-nav-resize-handle {pointer-events: none}'
       // No More row drawn (data-rm-nav absent: every agent card closed, no agent, a row's action missing): 6px of the closed drawer stay at the
-      // window edge and it opens on hover there, as before V6, so a pointer can still reach it.
-      + ' :root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {translate: 6px 0}'
+      // window edge and it opens on hover there, as before V6, so a pointer can still reach it. A margin, not a transform: a transform would
+      // make the rail the containing block of its fixed-position foot and alert mark and move them off screen.
+      + ' :root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {margin-inline-start: 6px}'
       + ' &:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0; background: var(--portal-surface-canvas, Canvas); box-shadow: 0.5rem 0 1.75rem rgb(0 0 0 / 0.28);'
       + ' & > :not(.portal-rail-foot) {opacity: 1} & > .portal-nav-resize-handle {pointer-events: auto}}'
       // A destination Readmorph's rows already show (data-rm-nav lists the ones drawn) is left out of the drawer, unless it carries
@@ -3256,7 +3257,7 @@ function NativeSettingsSearch({root,pick,extra=[]}){
   // Like Hermes' command palette: Up and Down move the chosen row (it wraps), Enter in the field opens it. The rows stay buttons, so Tab and a click work as before.
   const [moved,setMoved]=useState(false);
   const keys=e=>{
-    if(e.isComposing||e.keyCode===229)return;
+    if(e.nativeEvent?.isComposing||e.keyCode===229)return;
     if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setMoved(true);setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
     else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&matches.length){e.preventDefault();const m=matches[cur];pick(m.tab,m.label,m.node);}
   };

@@ -51,8 +51,9 @@ const unifiedShell = (() => {
       + ' & > :not(.portal-rail-foot) {opacity: 0}'
       + ' & > .portal-nav-resize-handle {pointer-events: none}'
       // No More row drawn (data-rm-nav absent: every agent card closed, no agent, a row's action missing): 6px of the closed drawer stay at the
-      // window edge and it opens on hover there, as before V6, so a pointer can still reach it.
-      + ' :root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {translate: 6px 0}'
+      // window edge and it opens on hover there, as before V6, so a pointer can still reach it. A margin, not a transform: a transform would
+      // make the rail the containing block of its fixed-position foot and alert mark and move them off screen.
+      + ' :root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {margin-inline-start: 6px}'
       + ' &:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0; background: var(--portal-surface-canvas, Canvas); box-shadow: 0.5rem 0 1.75rem rgb(0 0 0 / 0.28);'
       + ' & > :not(.portal-rail-foot) {opacity: 1} & > .portal-nav-resize-handle {pointer-events: auto}}'
       // A destination Readmorph's rows already show (data-rm-nav lists the ones drawn) is left out of the drawer, unless it carries

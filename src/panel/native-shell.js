@@ -145,7 +145,7 @@ function NativeSettingsSearch({root,pick,extra=[]}){
   // Like Hermes' command palette: Up and Down move the chosen row (it wraps), Enter in the field opens it. The rows stay buttons, so Tab and a click work as before.
   const [moved,setMoved]=useState(false);
   const keys=e=>{
-    if(e.isComposing||e.keyCode===229)return;
+    if(e.nativeEvent?.isComposing||e.keyCode===229)return;
     if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setMoved(true);setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
     else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&matches.length){e.preventDefault();const m=matches[cur];pick(m.tab,m.label,m.node);}
   };

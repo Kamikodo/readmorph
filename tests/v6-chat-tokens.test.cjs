@@ -58,6 +58,12 @@ test('CH-01: a look this build writes is accepted by the base build\'s validatio
   A.equal(base.readDraft(structuredClone(fresh)).readingLayout.lineWidthCh,75);
 });
 
+test('CHR-02: Kamikodo clears only the chat tab bar tools group\'s resting chrome fill; other families do not',()=>{
+  A.match(css(now,'Clarity'),/ \.portal-chat-bar-tools \{--portal-surface-chrome: transparent\}/);
+  A.doesNotMatch(css(now,'Clarity'),/--portal-surface-chrome-(?:hover|pressed)/,'hover and pressed keep Hermes\' fills');
+  for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.doesNotMatch(css(now,f),/portal-chat-bar-tools/,f);
+});
+
 // ── Other families: byte-identical theme CSS ────────────────────────────────────────────────────────────────────────────────────
 test('every family but Kamikodo: theme CSS byte-identical to the V6 base',{skip:skipBase},()=>{
   for(const f of now.familyNames.filter(f=>f!=='Clarity'&&now.themeNames.concat(['Pastel','Moss','Contrast']).includes(f))){
