@@ -14,7 +14,7 @@ Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses 
 - **Kamikodo: tool activity in the chat.** Tool calls, thinking headers, the live "working" line and "Worked for" are 13px; durations and counts are 12px; both follow your chat text size. Tool rows are 28px tall with 16px icons, and expanding a row works as before.
 - **Kamikodo: secondary text.** Durations, counts and reply times are darker in dark mode too (about 6.8:1), as in light mode, while the Layout tab's Reply footer option is on.
 - **Kamikodo: status bar.** Every item, including Running's timer, uses one 12px size with 16px icons; the bar stays 30px and every indicator and color stays.
-- **Kamikodo: message box.** 12px inner padding, 28px round Send and Stop buttons with 16px icons, 28px buttons and pickers at 13px, and 8px between controls. Corners (12px) and the thin border are unchanged. The empty message box is 54px tall (was 44px).
+- **Kamikodo: message box.** 12px inner padding, 28px round Send and Stop buttons with 16px icons, 28px buttons and pickers at 13px, and 8px between controls. Corners (12px) and the thin border are unchanged. The message box is 10px taller than before (the 12px padding).
 - **Compact Overview.** The right panel's lists have 28px rows, 13px text, 12px section labels and 16px icons; the avatar's gloss and shadow and the count's tinted pill are gone. Links, status dots, counts and cards stay.
 
 Not changed, with the reason:

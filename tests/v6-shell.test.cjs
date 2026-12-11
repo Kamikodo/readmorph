@@ -22,6 +22,9 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     // TH-01 / TH-03 / TH-04: a ring marks the chosen card; Import and Export sit in the My themes row; Delete only for an open personal theme.
     await p.getByRole('button',{name:'Beacon',exact:true}).click();
     assert.deepEqual(await p.getByRole('button',{name:'Beacon',exact:true}).evaluate(e=>{const s=getComputedStyle(e.querySelector('.swatch'));return [e.getAttribute('aria-pressed'),s.borderTopWidth,s.boxShadow!=='none',!!e.querySelector('.check')]}),['true','1px',true,false]);
+    // V6.1: the swatch fills the card, so the card must not clip the swatch's focus ring (2px outside it).
+    await p.getByRole('button',{name:'Beacon',exact:true}).focus();
+    assert.deepEqual(await p.getByRole('button',{name:'Beacon',exact:true}).evaluate(e=>[getComputedStyle(e).overflow,parseFloat(getComputedStyle(e.querySelector('.swatch')).outlineWidth)>=2]),['visible',true]);
     assert.deepEqual(await q('.inline-looks>.sectionhead',e=>[e.textContent.trim(),!!e.querySelector('#theme-files[role=group]'),[...e.querySelectorAll('button')].map(b=>b.getAttribute('aria-label'))]),['My themes',true,['Import look (JSON)','Export selected look','New theme']]);
     assert.equal(await p.locator('.rt-body .sectionhead').count(),1,'one section on Themes: My themes (no Theme files section)');
     // TH-02: the mode switch on the shared segment size.
