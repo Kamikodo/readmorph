@@ -4,7 +4,24 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**Design catalog, second round (latest local build).** 74 more catalog items across the settings page, the sidebar and the chat. No setting is removed, no stored value or record format changes, and themes keep their colors. Each line says who sees the change.
+**V6.1 visual refinements (latest local build).** Ten approved refinements. No setting, stored value or theme color changes.
+
+- **Settings page layout (Redesigned interface).** Readmorph's settings page uses its own 1200px column, centred with equal space left and right (the panel no longer runs into the right margin). The page title "Readmorph" is 24px, weight 500, with 24px less space above it.
+- **Theme cards.** Three compact columns: each card shows the theme's name inside it in the theme's heading color, with 8px gaps and 8px corners. Every theme, its colors and selection work as before.
+- **Appearance.** The Themes tab shows an "Appearance" label on the left and the System / Light / Dark control (28px) on the right.
+- **Preview.** The chat tab strip and the message box stay fixed while the reply scrolls between them, the same on all four chat previews, with no fade at the bottom. The Sidebar tab keeps its own sidebar preview.
+- **Sidebar.** New chat uses the same 28px row height as the navigation rows (with a mouse; touch keeps Hermes' size). Selected rows keep their 6px corners, and the hierarchy and status indicators are unchanged.
+- **Kamikodo: tool activity in the chat.** Tool calls, thinking headers, the live "working" line and "Worked for" are 13px; durations and counts are 12px; both follow your chat text size. Tool rows are 28px tall with 16px icons, and expanding a row works as before.
+- **Kamikodo: secondary text.** Durations, counts and reply times are darker in dark mode too (about 6.8:1), as in light mode, while the Layout tab's Reply footer option is on.
+- **Kamikodo: status bar.** Every item, including Running's timer, uses one 12px size with 16px icons; the bar stays 30px and every indicator and color stays.
+- **Kamikodo: message box.** 12px inner padding, 28px round Send and Stop buttons with 16px icons, 28px buttons and pickers at 13px, and 8px between controls. Corners (12px) and the thin border are unchanged. The empty message box is 54px tall (was 44px).
+- **Compact Overview.** The right panel's lists have 28px rows, 13px text, 12px section labels and 16px icons; the avatar's gloss and shadow and the count's tinted pill are gone. Links, status dots, counts and cards stay.
+
+Not changed, with the reason:
+- The message box has no resize handle in Hermes (the hatched area is the Floating Composer's move handle), so there is nothing to simplify.
+- The project folder icon in the sidebar stays Hermes' 14px: Hermes sets it in code, with no setting a plugin can use.
+
+**Design catalog, second round.** 74 more catalog items across the settings page, the sidebar and the chat. No setting is removed, no stored value or record format changes, and themes keep their colors. Each line says who sees the change.
 
 Settings page (everyone who opens Readmorph's settings):
 
