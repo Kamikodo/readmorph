@@ -273,7 +273,9 @@ const clarity = {
         + `& .portal-composer-field {min-block-size: var(--composer-control-size)} `
         + `& .portal-composer-model button {block-size: var(--composer-control-size)} `
         + `& :is(.portal-composer-body, .portal-composer-add, .portal-composer-tools, .portal-composer-model, .portal-composer-actions, .portal-composer-trail) {column-gap: 0.5rem} `
-        + `& :is(.portal-composer-send, .portal-composer-stop, .portal-composer-talk) > :is(svg, i) {inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}`,
+        + `& :is(.portal-composer-send, .portal-composer-stop, .portal-composer-talk) > :is(svg, i) {inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
+        // + and the microphone draw 16px too (live: + 23px from Hermes' scale(20/14) on a 16px codicon, the microphone 14px).
+        + `& .portal-composer-attach .codicon-add {scale: 1 !important} & :is(.portal-composer-attach, .portal-composer-mic) :is(svg, .codicon) {inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}`,
       // V6.1 chat and tool activity: the transcript's scaffold lines (a tool call, a thinking header, the live activity line, Worked
       // for) in 13px text with 12px durations and counts, both at Hermes' default text scale and multiplied by the person's chat text
       // scale exactly as Hermes' own 12px and 10px are (--chat-text-scale); the work log's rows 28px with no extra gap between them
