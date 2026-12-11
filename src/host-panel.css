@@ -99,10 +99,10 @@
 :root[data-shell='portal'] .rt-panel{--rt-gutter:0px;--rt-panel-w:var(--rt-page-w,min(1200px,max(100%,100% + (100vw - var(--portal-rail-width,80px) - 100%) / 2 - 40px)));
   box-sizing:border-box;width:var(--rt-panel-w);max-width:none;margin-inline-end:calc(100% - var(--rt-panel-w))}
 /* V6.1: Readmorph's page gets its own Settings column. Hermes centres Settings in a 640px column (its --portal-settings-column); here the column
-   is up to 1280px plus Hermes' insets, still centred, so the gutters left and right are equal and the panel fills the column (it no longer
-   bleeds into the right gutter: --rt-page-w). The page title, Hermes' H1, is 24px/500 without display tracking, with less room above it.
+   is 1200px (the panel's own maximum) plus Hermes' insets, still centred, so the gutters left and right are equal and the panel fills the column (it no longer
+   bleeds into the right gutter: --rt-page-w). The page title, Hermes' H1, is 24px/500 without display tracking, with 24px less room above it (the page top, with or without Hermes' breadcrumb band).
    The :has() starts at the page column (never at the root). If Hermes renames the slot, its own column and title return. */
-:root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main']:has(.rt-panel){--portal-settings-column:calc(80rem + 2 * var(--portal-settings-inset,1.5rem));--portal-settings-top:1.5rem;--rt-page-w:100%} :root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main']:has(.rt-panel) h1:not(.rt-panel h1){font-size:1.5rem;font-weight:500;line-height:1.25;letter-spacing:0}
+:root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main']:has(.rt-panel){--portal-settings-column:calc(75rem + 2 * var(--portal-settings-inset,1.5rem));--portal-settings-top:1.5rem;--portal-page-top-breadcrumb:calc(1.5rem - var(--portal-breadcrumb-line,1rem) - var(--portal-breadcrumb-gap,.5rem));--rt-page-w:100%} :root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main']:has(.rt-panel) h1:not(.rt-panel h1){font-size:1.5rem;font-weight:500;line-height:1.25;letter-spacing:0}
 /* Portal draws a segmented control on a page at its 36px page scale (3px track padding, 28px options) with rules that outrank the panel's
    scoped ones. Readmorph's own segments (class given by the panel) keep the panel's 28px control height: a 2px track and 24px options. */
 :root[data-shell='portal'] .rt-panel .rt-sdk-segment.rt-sdk-segment{min-height:28px;padding:2px}
