@@ -26,24 +26,27 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.equal(host.length,3,'rail drawer, alert mark, reduced motion');
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
   for(const l of lines)for(const m of l.matchAll(/([^\s{}]*):has\(/g))A.doesNotMatch(m[1],/^(?::root|html|body)?(?:\[[^\]]*\]|:not\([^)]*\))*$/,l.slice(0,90));
-  A.equal((css.match(/:has\(/g)||[]).length,2);
+  // Two for the drawer (open by focus, alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (V6 CHR-04).
+  A.equal((css.match(/:has\(/g)||[]).length,7);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
   A.equal(U.gate,':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])');
   A.ok(css.includes(U.gate+' {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}'));
   // The drawer sets its width against Hermes' inline width, and gives the rail's own rows the real rail width back (the root's is 0).
   A.match(css,/\.portal-rail \{position: fixed; [^{}]*inline-size: 5rem !important; min-inline-size: 5rem; --portal-rail-width: 5rem;/);
-  A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.125rem; --portal-rail-width: 12.5rem}'));
+  A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.5rem; --portal-rail-width: 12.5rem}'));
   // Hermes' own canvas color behind the open drawer, in every look.
   A.ok(css.includes('background: var(--portal-surface-canvas, Canvas);'));A.doesNotMatch(css,/--theme-background|--theme-ring/);
-  // The rail is moved, never removed: no display:none or visibility:hidden anywhere, so its tray, update row and status source stay mounted.
-  A.doesNotMatch(css,/display:\s*none|visibility:\s*hidden|content-visibility/);
-  // It opens on pointer, on keyboard focus inside it, and on Readmorph's own attribute; the foot never opens it.
-  A.ok(css.includes('&:is(:hover, :focus-within):not(:has(.portal-rail-foot:is(:hover, :focus-within))), :root[data-rm-drawer] & {inset-inline-start: 0;'));
+  // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list and on a rail
+  // destination the visible rows already show (V6 CHR-04), so its tray, update row and status source stay mounted.
+  A.doesNotMatch(css,/visibility:\s*hidden|content-visibility/);
+  for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|:root\[data-rm-nav~="cron"\] & /,m[1].slice(-80));
+  // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
+  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
-  A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(17\.5rem - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
+  A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.
-  A.ok(css.includes('.rm-nav {display: flex; flex-direction: column;'));A.match(css,/\.rm-nav-b \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg {inline-size: 1rem; block-size: 1rem;'));
+  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav {display: flex}'));A.match(css,/\.rm-nav-b \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg {inline-size: 1rem; block-size: 1rem;'));
   // Closed, the 6px edge does not act as Hermes' resize handle.
   A.ok(css.includes('& > .portal-nav-resize-handle {pointer-events: none}'));
   A.match(css,/@media \(prefers-reduced-motion: reduce\) \{[^}]+\{transition: none\}\}/);

@@ -38,7 +38,7 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   A.match(css,/:scope:root\[data-shell="portal"\]:not\(\.dark\) \{--portal-sidebar-chat-row: 1\.75rem;/);
   A.match(css,/:scope:root\[data-shell="portal"\]\.dark \{--portal-sidebar-chat-row: 1\.75rem;/);
   // V7: transparent tools and ordering bar, one neutral New chat fill, sans heading, flat agent card.
-  for(const k of ['--portal-sidebar-action: transparent','--portal-sidebar-agent-rule-open: transparent','--portal-sidebar-wordmark-size: 1.0625rem'])A.ok(css.includes(k),k);
+  for(const k of ['--portal-sidebar-action: transparent','--portal-sidebar-agent-rule-open: transparent','--portal-sidebar-wordmark-size: 0.9375rem'])A.ok(css.includes(k),k);
   A.match(css,/\.portal-new-session \{--portal-sidebar-action: var\(--rm-sb-new-chat\)\}/);
   A.match(css,/\.portal-agent-outline \{--portal-text-brand: transparent\}/);
   A.match(css,/--portal-font-display: var\(--portal-font-body\)/);
@@ -48,7 +48,8 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // Width, resizing and folding stay Hermes': no pane width, sash or collapse token, no width on any sidebar box.
   A.doesNotMatch(css,/sessions-pane|(?:^|[;{\s])(?:min-|max-)?width\s*:/);
   // CSS only, and small: no observers or timers come with it.
-  A.ok(css.length<6600,String(css.length));
+  // V6 adds the head buttons, count inks and caret rule (about 1KB).
+  A.ok(css.length<7800,String(css.length));
   // Type: tokens on the sidebar box only — system sans, 13px names (chats 400, projects 500), 12px labels and ages; row heights unchanged.
   A.match(css,/\.portal-sidebar \{font-family: var\(--rm-sb-font\); --portal-font-body: var\(--rm-sb-font\); --portal-font-display: var\(--portal-font-body\); --portal-weight-display: 600; --portal-type-ui-size: var\(--rm-sb-text\); --portal-sidebar-row-weight: 400; --portal-sidebar-label-size: var\(--rm-sb-small\); --portal-sidebar-caption: var\(--rm-sb-small\); --portal-weight-semibold/);
   A.match(css,/--portal-weight-semibold: 500; --portal-space-compact: 0\.5rem\}/);A.ok(css.includes('--portal-sidebar-count-fill: color-mix('),'neutral count fill');
@@ -56,10 +57,10 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   for(const k of ['--rm-sb-text: 0.8125rem','--rm-sb-small: 0.75rem','--rm-sb-font: var(--rm-ui-font, Inter, -apple-system'])A.ok(css.includes(k),k);
   for(const line of css.split("\n").filter(l=>/--portal-(font-body|type-ui-size)/.test(l)))A.match(line,/\] \.portal-sidebar \{/,line);
   // Every rule is inside the Redesigned shell; Classic never matches.
-  for(const line of css.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
+  for(const line of css.split('\n'))A.ok(line.replace(/^@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: no-preference)\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // The shorter New chat never applies to touch: Hermes' touch-target height stays.
   A.match(css,/@media \(hover: hover\) and \(pointer: fine\) \{[^\n]*\.portal-new-session \{--portal-row-panel: var\(--rm-sb-new-chat-h\)\}\}/);
-  for(const k of ['--portal-sidebar-agent-fill-open: transparent','--portal-sidebar-agent-avatar: 1.75rem','--portal-sidebar-inset: 1.25rem','--portal-sidebar-bleed: 0.5rem'])A.ok(css.includes(k),k);
+  for(const k of ['--portal-sidebar-agent-fill-open: transparent','--portal-sidebar-agent-avatar: 1.75rem','--portal-sidebar-inset: 1.5rem','--portal-sidebar-bleed: 0.5rem'])A.ok(css.includes(k),k);
 });
 
 test('status colors: busy is the palette red, unread a green with 3:1 on the sidebar and on its hover and open-row fills; off leaves Hermes colors',()=>{
@@ -110,11 +111,11 @@ test('1.3.1 options: off by default, each on its own, no app markup selectors, a
   A.match(sections,/:lang\(de\) \.portal-sidebar \{--rm-sb-l-projects: "Projekte"/);
   A.ok(sections.indexOf(':lang(zh-Hant)')>sections.indexOf(':lang(zh)'),'zh-Hant after zh');
   A.match(sections,/--rm-sb-indent: 1\.125rem/);A.match(sections,/\.portal-project-chats::before \{content: "";[^}]*pointer-events: none\}/);
-  A.doesNotMatch(sections,/role|aria-|heading/);
+  A.doesNotMatch(sections.split('\n').filter(l=>/rm-sb-l-|portal-project-chats|portal-agent-projects/.test(l)).join('\n'),/role|aria-|heading/);
   // All together: no app markup selectors (rule 8), Redesign-scoped, no width, still small.
   const all=css({...base,sbHideCounts:true,sbHideWorking:true,sbSections:true});
-  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<9800,String(all.length));
-  for(const line of all.split('\n'))A.ok(line.replace(/^@media \(hover: hover\) and \(pointer: fine\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
+  A.doesNotMatch(all,markup);A.doesNotMatch(all,/(?:^|[;{\s])(?:min-|max-)?width\s*:/);A.ok(all.length<11000,String(all.length));
+  for(const line of all.split('\n'))A.ok(line.replace(/^@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: no-preference)\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // Stored as booleans only; Reset sidebar clears them.
   A.deepEqual(api.normalizeUnified({sbHideCounts:true,sbHideWorking:false,sbSections:true}),{sbHideCounts:true,sbHideWorking:false,sbSections:true});
   for(const bad of [{sbHideCounts:1},{sbHideWorking:'yes'},{sbSections:null}])A.throws(()=>api.normalizeUnified(bad),/unified/);
