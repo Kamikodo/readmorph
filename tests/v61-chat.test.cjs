@@ -77,7 +77,9 @@ test('other families byte-identical to the installed V6 build; bundle adds only 
   // The chat package adds none. The one V6.1 line that does is the settings page column/title rule (items 1-2, src/host-panel.css):
   // two [data-slot='overlay-main'] occurrences on one line, the page column being the only element that carries Hermes' column variables.
   const lead=(bundle.match(/\[data-slot='overlay-main'\]:has\(\.rt-panel\)/g)||[]).length;A.equal(lead,2);
-  A.ok(hooks(bundle)-lead<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1,'lines');A.ok(hookLines(bundle)<=145);
+  // V6.5 (user-approved): the navigation list is placed after Hermes' New chat block, found by its one data-slot (unified-shell.js Nav).
+  const placed=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed,1);
+  A.ok(hooks(bundle)-lead-placed<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1+placed,'lines');A.ok(hookLines(bundle)<=145);
 });
 
 // ── Real Chrome, Hermes' compiled CSS ───────────────────────────────────────────────────────────────────────────────────────────

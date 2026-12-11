@@ -1,7 +1,8 @@
 // @part at module scope, after addons/sidebar-v6.js (it reuses that part's icon outlines).
 // Unified sidebar and Compact Overview: two opt-in layout options for the Redesigned interface, both off unless stored true and
 // neither tied to a color theme. Everything here is Hermes' own interface, moved or resized by CSS in one style sheet this plugin
-// adds and removes; nothing in Hermes is queried, observed, re-parented or rewritten.
+// adds and removes; nothing in Hermes is queried, observed, re-parented or rewritten. One exception (V6.5, user-approved): the
+// navigation list, Readmorph's own element, is placed right after Hermes' New chat block (see Nav below).
 //
 // Unified sidebar. Hermes' navigation rail leaves the layout and becomes a drawer over the left edge: it opens when keyboard focus
 // enters it, from Readmorph's More row, shortcut and palette command, and on Hermes' own rail key ([). The pointer no longer opens
@@ -90,7 +91,7 @@ const unifiedShell = (() => {
     `${gate}:not([data-rm-drawer]) [data-slot="global-nav"].portal-rail:has(.portal-rail-group:not(.portal-rail-foot) [data-slot="rail-alert"]):not(:hover, :focus-within)::after {content: ""; position: fixed; inset-inline-start: 0; inset-block-start: calc(50% - 0.75rem); inline-size: 3px; block-size: 1.5rem; border-start-end-radius: 2px; border-end-end-radius: 2px; background: var(--portal-status-attention, currentColor)}`,
     '@media (prefers-reduced-motion: reduce) {' + `${gate} [data-slot="global-nav"].portal-rail {transition: none}` + '}',
     // 5. Readmorph's navigation rows show only here, beside the drawer; elsewhere Hermes' rail shows them (V6 RSP-01).
-    `${gate} .rm-nav {display: flex}`,
+    `${gate} .rm-nav:not([hidden]) {display: flex}`,
     // A row another plugin contributes for its own page in the same slot (contract: a <button data-rm-nav-row="<id>"> with a 16px
     // icon and a label, drawn in the first group only; it hides itself while :root has no data-rm-nav). Shown only here, after
     // Readmorph's rows, with their look; Hermes' slot (.portal-agent-header-slot) is a flex column, the row a direct child of it.
@@ -101,6 +102,9 @@ const unifiedShell = (() => {
     // Hidden unless the unified layout applies (rule 5 above). V6 NAV-01: 28px rows on a 28px pitch for a fine pointer (140px for
     // five rows; it was 170px), each still a full-width 28px target with its label; touch keeps the taller rows.
     // V6 NAV-08: the label 6px after the 16px icon, the column of New chat's label and of a project's name.
+    // V6.5: moved under New chat it is a child of the sidebar column itself: no slot inset to undo, New chat's own margins.
+    '.rm-nav-home {display: contents}',
+    '.rm-nav[data-rm-top] {margin-inline: 0; padding-block: 0.25rem 0.5rem}',
     '.rm-nav {display: none; flex-direction: column; gap: 2px; margin-inline: calc(-1 * var(--portal-sidebar-chat-title, 0px)) calc(-1 * var(--portal-sidebar-chat-end, 0px)); padding-block: 0.5rem 0.375rem}',
     ':is(.rm-nav-b, [data-rm-nav-row]) {display: flex; align-items: center; gap: 0.375rem; inline-size: 100%; min-block-size: max(2rem, var(--portal-sidebar-chat-row, 2rem)); padding: 0 0.5rem; border: 0; border-radius: 6px; background: none; color: inherit; font: 400 0.8125rem/1.2 var(--portal-font-body, system-ui, sans-serif); letter-spacing: 0; text-align: start; cursor: pointer}',
     // Another plugin's row (see rule 5): hidden outside the unified layout; inside it, it continues Readmorph's list (same column
@@ -203,12 +207,25 @@ const unifiedShell = (() => {
       hooks.useEffect(() => { const tell = () => { setOpen(drawerOpen()); setFirst(mounted[0] === me); };
         mounted.push(me); watchers.add(tell); for (const t of watchers) t(); markRows();
         return () => { const i = mounted.indexOf(me); if (i >= 0) mounted.splice(i, 1); watchers.delete(tell); for (const t of watchers) t(); markRows(); }; }, []);
-      if (!first) return null;
-      return h('div', {className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme')}, rows.map(it => h('button', {
+      // V6.5: the list sits right under New chat. Hermes documents no slot there, so the list (rendered here, in the documented
+      // group-header slot) is moved, as one element, to just after Hermes' New chat block of the same sidebar column; the wrapper
+      // stays in the slot and the list goes back into it before React removes or the group closes it. Not found: it stays here.
+      const list = hooks.useRef?.(null), home = hooks.useRef?.(null);
+      (hooks.useLayoutEffect || hooks.useEffect)(() => {
+        const el = list?.current, wrap = home?.current;
+        if (!el || !wrap) return;
+        const column = wrap.closest('.portal-sidebar-content'), anchor = column && [...column.children].find(c => c.matches('[data-slot="new-session-split"], .portal-new-session'));
+        if (first && anchor && anchor.nextElementSibling !== el) anchor.after(el);
+        if (!first && el.parentNode !== wrap) wrap.appendChild(el);
+        el.toggleAttribute('data-rm-top', el.parentNode !== wrap);
+        return () => { if (el.parentNode !== wrap && wrap.isConnected) wrap.appendChild(el); else if (el.parentNode !== wrap) el.remove(); el.removeAttribute('data-rm-top'); };
+      });
+      // Always rendered (hidden when another group draws the list), so React never has to remove a moved element.
+      return h('div', {ref: home, className: 'rm-nav-home'}, h('div', {ref: list, className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme'), hidden: !first || undefined}, rows.map(it => h('button', {
       key: it.id, type: 'button', className: 'rm-nav-b',
       onClick: e => { e.stopPropagation(); setDrawer(false); if (it.route) { try { navigate(it.route); } catch {} } else run(it.action); }
     }, h('svg', {viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true},
-      ...it.paths.map((d, i) => h('path', {key: i, d}))), h('span', null, T(it.en, it.tr))))); };
+      ...it.paths.map((d, i) => h('path', {key: i, d}))), h('span', null, T(it.en, it.tr)))))); };
     function contribute(on) {
       for (const stop of stops.splice(0)) try { stop(); } catch {}
       if (!on) return;

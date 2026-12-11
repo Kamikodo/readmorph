@@ -31,7 +31,7 @@ const hostPanelCSS=/* @template-css host-panel.css */ null;
 // V3 area sheets, after the old ones; their order is the cascade order.
 const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null+/* @json-css panel/css/minimal.css */ null;
 // @part sample.js
-import { createElement as h, useEffect, useState } from 'react';
+import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';
 
 const nameOf = s => `okuma-temasi-${s}`;
@@ -90,7 +90,7 @@ export default {
     const lookStore=createLookStore(ctx,appearanceProtected);
     var unifiedChat=createUnifiedChat(host,ctx);
     // Unified sidebar and Compact Overview (addons/unified-shell.js). The slot name is Hermes' documented sidebar.profileGroup.header.
-    var shell=unifiedShell.create({ctx,navigate:typeof host?.navigate==='function'?p=>host.navigate(p):null,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
+    var shell=unifiedShell.create({ctx,navigate:typeof host?.navigate==='function'?p=>host.navigate(p):null,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a),useLayoutEffect:(...a)=>useLayoutEffect(...a),useRef:(...a)=>useRef(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
       areas:{groupHeader:'sidebar.profileGroup.header',keybinds:typeof KEYBINDS_AREA==='string'?KEYBINDS_AREA:null,palette:typeof PALETTE_AREA==='string'?PALETTE_AREA:null}});
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;

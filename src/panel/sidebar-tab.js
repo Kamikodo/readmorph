@@ -77,14 +77,15 @@ function SidebarSample({api,d,side,view='sidebar'}){
     h('div',{className:'rt-sb-head'},h('span',{className:'rt-sb-heading'},T('Chats','Sohbetler')),h('span',{className:'rt-sb-tools'},
       tool(T('Filter','Filtre'),'M4 6h16','M7 12h10','M10 18h4'),tool(T('Search','Ara'),'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z','m20 20-4-4'))),
     h('div',{className:'rt-sb-new'},svg('rt-sb-icon','M12 5v14','M5 12h14'),h('span',{className:'rt-sb-title'},T('New chat','Yeni sohbet')),h('span',{className:'rt-sb-chip','aria-hidden':true}),h('kbd',{className:'rt-sb-key'},'⌘'),h('kbd',{className:'rt-sb-key'},'N')),
+    // V6.5: Readmorph's rows right under New chat, as in the sidebar.
+    uni&&h('div',{className:'rt-sb-nav rt-sb-nav-top','aria-hidden':true},unifiedShell.items.map(it=>h('span',{key:it.id,className:'rt-sb-navrow'},svg('rt-sb-icon',...it.paths),h('span',{},T(it.en,it.tr))))),
     // The filter summary, the Agents heading and the device row, as Hermes draws them above the agent card (static sample text).
     // The summary is shown as when the list is reordered; Hide filter summary takes it out of the sample as it does in Hermes.
     !hideFilterBar&&h('div',{className:'rt-sb-order'},h('span',{},T('Ordering: Created','Sıralama: Oluşturma')),h('span',{className:'rt-sb-order-reset'},T('Reset to defaults','Varsayılana dön'))),
     h('div',{className:'rt-sb-section'},T('Agents','Ajanlar'),h('span',{className:'rt-sb-count','aria-hidden':true},'1'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
     h('div',{className:'rt-sb-device'},h('span',{className:'rt-sb-dot rt-sb-online','aria-hidden':true}),h('span',{className:'rt-sb-title'},T('This device','Bu cihaz')),h('span',{className:'rt-sb-connected'},T('Connected','Bağlı')),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
     h('div',{className:'rt-sb-agent'},h('span',{className:'rt-sb-avatar','aria-hidden':true}),h('span',{className:'rt-sb-agent-text'},h('span',{className:'rt-sb-title'},'Hermes'),h('small',{},T('1 project · 4 chats','1 proje · 4 sohbet'))),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
-    uni&&h('div',{className:'rt-sb-nav','aria-hidden':true},unifiedShell.items.map(it=>h('span',{key:it.id,className:'rt-sb-navrow'},svg('rt-sb-icon',...it.paths),h('span',{},T(it.en,it.tr)))),
-      profileRowPresent()&&h('span',{key:'profile',className:'rt-sb-navrow'},svg('rt-sb-icon','M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0','M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'),h('span',{},'Profile'))),
+    uni&&profileRowPresent()&&h('div',{className:'rt-sb-nav','aria-hidden':true},h('span',{key:'profile',className:'rt-sb-navrow'},svg('rt-sb-icon','M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0','M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'),h('span',{},'Profile'))),
     label(T('Projects','Projeler')),
     h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),count('3'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
       h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,hideWorking?null:T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),

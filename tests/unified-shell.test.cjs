@@ -49,7 +49,7 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
   A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.
-  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav {display: flex}'));A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 1rem; block-size: 1rem;'));A.ok(css.includes('.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0;'));
+  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav:not([hidden]) {display: flex}'));A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 1rem; block-size: 1rem;'));A.ok(css.includes('.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0;'));
   // V6.4.1: the icon/label rules are lists ending in the tag (same matching, same 0,1,1 specificity), not :is(...) before it.
   A.doesNotMatch(css,/\[data-rm-nav-row\]\) (?:svg|span) \{/);
   // Closed, the 6px edge does not act as Hermes' resize handle.
@@ -122,7 +122,9 @@ test('live: Compact Overview alone adds only its sheet; an unsupported host (no 
 
 test('live: the rows run Hermes\' documented actions and host.navigate; the drawer opens from the shortcut and the palette, and closes on Escape, an outside press and a navigation action',()=>{
   const m=live();m.shell.apply({uiUnified:true});
-  const row=m.regs[0].data.render({profile:'default',connectionId:null});const view=()=>m.draw(row.type),nav=view();
+  const row=m.regs[0].data.render({profile:'default',connectionId:null});const view=()=>m.draw(row.type).kids[0],nav=view();
+  // V6.5: the list sits in a wrapper that stays in Hermes' slot while the list itself is placed under New chat.
+  A.equal(m.draw(row.type).props.className,'rm-nav-home');
   A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');
   // One row per destination: an icon hidden from assistive technology and a visible label, which is the button's name.
   // V6.2: no More row; Connections (host.navigate) and Search (the command palette) are rows of their own.
@@ -134,11 +136,11 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
   A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections']);
   // A Hermes that lists its actions: a row whose action is not listed is left out; Connections needs host.navigate only.
   const some=live({listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]});some.shell.apply({uiUnified:true});
-  A.deepEqual(some.draw(some.regs[0].data.render({profile:'default',connectionId:null}).type).kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
+  A.deepEqual(some.draw(some.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
   const nonav=live({},{navigate:null});nonav.shell.apply({uiUnified:true});
-  A.ok(!nonav.draw(nonav.regs[0].data.render({profile:'default',connectionId:null}).type).kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
+  A.ok(!nonav.draw(nonav.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
   const broken=live({listActions:()=>{throw Error('x')}});broken.shell.apply({uiUnified:true});
-  A.equal(broken.draw(broken.regs[0].data.render({profile:'default',connectionId:null}).type).kids.length,6,'an unreadable list leaves every row');
+  A.equal(broken.draw(broken.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.length,6,'an unreadable list leaves every row');
   const open=()=>m.attrs.has('data-rm-drawer'),fire=(t,e)=>{for(const [type,f] of [...m.listeners])if(type===t)f(e);};
   m.regs[1].data.run();A.ok(open());m.regs[1].data.run();A.ok(!open());
   m.regs[1].data.run();A.ok(open());fire('keydown',{key:'a'});A.ok(open());fire('keydown',{key:'Escape'});A.ok(!open());
@@ -173,8 +175,10 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
 test('live: with several agent groups open the list is drawn in one of them, and moves on when that one goes',()=>{
   const m=live();m.shell.apply({uiUnified:true});const C=m.regs[0].data.render({profile:'a'}).type;
   const a=m.mount(),b=m.mount();
-  A.equal(a.draw(C).props.className,'rm-nav');A.equal(b.draw(C),null,'the second group draws nothing');A.equal(a.draw(C).props.className,'rm-nav');
-  a.gone();A.equal(b.draw(C).props.className,'rm-nav','the list moves to the group that is left');
+  // V6.5: every group keeps its wrapper (React never removes a placed list); only the first group's list is shown.
+  const list=x=>x.draw(C).kids[0];
+  A.equal(list(a).props.className,'rm-nav');A.ok(!list(a).props.hidden);A.equal(list(b).props.hidden,true,'the second group shows nothing');A.ok(!list(a).props.hidden);
+  a.gone();A.ok(!list(b).props.hidden,'the list moves to the group that is left');
   b.gone();m.shell.dispose();A.equal(m.regs.length,0);
 });
 
@@ -183,7 +187,9 @@ test('bundle: the sheet id is this plugin\'s, the slot is Hermes\' documented on
   A.ok(js.includes("sheetId:nameOf('unified-shell')"));A.ok(js.includes("groupHeader:'sidebar.profileGroup.header'"));
   A.ok(js.includes('shell.apply(active?.unified??{});'));A.ok(js.includes('run(()=>shell?.dispose());'));
   // Nothing queries or observes Hermes' markup for this feature.
-  const part=src('addons/unified-shell');A.doesNotMatch(part,/querySelector|getElementBy|MutationObserver|appendChild\((?!sheet)/);
+  const part=src('addons/unified-shell');A.doesNotMatch(part,/querySelector|getElementBy|MutationObserver/);
+  // V6.5: the only placement is Readmorph's own list, after New chat and back into its own wrapper.
+  A.deepEqual(part.match(/\b\w+\.(?:appendChild|after)\([^)]*\)/g),['anchor.after(el)','wrap.appendChild(el)','wrap.appendChild(el)','head.appendChild(sheet)']);
   // No selector tests the whole document with :has().
   A.doesNotMatch(part,/\$\{gate\}:has\(|:root[^ ,{]*:has\(/);
 });

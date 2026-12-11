@@ -23,8 +23,8 @@ test('V6.2: another plugin\'s row ([data-rm-nav-row], its own page) shows only i
 
 test('RSP-01: the rows show only where the drawer replaces the rail (docked list, window >= 1024px, not Hermes\' layout)',()=>{
   A.match(outside,/\n\.rm-nav \{display: none;/);
-  A.ok(media.startsWith('@media (min-width: 64rem) {')&&media.includes('\n'+U.gate+' .rm-nav {display: flex}'));
-  A.equal((css.match(/\.rm-nav \{display: flex\}/g)||[]).length,1);
+  A.ok(media.startsWith('@media (min-width: 64rem) {')&&media.includes('\n'+U.gate+' .rm-nav:not([hidden]) {display: flex}'));
+  A.equal((css.match(/\.rm-nav:not\(\[hidden\]\) \{display: flex\}/g)||[]).length,1);
 });
 
 test('CHR-05 / V6.2: no pointer opening while the rows are drawn; keyboard focus (:focus-visible) only, not any focus; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
