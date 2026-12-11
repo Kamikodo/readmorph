@@ -1,14 +1,14 @@
 @scope (.rt-panel){
   /* Appearance mode in the Themes title row: a 28px icon segment on the shared field track, so the row stays 36px like every other category.
      A short lock note sits just left of it on one line; the full reason is its tooltip and the group's description. */
-  .rt-mode-seg{display:inline-flex;flex:none;box-sizing:border-box;height:var(--rt-hit);padding:1px;border-radius:var(--rt-radius-control);background:var(--rt-segment-track)}
-  .rt-mode-seg .rt-icon-button{min-width:0;min-height:0;width:calc(var(--rt-hit) - 2px);height:100%;border-radius:var(--rt-radius-icon)}
+  .rt-mode-seg{display:inline-flex;flex:none;box-sizing:border-box;height:var(--rt-hit);padding:2px;gap:1px;border-radius:var(--rt-radius-control);background:var(--rt-segment-track)}
+  .rt-mode-seg .rt-icon-button{min-width:0;min-height:0;width:calc(var(--rt-hit) - 4px);height:100%;border-radius:var(--rt-radius-icon)}
   .rt-mode-seg .rt-icon-button[aria-pressed=true]{background:var(--rt-segment-selected);color:var(--rt-text)}
   .rt-mode-seg [aria-disabled=true]{opacity:var(--rt-disabled);cursor:default}
   /* A fixed 28px box whether or not the reason is shown, so choosing Hermes original moves nothing; the tooltip carries any line that does not fit. */
   .rt-mode-hint{flex:1;display:flex;align-items:center;justify-content:flex-end;min-width:0;height:var(--rt-hit);margin:0;overflow:hidden;white-space:nowrap;font-size:var(--rt-text-sm);line-height:1.25;text-align:end;color:var(--rt-text-muted)}
 
-  /* Theme cards: three equal columns at every inspector width. Hermes original is the first card of the 3×3 block and speaks the same selection language: one accent border and a check. */
+  /* Theme cards: three equal columns at every inspector width. Hermes original is the first card of the 3×3 block and speaks the same selection language: one accent ring. */
   .rt-tiles,#savedList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--rt-space-3) var(--rt-space-2);margin:0}
   .rt-tiles-more,#savedList:not(:empty){margin-top:var(--rt-space-4)}
   #savedList:empty{display:none}
@@ -24,9 +24,8 @@
   .swatch .rt-dots{position:absolute;inset-inline-start:var(--rt-space-2);inset-block-end:var(--rt-space-2);display:flex;gap:4px}
   .swatch .rt-dots b{inline-size:8px;block-size:8px;border-radius:50%}
   @media(forced-colors:active){.swatch .rt-dots{display:none}}
-  /* The check takes the card's own heading color, so it reads on every palette. */
-  .swatch .check{position:absolute;top:var(--rt-space-1);right:var(--rt-space-1);display:grid;color:inherit}
-  :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:var(--accent)}
+  /* Selected: a 2px accent ring (the 1px border plus 1px inside it, so nothing moves) and the name in the text color. */
+  :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
   :is(.theme,.native-theme):focus-visible{outline:none;box-shadow:none}
   :is(.theme,.native-theme):focus-visible .swatch{outline:2px solid var(--rt-focus);outline-offset:2px}
   /* New-theme name row: Create and Cancel are 28px with the 6px control corner, level with the name field. */
@@ -34,21 +33,21 @@
   .personal-card{min-width:0}
   .personal-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* My themes and Theme files: one heading row each, actions as 16px icons on the right; 24px from the block above. */
-  .inline-looks>.sectionhead,.rt-theme-files>.sectionhead{flex-wrap:wrap;min-height:var(--rt-row-height);margin:var(--rt-space-6) 0 0}
-  .inline-looks>.sectionhead{margin-bottom:var(--rt-space-1)}
+  /* My themes: one heading row, actions as 16px icons on the right (Delete, 8px, Import, Export, New); 24px from the block above. */
+  .inline-looks>.sectionhead{flex-wrap:wrap;min-height:var(--rt-row-height);margin:var(--rt-space-6) 0 var(--rt-space-1)}
+  .rt-look-actions .delete-theme{margin-inline-end:var(--rt-space-1)}
   .inline-looks #savedList:not(:empty){margin-top:var(--rt-space-2)}
   .rt-look-actions{display:flex;align-items:center;gap:var(--rt-space-1);margin-inline-start:auto}
   /* Import, Export, New and Delete: one plain icon-button look in every state; disabled is faint. */
   .rt-look-actions .rt-armed,.rt-look-actions .rt-armed:hover{color:var(--dt-destructive,MarkText);background:var(--rt-hover)}
   .rt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .rt-import-review{margin-top:var(--rt-space-2)}
+  .rt-import-review{flex-basis:100%;margin-top:var(--rt-space-2);font-size:var(--rt-text-md);font-weight:400;color:var(--rt-text)}
   .rt-import-review p{margin:var(--rt-space-1) 0 var(--rt-space-2)}
   .rt-import-actions{display:flex;flex-wrap:wrap;gap:var(--rt-space-2)}
-  .rt-theme-files>[role=status]{margin:var(--rt-space-2) 0 0;font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-file-status{flex-basis:100%;margin:var(--rt-space-2) 0 0;font-size:var(--rt-text-sm);font-weight:400;color:var(--rt-text-muted)}
 
   @media(forced-colors:active){
-    :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:Highlight}
+    :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:Highlight;box-shadow:none;outline:1px solid Highlight;outline-offset:-2px}
     .rt-mode-seg [aria-pressed=true]{outline:1px solid Highlight}
   }
 }

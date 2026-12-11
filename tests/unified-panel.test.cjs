@@ -37,7 +37,7 @@ test('NativeSettingsSearch uses the panel language for labels, queries and trans
  const {JSDOM}=desktop('jsdom');
  const {document}=new JSDOM(`<html lang="tr"><main data-rt-category="Layout"><div class="range"><label class="numeric"><input type="number" aria-label="İç boşluk değeri"></label><input type="range" aria-label="İç boşluk"></div><button>Isı</button></main><main data-rt-category="Accessibility"><button>Çizgi</button></main></html>`).window;
  let query='',rows=[];
- const env=fixture({document,root:document,navigator:{language:'en-US'},useState:initial=>Array.isArray(initial)?[rows,v=>{rows=v}]:[query,v=>{query=v}],useEffect:fn=>fn()});
+ const env=fixture({document,root:document,navigator:{language:'en-US'},useState:initial=>Array.isArray(initial)?[rows,v=>{rows=v}]:initial===''?[query,v=>{query=v}]:[initial,()=>{}],useEffect:fn=>fn()});
  env.code=source('messages')+'\n'+env.code;
  const render=run(env,'() => NativeSettingsSearch({root})');
  function results(value){
@@ -53,9 +53,9 @@ test('NativeSettingsSearch uses the panel language for labels, queries and trans
 });
 test('native category routes keep old settings and mount the feature views',()=>{
  // V8.2: Layout has one owner; the route hands the shared kit to layoutView and adds no sibling view.
- const part=()=>'', fn=n=>()=>n, kit={}, api={tab:'Themes',ui:kit,themes:fn('legacy themes'),typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:ui=>{A.equal(ui,kit);return 'unified layout'}};
+ const part=()=>'', fn=n=>()=>n, kit={}, api={tab:'Themes',ui:kit,themes:files=>['legacy themes',files({})],typography:fn('font and scale'),colorsView:fn('picker roles'),layoutView:ui=>{A.equal(ui,kit);return 'unified layout'}};
  const env=fixture({api,unifiedTransferControls:part,unifiedContrastView:part,unifiedLayoutControls:part});run(env,'0');
- for(const [tab,label] of [['Themes','legacy themes'],['Typography','font and scale'],['Colors','picker roles'],['Layout','unified layout']]){env.tab=tab;const view=vm.runInContext('nativePane(api,tab)',env);A.ok([view].flat(Infinity).some(v=>v===label));if(tab==='Themes'||tab==='Colors')A.ok(view.some(v=>v?.tag===part));if(tab==='Layout')A.equal(view,label);}
+ for(const [tab,label] of [['Themes','legacy themes'],['Typography','font and scale'],['Colors','picker roles'],['Layout','unified layout']]){env.tab=tab;const view=vm.runInContext('nativePane(api,tab)',env);A.ok([view].flat(Infinity).some(v=>v===label));if(tab==='Themes'||tab==='Colors')A.ok([view].flat(Infinity).some(v=>v?.tag===part));if(tab==='Layout')A.equal(view,label);}
  // A category that no longer exists (a stale route) draws nothing.
  for(const tab of ['Reading','Accessibility']){env.tab=tab;A.equal(vm.runInContext('nativePane(api,tab)',env),null);}
 });

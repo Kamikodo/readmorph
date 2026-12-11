@@ -49,13 +49,12 @@
   .rt-dialog{margin:auto;padding:16px;border:1px solid var(--stroke-nous,var(--line));border-radius:var(--radius-xl,12px);background:var(--ui-chat-bubble-background,var(--panel));box-shadow:var(--shadow-nous,none);color:var(--ink);width:min(38rem,94%);max-height:84dvh;overflow:auto}
   dialog::backdrop{background:rgb(0 0 0 / .22);backdrop-filter:blur(2px)}
   .rt-dialog-head,.rt-results button{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .rt-dialog-head h2{font-size:16px}.rt-dialog input[type=search]{width:100%;background:var(--ui);color:var(--ink);padding:6px;border:1px solid var(--line)}
-  .rt-results{padding:0;list-style:none}.rt-results button{padding:6px 4px;width:100%;text-align:start}.rt-results small{color:var(--muted)}
+  .rt-dialog-head h2{font-size:15px;font-weight:600}.rt-dialog input[type=search]{width:100%;background:var(--ui);color:var(--ink);padding:6px;border:1px solid var(--line)}
+  .rt-results{padding:0;list-style:none}.rt-results button{min-height:32px;padding:0 8px;width:100%;border-radius:6px;font-size:13px;text-align:start}.rt-results small{flex:none;font-size:12px;color:var(--muted)}
+  .rt-results button[data-active]{background:var(--rt-hover,var(--well))}
+  @media(forced-colors:active){.rt-results button[data-active]{outline:1px solid Highlight;outline-offset:-1px}}
   .preview .copybtn{background:var(--card);color:var(--text)}
   #rt-preview{position:relative}
-  @container rt-panel (760px < width <= 1100px){
-    .rt-work{grid-template-columns:minmax(300px,45fr) minmax(0,55fr)}
-  }
   @container rt-panel (max-width:760px){
     header{gap:4px}
     .rt-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,36%) minmax(200px,1fr);min-height:350px;padding:8px var(--rt-gutter);gap:8px}
@@ -64,7 +63,6 @@
     .rt-preview-workspace{order:-1}
     .rt-side{border-inline-end:0;border-top:1px solid var(--line)}
   }
-  @container rt-panel (max-width:620px){:is(.rt-tabs,.rt-work){--rt-tabs-h:48px}}
   @container rt-inspector (max-width:375px){
     .rt-body{--rt-number-width:54px}
   }

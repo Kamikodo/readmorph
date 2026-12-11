@@ -4,7 +4,7 @@
     --rt-space-1:calc(4px * var(--spacing-mul,1));--rt-space-2:calc(8px * var(--spacing-mul,1));--rt-space-3:calc(12px * var(--spacing-mul,1));
     --rt-space-4:calc(16px * var(--spacing-mul,1));--rt-space-6:calc(24px * var(--spacing-mul,1));
     --rt-row-height:calc(var(--rt-field-height,28px) + var(--rt-space-1));--rt-setting-height:var(--rt-row-height);--rt-icon-size:16px;--rt-hit:28px;
-    /* Icons are 16px; only the disclosure caret and a theme card's check are 12px. */
+    /* Icons are 16px; only the disclosure caret is 12px. */
     /* The preview composer's outer height (27px send button, 7px padding, 1px border each side); the Save row matches it so the two line up. */
     --rt-composer-h:43px;
     /* Radius family: controls (fields, segmented tracks, buttons, icon-button and row hover surfaces) 6px; small samples, strips and segments inside a track 4px; cards 8px. */

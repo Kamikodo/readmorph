@@ -6,9 +6,6 @@
       // Another tab hides the color page, so it closes instead of waiting for an Escape the user cannot see act. An open name field and its selection wait on Themes.
       const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
       const [root,setRoot]=useState(null),[search,setSearch]=useState(null),[destination,setDestination]=useState(null);
-      // Tab labels hide at 620px (host-panel.css); only then do the tabs need tooltips. Follows the panel as it is resized.
-      const [iconTabs,setIconTabs]=useState(false);
-      useEffect(()=>{if(!root)return;const fit=()=>setIconTabs(root.clientWidth<=620);fit();if(typeof ResizeObserver!=='function')return;const watch=new ResizeObserver(fit);watch.observe(root);return ()=>watch.disconnect();},[root]);
       useEffect(()=>{
         if(!destination||!root)return;
         const {node,label,tab}=destination;
@@ -33,9 +30,11 @@
       const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
-        composer:h('div',{className:'composer'},uiText('Reply to Hermes '),h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
+        composer:h('div',{className:'composer'},h('span',{className:'rt-cp','aria-hidden':true},icon('plus',{size:16})),h('span',{className:'rt-cp-text'},uiText('Reply to Hermes ')),
+          h('span',{className:'rt-cp','aria-hidden':true},h('span',{className:'rt-cp-pick'},'Model'),h('span',{className:'rt-cp-pick'},'Med'),icon(16,'M12 4a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z','M6 11a6 6 0 0 0 12 0','M12 17v3')),
+          h('span',{className:'send'},icon(14,'M12 19V5m-6 6 6-6 6 6')))});
       // One top row: the title (hidden where Portal draws its own page title), the category tabs, then Search, Restore and the on/off switch (with its visible caption) at the end.
-      const header=h('header',{},h('h1',{},'Readmorph'),nativeTabs(tab,goTab,iconTabs),h('span',{className:'spacer'}),h('div',{className:'rt-tools'},
+      const header=h('header',{},h('h1',{},'Readmorph'),nativeTabs(tab,goTab),h('span',{className:'spacer'}),h('div',{className:'rt-tools'},
         iconButton({icon:'search',label:'Search settings',iconSize:16,'aria-haspopup':'dialog',onClick:e=>setSearch(e.currentTarget)}),
         iconButton({icon:'restore',label:'Restore defaults',iconSize:16,className:'quiet rt-restore',disabled:!canRestore,onClick:pressRestore}),
         h('span',{className:'rt-enable'},h('span',{className:'rt-enable-caption','aria-hidden':true},uiText('Enabled')),nativeSwitch(h,{label:'Enable Readmorph',checked:readingEnabled,busy:saving||store.loading,onChange:toggleReading}))));
@@ -47,7 +46,7 @@
       const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},h(CategoryHead,{tab,reset:categoryReset(api,tab),tools:tab==='Themes'&&!fallback?themeMode():null}),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
-      return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel',inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
+      return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel','data-rt-kit':sdkKit().Input?'sdk':undefined,inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},
         // The top row runs across the whole panel; settings (first, at the left) and the preview scroll on their own below them.
         // Stacked (narrow panel), the preview is drawn above the settings (CSS order) so a change stays in view.
         h('style',{},v9CSS+hostPanelCSS+v3CSS),header,h('main',{className:'work rt-work'},inspector,preview),

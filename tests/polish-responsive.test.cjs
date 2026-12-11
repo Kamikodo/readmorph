@@ -27,7 +27,7 @@ test('panel width, tab labels, signature, and picker value in the source Page',a
       const measure=top=>p.locator('.rt-panel').evaluate((el,top)=>{
         const box=s=>el.querySelector(s).getBoundingClientRect(),preview=box(top),side=box('.rt-side');
         const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const text=r.getBoundingClientRect(),b=e.getBoundingClientRect();return text.width>0&&text.left>=b.left-1&&text.right<=b.right+1&&b.right<=el.getBoundingClientRect().right+1};
-        return {panel:el.clientWidth,width:el.scrollWidth,wide:side.right<=preview.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(textFits),
+        return {panel:el.clientWidth,width:el.scrollWidth,wide:side.right<=preview.left&&preview.width>side.width,compact:preview.height>0&&preview.bottom<=side.top&&side.top<innerHeight/2,tabs:[...el.querySelectorAll('[role=tab]')].every(e=>{e.scrollIntoView({block:'nearest',inline:'nearest'});return textFits(e)}),
           // Side by side, Discard/Save sit level with the composer: same bottom edge, same middle.
           level:(c=>{const f=box('.rt-foot .primary');return !!c&&Math.abs(c.bottom-side.bottom)<=1&&Math.abs((c.top+c.bottom)/2-(f.top+f.bottom)/2)<=1})(el.querySelector('.composer')?.getBoundingClientRect())};
       },top);

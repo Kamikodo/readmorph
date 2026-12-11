@@ -15,7 +15,8 @@ function mount(lang,overrides={}){
   const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),src('panel/views-themes.js'),src('panel/views-typography.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,themeMode,typography});}'].join('\n'),ctx);
   ctx.setFolds=update=>{ctx.folds=update(ctx.folds)};
   const type=()=>nodes(view.typography());
-  const openCode=()=>{const fold=type().find(n=>n.type==='details');A.equal(fold.props.open,false);fold.children[0].props.onClick({preventDefault(){}});A.equal(type().find(n=>n.type==='details').props.open,true)};
+  // V6: Code is a plain section of the tab; nothing to open, and its rows are always in the tree.
+  const openCode=()=>{A.ok(!type().some(n=>n.type==='details'),'no disclosure on the Typography tab');A.ok(type().some(n=>n.props.id==='rt-font-codeFont'))};
   // The mode control is drawn in the shell's Themes title row; both parts are checked together.
   return {themes:()=>[...nodes(view.themes()),...view.themeMode().flatMap(nodes)],type,openCode,writes};
 }
@@ -79,7 +80,9 @@ for(const lang of ['en','tr']){
       A.equal(field.props.role,'combobox');const list=tree.find(n=>n.props.id===field.props['aria-controls']);A.equal(list.props.role,'listbox');
       A.equal(field.props.placeholder,blank.props.placeholder);
       const names=list.children.map(n=>n.children[0]);A.deepEqual(names,[lang==='tr'?'Varsayılan':'Default',...(key==='bodyFont'?['Arial','Georgia','Inter','System Serif','System Sans']:['Fira Code','JetBrains Mono','Menlo','Consolas','Monospace'])]);
-      const status=tree.find(n=>n.props.id===field.props['aria-describedby']);A.deepEqual(status.children,[key==='bodyFont'?(lang==='tr'?'Yazı tipi kullanılabilir görünüyor':'Font appears available'):(lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used')]);
+      const status=tree.find(n=>n.props.id===key+'-none'||(field.props['aria-describedby']&&n.props.id===field.props['aria-describedby']));
+      if(key==='bodyFont'){A.equal(field.props['aria-describedby'],undefined);A.equal(status,undefined,'an available font says nothing');}
+      else A.deepEqual(status.children,[lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used']);
       field.props.onBlur({target:{value:'  Çağrı  Mono  '}});A.deepEqual(p.writes.pop(),[key,'custom:Çağrı Mono']);
       list.children[0].props.onClick();A.deepEqual(p.writes.pop(),[key,'keep']);
       tree.find(n=>n.props.role==='switch').props.onChange({target:{checked:false}});A.deepEqual(p.writes.pop(),['ligatures','off']);

@@ -36,7 +36,7 @@
   .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:12px;color:var(--muted)}
   .numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}
   .numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
-  .numeric:has(>[data-slot]){display:block;width:calc(var(--rt-number-width,58px) + 27px)}
+  .numeric:has(>[data-slot]){display:block;width:var(--rt-number-box)}
   .rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}
   .rt-suffix .localized-number{color:var(--ink);padding:0}
   .localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -70,8 +70,7 @@
   /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
   .rt-side{top:16px}
-  @container rt-panel (max-width:800px){.rt-side{width:100%}}
-  @container rt-panel (max-width:760px){.rt-side{top:auto}}
+  @container rt-panel (max-width:760px){.rt-side{top:auto;width:100%}}
 
   /* Preview sample: the example conversation. Only .preview owns the draft palette. */
   .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:8px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
@@ -111,8 +110,7 @@
   .attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}
   .attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}
   .attachment .label{line-height:1.4}
-  @container rt-panel (max-width:900px){.preview{padding:0 4px}}
-  @container rt-panel (max-width:760px){.chat{overflow-wrap:anywhere}}
+  @container rt-panel (max-width:760px){.preview{padding:0 4px}.chat{overflow-wrap:anywhere}}
   .chat .long-code{display:none;color:inherit;font-size:inherit}
   .chat[data-kind=Code] .long-code{display:inline}
   .chat[data-kind=Text]>pre,.chat[data-kind=Text]>.tablewrap,.chat[data-kind=Text]>.attachment,.chat[data-kind=Text]>.examples,.chat[data-kind=Code]>:not(.question,.meta,pre,.details),.chat[data-kind=Tables]>:not(.question,.meta,.tablewrap,.details),.chat[data-kind=Images]>:not(.question,.meta,.attachment,.details){display:none}
@@ -120,7 +118,7 @@
   .chat[data-kind=Images] .attachment.small svg{width:140px}
   .chat[data-kind=Tables] table{min-width:0}
   .sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}
-  .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
+  .menus-styled .examples .preview-note{border-radius:7px;border:1px solid var(--tablelines)}
   .chat .attachment{margin-top:12px}
   .attachment.small svg{width:64px;height:64px;object-fit:cover;overflow:hidden}
   .chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}
@@ -135,7 +133,6 @@
   .chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
   .chat .examples{gap:8px;margin:10px 0 12px;align-items:center}
   .chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}
-  .chat .examples .focus-example{margin-left:auto}
   .chat .attachment .label span{opacity:.8}
   .chat .details{margin-top:10px}
   .preview .chat{scrollbar-gutter:stable}
@@ -165,10 +162,13 @@
   .preview[data-layout-flags~=stripedRows] tbody tr:nth-child(even) td{background:var(--tablerows)}
   .preview:not([data-layout-flags~=tableCopy]) #rt-v9-copyTable{display:none}
   .preview[data-layout-flags~=wideTables] table{min-width:640px}
-  .chat .examples span:nth-child(1){background:var(--highlight);color:var(--text)}
-  .chat .examples span:nth-child(2){background:var(--selection);color:var(--rt-selection-ink,var(--bg))}
-  .chat .examples span:nth-child(3){color:var(--errors)}
-  .chat .focus-example{outline:1px solid var(--accent)}
+  /* The example block under the sample: the highlight note, a sentence with selected words, and a tool row with an error. */
+  .chat .examples{display:block;font-size:inherit}
+  .chat .examples .preview-note{background:var(--highlight);color:var(--text)}
+  .chat .examples .rt-ex-text{margin:var(--pg) 0 6px}
+  .chat .examples .rt-ex-sel{padding:1px 2px;border-radius:2px;background:var(--selection);color:var(--rt-selection-ink,var(--bg));-webkit-text-fill-color:currentColor}
+  .chat .examples .rt-ex-tool{display:flex;align-items:center;min-height:24px;font-size:12px}
+  .chat .examples .rt-ex-err{padding:0;color:var(--errors);-webkit-text-fill-color:currentColor}
   .composer svg{margin-left:auto}
   .preview[data-rt-codex] .chat :is(pre,.question){border-radius:.75rem}
   .preview[data-rt-codex] .tablewrap{border-radius:.5rem}

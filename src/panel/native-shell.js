@@ -7,15 +7,15 @@ function nativeTabs(tab,pick,iconOnly=false){
     onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))pointer(e,false);},onKeyDown:e=>{
     if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
-    if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
+    if(to!=null){e.preventDefault();pick(tabNames[to]);const next=e.currentTarget.children[to];next.focus();next.scrollIntoView?.({block:'nearest',inline:'nearest'});}
   }},tabNames.map(n=>withTip(iconOnly&&uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(iconOnly&&uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
 }
 const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar'};
-// The chosen tab is the visible title; the category's heading is kept for assistive technology only. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
+// The chosen tab is the visible title; the category's heading is kept for assistive technology only. A category that has its own reset ({label, disabled, run}) shows it as a small "Reset" text button (its full name is the accessible name and tooltip); Themes has none, and the open color editor keeps only its role reset.
 const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
 function CategoryHead({tab,reset,tools}){
-  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
+  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),tools,reset&&sdkButton({label:'Reset',className:'rt-reset','aria-label':uiText(reset.label),tip:reset.label,disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){
@@ -87,7 +87,7 @@ function previewWorstPair(d,side,layout,role,visit){
 }
 function nativePane(api,tab){
   switch(tab){
-    case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
+    case 'Themes': return [api.themes(parts=>h(unifiedTransferControls,{...api,key:'transfer',...parts}))];
     case 'Typography': return api.typography();
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
     case 'Layout': return api.layoutView(api.ui);
@@ -136,11 +136,17 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
 }
 // extra: settings that only the active category draws (its reset icon, Themes' mode), listed for every category; picking one opens it there.
 function NativeSettingsSearch({root,pick,extra=[]}){
-  const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
+  const [query,setQuery]=useState(''),[rows,setRows]=useState([]),[at,setAt]=useState(0),[list,setList]=useState(null);
   useEffect(()=>{const found=searchableSettings(root);setRows([...found,...extra.filter(e=>!found.some(r=>r.tab===e.tab&&r.label===e.label))]);},[root]);
+  useEffect(()=>{list?.querySelector?.('[data-active]')?.scrollIntoView?.({block:'nearest'});},[list,at,query]);
   const locale=panelLocale(),normalize=value=>value.normalize('NFC').toLocaleLowerCase(locale);
   const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
-  const Field=sdkKit().SearchField;
-  return h('div',{},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:setQuery}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
-    matches.length?h('ul',{className:'rt-results'},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button',onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
+  const Field=sdkKit().SearchField,cur=Math.min(at,matches.length-1),type=v=>{setQuery(v);setAt(0);};
+  // Like Hermes' command palette: Up and Down move the chosen row (it wraps), Enter in the field opens it. The rows stay buttons, so Tab and a click work as before.
+  const keys=e=>{
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
+    else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&matches.length){e.preventDefault();const m=matches[cur];pick(m.tab,m.label,m.node);}
+  };
+  return h('div',{onKeyDown:keys},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:type}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>type(e.target.value)}),
+    matches.length?h('ul',{className:'rt-results',ref:setList},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button','data-active':i===cur||undefined,'aria-current':i===cur?'true':undefined,onPointerMove:()=>{if(i!==cur)setAt(i);},onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
 }

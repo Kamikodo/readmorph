@@ -27,7 +27,7 @@ function geometry(el){
   const search=el.querySelector('header>.rt-tools>button[aria-haspopup=dialog]'),s=box(search);
   const textFits=e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=box(e);return t.width>0&&t.left>=b.left-1&&t.right<=b.right+1};
   return {w:el.clientWidth,overflow:el.scrollWidth-el.clientWidth,preview:Math.round(preview.width),inspector:Math.round(side.width),stacked:preview.bottom<=side.top,
-    sideBySide:side.right<=preview.left,search:hit(search)&&s.width>=28&&s.height>=28,tabs:tabs.length===5&&tabs.every(e=>hit(e)&&textFits(e)),
+    sideBySide:side.right<=preview.left,search:hit(search)&&s.width>=28&&s.height>=28,tabs:tabs.length===5&&tabs.every(e=>{e.scrollIntoView({block:'nearest',inline:'nearest'});return hit(e)&&textFits(e)}),
     foot:hit(save)&&box(foot).bottom<=innerHeight&&!!foot.closest('.rt-side')&&el.querySelector(':scope .rt-foot>.rt-byline')?.textContent==='Designed by Kamikodo'&&!el.querySelector(':scope>header .rt-byline')};
 }
 test('V8.2 source shell and CSS Compare contract',async t=>{
@@ -45,13 +45,12 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         if(width===320){await p.locator('.rt-preview-collapse').waitFor();assert.equal(await p.locator('.rt-preview-collapse').getAttribute('aria-expanded'),'true')}
         await p.locator('#rt-preview').waitFor();const rightGap=await p.locator('#compare').evaluate(e=>e.parentElement.getBoundingClientRect().right-e.getBoundingClientRect().right);assert.ok(rightGap>=0&&rightGap<=12,String(rightGap));
         const cards=await compareLayout(p);
-        await p.locator('#rt-tab-Typography').click();const code=p.locator('#rt-pane-Typography details'),summary=code.locator('summary');
-        assert.equal(await code.evaluate(d=>d.open),false);await summary.click();assert.equal(await p.locator('#rt-font-codeFont').isVisible(),true);
+        // V6: Code is a section of the Typography tab, not a disclosure.
+        await p.locator('#rt-tab-Typography').click();assert.equal(await p.locator('#rt-pane-Typography details').count(),0);assert.equal(await p.locator('#rt-font-codeFont').isVisible(),true);
         const values=[];for(const row of await p.locator('#rt-pane-Typography .range:visible').all())values.push(await row.evaluate(rangeGeometry));
         assert.ok(values.length===4&&values.every(v=>v.hit&&v.units&&(g.inspector<=375?v.double:v.single)&&v.width===(g.inspector<=375?54:58)&&Math.abs(v.right-values[0].right)<=1),JSON.stringify(values));
-        await summary.click();
         await p.locator('#rt-tab-Themes').click();const tile=p.getByRole('button',{name:'Beacon',exact:true});await tile.click();
-        assert.equal(await tile.locator('.check').isVisible(),true);
+        assert.equal(await tile.getAttribute('aria-pressed'),'true');assert.equal(await tile.locator('.check').count(),0);
         const selected=e=>{const s=getComputedStyle(e.querySelector('.swatch'));return [s.borderWidth,s.outlineStyle,getComputedStyle(e).boxShadow]};
         // G077 / V3: the selected swatch keeps its 1px border (accent) and adds no outline, so its content does not move.
         assert.deepEqual(await tile.evaluate(selected),['1px','none','none']);
@@ -65,7 +64,7 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
       await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
       await p.keyboard.press('ArrowLeft');const beacon=p.getByRole('button',{name:'Beacon',exact:true});await beacon.focus();assert.equal(await beacon.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e.querySelector('.swatch')).outlineStyle==='solid'),true); // V3: the card's focus ring is drawn on its swatch, apart from the selection border.
-      assert.equal(await beacon.locator('.check').isVisible(),true);assert.deepEqual(await beacon.locator('.swatch').evaluate(e=>{const s=getComputedStyle(e);return [s.borderWidth,s.outlineStyle]}),['1px','solid']);
+      assert.equal(await beacon.getAttribute('aria-pressed'),'true');assert.deepEqual(await beacon.locator('.swatch').evaluate(e=>{const s=getComputedStyle(e);return [s.borderWidth,s.outlineStyle]}),['1px','solid']);
     }finally{await close()}
   });
 });

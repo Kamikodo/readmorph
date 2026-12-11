@@ -18,11 +18,11 @@ test('the composer pickers\' arrow is drawn at 70% through the existing composer
   A.doesNotMatch(theme,/portal-composer-pill-caret \{[^}]*(?:transform|rotate|display|color)/,'the open picker\'s turn and the ink stay Hermes\'');
 });
 
-test('the Sidebar preview shows Compact Overview as one row (32px avatar, 15px semibold name) only while its switch is on',()=>{
+test('the Sidebar preview shows Compact Overview as one 32px row (20px avatar, 13px semibold name) only while its switch is on',()=>{
   A.match(tab,/if\(!shellOptions\.overview\)return sample;/);
   A.match(tab,/className:'rt-ov','aria-hidden':true/);
-  A.match(preview,/\.rt-ov-avatar\{[^}]*inline-size:2rem;block-size:2rem/);
-  A.match(preview,/\.rt-ov-name\{font-size:\.9375rem;font-weight:600/);
+  A.match(preview,/\.rt-ov-agent\{[^}]*min-block-size:32px/);A.match(preview,/\.rt-ov-avatar\{[^}]*inline-size:20px;block-size:20px/);
+  A.match(preview,/\.rt-ov-name\{[^}]*font-size:13px;font-weight:600/);
   // The live rule it mirrors (unified-shell.js): 2rem orb, 0.9375rem / 600 name.
   const shell=read('src/addons/unified-shell.js');
   A.match(shell,/portal-overview-orb \{grid-row: 1 \/ span 2; inline-size: 2rem; block-size: 2rem/);A.match(shell,/portal-overview-name \{[^}]*font-size: 0\.9375rem; font-weight: 600/);

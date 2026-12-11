@@ -4,11 +4,11 @@ const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const src=name=>fs.readFileSync(path.join(__dirname,'../src/panel',name+'.js'),'utf8');
 const h=(type,props,...children)=>({type,props,children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
-for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected check and native action',()=>{
+for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected state and native action',()=>{
   const Button=Symbol('Button'),name='Dark',draft={family:'Current'},row={id:'fixture-1',name,draft},calls=[];
   const tree=nodes(panel(lang,{sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
   const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
-  const tile=tree.find(n=>n.props['aria-label']===name);assert.ok(tile.props['aria-pressed']);assert.ok(nodes(tile).some(n=>n.props.className==='check'));
+  const tile=tree.find(n=>n.props['aria-label']===name);assert.equal(tile.props['aria-pressed'],true);assert.ok(!nodes(tile).some(n=>n.props.className==='check'),'no check glyph: the ring marks the selection');
   tile.props.onClick();assert.deepEqual(calls,[row.id]);assert.ok(tree.some(n=>n.props.id==='saveLook'));assert.ok(tree.some(n=>n.props.id==='savedList'));
 });
 for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens the unchanged role key',()=>{
@@ -21,7 +21,7 @@ for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences 
   const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
   const transfer=vm.runInNewContext(src('messages')+src('unified-transfer')+'\nunifiedTransferControls',env);
   const ui={group:({id,label,open,children})=>h('details',{id,open},h('summary',{},label),children),button:({label})=>h('button',{},label)};
-  const tree=nodes(transfer({h,ui,store:{snapshot:{raw:[]}}})),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
+  const tree=transfer({h,ui,store:{snapshot:{raw:[]}}}).filter(Boolean).flatMap(nodes),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
   assert.ok(nodes(detail).some(n=>n.children.includes((lang==='tr'?'Fark: ':'Differences: ')+'1')));assert.ok(nodes(detail).some(n=>n.children.includes('draft.scale: 100 → 105')));
   const confirm=tree.find(n=>n.type==='button'&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));assert.ok(confirm&&!nodes(detail).includes(confirm));
 });

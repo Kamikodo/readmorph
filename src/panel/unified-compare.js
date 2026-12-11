@@ -23,9 +23,9 @@ function UnifiedPaper({api,saved,children}){
     align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
     return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
-  // V5: Themes and Layout preview the chat tab strip above the reply (no status row: Save and Discard stay level with the composer), painted from
+  // Every chat preview (all categories but Sidebar, which previews the sidebar) shows the chat tab strip above the reply, so the sample starts at the same height in each (no status row: Save and Discard stay level with the composer), painted from
   // the same draft palette. Decorative only (aria-hidden); the values are fixed sample text, not live Hermes data.
-  const workspace=api.tab==='Themes'||api.tab==='Layout',T=(en,tr)=>unifiedCopy(api,en,tr);
+  const workspace=api.tab!=='Sidebar',T=(en,tr)=>unifiedCopy(api,en,tr);
   const wsTabs=workspace&&h('div',{className:'rt-ws-tabs','aria-hidden':true},[T('Reading notes','Okuma notları'),T('Release plan','Sürüm planı'),T('Weekly review','Haftalık özet')].map((n,i)=>h('span',{key:i,className:i===0?'active':undefined},n)));
   const chat={className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
   return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,'data-rt-family':d.family==='Clarity'?'Clarity':undefined,

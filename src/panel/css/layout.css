@@ -16,5 +16,6 @@
   .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-sm);line-height:1.45;color:var(--rt-text-muted)}
   /* Sidebar tab: one line per setting. A row's hint is its tooltip; the text stays in the row for assistive technology. */
   .rt-sidebar .rt-setting-hint{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-    .rt-sidebar>.rt-hint{margin:0 0 var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+    .rt-sidebar .rt-sb-told .rt-setting-hint{position:static;inline-size:auto;block-size:auto;overflow:visible;clip:auto;white-space:normal}
+  .rt-sidebar>.rt-hint{margin:0 0 var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
 }

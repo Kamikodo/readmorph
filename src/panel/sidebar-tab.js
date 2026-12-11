@@ -11,21 +11,22 @@ function sidebarControls(api){
   const x=sidebarV6.extras.normalize(api.extras);
   const note=(id,en,tr)=>h('p',{key:id,id,className:'rt-hint'},T(en,tr));
   const head=(id,en,tr)=>h('div',{key:id,className:'sectionhead'},h('h3',{},T(en,tr)));
-  // One switch row. Its hint is not drawn under the label: it is the row's tooltip, and the same text stays in the row for
+  // One switch row. Most hints are not drawn under the label: the hint is the row's tooltip, and the same text stays in the row for
   // assistive technology (aria-describedby), hidden from view by the tab's CSS.
-  const sw=(key,en,tr,checked,onChange,hintEn,hintTr)=>{const hint=hintEn?T(hintEn,hintTr):null;
-    return withTip(hint,ui.switch({label:T(en,tr),checked,onChange,...(hint?{hint,describedBy:'rt-hint-'+key}:{})}),key);};
+  // told: the row's name does not say what it does, so its one-sentence hint is drawn under the label instead of being a tooltip.
+  const sw=(key,en,tr,checked,onChange,hintEn,hintTr,told)=>{const hint=hintEn?T(hintEn,hintTr):null,row=ui.switch({label:T(en,tr),checked,onChange,...(hint?{hint,describedBy:'rt-hint-'+key}:{})});
+    return told?h('div',{key,className:'rt-sb-told'},row):withTip(hint,row,key);};
   return h('div',{className:'rt-layout rt-sidebar'},
     head('style','Style','Görünüm'),
     !redesignedShell()&&note('rt-sb-shell','Applies in the Redesigned interface.','Yeni arayüzde uygulanır.'),
     draft.family==='Current'&&note('rt-sb-original','Choose a Readmorph theme to apply these.','Bunları uygulamak için bir Readmorph teması seçin.'),
     sw('sbOn','Customize sidebar','Kenar çubuğunu özelleştir',v.on,on=>put('sbOn',on),'Off keeps Hermes’ own sidebar.','Kapalıyken Hermes’in kendi kenar çubuğu kalır.'),
     ...(v.on?[
-      h('div',{key:'density',className:'setting'},T('Density','Yoğunluk'),ui.segment({label:T('Density','Yoğunluk'),value:v.density,
+      h('div',{key:'density',className:'setting'},T('Row height','Satır yüksekliği'),ui.segment({label:T('Row height','Satır yüksekliği'),value:v.density,
         options:[{value:'default',label:T('Default','Varsayılan')},{value:'compact',label:T('Compact','Sıkı')}],onChange:value=>put('sbDensity',value)})),
       ui.range({label:T('Corner radius','Köşe yarıçapı'),value:v.radius,min:0,max:sidebarV6.MAX_RADIUS,step:1,unit:'px',onChange:n=>put('sbRadius',n)}),
       head('list','Chat list','Sohbet listesi'),
-      sw('sbStatus','Status colors','Durum renkleri',v.status,on=>put('sbStatus',on),'Green dot on unread chats, red spinner while busy.','Okunmamış sohbette yeşil nokta, meşgulken kırmızı gösterge.'),
+      sw('sbStatus','Status colors','Durum renkleri',v.status,on=>put('sbStatus',on),'Green dot on unread chats, red spinner while busy.','Okunmamış sohbette yeşil nokta, meşgulken kırmızı gösterge.',true),
       sw('sbSections','Section labels','Bölüm etiketleri',v.sections,on=>flag('sbSections',on),'Projects and Chats headings, and a guide line for a project’s chats.','Projeler ve Sohbetler başlıkları, proje sohbetleri için kılavuz çizgi.'),
       sw('sbHideCounts','Hide project counts','Proje sayılarını gizle',v.hideCounts,on=>flag('sbHideCounts',on),'Screen readers still read them.','Ekran okuyucular yine okur.'),
       sw('sbHideWorking','Hide “Working” text','“Çalışıyor” yazısını gizle',v.hideWorking,on=>flag('sbHideWorking',on),'The spinner stays.','Dönen gösterge kalır.'),
@@ -36,10 +37,10 @@ function sidebarControls(api){
       sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
     ]:[]),
     // Layout options, each on its own: not tied to Customize sidebar, to each other or to a color theme. Off unless turned on.
-    head('layout','Layout','Yerleşim'),
-    sw('uiUnified','Unified sidebar','Tek kenar çubuğu',u.unified,on=>flag('uiUnified',on),'Hermes’ rail becomes a left-edge drawer. Windows 1024px and wider.','Hermes’in şeridi sol kenarda çekmece olur. 1024 piksel ve üstü pencerede.'),
-    sw('uiOverview','Compact Overview','Sıkı Genel Bakış',u.overview,on=>flag('uiOverview',on),'The right panel’s agent header on one row.','Sağ paneldeki ajan başlığı tek satırda.'),
-    sw('sbNavIcons','Line icons','Çizgi ikonlar',v.navIcons,on=>flag('sbNavIcons',on),'Replaces Hermes’ pixel icons in the navigation rail.','Gezinme şeridindeki piksel ikonların yerini alır.'));
+    head('layout','App layout','Uygulama yerleşimi'),
+    sw('uiUnified','Unified sidebar','Tek kenar çubuğu',u.unified,on=>flag('uiUnified',on),'Hermes’ rail becomes a left-edge drawer in windows 1024px and wider.','1024 piksel ve üstü pencerede Hermes’in şeridi sol kenarda çekmece olur.',true),
+    sw('uiOverview','Compact Overview','Sıkı Genel Bakış',u.overview,on=>flag('uiOverview',on),'The right panel’s agent header on one row.','Sağ paneldeki ajan başlığı tek satırda.',true),
+    sw('sbNavIcons','Line icons','Çizgi ikonlar',v.navIcons,on=>flag('sbNavIcons',on),'Replaces Hermes’ pixel icons in the navigation rail.','Gezinme şeridindeki piksel ikonların yerini alır.',true));
 }
 // The category reset the shell shows by the title. Clears only this category's keys.
 function sidebarCategoryReset({draft,change},api){
@@ -82,15 +83,13 @@ function SidebarSample({api,d,side}){
     label(T('Projects','Projeler')),
     h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),count('3')),
       h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,hideWorking?null:T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),
-    h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},T('Weekly plan','Haftalık plan')),count('1')),
-      h('ul',{className:'rt-sb-kids'},row(T('Reading list','Okuma listesi'),'ready',false,'2d'))),
     // A chat outside any project, as Hermes lists them under the projects.
     label(T('Chats','Sohbetler')),
     h('ul',{className:'rt-sb-loose'},row(T('Draft review','Taslak inceleme'),'ready',false,'3d')),
     // Hermes' rail foot, as Unified sidebar keeps it under the list.
     uni&&h('div',{className:'rt-sb-foot','aria-hidden':true},h('span',{className:'rt-sb-navrow'},svg('rt-sb-icon',...sidebarV6.navIconSet['codicon-bell']),h('span',{},T('Notifications','Bildirimler'))),h('span',{className:'rt-sb-navrow'},svg('rt-sb-icon',...sidebarV6.navIconSet['codicon-settings-gear']),h('span',{},T('Settings','Ayarlar')))));
-  // Compact Overview is in the right panel, not the sidebar: its agent header is shown as one row beside the sample while the switch is on
-  // (under it when the preview is too narrow for both).
+  // Compact Overview is in the right panel, not the sidebar: its agent header is shown as one 32px row beside the sample while the switch is on
+  // (above it when the preview is too narrow for both).
   if(!shellOptions.overview)return sample;
   return h('div',{className:'rt-sb-pair'},sample,h('div',{key:'ov',className:'rt-ov','aria-hidden':true},h('span',{className:'rt-ov-caption'},T('Overview panel','Genel Bakış paneli')),
     h('div',{className:'rt-ov-agent'},h('span',{className:'rt-ov-avatar'}),h('span',{className:'rt-ov-name'},'Hermes'),h('span',{className:'rt-ov-status'},h('span',{className:'rt-sb-dot rt-sb-online'}),T('Ready','Hazır')))));

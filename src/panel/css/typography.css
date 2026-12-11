@@ -8,11 +8,11 @@
   .font-options [role=option]{display:flex;align-items:center;min-height:var(--rt-hit);padding:0 var(--rt-space-2);border-radius:var(--rt-radius-icon);font-size:var(--rt-text-sm);color:var(--rt-text);text-align:start;cursor:pointer}
   .font-options [role=option]:hover{background:var(--rt-hover)}
   .font-options [aria-selected=true]{background:var(--rt-selected)}
-  .font-status{margin:0 0 var(--rt-space-1);text-align:end;font-size:var(--rt-text-sm)}
+  .font-status{margin:0 0 var(--rt-space-1);text-align:start;font-size:var(--rt-text-sm)}
 
   /* Wide inspector: every row shares one grid (label · slider · value) so fonts, sliders and values line up. */
   @container rt-inspector (width > 375px){
-    .rt-typography{--rt-type-columns:minmax(0,1fr) minmax(0,1.2fr) calc(var(--rt-number-width,58px) + 27px)}
+    .rt-typography{--rt-type-columns:minmax(0,1fr) minmax(0,1.2fr) var(--rt-number-box)}
     .rt-typography .range{grid-template-columns:var(--rt-type-columns)}
     .rt-typography .setting:has(>.font-picker){display:grid;grid-template-columns:var(--rt-type-columns)}
     .rt-typography .setting>.font-picker{grid-column:2/-1;width:auto}

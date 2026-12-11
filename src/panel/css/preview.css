@@ -11,13 +11,14 @@
   .rt-compare-toggle:hover:not(:disabled){background:var(--rt-segment-selected)}
   .rt-compare-toggle[aria-pressed=true]{background:var(--rt-segment-selected)}
   .rt-compare-toggle[aria-pressed=true] .rt-ic{color:var(--accent)}
-  .rt-compare-toggle:disabled{border-color:transparent;background:none;color:var(--muted);cursor:default}
+  .rt-compare-toggle:disabled{opacity:1;background:var(--rt-segment-track);color:color-mix(in srgb,var(--rt-text) 40%,transparent);cursor:default}
+  .rt-compare-toggle:disabled .rt-ic{color:inherit}
   /* The hidden copy of the label reserves the tag's width, so showing it moves nothing. */
   .rt-saved-tag{display:inline-grid;color:var(--ink);font-size:var(--rt-text-sm);font-weight:550}
   .rt-saved-tag>*,.rt-saved-tag::after{grid-area:1/1}
   .rt-saved-tag::after{content:attr(data-label);visibility:hidden}
   @media(forced-colors:active){.rt-compare-toggle[aria-pressed=true]{border-color:Highlight}}
-  /* V5 workspace sample (Themes, Layout): Hermes' chat tabs above the reply (32px tabs, 3px corners, the open one on a quiet fill), in the draft palette. No status row:
+  /* Workspace sample (every chat preview): Hermes' chat tabs above the reply (32px tabs, 3px corners, the open one on a quiet fill), in the draft palette. No status row:
      one under the composer would lift it above Save and Discard. */
   .rt-ws-tabs{display:flex;flex:none;gap:4px;margin:0 0 var(--rt-space-2);padding:0 0 6px;border-bottom:1px solid var(--tablelines);font-size:11px;color:var(--secondary);overflow:hidden}
   .rt-ws-tabs span{flex:0 1 9rem;min-width:0;height:26px;padding:0 10px;border-radius:3px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -26,6 +27,13 @@
   .rt-ws-tabs .active{background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text)}
   /* Clarity's composer as the theme draws it in Hermes: a 44px card with 8px corners and no shadow. */
   .preview[data-rt-family=Clarity][data-okuma-preview] .composer{box-sizing:border-box;min-height:44px;padding:3px 3px 3px 12px;border-radius:16px;box-shadow:none}
+  /* The sample composer's fixed parts, in the secondary ink: + at the start; the two pickers and the microphone before Send. Decorative. */
+  .composer .rt-cp{display:inline-flex;flex:none;align-items:center;gap:var(--rt-space-2);color:var(--secondary)}
+  .composer .rt-cp svg{margin:0}
+  .composer .rt-cp-text{flex:1;min-width:0;margin-inline:var(--rt-space-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .composer .rt-cp-pick{font-size:12px;font-weight:500;line-height:1}
+  .composer .rt-cp+.send{margin-inline-start:var(--rt-space-2)}
+  @container rt-preview (max-width:380px){.composer .rt-cp-pick{display:none}}
   /* Sidebar sample (Sidebar category). --rm-p-* are the values the theme writes as Hermes' --portal-sidebar-*; unset, Hermes 1.0.0's own. */
   .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:0 auto var(--rt-space-2) 0;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb ul{margin:0;padding:0;list-style:none}
@@ -82,11 +90,12 @@
   .rt-sb-foot{display:flex;flex-direction:column;gap:2px;margin-block-start:6px;padding:6px 0 0;border-block-start:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rt-space-3)}
   .rt-sb-pair>.rt-sb{flex:none;margin:0 0 var(--rt-space-2)}
-  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);padding:var(--rt-space-2) var(--rt-space-3) var(--rt-space-3);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
-  .rt-ov-caption{display:block;margin-block-end:var(--rt-space-2);color:var(--secondary);font-size:12px;line-height:16px}
-  .rt-ov-agent{display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:12px;align-items:center}
-  .rt-ov-avatar{grid-row:1 / span 2;inline-size:2rem;block-size:2rem;border-radius:50%;background:var(--accent)}
-  .rt-ov-name{font-size:.9375rem;font-weight:600;line-height:1.25}
-  .rt-ov-status{display:flex;align-items:center;gap:6px;color:var(--secondary);font-size:12px;line-height:16px}
-  @media(forced-colors:active){.rt-ov{box-shadow:none;border:1px solid CanvasText}.rt-ov-avatar{background:CanvasText}.rt-sb{box-shadow:none;border:1px solid CanvasText}.rt-sb-row[aria-current]{outline:1px solid Highlight}}
+  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif)}
+  .rt-ov-caption{display:block;margin-block-end:var(--rt-space-1);color:var(--secondary);font-size:12px;line-height:16px}
+  .rt-ov-agent{display:flex;align-items:center;gap:8px;min-block-size:32px;padding:0 var(--rt-space-3);border-radius:10px;background:var(--sidebar);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-ov-avatar{flex:none;inline-size:20px;block-size:20px;border-radius:50%;background:var(--accent)}
+  .rt-ov-name{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;line-height:1.25}
+  .rt-ov-status{display:flex;flex:none;align-items:center;gap:6px;color:var(--secondary);font-size:12px;line-height:16px}
+  @container rt-preview (max-width:540px){.rt-ov{order:-1;flex-basis:100%}}
+  @media(forced-colors:active){.rt-ov-agent{box-shadow:none;border:1px solid CanvasText}.rt-ov-avatar{background:CanvasText}.rt-sb{box-shadow:none;border:1px solid CanvasText}.rt-sb-row[aria-current]{outline:1px solid Highlight}}
 }

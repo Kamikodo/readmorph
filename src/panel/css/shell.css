@@ -8,8 +8,8 @@
 
   /* Category tabs: as wide as their labels, left-aligned, 16px apart; the first label starts on the content edge.
      The chosen one is a 2px underline in the text color, as wide as its label, on the row's hairline (a border, so forced colors keep it).
-     The row scrolls sideways when the tabs do not fit beside the tools; 4px of padding (taken back by the margin) leaves room for the focus ring.
-     Under 620px the captions give way to the glyphs (below). */
+     The tabs keep their names at every width: when they do not fit beside the tools the row scrolls sideways (arrow keys and focus bring a tab
+     into view); 4px of padding (taken back by the margin) leaves room for the focus ring. */
   .rt-tabs{display:flex;flex:0 1 auto;align-items:center;gap:var(--rt-space-4);box-sizing:border-box;height:var(--rt-tabs-h);min-width:0;margin-inline:-4px;padding-inline:4px;overflow-x:auto;scrollbar-width:none}
   .rt-tabs button{position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:var(--rt-hit);min-width:0;padding:0;border:0;border-radius:var(--rt-radius-icon);color:var(--rt-text-muted);background:transparent;font-size:var(--rt-text-md);font-weight:500}
   .rt-tabs button:hover{color:var(--rt-text);background:transparent}
@@ -18,18 +18,23 @@
   .rt-tabs button:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   .rt-tabs .rt-ic{display:none;flex:none}
   .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
-  @container rt-panel (max-width:620px){.rt-tab-label{display:none}.rt-tabs .rt-ic{display:block}.rt-tabs button{min-width:var(--rt-hit)}
-    /* Five glyph tabs and the tools share a 300px row: the tabs close up and the switch drops its caption (its name stays). */
-    .rt-tabs{gap:var(--rt-space-1)}.rt-enable-caption{display:none}
+  @container rt-panel (max-width:620px){
+    /* A narrow top row: the tabs close up to 12px and the switch drops its caption (its name stays), so tabs and tools fit down to about 420px. */
+    .rt-tabs{flex:1 1 0;gap:var(--rt-space-3)}.rt-enable-caption{display:none}
     /* Where the panel draws its own title (not in the redesigned shell), the title takes a line of its own above the row. */
     header{flex-wrap:wrap}header h1{flex-basis:100%;padding-top:var(--rt-space-2)}}
 
   /* The chosen tab is the category's only visible title; its heading stays for assistive technology. The row keeps the category's tools
      (its reset, Themes' mode) at the right: a 28px box and 8px under it in every category, level with the preview's bar, so switching never moves the body. */
   .rt-category-head{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:0 var(--rt-space-4) var(--rt-space-2) 0}
+  .rt-category-head .rt-reset{height:var(--rt-hit);min-height:var(--rt-hit);padding:0 var(--rt-space-2);border:0;border-radius:var(--rt-radius-control);font-size:var(--rt-text-sm);font-weight:500;line-height:1;color:var(--rt-text-muted);background:transparent;box-shadow:none}
+  .rt-category-head .rt-reset:not(:disabled):hover{color:var(--rt-text);background:var(--rt-hover)}
+  .rt-category-head .rt-reset:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
   /* The settings scroll on their own between the tools row and the footer. 4px at the top and at the start (taken back by the margins)
      keeps focus rings of edge-aligned controls from being cut by the scroll box. */
-  .rt-body{scrollbar-gutter:stable;margin:-4px 0 0 -4px;padding:4px var(--rt-space-4) var(--rt-space-4) 4px}
+  .rt-body{scrollbar-gutter:stable;margin:-4px 0 0 -4px;padding:4px var(--rt-space-4) var(--rt-space-4) 4px;--rt-number-box:calc(var(--rt-number-width,58px) + 27px)}
+  /* Hermes' own field holds the unit inside the box: 76px fits the longest value ("1.15 em") with the field's own padding. */
+  :scope[data-rt-kit=sdk] .rt-body{--rt-number-box:76px}
 
   /* Footer: fixed under the scrolling settings, one hairline above it; the signature at the left, Discard and Save at the right, level with
      the preview's composer (same bottom edge). Both buttons are 28px with 6px corners; Save is the accent-filled primary, Discard a quiet
