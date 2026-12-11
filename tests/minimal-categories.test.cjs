@@ -18,12 +18,14 @@ for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens
 });
 for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences folded without hiding confirmation',()=>{
   const pending={row:{name:'Dark'},diff:[{field:'draft.scale',before:100,after:105}],conflict:false};let i=0;
-  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
+  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),sdkButton:({label,...p})=>h('button',{'aria-label':p['aria-label'],className:p.className},label),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
   const transfer=vm.runInNewContext(src('messages')+src('unified-transfer')+'\nunifiedTransferControls',env);
   const ui={group:({id,label,open,children})=>h('details',{id,open},h('summary',{},label),children),button:({label})=>h('button',{},label)};
   const tree=transfer({h,ui,store:{snapshot:{raw:[]}}}).filter(Boolean).flatMap(nodes),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
   assert.ok(nodes(detail).some(n=>n.children.includes((lang==='tr'?'Fark: ':'Differences: ')+'1')));assert.ok(nodes(detail).some(n=>n.children.includes('draft.scale: 100 → 105')));
-  const confirm=tree.find(n=>n.type==='button'&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));assert.ok(confirm&&!nodes(detail).includes(confirm));
+  // V6.4: the Import trigger is now a text button too (named 'Import look (JSON)'); the confirmation is the unnamed ui.button.
+  const confirm=tree.find(n=>n.type==='button'&&!n.props['aria-label']&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));
+assert.ok(confirm&&!nodes(detail).includes(confirm));
 });
 for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboard editing and Escape on a named role',()=>{
   const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));

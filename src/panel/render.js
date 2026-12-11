@@ -4,7 +4,11 @@
       // Giving up a new theme also takes back what was changed while it was being named, so the theme chosen before is selected again. naming holds the state New was pressed in.
       const stopNaming=()=>{const was=naming;setNaming(false);setTitle('');refocus('.rt-add');if(!was||was.conflict)return;set(was.draft);setEditedScale(was.editedScale);setEditedType(was.editedType);setEditedMode(was.editedMode);setActiveLook(was.activeLook);setHermesBase(was.hermesBase);setPinCustom(was.pinCustom);};
       // Another tab hides the color page, so it closes instead of waiting for an Escape the user cannot see act. An open name field and its selection wait on Themes.
-      const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
+      const goTab=n=>{if(n!==tab){if(fallback)setFallback('');setColorKey(null);setHexDraft(null);setFocusCtx('');const body=panelBody();if(body)body.scrollTop=0;}setTab(n);};
+      // V6.4: the compact preview follows the setting in use (code settings show code, Code & tables a table); Colors follows the open role.
+      const [focusCtx,setFocusCtx]=useState('');
+      const ctxOf=node=>node?.closest?.('.rt-type-code,#layout-code-tables')?'code':node?.closest?.('#layout-chat')?'chat':'';
+      const followCtx=e=>{const c=ctxOf(e.target);if(c!==focusCtx)setFocusCtx(c);};
       const [root,setRoot]=useState(null),[search,setSearch]=useState(null),[destination,setDestination]=useState(null);
       useEffect(()=>{
         if(!destination||!root)return;
@@ -27,7 +31,7 @@
       const api={h,t,draft,saved,change,extras,changeExtras,host,ctx,lookStore,store,setStore,showRecords,
         side,openColor,refocus,layoutDraft,appliedLayout,look,mode,percent,scale,appearance,tokensFor,fontFamily:previewFont,inheritedLine,sampleClick,short,
         themes,typography,layoutView,colorsView,pickerView,colorKey,hardToRead,fixAll,typographyReset,colorsReset,current,layout,changeLayout,setLayoutDraft,layoutDirty,say,icon,iconButton,setting,section,ui:nativeControls({h,range,setting,seg,group})};
-      const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
+      const preview=h(unifiedCompareView,{...api,tab,root,dirty,readingEnabled,displayed,nativeMode,previewContext:tab==='Colors'?colorKey||'':focusCtx,nativeMissing:target.theme!==appearance.themeName,busy:saving||store.loading,
         previewMode:readingEnabled?mode:target.mode,previewLayout:readingEnabled?layoutDraft:{},previewScale:readingEnabled?percent:target.scale,
         savedTokensFor:s=>nativeFor(appearance.themeName)?.[s]??(s===appearance.resolvedMode?appearance.theme?.colors:undefined),
         composer:h('div',{className:'composer'},h('span',{className:'rt-cp','aria-hidden':true},icon('plus',{size:16})),h('span',{className:'rt-cp-text'},uiText('Reply to Hermes ')),
@@ -43,7 +47,7 @@
       // The footer closes the settings column, level with the preview's composer: the signature, then a problem the user must act on, then Discard and Save.
       const footer=h('footer',{className:'foot rt-foot'},h('span',{className:'rt-byline'},'Designed by Kamikodo'),h('span',{className:statusShown?'quiet rt-status':'quiet rt-status rt-visually-hidden',role:'status','aria-live':'polite','aria-atomic':true,tabIndex:saveError||blocker&&statusText===blocker?0:undefined,'data-save-error':saveError||undefined},statusText),
         h('div',{className:'rt-actions'},undo&&button('Undo',undo.deleted?undoDelete:undoRestore,false,'rt-undo','ghost'),button('Discard',discard,!dirty,'rt-discard','ghost'),button('Save',saveChanges,!dirty||!!blocker||!supported||applyWarning||!readingEnabled,'primary','default')));
-      const inspector=h('aside',{className:'inspector rt-side',onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},h(CategoryHead,{tab,reset:categoryReset(api,tab),tools:tab==='Themes'&&!fallback?themeMode():null,folded:tab==='Colors'&&!!colorKey&&!fallback}),
+      const inspector=h('aside',{className:'inspector rt-side',onFocusCapture:followCtx,onPointerDownCapture:followCtx,onKeyDown:e=>{if(e.key==='Escape'&&colorKey){e.stopPropagation();closeColor();}}},h(CategoryHead,{tab,reset:categoryReset(api,tab),tools:tab==='Themes'&&!fallback?themeMode():null,folded:tab==='Colors'&&!!colorKey&&!fallback}),
         tabNames.map(n=>h('div',{key:n,id:'rt-pane-'+n,'data-rt-category':n,className:n===tab?'pane active rt-body':'pane',hidden:n!==tab,role:'tabpanel','aria-labelledby':'rt-tab-'+n},
           ...[].concat((n===tab||search)&&(fallback&&n===tab?fallbackView():nativePane(api,n))))),footer);
       return h('section',{ref:setRoot,dir:'ltr','aria-label':uiText('Readmorph settings'),className:'rt-panel','data-rt-kit':sdkKit().Input?'sdk':undefined,inert:saving||store.loading?true:undefined,'aria-busy':saving||store.loading||undefined},

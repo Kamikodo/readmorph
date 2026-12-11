@@ -12,7 +12,10 @@ test('Held Saved keeps the sample element and scroll; Draft follows live paint a
   await p.setViewportSize({width:1440,height:660});
   const stored=await p.evaluate(()=>qa.stored());await button('Calm').click();
   await p.getByRole('tab',{name:'Typography'}).click();const size=p.getByRole('spinbutton',{name:'Text size value'});await size.fill('175');await size.press('Enter');
-  const stable=await live.locator('.rt-chat p').first().elementHandle(),scroll=await live.locator('.rt-chat').evaluate(e=>{e.scrollTop=43;return e.scrollTop;});assert.ok(scroll>0);
+  // V6.4: the full example (Full example toggle) has the table, code and scroll this test holds Compare over.
+  {const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');}
+  const stable=await live.locator('.rt-chat p').first().elementHandle(),scroll=
+await live.locator('.rt-chat').evaluate(e=>{e.scrollTop=43;return e.scrollTop;});assert.ok(scroll>0);
   const paint=e=>[getComputedStyle(e).backgroundColor,...['p','a','th','pre'].map(s=>{const css=getComputedStyle(e.querySelector('.rt-chat '+s));return [css.fontSize,css.color,css.backgroundColor]})];
   const colors=await live.evaluate(paint);await hold(p);await expect(p.getByRole('dialog')).toHaveCount(0);
   assert.equal(await stable.evaluate(e=>e.isConnected),true);assert.equal(await live.locator('.rt-chat').evaluate(e=>e.scrollTop),scroll);

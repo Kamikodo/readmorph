@@ -87,8 +87,12 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  A.equal(walk(render()).find(n=>n.tag?.name==='unifiedCompareView').props.unifiedChat,undefined);let launch=launcher();
  const named=(tree,name)=>walk(tree).filter(n=>n.tag?.name===name),paper=tree=>named(tree,'UnifiedPaper').map(n=>n.props.saved);
  A.equal(launch.props.className,'rt-preview-workspace');A.deepEqual(paper(launch),[false]);
- const toggles=view=>walk(view).filter(n=>n.tag==='button').map(n=>[n.props.id,n.props['aria-pressed'],n.props.disabled]);
+ // V6.4: the bar also has the Full example view toggle (not a Saved / Draft switch); it is checked apart from Compare.
+ const fullToggle=view=>walk(view).filter(n=>n.tag==='button'&&/\brt-full-toggle\b/.test(n.props.className||''));
+ const toggles=view=>walk(view).filter(n=>n.tag==='button'&&!fullToggle(view).includes(n)).map(n=>[n.props.id,n.props['aria-pressed'],n.props.disabled]);
+ A.equal(fullToggle(launch).length,1);A.equal(fullToggle(launch)[0].props['aria-pressed'],false);
  A.deepEqual(toggles(launch),[['compare',false,false]]);
+
  const compare=()=>walk(launch).find(n=>n.props.id==='compare').props;
  compare().onPointerDown({button:0,pointerId:1,currentTarget:{}});launch=launcher();
  A.deepEqual(toggles(launch),[['compare',true,false]]);A.deepEqual(paper(launch),[true]);A.equal(named(launch,'NativeDialog').length,0);

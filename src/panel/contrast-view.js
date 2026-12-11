@@ -24,12 +24,13 @@ function unifiedContrastView(api) {
   // Nothing measured (Hermes original, an invalid color): one quiet line instead of a heading over "unavailable".
   if(!pair&&!attention)return h('section',{className:'rt-lowest rt-lowest-empty','aria-label':region},h('p',{role:'status','aria-atomic':true},uiText('Contrast unavailable')));
   const name=pair&&edit+' · '+contrastRole(pair.edit);
+  // V6.4: one line, "Errors / Background · 6.36:1 · AA" and Edit color; the heading stays for Search and assistive technology.
   return h('section',{className:'rt-lowest','aria-label':region},
-    h('div',{className:'sectionhead'},h('h3',{},uiText('Lowest contrast'))),
+    h('div',{className:'sectionhead rt-visually-hidden'},h('h3',{},uiText('Lowest contrast'))),
     attention&&h('div',{className:'setting rt-contrast-attention'},h('p',{className:'rt-contrast-warning'},uiText(hardToRead.length===1?'{0} contrast check needs attention':'{0} contrast checks need attention',hardToRead.length)),
       contrastAction('Fix all',fixAll,{className:'rt-fix-all'})),
-    pair?contrastRow(h,{pair,ratio:pair.ratio,fail:pair.ratio<4.5,note:contrastLevel(pair.ratio),
+    pair?contrastRow(h,{pair,ratio:pair.ratio,fail:pair.ratio<4.5,note:contrastLevel(pair.ratio),className:'rt-contrast-line',
       // The edited role stays in the button's name and tooltip.
-      action:contrastAction(edit,()=>{openColor(pair.edit);refocus?.('.spectrum');},{className:'rt-contrast-edit','aria-label':name,tip:name})}):
+      action:sdkButton({label:edit,className:'rt-contrast-edit rt-text-action','aria-label':name,tip:name,onClick:()=>{openColor(pair.edit);refocus?.('.spectrum');}})}):
       h('p',{className:'rt-contrast-pair',role:'status','aria-atomic':true},uiText('Contrast unavailable')));
 }

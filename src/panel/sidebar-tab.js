@@ -17,7 +17,7 @@ function sidebarControls(api){
   const sw=(key,en,tr,checked,onChange,hintEn,hintTr,told)=>{const hint=hintEn?T(hintEn,hintTr):null,row=ui.switch({label:T(en,tr),checked,onChange,...(hint?{hint,describedBy:'rt-hint-'+key}:{})});
     return told?h('div',{key,className:'rt-sb-told'},row):withTip(hint,row,key);};
   return h('div',{className:'rt-layout rt-sidebar'},
-    head('style','Style','Görünüm'),
+    // V6.4: "Style" is the category row's title (native-shell.js categoryTitles).
     !redesignedShell()&&note('rt-sb-shell','Applies in the Redesigned interface.','Yeni arayüzde uygulanır.'),
     draft.family==='Current'&&note('rt-sb-original','Choose a Readmorph theme to apply these.','Bunları uygulamak için bir Readmorph teması seçin.'),
     sw('sbOn','Customize sidebar','Kenar çubuğunu özelleştir',v.on,on=>put('sbOn',on),'Off keeps Hermes’ own sidebar.','Kapalıyken Hermes’in kendi kenar çubuğu kalır.'),
@@ -28,13 +28,15 @@ function sidebarControls(api){
       head('list','Chat list','Sohbet listesi'),
       sw('sbStatus','Status colors','Durum renkleri',v.status,on=>put('sbStatus',on),'Green dot on unread chats, red spinner while busy.','Okunmamış sohbette yeşil nokta, meşgulken kırmızı gösterge.',true),
       sw('sbSections','Section labels','Bölüm etiketleri',v.sections,on=>flag('sbSections',on),'Projects and Chats headings, and a guide line for a project’s chats.','Projeler ve Sohbetler başlıkları, proje sohbetleri için kılavuz çizgi.'),
-      sw('sbHideCounts','Hide project counts','Proje sayılarını gizle',v.hideCounts,on=>flag('sbHideCounts',on),'Screen readers still read them.','Ekran okuyucular yine okur.'),
-      sw('sbHideWorking','Hide “Working” text','“Çalışıyor” yazısını gizle',v.hideWorking,on=>flag('sbHideWorking',on),'The spinner stays.','Dönen gösterge kalır.'),
+      // V6.4: said the affirmative way, the switch shows the opposite of the stored hide flag (stored values unchanged).
+      sw('sbHideCounts','Project counts','Proje sayıları',!v.hideCounts,on=>flag('sbHideCounts',!on),'Off hides them; screen readers still read them.','Kapalıyken gizlenir; ekran okuyucular yine okur.'),
+      sw('sbHideWorking','“Working” text','“Çalışıyor” yazısı',!v.hideWorking,on=>flag('sbHideWorking',!on),'Off hides the text; the spinner stays.','Kapalıyken yazı gizlenir; dönen gösterge kalır.'),
       // Two space savers kept apart from themes (their own stored preference): they apply when switched, without Save.
-      head('rows','Compact rows','Sıkı satırlar'),
-      note('rt-sb-rows','Applied at once, kept across themes; needs a saved theme with Customize sidebar.','Hemen uygulanır, temalar arasında korunur; Kenar çubuğunu özelleştir açık bir kayıtlı tema gerekir.'),
-      sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',x.hideFilterBar,on=>api.changeExtras('hideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
-      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
+      // V6.4: a folded group; both apply immediately (their own stored preference), so the group says so.
+      ui.group({id:'sidebar-rows',label:T('Compact rows','Sıkı satırlar'),children:[
+      note('rt-sb-rows','Applies immediately, kept across themes; needs a saved theme with Customize sidebar.','Hemen uygulanır, temalar arasında korunur; Kenar çubuğunu özelleştir açık bir kayıtlı tema gerekir.'),
+      sw('sbHideFilterBar','Filter summary','Filtre özeti',!x.hideFilterBar,on=>api.changeExtras('hideFilterBar',!on),'The line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Off hides it; filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satır (“Ordering: … · Reset to defaults”). Kapalıyken gizlenir; filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
+      sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')]})
     ]:[]),
     // Layout options, each on its own: not tied to Customize sidebar, to each other or to a color theme. Off unless turned on.
     head('layout','App layout','Uygulama yerleşimi'),
@@ -50,7 +52,9 @@ function sidebarCategoryReset({draft,change},api){
 }
 // The preview's sidebar: a fixed sample in the panel, painted from the same values the theme writes for Hermes' sidebar.
 // Each state is spelled out for assistive technology, as Hermes puts it in each row's name.
-function SidebarSample({api,d,side}){
+// Profile's own row (kullanim-takvimi registers it in Hermes' sidebar slot, [data-rm-nav-row]) is in the page: the sample lists it too.
+const profileRowPresent=()=>!!globalThis.document?.querySelector?.('[data-rm-nav-row="profile"]');
+function SidebarSample({api,d,side,view='sidebar'}){
   const {h}=api,T=(en,tr)=>sidebarCopy(api,en,tr),p=d.family==='Current'?null:d[side];
   // The 1.3.1 options as the theme applies them: only with the category on and a Readmorph palette.
   const o=sidebarV6.normalize(d.unified),live=o.on&&!!p,hideCounts=live&&o.hideCounts,hideWorking=live&&o.hideWorking,sections=live&&o.sections,x=sidebarV6.extras.normalize(api.extras),hideFilterBar=live&&x.hideFilterBar;
@@ -79,7 +83,8 @@ function SidebarSample({api,d,side}){
     h('div',{className:'rt-sb-section'},T('Agents','Ajanlar'),h('span',{className:'rt-sb-count','aria-hidden':true},'1'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
     h('div',{className:'rt-sb-device'},h('span',{className:'rt-sb-dot rt-sb-online','aria-hidden':true}),h('span',{className:'rt-sb-title'},T('This device','Bu cihaz')),h('span',{className:'rt-sb-connected'},T('Connected','Bağlı')),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
     h('div',{className:'rt-sb-agent'},h('span',{className:'rt-sb-avatar','aria-hidden':true}),h('span',{className:'rt-sb-agent-text'},h('span',{className:'rt-sb-title'},'Hermes'),h('small',{},T('1 project · 4 chats','1 proje · 4 sohbet'))),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
-    uni&&h('div',{className:'rt-sb-nav','aria-hidden':true},unifiedShell.items.map(it=>h('span',{key:it.id,className:'rt-sb-navrow'},svg('rt-sb-icon',...it.paths),h('span',{},T(it.en,it.tr))))),
+    uni&&h('div',{className:'rt-sb-nav','aria-hidden':true},unifiedShell.items.map(it=>h('span',{key:it.id,className:'rt-sb-navrow'},svg('rt-sb-icon',...it.paths),h('span',{},T(it.en,it.tr)))),
+      profileRowPresent()&&h('span',{key:'profile',className:'rt-sb-navrow'},svg('rt-sb-icon','M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0','M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'),h('span',{},'Profile'))),
     label(T('Projects','Projeler')),
     h('div',{className:'rt-sb-project'},h('div',{className:'rt-sb-prow'},folder,h('span',{className:'rt-sb-title'},'Readmorph'),count('3'),svg('rt-sb-icon rt-sb-caret','m6 9 6 6 6-6')),
       h('ul',{className:'rt-sb-kids'},row(T('Sidebar polish','Kenar çubuğu cilası'),'ready',true),row(T('Release notes','Sürüm notları'),'busy',false,hideWorking?null:T('Working','Çalışıyor')),row(T('Market cover','Market kapağı'),'unread',false,'6h'))),
@@ -90,7 +95,8 @@ function SidebarSample({api,d,side}){
     uni&&h('div',{className:'rt-sb-foot','aria-hidden':true},h('span',{className:'rt-sb-navrow'},svg('rt-sb-icon',...sidebarV6.navIconSet['codicon-bell']),h('span',{},T('Notifications','Bildirimler'))),h('span',{className:'rt-sb-navrow'},svg('rt-sb-icon',...sidebarV6.navIconSet['codicon-settings-gear']),h('span',{},T('Settings','Ayarlar')))));
   // Compact Overview is in the right panel, not the sidebar: its agent header is shown as one 32px row beside the sample while the switch is on
   // (above it when the preview is too narrow for both).
-  if(!shellOptions.overview)return sample;
-  return h('div',{className:'rt-sb-pair'},sample,h('div',{key:'ov',className:'rt-ov','aria-hidden':true},h('span',{className:'rt-ov-caption'},T('Overview panel','Genel Bakış paneli')),
-    h('div',{className:'rt-ov-agent'},h('span',{className:'rt-ov-avatar'}),h('span',{className:'rt-ov-name'},'Hermes'),h('span',{className:'rt-ov-status'},h('span',{className:'rt-sb-dot rt-sb-online'}),T('Ready','Hazır')))));
+  if(view!=='overview')return sample;
+  // The right panel's agent header: one 32px row with Compact Overview, else Hermes' own two lines (name, then status).
+  return h('div',{key:'ov',className:'rt-ov'+(shellOptions.overview?'':' rt-ov-native'),'aria-hidden':true},h('span',{className:'rt-ov-caption'},T('Overview panel','Genel Bakış paneli')),
+    h('div',{className:'rt-ov-agent'},h('span',{className:'rt-ov-avatar'}),h('span',{className:'rt-ov-name'},'Hermes'),h('span',{className:'rt-ov-status'},h('span',{className:'rt-sb-dot rt-sb-online'}),T('Ready','Hazır'))));
 }

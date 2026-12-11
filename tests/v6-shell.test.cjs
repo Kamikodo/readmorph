@@ -16,25 +16,34 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     const tab=n=>p.getByRole('tab',{name:n,exact:true}).click().then(()=>p.waitForTimeout(150));
     const q=(s,f)=>p.locator(s).first().evaluate(f);
 
-    // SH-08: with nothing to compare, Hold to compare is the neutral secondary fill at full opacity, not bare text.
-    assert.deepEqual(await q('#compare',e=>{const s=getComputedStyle(e);return [e.disabled,s.opacity,s.backgroundColor!=='rgba(0, 0, 0, 0)']}),[true,'1',true]);
+    // SH-08 / V6.4: Hold to compare is a text action (no fill, icon hidden); disabled with nothing to compare, at full opacity.
+    assert.deepEqual(await q('#compare',e=>{const s=getComputedStyle(e),i=e.querySelector('.rt-ic');return [e.disabled,s.opacity,s.backgroundColor!=='rgba(0, 0, 0, 0)',!i||getComputedStyle(i).display==='none']}),[true,'1',false,true]);
+    // V6.4: the preview bar: an h2 Preview title, the Full example toggle, then Hold to compare.
+    assert.deepEqual(await q('.rt-preview-bar',e=>[e.querySelector('h2.rt-preview-title')?.textContent,e.querySelector('.rt-full-toggle')?.getAttribute('aria-pressed')]),['Preview','false']);
 
     // TH-01 / TH-03 / TH-04: a ring marks the chosen card; Import and Export sit in the My themes row; Delete only for an open personal theme.
     await p.getByRole('button',{name:'Beacon',exact:true}).click();
-    assert.deepEqual(await p.getByRole('button',{name:'Beacon',exact:true}).evaluate(e=>{const s=getComputedStyle(e.querySelector('.swatch'));return [e.getAttribute('aria-pressed'),s.borderTopWidth,s.boxShadow!=='none',!!e.querySelector('.check')]}),['true','1px',true,false]);
+    // V6.4: the chosen card shows a check (.rt-check) instead of the ring; three dots (headings, links, inline code), no rule lines.
+    assert.deepEqual(await p.getByRole('button',{name:'Beacon',exact:true}).evaluate(e=>{const s=getComputedStyle(e.querySelector('.swatch')),c=e.querySelector('.rt-check');return [e.getAttribute('aria-pressed'),s.borderTopWidth,!!c&&c.getBoundingClientRect().width>0,e.querySelectorAll('.swatch .rt-dots b').length,e.querySelectorAll('.swatch>i').length]}),['true','1px',true,3,0]);
+    assert.equal(await p.getByRole('button',{name:'Calm',exact:true}).evaluate(e=>!!e.querySelector('.rt-check')),false,'no check on an unselected card');
     // V6.1: the swatch fills the card, so the card must not clip the swatch's focus ring (2px outside it).
     await p.getByRole('button',{name:'Beacon',exact:true}).focus();
     assert.deepEqual(await p.getByRole('button',{name:'Beacon',exact:true}).evaluate(e=>[getComputedStyle(e).overflow,parseFloat(getComputedStyle(e.querySelector('.swatch')).outlineWidth)>=2]),['visible',true]);
-    assert.deepEqual(await q('.inline-looks>.sectionhead',e=>[e.textContent.trim(),!!e.querySelector('#theme-files[role=group]'),[...e.querySelectorAll('button')].map(b=>b.getAttribute('aria-label'))]),['My themes',true,['Import look (JSON)','Export selected look','New theme']]);
+    assert.deepEqual(await q('.inline-looks>.sectionhead',e=>[(()=>{const c=e.cloneNode(true);c.querySelector('#theme-files')?.remove();c.querySelectorAll('button').forEach(b=>b.remove());return c.textContent.trim();})(),
+
+!!e.querySelector('#theme-files[role=group]'),[...e.querySelectorAll('button')].map(b=>[b.getAttribute('aria-label')||b.textContent.trim(),b.textContent.trim()])]),['My themes',true,[['Import look (JSON)','Import'],['Export selected look','Export'],['New theme','New theme']]]);
     assert.equal(await p.locator('.rt-body .sectionhead').count(),1,'one section on Themes: My themes (no Theme files section)');
-    // TH-02: the mode switch on the shared segment size.
-    assert.deepEqual(await q('.rt-mode-seg',e=>[e.getBoundingClientRect().height,...[...e.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width+'x'+b.getBoundingClientRect().height)]),[28,'24x24','24x24','24x24']);
+    // TH-02 / V6.4: the mode switch is a text segment on the shared segment size.
+    assert.deepEqual(await q('.rt-mode-seg',e=>[e.getBoundingClientRect().height,...[...e.querySelectorAll('button')].map(b=>[b.textContent,b.getBoundingClientRect().height,b.scrollWidth<=b.clientWidth+1].join())]),[28,'System,24,true','Light,24,true','Dark,24,true']);
     // TH-05: naming a theme: Create is the secondary button, the field 28px; Escape gives the row back.
     await p.getByRole('button',{name:'New theme',exact:true}).click();
     assert.deepEqual(await q('.look-name',e=>[e.querySelector('button[type=submit]').className.includes('rt-secondary'),!e.querySelector('.primary'),e.querySelector('input').getBoundingClientRect().height,e.querySelector('button[type=submit]').getBoundingClientRect().height]),[true,true,28,28]);
     await p.keyboard.press('Escape');await p.getByRole('button',{name:'New theme',exact:true}).waitFor();
 
-    // SH-07 / PV-04: the chat tab strip in all four chat previews, the sample starting at the same height; the Sidebar tab keeps its own preview.
+    // SH-07 / PV-04: the chat tab strip in all four chat previews (V6.4: in the full example), the sample starting at the same height.
+    await q('#rt-preview',e=>!e.querySelector('.rt-ws-tabs')&&!e.querySelector('table')&&!e.querySelector('ul,ol'))
+      .then(compact=>assert.ok(compact,'the compact sample is the default: no workspace tabs, table or list'));
+    await p.locator('.rt-full-toggle').click();await p.waitForTimeout(150);
     const tops=[];for(const n of ['Themes','Typography','Colors','Layout']){await tab(n);tops.push(await q('#rt-preview',e=>[!!e.querySelector('.rt-ws-tabs'),Math.round(e.querySelector('.rt-chat').getBoundingClientRect().top)].join()));}
     assert.deepEqual([...new Set(tops)].length,1,JSON.stringify(tops));assert.ok(tops[0].startsWith('true'));
     // PV-06: the sample composer shows + and the pickers, and still ends level with Save.
@@ -47,7 +56,9 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     assert.deepEqual(await q('.rt-body',e=>{const w=s=>[...new Set([...e.querySelectorAll(s)].map(n=>n.getBoundingClientRect().width))];
       return [e.querySelectorAll('details').length,w('.numeric'),[...e.querySelectorAll('.sectionhead')].map(n=>n.textContent),!!e.querySelector('.font-status'),e.querySelector('.rt-recommend').closest('.setting').getBoundingClientRect().height,!!e.querySelector('#rt-font-codeFont')]}),
       [0,[76],['Code'],false,32,true]);
-    assert.deepEqual(await q('.rt-category-head .rt-reset',e=>[e.textContent,e.getAttribute('aria-label'),e.getBoundingClientRect().height,!!e.querySelector('svg')]),['Reset','Reset typography',28,false]);
+    // V6.4: the reset shows its full label as text (its accessible name); Reading is the row's visible title.
+    assert.deepEqual(await q('.rt-category-head .rt-reset',e=>[e.textContent,e.getAttribute('aria-label'),e.getBoundingClientRect().height,!!e.querySelector('svg')]),['Reset typography',null,28,false]);
+    assert.equal(await q('.rt-category-head .rt-category-title',e=>e.tagName+' '+e.textContent),'H3 Reading');
     // A value with the longest unit still fits its box.
     assert.ok(await q('.rt-body .numeric',e=>[...e.closest('.rt-body').querySelectorAll('.numeric')].every(n=>n.scrollWidth<=n.clientWidth+1&&[...n.querySelectorAll('*')].every(c=>c.getBoundingClientRect().right<=n.getBoundingClientRect().right+1))));
 
@@ -55,10 +66,18 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     await tab('Sidebar');
     for(const n of ['Customize sidebar','Unified sidebar','Compact Overview']){const sw=p.getByRole('switch',{name:n,exact:true});if(await sw.getAttribute('aria-checked')!=='true')await sw.click();}
     await p.waitForTimeout(200);
-    const bar=await q('.rt-panel',e=>{const seen=n=>n.getBoundingClientRect().width>1,pv=e.querySelector('#rt-preview').getBoundingClientRect(),sb=e.querySelector('.rt-sb').getBoundingClientRect(),ov=e.querySelector('.rt-ov-agent').getBoundingClientRect();
+    const bar=await q('.rt-panel',e=>{const seen=n=>n.getBoundingClientRect().width>1,pv=e.querySelector('#rt-preview').getBoundingClientRect(),sb=e.querySelector('.rt-sb').getBoundingClientRect();
+
       return {shown:[...e.querySelectorAll('.rt-body .rt-setting-hint')].filter(seen).map(n=>n.id.replace('rt-hint-','')),heads:[...e.querySelectorAll('.rt-body .sectionhead')].map(n=>n.textContent),row:!!e.querySelector('.rt-body [role=group][aria-label="Row height"]'),
-        fits:sb.bottom<=pv.bottom&&sb.top>=pv.top,foot:[...e.querySelectorAll('.rt-sb-foot .rt-sb-navrow')].every(n=>n.getBoundingClientRect().bottom<=pv.bottom),projects:e.querySelectorAll('.rt-sb-project').length,ov:[ov.height,e.querySelector('.rt-ov-avatar').getBoundingClientRect().width]}});
-    assert.deepEqual(bar,{shown:['sbStatus','uiUnified','uiOverview','sbNavIcons'],heads:['Style','Chat list','Compact rows','App layout'],row:true,fits:true,foot:true,projects:1,ov:[32,20]},JSON.stringify(bar));
+        fits:sb.bottom<=pv.bottom&&sb.top>=pv.top,foot:[...e.querySelectorAll('.rt-sb-foot .rt-sb-navrow')].every(n=>n.getBoundingClientRect().bottom<=pv.bottom),projects:e.querySelectorAll('.rt-sb-project').length,ov:!!e.querySelector('#rt-preview .rt-ov'),
+        title:e.querySelector('.rt-category-head .rt-category-title')?.textContent,rows:[...e.querySelectorAll('.rt-body details')].map(n=>[n.id,n.open,n.querySelector('summary').textContent])}});
+    // V6.4: Style is the category row's title; Compact rows is a closed group; the Overview sample is the preview's other view.
+    assert.deepEqual(bar,{shown:['sbStatus','uiUnified','uiOverview','sbNavIcons'],heads:['Chat list','App layout'],row:true,fits:true,foot:true,projects:1,ov:false,title:'Style',rows:[['sidebar-rows',false,'Compact rows']]},JSON.stringify(bar));
+    const seg=p.locator('.rt-preview-bar .rt-view-seg');assert.deepEqual(await seg.locator('button').evaluateAll(b=>b.map(n=>[n.textContent,n.getAttribute('aria-pressed')])),[['Sidebar','true'],['Overview','false']]);
+    await seg.getByRole('button',{name:'Overview',exact:true}).click();await p.waitForTimeout(150);
+    assert.deepEqual(await q('#rt-preview',e=>{const ov=e.querySelector('.rt-ov-agent').getBoundingClientRect();return [!e.querySelector('.rt-sb'),ov.height,e.querySelector('.rt-ov-avatar').getBoundingClientRect().width,ov.bottom<=e.getBoundingClientRect().bottom]}),[true,32,20,true]);
+    await seg.getByRole('button',{name:'Sidebar',exact:true}).click();await p.waitForTimeout(150);
+
 
     // SH-10: Search settings from the keyboard: Down moves the chosen row, Enter opens it.
     await p.getByRole('button',{name:'Search settings',exact:true}).click();const box=p.locator('.rt-dialog input');await box.fill('corner');

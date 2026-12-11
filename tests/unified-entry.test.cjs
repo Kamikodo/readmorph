@@ -72,18 +72,18 @@ test('bundle: sidebar space savers apply at once, are stored in their own key, a
   A.equal(sheet(),null);
   await click('[aria-label="Beacon"]');await click('#rt-tab-Sidebar');await click(sw('Customize sidebar'));
   // A draft paints the preview only: nothing on the page before Save.
-  A.equal(sheet(),null);A.ok(d.querySelector(sw('Hide filter summary')));A.equal(d.querySelector('.rt-sb-order'),null,'preview: summary out');
+  A.equal(sheet(),null);A.ok(d.querySelector(sw('Filter summary')));A.equal(d.querySelector('.rt-sb-order'),null,'preview: summary out');
   await click('.rt-foot .primary');await tick();
   A.match(sheet().textContent,/machine-head: 1\.75rem/);A.match(sheet().textContent,/portal-sidebar-filter-bar:not\(:focus-within\)/);
   A.equal(raw.has('sidebar-extras'),false,'nothing stored while both are on');A.doesNotMatch(looks(),/FilterBar|CompactDevice|hideFilterBar|compactDevice/);
   // Switched off: stored and applied at once, and Save has nothing to do.
-  await click(sw('Hide filter summary'));
+  await click(sw('Filter summary'));
   A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({hideFilterBar:false}));A.doesNotMatch(sheet().textContent,/filter-bar/);A.match(sheet().textContent,/machine-head/);
   A.equal(d.querySelector('.rt-foot .primary').disabled,true);A.ok(d.querySelector('.rt-sb-order'),'preview: summary back');
   await click(sw('Compact device row'));A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({hideFilterBar:false,compactDevice:false}));A.equal(sheet(),null);
   // The look records hold neither name, whatever the switches say.
   A.doesNotMatch(looks().replace(/\["sidebar-extras",\{[^}]*\}\]/,''),/FilterBar|CompactDevice|hideFilterBar|compactDevice/);
-  await click(sw('Hide filter summary'));await click(sw('Compact device row'));A.equal(raw.has('sidebar-extras'),false);A.ok(sheet());
+  await click(sw('Filter summary'));await click(sw('Compact device row'));A.equal(raw.has('sidebar-extras'),false);A.ok(sheet());
   // Readmorph off takes the sheet away and on brings it back; disposal removes it.
   await click('header [role=switch], header input[type=checkbox]');await tick();A.equal(sheet(),null);
   await click('header [role=switch], header input[type=checkbox]');await tick();A.ok(sheet());
@@ -95,7 +95,7 @@ test('bundle: a stored space-saver preference is read at boot, writes nothing, a
   await render();await click('[aria-label="Beacon"]');await click('#rt-tab-Sidebar');
   const sw=n=>d.querySelector(`#rt-pane-Sidebar [role=switch][aria-label="${n}"], #rt-pane-Sidebar input[aria-label="${n}"]`),on=e=>(e.getAttribute('aria-checked')??String(e.checked))==='true';
   await click('#rt-pane-Sidebar [role=switch][aria-label="Customize sidebar"], #rt-pane-Sidebar input[aria-label="Customize sidebar"]');
-  A.equal(on(sw('Hide filter summary')),false);A.equal(on(sw('Compact device row')),true);A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({hideFilterBar:false}));
+  A.equal(on(sw('Filter summary')),true,'V6.4: affirmative switch, shown on while hideFilterBar is stored false');A.equal(on(sw('Compact device row')),true);A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({hideFilterBar:false}));
   // Discard, Reset sidebar and Restore defaults are about the look: none of them touches this preference.
   const kept=()=>A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({hideFilterBar:false}));
   await click('.rt-foot .rt-discard');kept();
@@ -103,10 +103,10 @@ test('bundle: a stored space-saver preference is read at boot, writes nothing, a
   await click('#rt-tab-Themes');await click('[aria-label="Beacon"]');await click('#rt-tab-Sidebar');
   await click('#rt-pane-Sidebar [role=switch][aria-label="Customize sidebar"], #rt-pane-Sidebar input[aria-label="Customize sidebar"]');await click('.rt-foot .primary');await new Promise(setImmediate);kept();
   A.match(d.getElementById('okuma-temasi-sidebar-extras').textContent,/machine-head/);A.doesNotMatch(d.getElementById('okuma-temasi-sidebar-extras').textContent,/filter-bar/);
-  await click('.rt-category-head button[aria-label="Reset sidebar"]');kept();await click('.rt-foot .rt-discard');kept();
+  {const r=[...d.querySelectorAll('.rt-category-head button')].find(b=>b.textContent.trim()==='Reset sidebar');A.ok(r,'Reset sidebar shows its label');r.id='ue-reset-sidebar';}await click('#ue-reset-sidebar');kept();await click('.rt-foot .rt-discard');kept();
   // Another window turned the other switch off meanwhile: switching one here keeps that, instead of writing this window's old value back.
   raw.set('sidebar-extras',{hideFilterBar:false,compactDevice:false});
-  await click('#rt-pane-Sidebar [role=switch][aria-label="Hide filter summary"], #rt-pane-Sidebar input[aria-label="Hide filter summary"]');
+  await click('#rt-pane-Sidebar [role=switch][aria-label="Filter summary"], #rt-pane-Sidebar input[aria-label="Filter summary"]');
   A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({compactDevice:false}));A.equal(d.getElementById('okuma-temasi-sidebar-extras').textContent.includes('machine-head'),false);
   await click('.rt-restore');await new Promise(setImmediate);A.equal(JSON.stringify(raw.get('sidebar-extras')),JSON.stringify({compactDevice:false}));
 });

@@ -5,6 +5,9 @@ const {execFileSync}=require('node:child_process'),{host,launch}=require('./poli
 // Compare is a hold button on the one preview: held shows Saved in place. Nothing moves or resizes, and the chat keeps its scroll.
 async function compareLayout(p){
   const button=p.locator('#compare');if(await button.isDisabled())return 'off';
+  // V6.4: the compact sample is short; the full example (Full example toggle) is the one that scrolls.
+  const full=p.locator('.rt-full-toggle');if(await full.getAttribute('aria-pressed')!=='true'){await full.click();assert.equal(await full.getAttribute('aria-pressed'),'true');}
+
   const boxes=()=>p.locator('.rt-preview-workspace').evaluate(w=>[w,w.querySelector('#compare'),w.querySelector('#rt-preview')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join(',')}).join(' '));
   const chat=p.locator('#rt-preview .rt-chat'),before=await boxes();assert.equal(await chat.evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);
   const r=await button.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();

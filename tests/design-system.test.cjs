@@ -21,7 +21,9 @@ function measure(){
     segments:[...new Set(seen('.rt-body .rt-sdk-segment').map(e=>box(e).height))],options:[...new Set(seen('.rt-body .rt-sdk-segment button').map(e=>box(e).height+' '+cs(e).fontSize+'/'+cs(e).fontWeight))],
     fields:[...new Set(seen('.rt-body .numeric>*,.rt-body .font-name').map(e=>box(e).height+' '+cs(e).fontSize+'/'+cs(e).fontWeight))],
     iconBoxes:[...new Set(seen('.rt-icon-button').filter(e=>!e.closest('#rt-preview,.rt-mode-seg')).map(e=>box(e).width+'x'+box(e).height))],
-    icons:[...new Set(seen('.rt-ic').filter(e=>!e.closest('#rt-preview')).map(e=>box(e).width))].sort(),
+    // V6.4: the selected theme card's check mark (.rt-check) is a 14px glyph inside the swatch, not a control icon.
+    icons:[...new Set(seen('.rt-ic').filter(e=>!e.closest('#rt-preview,.rt-check')).map(e=>box(e).width))].sort(),
+    check:[...new Set(seen('.rt-check svg').map(e=>box(e).width))],
     labels:[...new Set(seen('.rt-body .sectionhead').map(e=>cs(e).fontSize+'/'+cs(e).fontWeight+' '+cs(e).textTransform))],
     hints:[...new Set(seen('.rt-body :is(.rt-hint,.rt-setting-hint,.font-status)').filter(e=>box(e).width>1).map(e=>cs(e).fontSize))],
     actions:seen('.rt-actions button').map(e=>[e.textContent,e.disabled,box(e).height,cs(e).borderTopLeftRadius,cs(e).opacity,cs(e).backgroundColor,cs(e).fontSize+'/'+cs(e).fontWeight]),
@@ -61,11 +63,12 @@ test('design system in the redesigned shell: one top row, one edge per side, 32p
       assert.deepEqual(type.footer,['1px',true,true,'none','auto',16],'fixed footer under the scrolling settings: a hairline, no fade mask');
       await tab('Sidebar');const sw=p.getByRole('switch',{name:'Customize sidebar',exact:true});if(await sw.getAttribute('aria-checked')!=='true')await sw.click();await p.waitForTimeout(150);
       const bar=await p.evaluate(measure);
-      assert.deepEqual(bar.rows,[32]);assert.deepEqual(bar.segments,[28]);assert.deepEqual(bar.labels,['12px/500 none']);assert.deepEqual(bar.hints,['12px']);
+      assert.deepEqual(bar.rows,[32]);assert.deepEqual(bar.segments,[28]);assert.deepEqual(bar.labels,['15px/600 none']);assert.deepEqual(bar.hints,['12px']);
       for(const n of ['Themes','Typography','Colors','Layout','Sidebar']){
         await tab(n);const g=await p.evaluate(measure),msg=n+' '+JSON.stringify(g);
         assert.deepEqual(g.left,[0,0,0],msg);assert.deepEqual(g.rightSettings,[16,16,16],msg);assert.deepEqual(g.rightPreview,[0,0,0],msg);
-        assert.deepEqual(g.iconBoxes,['28x28'],msg);assert.ok(g.icons.every(s=>s===16||s===12),msg);assert.ok(g.level&&g.overflow===0,msg);
+        assert.deepEqual(g.iconBoxes,['28x28'],msg);if(n==='Themes')assert.deepEqual(g.check,[14],msg);
+assert.ok(g.icons.every(s=>s===16||s===12),msg);assert.ok(g.level&&g.overflow===0,msg);
       }
       // Stacked (narrow) layout: the scroll box still leaves 4px for focus rings on every side a control reaches.
       await p.setViewportSize({width:700,height:1000});await p.waitForTimeout(300);

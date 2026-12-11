@@ -18,9 +18,13 @@ test('the composer pickers\' arrow keeps Hermes\' own ink: no opacity, turn or c
   A.doesNotMatch(bundle,/portal-composer-pill-caret \{[^}]*(?:opacity|transform|rotate|display|color)/);
 });
 
+// V6.4: the Overview sample is its own view (the preview's Sidebar / Overview segment); Compact Overview on draws the one 32px row,
+// off draws Hermes' own two lines (rt-ov-native).
 test('the Sidebar preview shows Compact Overview as one 32px row (20px avatar, 13px semibold name) only while its switch is on',()=>{
-  A.match(tab,/if\(!shellOptions\.overview\)return sample;/);
-  A.match(tab,/className:'rt-ov','aria-hidden':true/);
+  A.match(tab,/if\(view!=='overview'\)return sample;/);
+  A.match(tab,/className:'rt-ov'\+\(shellOptions\.overview\?'':' rt-ov-native'\),'aria-hidden':true/);
+  A.doesNotMatch(tab,/rt-sb-pair/);
+
   A.match(preview,/\.rt-ov-agent\{[^}]*min-block-size:32px/);A.match(preview,/\.rt-ov-avatar\{[^}]*inline-size:20px;block-size:20px/);
   A.match(preview,/\.rt-ov-name\{[^}]*font-size:13px;font-weight:600/);
   // The live rule it mirrors (unified-shell.js): 2rem orb, 0.9375rem / 600 name.

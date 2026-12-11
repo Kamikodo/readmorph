@@ -40,7 +40,10 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       await expect(button(tr?'Önizleme':'Preview')).toHaveCount(0);
       if(tr){const hide=button('Önizlemeyi gizle');await expect(hide).toHaveAttribute('aria-expanded','true');await hide.click();await expect(p.locator('#rt-preview')).toHaveCount(0);await button('Önizlemeyi göster').click();}
       if(!tr&&scheme==='dark'){await p.getByRole('tab',{name:'Typography',exact:true}).click();const scale=p.getByRole('spinbutton',{name:'Text size value'});await scale.fill('175');await scale.press('Enter');await expect(scale).toHaveValue('175');}
+      // V6.4: the table and code are in the full example (Full example toggle); the default compact sample has neither.
+      {const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');}
       const main=p.locator('#rt-preview > .rt-chat table'),before=await main.evaluate(tableState);
+
       const mainPre=p.locator('#rt-preview > .rt-chat pre'),code=await mainPre.textContent(),wrap=await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace);
       assert.deepEqual(before.rows.map(row=>row.length),[4,4,4]);
       assert.deepEqual(before.rows.map(row=>row[3]),tr?['Sonuç','Yanıtın özeti','Ana adımlar']:['What you keep','Shape of the answer','Main steps']);

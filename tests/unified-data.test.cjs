@@ -65,7 +65,9 @@ test('preview compares values; cancel, keep both and replace preserve unrelated 
 });
 test('mounted transfer controls: download bytes, choose File, no write before consent, cancel and stale confirmation',async()=>{
  const states=[];let i=0;const useState=init=>{const n=i++;if(!(n in states))states[n]=typeof init==='function'?init():init;return [states[n],v=>states[n]=v];};
- const {preset,createLookStore,unifiedTransferControls:component}=Function('useState','useEffect','uiText','iconButton','withTip','tipProps','icon','globalThis',model+'\n'+src('panel/unified-transfer')+'\nreturn {preset,createLookStore,unifiedTransferControls}')(useState,()=>{},s=>s,p=>({type:'button',props:p,children:[p.label]}),(tip,el)=>el,()=>({}),()=>null,{crypto:globalThis.crypto,navigator:{locks:{request:async(k,fn)=>fn()}}});
+ // V6.4: Import/Export are sdkButton text buttons; the stub keeps the same shape as the icon button one.
+ const {preset,createLookStore,unifiedTransferControls:component}=Function('useState','useEffect','uiText','iconButton','sdkButton','withTip','tipProps','icon','globalThis',model+'\n'+src('panel/unified-transfer')+'\nreturn {preset,createLookStore,unifiedTransferControls}')(useState,()=>{},s=>s,p=>({type:'button',props:p,children:[p.label]}),p=>({type:'button',props:p,children:[p.label]}),(tip,el)=>el,()=>({}),()=>null,
+{crypto:globalThis.crypto,navigator:{locks:{request:async(k,fn)=>fn()}}});
  const row={id:'old',name:'İnci',draft:preset('Current',175)},f=storageFixture({kayitlar:JSON.stringify([row])}),lookStore=createLookStore({storage:f.sdk});
  const props={look:row,draft:row.draft,lookStore,store:{snapshot:await lookStore.read()},h:(type,props,...children)=>({type,props,children}),setStore(s){props.store=s;}};
  props.ui={group:({children})=>props.h('details',{},children),button:({label,onClick,disabled})=>props.h('button',{onClick,disabled},label)};

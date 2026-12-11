@@ -4,7 +4,15 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**Unified sidebar without More (latest local build).** Only with Unified sidebar on, in windows 1024px and wider.
+**Settings, minimal tabs (latest local build).** Every setting, preset, saved theme and preference stays as it was.
+
+- **One layout in every tab.** Section titles (Reading, Code, Style, Chat list, App layout, My themes) and resets that say what they reset: Reset typography, Reset chat, Reset sidebar.
+- **Preview.** A short sample that follows what you are changing (code settings show code, a color shows where it is used); Full example shows the whole sample. The Sidebar tab previews the sidebar or the Overview header.
+- **Themes.** Cards show the name, three of the theme's colors and a check on the selected one; Appearance reads System, Light, Dark; Import, Export and New theme are labelled.
+- **Colors.** Role rows without hex values (the color editor shows and edits them); the lowest contrast on one line.
+- **Sidebar.** Switches say what they show: Project counts, “Working” text, Filter summary (the same settings, on means shown).
+
+**Unified sidebar without More.** Only with Unified sidebar on, in windows 1024px and wider.
 
 - **No More row.** Every destination is a row: Agents, Hermes Market, Library, Routines, Connections and Search (Hermes' command palette, which also lists other plugins' pages). The chat list itself replaces Chats. Rows stay 28px with their icons.
 - **Other plugins' own rows.** A plugin can show a row for its page in the same list (for example Profile); Readmorph draws it with the same look and only in this layout.

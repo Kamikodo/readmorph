@@ -10,17 +10,19 @@ const text=n=>typeof n==='string'?n:[].concat(n?.children??[]).flat(Infinity).ma
 const load=(result,env={})=>Function(...Object.keys(env),parts.map(src).join('\n')+'\n'+result)(...Object.values(env));
 const {preset}=load('return {preset}');
 
-test('CO-01: each role shows its value read-only at the row end; the button keeps the role as its name',()=>{
+// V6.4: the row no longer draws the hex (rt-role-hex removed); the value stays in the row's tooltip and in the color picker.
+test('CO-01: role rows show no hex; the value stays in the tooltip; the button keeps the role as its name',()=>{
   const vm=require('node:vm');
   const env={h,document:{documentElement:{lang:'en'}},current:false,draft:{codeColors:undefined},look:null,hermesBase:null,family:'Calm',preset:()=>null,side:'light',
     roleGroups:[['Surfaces',0,2]],allRoles:[['bg','Background'],['card','Card']],roleColor:k=>k==='bg'?'#a1b2c3':'var(--x)',openColor(){},set(){},say(){},setHexDraft(){},setOpacityDraft(){},commit(){},isTextRole:()=>false,tab:'Colors',folds:{}};
   const view=vm.runInNewContext([src('panel/messages.js'),src('panel/native-controls.js'),src('panel/icons.js'),src('panel/views.js'),src('panel/views-colors.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};colorsView'].join('\n'),env);
   const tree=nodes(view()),bg=tree.find(n=>n.props['data-role']==='bg'),card=tree.find(n=>n.props['data-role']==='card');
-  const hex=nodes(bg).find(n=>n.props.className==='rt-role-hex');
-  assert.deepEqual(hex.children,['#A1B2C3']);assert.equal(hex.props['aria-hidden'],true);
-  assert.equal(nodes(bg).filter(n=>n.type==='button').length,1,'the value is not a second control');
+  assert.ok(!nodes(bg).some(n=>n.props.className==='rt-role-hex'),'no hex in the row');
+  assert.equal(bg.props.title,'Background · #a1b2c3','the value stays in the tooltip');
+  assert.equal(nodes(bg).filter(n=>n.type==='button').length,1,'one control per role');
   assert.ok(nodes(bg).some(n=>n.props.className==='rt-role-name'&&n.children.includes('Background')));
-  assert.ok(!nodes(card).some(n=>n.props.className==='rt-role-hex'),'a value that is not a color code shows nothing');
+  assert.equal(text(bg),'Background','the role is the button text (its name)');
+  assert.ok(!nodes(card).some(n=>n.props.className==='rt-role-hex'));
 });
 
 test('CO-04: the contrast block is a section label, the warning row with Fix all, and one pair row with Edit color',()=>{
@@ -28,10 +30,15 @@ test('CO-04: the contrast block is a section label, the warning row with Fix all
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';let fixed=0;
   const tree=nodes(view({h,draft:d,side:'light',openColor(){},hardToRead:['light:link'],fixAll:()=>fixed++}));
   const section=tree[0];assert.equal(section.props['aria-label'],'Advanced contrast');
-  assert.deepEqual(text(tree.find(n=>n.props.className==='sectionhead')),'Lowest contrast');
+  // V6.4: the heading stays for Search and assistive technology, visually hidden; the pair is one line.
+  assert.deepEqual(text(tree.find(n=>n.props.className==='sectionhead rt-visually-hidden')),'Lowest contrast');
+  assert.ok(tree.some(n=>/\brt-contrast-line\b/.test(n.props.className||'')),'pair row is the one-line rt-contrast-line');
   assert.equal(text(tree.find(n=>n.props.className==='rt-contrast-warning')),'1 contrast check needs attention');
   const buttons=tree.filter(n=>n.type==='button');assert.deepEqual(buttons.map(b=>text(b)),['Fix all','Edit color']);
-  assert.ok(buttons.every(b=>/\brt-secondary\b/.test(b.props.className)));buttons[0].props.onClick();assert.equal(fixed,1);
+  assert.match(buttons[0].props.className,/\brt-secondary\b/);assert.match(buttons[1].props.className,/\brt-text-action\b/);assert.match(buttons[1].props.className,/\brt-contrast-edit\b/);
+  assert.match(buttons[1].props['aria-label'],/^Edit color · .+/,'Edit color keeps the role in its name');
+  buttons[0].props.onClick();assert.equal(fixed,1);
+
   const status=tree.filter(n=>n.props.role==='status');assert.equal(status.length,1);assert.equal(status[0].props['aria-atomic'],true);
   // A passing pair: quiet ratio, its level, no warning.
   const ok=preset('Calm'),pass=nodes(view({h,draft:ok,side:'light',openColor(){}}));

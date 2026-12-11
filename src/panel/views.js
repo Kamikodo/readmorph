@@ -5,7 +5,7 @@
       const setting=(label,control,hint,hintId)=>{const text=typeof label==='string'?uiText(label):label;return h('div',{className:'setting'},hint?h('div',{className:'rt-setting-label'},text,h('small',{className:'rt-setting-hint',id:hintId},typeof hint==='string'?uiText(hint):hint)):text,control);};
       // reset ({label,disabled,run}): the group's own reset, an icon right after the summary (never inside it), so it shows only while the group is open.
       const group=(spec,open,...children)=>{const {id,label,reset}=typeof spec==='string'?{label:spec}:spec,key=id??(tab+label),shown=folds[key]??open;return h('details',{key,id,className:'rt-v9-fold'+(reset?' rt-has-reset':''),open:shown},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[key]:!(f[key]??open)}));}},uiText(label),icon('chevronRight',{size:12,className:'rt-caret'})),
-        reset&&iconButton({key:'reset',icon:'reset',label:reset.label,size:'xs',className:'rt-fold-reset',disabled:reset.disabled,onClick:reset.run}),...children);};
+        reset&&sdkButton({key:'reset',label:reset.label,className:'rt-fold-reset',disabled:reset.disabled,onClick:reset.run}),...children);};
       const range=(label,value,min,max,step,unit,update,disabled=false,resolve=n=>n)=>{
         const lang=panelLocale(),formatted=value.toLocaleString(lang),id='rt-range-'+label.replace(/\s+/g,'-');
         const commit=e=>{const input=e.target,n=input.valueAsNumber;

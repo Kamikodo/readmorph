@@ -55,12 +55,13 @@ test('13 eski ve 16 geometri alanı yalnız kendi grubundan kendi taslağına ya
   const flipped=Object.fromEntries(Object.entries(model.defaults).map(([k,v])=>[k,!v]));
   for(const [i,label] of resets.entries()){
     api.draft.unified={...seed};api.layoutDraft={...flipped};api.layout={spacing:'wide',lineHeight:1.7};await render();
-    const reset=by(label);A.equal(reset.closest('details'),groups[i],label);A.equal(reset.previousElementSibling.tagName,'SUMMARY',label);
+    const reset=by(label);A.equal(reset.closest('details'),groups[i],label);A.equal(reset.textContent.trim(),label,'V6.4: a text button showing its label');A.equal(reset.previousElementSibling.tagName,'SUMMARY',label);
     const owned=fields[i].map(([k])=>k),before={...api.draft.unified};await click(reset);
     A.deepEqual({...api.draft.unified},Object.fromEntries(Object.entries(before).filter(([k])=>!owned.includes(k))),label);
     A.deepEqual({...api.layoutDraft},{...flipped,...Object.fromEntries(flags[i].map(k=>[k,model.defaults[k]]))},label);
     A.equal(api.layout.spacing,i===2?'normal':'wide',label);
-    A.ok([...d.querySelectorAll('button[aria-label]')].find(e=>e.getAttribute('aria-label')===label).disabled,label+' is disabled once its group is at default');}
+    A.ok([...groups[i].querySelectorAll('button.rt-fold-reset')].find(e=>e.textContent.trim()===label).disabled,label+' is disabled once its group is at default');}
+
   A.equal(requests.length,1);
 });
 test('Spacing, Codex, koşullu scrollbar, kapsamlı reset ve bağımsız Short Answers PUT',async t=>{
@@ -85,7 +86,7 @@ test('Spacing, Codex, koşullu scrollbar, kapsamlı reset ve bağımsız Short A
   await click(by('Customize scrollbar'));A.ok(!d.querySelector('[aria-label="Scrollbar width"]'));A.equal(api.draft.unified.borderWidth,seed.borderWidth);
   const before=JSON.stringify([api.draft,api.layoutDraft,api.layout]);A.equal(requests.length,1);const short=by('Short answers');A.equal(short.closest('details'),null);
   // LA-08: its own Replies section after the groups, with the immediate-apply hint.
-  const replies=short.closest('section.immediate');A.ok(replies);A.equal(replies.querySelector('.sectionhead').textContent,'Replies');A.ok(replies.textContent.includes('Applies now, no Save needed.'));
+  const replies=short.closest('section.immediate');A.ok(replies);A.equal(replies.querySelector('.sectionhead').textContent,'Replies');A.ok(replies.textContent.includes('Applies immediately'),'V6.4 hint');
   A.equal(replies.previousElementSibling,groups[4]);await click(short);
   A.deepEqual(JSON.parse(JSON.stringify(requests[1])),['/short-answers',{method:'PUT',body:{enabled:true}}]);A.equal(JSON.stringify([api.draft,api.layoutDraft,api.layout]),before);
 });
@@ -106,7 +107,7 @@ for(const native of [true,false])test(`Header, panel and immediate preference us
         // LA-09: no standing compatibility note; LA-08: the Replies section label and hint.
         await expect(p.locator('.pane.active')).not.toContainText(native?'Hermes güncellemeleri düzen uyumluluğunu etkileyebilir.':'Hermes updates may affect layout compatibility.');
         await expect(p.locator('.pane.active .immediate .sectionhead')).toHaveText(native?'Yanıtlar':'Replies');
-        await expect(p.locator('.pane.active .immediate')).toContainText(native?'Hemen uygulanır, Kaydet gerekmez.':'Applies now, no Save needed.');
+        await expect(p.locator('.pane.active .immediate')).toContainText(native?'Hemen uygulanır, Kaydet gerekmez.':'Applies immediately');
       }
     }
     const short=sw(native?'Kısa yanıtlar':'Short answers'),save=p.locator('.rt-foot .primary');await expect(short).not.toBeChecked();await expect(save).toBeDisabled();

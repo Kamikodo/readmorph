@@ -17,7 +17,8 @@ test('Y115 bundle: Reset layout then Save stores no geometry and keeps the other
   const {boot}=require('./fix-a-harness.cjs');
   const {d,raw,render,click}=boot(t,{'current-type':{theme:'Native',layout:{},unified:{radius:7,shadowBlur:3,inner:16,outer:26,sbOn:true}},kayitlar:[]});await render();
   await click('#rt-tab-Layout');
-  const reset=[...d.querySelectorAll('.rt-category-head button[aria-label="Reset layout"]')];A.equal(reset.length,1);A.equal(reset[0].disabled,false);
+  // V6.4: the category reset shows its full label as text (no separate aria-label).
+  const reset=[...d.querySelectorAll('.rt-category-head button')].filter(b=>b.textContent.trim()==='Reset layout');A.equal(reset.length,1);A.equal(reset[0].disabled,false);
   A.equal([...d.querySelectorAll('#rt-pane-Layout button')].some(b=>b.textContent.trim()==='Reset layout'),false);
   reset[0].id='fix-a-reset';await click('#fix-a-reset');await click('.rt-foot .primary');
   A.equal(JSON.stringify(raw.get('current-type').unified),'{"sbOn":true}');

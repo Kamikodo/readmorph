@@ -27,9 +27,10 @@ for(const lang of ['en','tr']){
     A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[lang==='tr'?'Görünüm':'Appearance']);
     A.equal(native.find(n=>n.props.className==='rt-mode-label').props['aria-hidden'],true);
     A.equal(group.props['aria-label'],lang==='tr'?'Görünüm modu':'Appearance mode');
-    // Icon segments: the name and tooltip carry the mode; locked ones stay focusable so the reason can be reached.
-    A.deepEqual(group.children.map(n=>n.props['aria-label']),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
-    A.ok(group.children.every(n=>nodes(n).some(c=>c.type==='svg')));
+    // V6.4: a text segment; each option's visible text is its name; locked ones stay focusable so the reason can be reached.
+    A.deepEqual(group.children.map(n=>n.children.join('')),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
+    A.ok(group.children.every(n=>n.type==='button'&&n.props.type==='button'&&n.props.className==='rt-mode-option'&&!n.props.disabled));
+
     A.deepEqual(group.children.map(n=>n.props['aria-disabled']),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));

@@ -59,9 +59,9 @@ function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mo
   const title=label('Theme files','Tema dosyaları');
   return [nameForm||h('div',{key:'files',id:'theme-files',className:'rt-look-actions rt-theme-files',role:'group','aria-label':title},
       before,h('input',{key:'file',type:'file',hidden:true,ref:node=>{job.input=node;},accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose}),
-      iconButton({key:'import',icon:'upload',label:'Import look (JSON)',size:'xs',disabled:busy||!store.snapshot,onClick:()=>job.input?.click()}),
+      sdkButton({key:'import',label:label('Import','İçe aktar'),className:'rt-text-action','aria-label':label('Import look (JSON)','Görünümü içe aktar (JSON)'),disabled:busy||!store.snapshot,onClick:()=>job.input?.click()}),
       // Export looks like Import in every state; the hidden link carries the file and is clicked for it.
-      iconButton({key:'export',icon:'download',label:'Export selected look',size:'xs',disabled:!json,onClick:()=>job.link?.click()}),
+      sdkButton({key:'export',label:label('Export','Dışa aktar'),className:'rt-text-action','aria-label':label('Export selected look','Seçili görünümü dışa aktar'),disabled:!json,onClick:()=>job.link?.click()}),
       json&&h('a',{key:'link',hidden:true,tabIndex:-1,ref:node=>{job.link=node;},download:'readmorph-look.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)}),after),
     pending&&h('div',{key:'review',className:'rt-import-review',style:{overflowWrap:'anywhere'}},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
       pending.diff.length?ui.group({id:'theme-file-differences',label:label('Differences: ','Fark: ')+pending.diff.length,children:h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`)))}):h('p',{className:'rt-hint'},label('Differences: 0','Fark: 0')),

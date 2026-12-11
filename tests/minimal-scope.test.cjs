@@ -46,7 +46,9 @@ async function compareInk(p){
   await p.getByRole('button',{name:'Beacon',exact:true}).click();
   // Compare is a hold button: no modal, no source picker. It keeps the panel's ink; held, the one preview paints Saved.
   const button=p.locator('#compare'),ink=()=>p.locator('#rt-preview > .rt-chat p').first().evaluate(n=>getComputedStyle(n).color);
-  assert.equal(await button.evaluate(el=>getComputedStyle(el).color),await p.locator('.rt-panel').evaluate(el=>getComputedStyle(el).color));
+  // V6.4: Hold to compare is a text action in the panel's muted ink (not the host's UA ButtonText).
+  assert.equal(await button.evaluate(el=>getComputedStyle(el).color),await p.locator('.rt-panel').evaluate(el=>{const s=document.createElement('span');s.style.color='var(--rt-text-muted)';el.append(s);const c=getComputedStyle(s).color;s.remove();return c;}));
+
   const draft=await ink(),r=await button.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();
   await expect(p.getByRole('dialog')).toHaveCount(0);await expect(p.locator('.rt-preview-workspace [role=combobox]')).toHaveCount(0);await expect(p.locator('.rt-preview-workspace .preview')).toHaveCount(1);
   await expect(p.locator('#rt-preview[data-rt-saved]')).toHaveCount(1);const saved=await ink();assert.notEqual(saved,draft);

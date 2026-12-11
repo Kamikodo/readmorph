@@ -1,5 +1,28 @@
 // Lucide 0.577.0 rotate-ccw; shared by the sample and both settings reset buttons.
 const lucideRotateCCW=['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8','M3 3v5h5'];
+// V6.4: the short samples the settings tabs show by default (Full example shows v9Sample). Fixed markup only.
+function v9Compact(tr, kind) {
+  const q=`<div class="question">${tr?'Notlarımı nasıl daha okunur yapabilirim?':'How can I make my notes easier to read?'}</div>`;
+  const head=`<h2>${tr?'Notlarınızı kolay taranır yapın':'Make your notes easier to scan'}</h2>`;
+  const p1=`<p>${tr?'Her fikre kısa bir başlık verin. Ana noktayı ilk cümlede söyleyin ki sonra kolay bulunsun.':'Use a short heading for each idea. Keep the main point in the first sentence so it is easy to find later.'}</p>`;
+  const p2=`<p><b>${tr?'Deneyin:':'Try this:'}</b> ${tr?'Paragraflar arasında biraz boşluk bırakın; satır yüksekliğini değiştirirken metnin nasıl durduğuna bakın.':'Leave a little space between paragraphs. Notice how the text feels as you adjust the line height.'}</p>`;
+  const link=`<p><b>${tr?'Deneyin:':'Try this:'}</b> ${tr?'kısa bir örnek için':'Open the'} <a href="#">${tr?'okuma kılavuzunu':'reading guide'}</a> ${tr?'açın.':'for a short example.'}</p>`;
+  const code=`<pre id="rt-v9-code"><i>const</i> notes = <span>"${tr?'Okuma kılavuzu':'Reading guide'}"</span>;<br><i>const</i> ready = notes !== <span>""</span>;</pre>`;
+  const table=`<div class="tablewrap"><table><thead><tr><th>${tr?'Tur':'Pass'}</th><th>${tr?'Ne okunur?':'What to read'}</th><th>${tr?'Süre':'Time'}</th></tr></thead><tbody><tr><td>${tr?'İlk':'First'}</td><td>${tr?'Başlıklar':'Headings'}</td><td>1 ${tr?'dk':'min'}</td></tr><tr><td>${tr?'İkinci':'Second'}</td><td>${tr?'Listeler':'Lists'}</td><td>2 ${tr?'dk':'min'}</td></tr></tbody></table></div>`;
+  const details=`<div class="details">12:04 &nbsp; ${tr?'Kopyala':'Copy'}</div>`;
+  const colors=`<h2>${tr?'Okuma notları':'Reading notes'}</h2><p>${tr?'Bir noktayı vurgulamak için':'Use'} <b>${tr?'kalın metin':'bold text'}</b>${tr?', kılavuzu açmak için bir':' to emphasize a point and a'} <a href="#">${tr?'bağlantı':'link'}</a>${tr?' kullanın;':' to open the guide;'} <code>formatNotes()</code>.</p>`;
+  const muted=`<div class="details">${tr?'Bir dakika önce düzenlendi':'Last edited a minute ago'}</div>`;
+  const image=`<div class="attachment small" id="rt-v9-attachment"><svg aria-label="${tr?'Örnek resim':'Example message image'}" role="img" viewBox="0 0 170 60" preserveAspectRatio="xMidYMid slice"><rect fill="var(--card)" height="60" width="170"></rect><rect fill="var(--sidebar)" height="60" width="42"></rect><g opacity=".8" stroke="var(--secondary)" stroke-width="1.5"><path d="M8 12h25M8 20h19M8 28h23"></path><path d="M53 25h100M53 33h78"></path></g><rect fill="var(--headings)" height="5" rx="2" width="50" x="53" y="11"></rect></svg><span class="label">notes-layout.svg</span></div>`;
+  const examples={'colors-selection':`<p class="rt-ex-text">${tr?'Bir alıntı için':'To quote a line,'} <span class="rt-ex-sel">${tr?'metni seçin':'select the text'}</span> ${tr?'.':'first.'}</p>`,
+    'colors-error':`<div class="rt-ex-tool"><span class="rt-ex-err">${tr?'read_file · başlık eksik':'read_file · missing title'}</span></div>`,
+    'colors-highlight':`<div class="examples"><span class="preview-note">${tr?'İpucu: <b>Anahtar terimleri görünür tutun.</b>':'Tip: <b>Keep key terms visible.</b>'}</span></div>`,'colors-table':table,'colors-code':code};
+  if(kind==='type')return q+head+p1+p2;
+  if(kind==='type-code')return q+`<p>${tr?'Kod yazı tipi ve boyutu:':'Code font and size:'}</p>`+code;
+  if(kind==='layout')return q+`<h2>${tr?'Sade bir okuma düzeni':'A simple reading layout'}</h2><p>${tr?'Her fikre kendi paragrafını verin.':'Give each idea its own paragraph. Keep the sentence that says what to do next.'}</p>`+image+details;
+  if(kind==='layout-code')return q+code+table+details;
+  if(kind.startsWith('colors'))return `<div class="question">${tr?'Bu renkler birlikte nasıl görünüyor?':'How do these colors look together?'}</div>`+colors+(examples[kind]??'')+muted;
+  return q+head+`<p>${tr?'Tek bir net başlıkla başlayın. Ana noktayı ilk cümlede söyleyin.':'Start with one clear heading. Keep the main point in the first sentence.'}</p>`+link;
+}
 // Only fixed example markup goes into the preview, never REST or translation-service HTML.
 function v9Sample(tr, short) {
   const svg=(size,body)=>`<svg aria-hidden="true" fill="none" height="${size}" width="${size}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24">${body}</svg>`;

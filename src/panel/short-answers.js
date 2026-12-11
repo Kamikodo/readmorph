@@ -1,5 +1,5 @@
     const shortMessages={
-      en:{shortAnswers:'Short answers',lookHint:'Changes how your chat looks.',shortHint:'Applies now, no Save needed.',unknown:'Unknown',reading:'Reading…',readError:'Could not read the short answers setting.',saveError:'Could not confirm the short answers change.',retry:'Read again'},
+      en:{shortAnswers:'Short answers',lookHint:'Changes how your chat looks.',shortHint:'Applies immediately',unknown:'Unknown',reading:'Reading…',readError:'Could not read the short answers setting.',saveError:'Could not confirm the short answers change.',retry:'Read again'},
       tr:{shortAnswers:'Kısa yanıtlar',lookHint:'Sohbetinizin görünümünü değiştirir.',shortHint:'Hemen uygulanır, Kaydet gerekmez.',unknown:'Bilinmiyor',reading:'Okunuyor…',readError:'Kısa yanıtlar ayarı okunamadı.',saveError:'Kısa yanıtlar değişikliği doğrulanamadı.',retry:'Yeniden oku'}
     };
     for(const g of layoutGroups){shortMessages.en[g.key]=g.label;shortMessages.tr[g.key]=g.trLabel;shortMessages.en[g.key+'Hint']=g.hint;shortMessages.tr[g.key+'Hint']=g.trHint;}

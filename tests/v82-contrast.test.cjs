@@ -15,7 +15,10 @@ test('Integrated view: announced minimum and edit action use the same role in bo
     // V6 CO-04: a setting row; the pair, then "ratio · level"; the failing ratio is marked; one secondary Edit color button.
     assert.equal(text(tree.find(n=>n.props.role==='status')),'Links / Background 1.00:1 · Below AA');
     assert.equal(tree.find(n=>n.props.className==='rt-ratio').props['data-pass'],'false');
-    const edit=tree.filter(n=>n.type==='button');assert.equal(edit.length,1);assert.match(edit[0].props.className,/\brt-secondary\b/);
+    // V6.4: Edit color is a text action at the end of the one-line pair row; its name keeps the role.
+    const edit=tree.filter(n=>n.type==='button');assert.equal(edit.length,1);assert.match(edit[0].props.className,/\brt-contrast-edit\b/);assert.match(edit[0].props.className,/\brt-text-action\b/);
+    assert.equal(edit[0].props['aria-label'],'Edit color · Links');
+
     edit[0].props.onClick();assert.equal(target,'link');
   }
 });
@@ -126,7 +129,11 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await p.locator('[data-role="link"]').click();await field.fill('#003377');await field.press('Enter');await btn('Discard').press('Enter');
   await expect(btn('Save')).toBeDisabled();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
+  // V6.4: the code card is in the full example; the compact Themes sample has none.
+  const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');
+
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
+
   const liveCard=await p.locator('#rt-preview '+cardSelector).first().evaluate(bg);
   const expected=codeCardBg(preset('Beacon').light).slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ');
   assert.equal(liveCard,`rgb(${expected})`);

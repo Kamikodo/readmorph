@@ -29,7 +29,7 @@ const v9CSS=/* @json-css panel.css */ null;
 // Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
 const hostPanelCSS=/* @template-css host-panel.css */ null;
 // V3 area sheets, after the old ones; their order is the cascade order.
-const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null;
+const v3CSS=/* @json-css panel/css/tokens.css */ null+/* @json-css panel/css/shell.css */ null+/* @json-css panel/css/preview.css */ null+/* @json-css panel/css/themes.css */ null+/* @json-css panel/css/typography.css */ null+/* @json-css panel/css/colors.css */ null+/* @json-css panel/css/color-editor.css */ null+/* @json-css panel/css/layout.css */ null+/* @json-css panel/css/minimal.css */ null;
 // @part sample.js
 import { createElement as h, useEffect, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';

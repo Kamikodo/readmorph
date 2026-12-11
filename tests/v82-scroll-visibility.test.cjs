@@ -20,6 +20,9 @@ test('real SDK Visibility selection keeps the sample scrollbar geometry painted;
   const pick=async name=>{await openList();await p.getByRole('option',{name,exact:true}).click();await list.waitFor({state:'detached'});await p.mouse.move(1,1);};
 
   await p.getByRole('button',{name:'Calm',exact:true}).click();await p.getByRole('tab',{name:'Layout',exact:true}).click();
+  // V6.4: the full example (Full example toggle) is the scrolling sample with a link to focus.
+  {const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');}
+
   await side.locator('details:not([open]) > summary',{hasText:/^\s*Scrollbar\s*$/}).click();await sw('Chat scrollbar');await p.mouse.move(1,1);
   const native=await read(main);assert.equal(native[0],null);
   await sw('Customize scrollbar');await num('Scrollbar width',12);await num('Thumb radius',3);await num('Thumb opacity',60);await sw('Show track');

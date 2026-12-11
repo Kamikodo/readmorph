@@ -10,6 +10,9 @@ test('Draft paints its on-scroll thumb and track; holding Compare shows Saved at
     await p.setViewportSize({width:1440,height:660});
     await p.getByRole('button',{name:'Beacon',exact:true}).click();await p.getByRole('button',{name:'Dark',exact:true}).click();await p.getByRole('tab',{name:'Layout'}).click();
     await p.locator('#layout-scrollbar>summary').click();
+    // V6.4: the full example (Full example toggle) is the sample that scrolls.
+    {const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');}
+
     await p.getByRole('switch',{name:'Customize scrollbar'}).click();await p.getByRole('switch',{name:'Show track'}).click();
     await p.getByRole('combobox',{name:'Visibility'}).selectOption('scroll');
     // One paper: Draft paints its on-scroll thumb; holding Compare shows Saved in the same scroller, so the scroll position stays.
