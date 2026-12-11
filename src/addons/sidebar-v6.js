@@ -48,28 +48,43 @@ const sidebarV6 = (() => {
   function inks(p) {
     const c = colors(p), ground = c.sidebarBackground;
     const grounds = rowGrounds(ground, c.foreground);
-    return {text:c.foreground, busy:c.destructive, ready:greens[isDark(ground) ? 'dark' : 'light'].find(g => grounds.every(f => contrast(g, f) >= 3)) ?? c.foreground};
+    const ready = greens[isDark(ground) ? 'dark' : 'light'].find(g => grounds.every(f => contrast(g, f) >= 3)) ?? c.foreground;
+    // V6 (NAV-04): the device row's "Connected" text and dot take the same green, but only where it reads as 12px text (4.5:1) on
+    // the bare sidebar and on the row's hover fill; elsewhere Hermes keeps its own online tone. Pending and offline stay Hermes'.
+    const online = ready !== c.foreground && grounds.slice(0, 2).every(f => contrast(ready, f) >= 4.5) ? ready : null;
+    return {text:c.foreground, busy:c.destructive, ready, online};
   }
   // One palette side -> custom properties. The preview and the theme both use this, so they get the same values.
   function vars(raw, p) {
     const v = normalize(raw);
     if (!v.on || !p) return null;
-    const r = rows[v.density], {text, busy, ready} = inks(p), mix = n => `color-mix(in srgb, ${text} ${n}%, transparent)`;
+    const r = rows[v.density], {text, busy, ready, online} = inks(p), mix = n => `color-mix(in srgb, ${text} ${n}%, transparent)`;
     return {
       '--portal-sidebar-chat-row':r.chat+'rem', '--portal-sidebar-pin-row':r.pin+'rem', '--portal-sidebar-branch-row':r.branch+'rem',
       '--portal-sidebar-row':r.row+'rem', '--portal-sidebar-machine-head':r.head+'rem', '--rm-sb-project-row':r.project+'rem',
       '--portal-sidebar-row-radius':v.radius+'px', '--portal-sidebar-chat-radius':v.radius+'px', '--portal-sidebar-chat-fill-gap':'2px',
-      // Compact sans-serif heading on a shorter head.
-      '--portal-sidebar-wordmark-size':'1.0625rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
-      '--portal-sidebar-head-top':'1rem', '--portal-sidebar-head-bottom':'0.75rem', '--portal-sidebar-head-start':'1.25rem', '--portal-sidebar-head-end':'0.75rem',
-      // Narrow-sidebar room: a 12px gutter (20px text inset less an 8px fill bleed), tighter sections, a shorter device status slot.
-      '--portal-sidebar-inset':'1.25rem', '--portal-sidebar-bleed':'0.5rem', '--portal-sidebar-actions-gap':'0.5rem',
+      // Compact sans-serif heading on a shorter head: 15px (V6 NAV-12; it was 17px, the largest frame text in the window).
+      '--portal-sidebar-wordmark-size':'0.9375rem', '--portal-sidebar-wordmark-line':'1.5rem', '--portal-sidebar-wordmark-tracking':'-0.01em',
+      // V6 NAV-07, one left line: every fill starts 16px into the sidebar and every first glyph or word 24px in. Fills: New chat
+      // (the 16px gutter: 24px text inset less the 8px bleed), the agent card and its rows (no extra agent inset). First items:
+      // "Chats" (head start), the section caption and the device dot (gutter + bleed), New chat's icon (its 8px pad), the avatar
+      // (the card's 8px start pad). The head's buttons end on the fills' right edge (16px).
+      '--portal-sidebar-head-top':'1rem', '--portal-sidebar-head-bottom':'0.75rem', '--portal-sidebar-head-start':'1.5rem', '--portal-sidebar-head-end':'1rem',
+      '--portal-sidebar-inset':'1.5rem', '--portal-sidebar-bleed':'0.5rem', '--portal-sidebar-actions-gap':'0.5rem', '--portal-sidebar-agent-inset':'0rem',
+      '--portal-sidebar-action-pad':'0.5rem', '--portal-sidebar-agent-pad-start':'0.5rem',
+      // V6 NAV-08, one label column: 6px after a 16px icon (New chat; Readmorph's navigation rows and foot do the same) is where
+      // Hermes puts a project's name, 8px after its 14px folder. V6 NAV-09, one caret column: the agent card's caret and the
+      // project chevrons both centre 15px in from the row end (the card keeps 3px past its caret, the room its clipped box needs
+      // for the 3px focus ring). The device caret is set by no token and stays 12px in.
+      '--portal-sidebar-action-gap':'0.375rem', '--portal-sidebar-agent-pad-end':'0.6875rem',
+      // Tighter sections, a shorter device status slot.
       '--portal-sidebar-section-gap':'0.25rem', '--portal-sidebar-label-top':'0.375rem', '--portal-sidebar-label-bottom':'0.25rem',
       '--portal-device-status-slot':'5rem', '--rm-sb-new-chat-h':'2rem',
-      // Transparent tools and ordering bar; New chat keeps one neutral fill (set again on its own box below).
-      '--portal-sidebar-action':'transparent', '--rm-sb-new-chat':mix(6), '--portal-sidebar-action-key':mix(7), '--portal-sidebar-action-rim':mix(10),
+      // Transparent tools and ordering bar; New chat keeps one neutral fill (set again on its own box below). V6 NAV-13: the shortcut
+      // keycaps lose their fill and read as plain quiet text; the rim (the picker's divider, the search field's outline) stays.
+      '--portal-sidebar-action':'transparent', '--rm-sb-new-chat':mix(6), '--portal-sidebar-action-key':'transparent', '--portal-sidebar-action-rim':mix(10),
       // Less indentation, readable titles, a quiet open-chat fill.
-      '--portal-sidebar-chat-start':'0.5rem', '--portal-sidebar-chat-end':'0.5rem', '--portal-sidebar-branch-indent':'1rem', '--rm-sb-indent':'0.5rem',
+      '--portal-sidebar-chat-start':'0.5rem', '--portal-sidebar-chat-end':'0.5625rem', '--portal-sidebar-branch-indent':'1rem', '--rm-sb-indent':'0.5rem',
       '--portal-sidebar-chat-ink':mix(80),
       '--portal-sidebar-hover':mix(5), '--portal-sidebar-press':mix(7), '--portal-sidebar-row-selected':mix(11), '--portal-sidebar-row-selected-ink':text,
       // Flat agent card: no fill, rule, shadow or texture.
@@ -82,7 +97,7 @@ const sidebarV6 = (() => {
       // Type: the system sans (Inter where the system has it), 13px names (chats 400, projects 500), 12px labels and ages.
       '--rm-sb-font':'var(--rm-ui-font, Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif)',
       '--rm-sb-text':'0.8125rem', '--rm-sb-small':'0.75rem',
-      ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy} : {}),
+      ...(v.status ? {'--rm-sb-ready':ready, '--rm-sb-busy':busy, ...(online ? {'--portal-sidebar-green':online} : {})} : {}),
       // Sections: a wider project indent leaves room for a 1px guide under the folder icon.
       ...(v.sections ? {'--rm-sb-indent':'1.125rem', '--rm-sb-guide':mix(14)} : {})
     };
@@ -112,6 +127,18 @@ const sidebarV6 = (() => {
       `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
       // A 32px New chat for a fine pointer only: touch keeps Hermes' own touch-target height.
       `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)}}`,
+      // V6 NAV-12: the head's icon buttons (Mark all read, Filters, Search) at 28px for a fine pointer; touch keeps Hermes' target.
+      `@media (hover: hover) and (pointer: fine) {${bar} {--portal-sidebar-search-button: 1.75rem}}`,
+      // V6 NAV-05: the Agents count and a running chat's status ("3 subagents", "Working") in the meta grey, like every other
+      // count; the spinner, unread, needs-input and error inks are not these elements and keep their colors.
+      `${bar} :is(.portal-section-count, .portal-type-seg[data-tone="brand"]) {--portal-text-brand: var(--portal-sidebar-meta)}`,
+      // V6 NAV-10: one caret rule, as on projects: closed points to the text's end, open points down. Hermes flips the device and
+      // agent carets vertically (open points up) with an inline transform; this wins over it. Name and aria-expanded are Hermes'.
+      // An undocumented class: if it goes, nothing matches and Hermes' own flip shows.
+      `${bar} .portal-caret-flip {transform: rotate(-90deg) !important}`,
+      `${bar} .portal-caret-flip:dir(rtl) {transform: rotate(90deg) !important}`,
+      `${bar} [aria-expanded="true"] > .portal-caret-flip {transform: none !important}`,
+      `@media (prefers-reduced-motion: no-preference) {${bar} .portal-caret-flip {transition: transform var(--portal-motion-fast, 120ms) ease}}`,
       // The open agent's 1px brand outline is a decorative SVG stroked with the brand token; a clear token there leaves the card flat.
       `${bar} .portal-agent-outline {--portal-text-brand: transparent}`,
       `${bar} .portal-project-item {--portal-sidebar-chat-row: var(--rm-sb-project-row); --portal-weight-semibold: 500}`,
