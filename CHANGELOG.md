@@ -4,7 +4,13 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**V6.1 visual refinements (latest local build).** Ten approved refinements. No setting, stored value or theme color changes.
+**Unified sidebar without More (latest local build).** Only with Unified sidebar on, in windows 1024px and wider.
+
+- **No More row.** Every destination is a row: Agents, Hermes Market, Library, Routines, Connections and Search (Hermes' command palette, which also lists other plugins' pages). The chat list itself replaces Chats. Rows stay 28px with their icons.
+- **Other plugins' own rows.** A plugin can show a row for its page in the same list (for example Profile); Readmorph draws it with the same look and only in this layout.
+- **The old drawer no longer opens by itself.** It opens when you move to it with the keyboard (Tab), with Hermes' `[` key, and with Readmorph's shortcut and palette command; a click elsewhere or focus moved by the app does not open it. With every agent card closed (no rows), the window edge still opens it on hover. Narrower windows and Unified off keep Hermes' rail as before.
+
+**V6.1 visual refinements.** Ten approved refinements. No setting, stored value or theme color changes.
 
 - **Settings page layout (Redesigned interface).** Readmorph's settings page uses its own 1200px column, centred with equal space left and right (the panel no longer runs into the right margin). The page title "Readmorph" is 24px, weight 500, with 24px less space above it.
 - **Theme cards.** Three compact columns: each card shows the theme's name inside it in the theme's heading color, with 8px gaps and 8px corners. Every theme, its colors and selection work as before.
