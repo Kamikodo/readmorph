@@ -221,7 +221,10 @@ const unifiedShell = (() => {
     const unifiedNow = () => root?.matches?.(gate) !== false && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false;
     const onRailKey = e => { if (e.key !== '[' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       setTimeout(() => { if (e.defaultPrevented && listening && unifiedNow()) setDrawer(!drawerOpen()); }, 0); };
-    const onClick = e => { if (!e.target?.closest?.('button, a') || !railOf(e.target)) return; if (drawerOpen()) setDrawer(false); if (e.detail > 0) release(); win?.requestAnimationFrame?.(onRoute); };
+    // V6.11: while a page is open, a click (pointer or keyboard) anywhere may move Hermes' router, which fires no event: the page is
+    // read again after it (one check per click, nothing else).
+    const onClick = e => { if (root?.hasAttribute('data-route-covered')) win?.requestAnimationFrame?.(onRoute);
+      if (!e.target?.closest?.('button, a') || !railOf(e.target)) return; if (drawerOpen()) setDrawer(false); if (e.detail > 0) release(); win?.requestAnimationFrame?.(onRoute); };
     function listen(on) {
       if (on === listening || !doc) return;
       listening = on;
@@ -241,8 +244,12 @@ const unifiedShell = (() => {
     const flag = (name, want) => { if (want !== root.hasAttribute(name)) { if (want) root.setAttribute(name, ''); else root.removeAttribute(name); } };
     const listColumn = () => doc.querySelector?.('.portal-sidebar')?.closest('[data-zone-pane="sessions"]')?.parentElement || null;
     const coverOf = col => { for (let n = col?.parentElement; n && n !== doc.body; n = n.parentElement) if (n.getAttribute('data-slot') === 'layout-cover') return n; return null; };
-    const onPage = () => !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native') && root.getAttribute('data-shell') === 'portal'
-      && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false && !/^#\/settings(?:[/?]|$)/.test(win?.location?.hash || '');
+    // V6.11: Settings stays Hermes' own, except an agent's own pages there (Hermes opens an agent card as /settings?agentProfile=<id>,
+    // its Instructions and other panels keep the parameter): those keep the list like Agents. The parameter is read, not assumed.
+    const agentSettings = hash => { const m = /^#\/settings(?:\/[^?]*)?\?(.*)$/.exec(hash); if (!m) return false; try { return !!new URLSearchParams(m[1]).get('agentProfile'); } catch { return false; } };
+    const onPage = () => { const hash = win?.location?.hash || '';
+      return !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native') && root.getAttribute('data-shell') === 'portal'
+        && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false && (!/^#\/settings(?:[/?]|$)/.test(hash) || agentSettings(hash)); };
     // Over an overlay the cover's inert and aria-hidden are lifted and the other columns of the frame row take them instead (marked
     // data-rm-held, given back on leaving); the hidden chat stays out of reach. Leaving for Settings puts the cover's own attributes
     // back; leaving for a chat or a page leaves them to Hermes, which uncovers. The page's start follows the list's end.
