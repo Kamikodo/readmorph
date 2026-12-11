@@ -38,7 +38,7 @@ function sidebarControls(api){
     ]:[]),
     // Layout options, each on its own: not tied to Customize sidebar, to each other or to a color theme. Off unless turned on.
     head('layout','App layout','Uygulama yerleşimi'),
-    sw('uiUnified','Unified sidebar','Tek kenar çubuğu',u.unified,on=>flag('uiUnified',on),'Hermes’ rail becomes a left-edge drawer in windows 1024px and wider.','1024 piksel ve üstü pencerede Hermes’in şeridi sol kenarda çekmece olur.',true),
+    sw('uiUnified','Unified sidebar','Tek kenar çubuğu',u.unified,on=>flag('uiUnified',on),'In windows 1024px and wider, Hermes’ destinations are rows in the chat list; narrower windows keep Hermes’ rail.','1024 piksel ve üstü pencerede Hermes’in hedefleri sohbet listesinde satır olur; dar pencerede Hermes’in şeridi kalır.',true),
     sw('uiOverview','Compact Overview','Sıkı Genel Bakış',u.overview,on=>flag('uiOverview',on),'The right panel’s agent header on one row.','Sağ paneldeki ajan başlığı tek satırda.',true),
     sw('sbNavIcons','Line icons','Çizgi ikonlar',v.navIcons,on=>flag('sbNavIcons',on),'Replaces Hermes’ pixel icons in the navigation rail.','Gezinme şeridindeki piksel ikonların yerini alır.',true));
 }

@@ -26,8 +26,10 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.equal(host.length,3,'rail drawer, alert mark, reduced motion');
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
   for(const l of lines)for(const m of l.matchAll(/([^\s{}]*):has\(/g))A.doesNotMatch(m[1],/^(?::root|html|body)?(?:\[[^\]]*\]|:not\([^)]*\))*$/,l.slice(0,90));
-  // Three for the drawer (open by focus, by hover while no row is drawn, alert mark); four more, each starting at a rail row, keep a duplicate with an alert dot (V6 CHR-04).
-  A.equal((css.match(/:has\(/g)||[]).length,8);
+  // Five for the drawer (open on keyboard focus: :has(:focus-visible) and the foot's exception; the 6px edge's focus exception; hover
+  // while no row is drawn; the alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (CHR-04 + Connections),
+  // and one finds Market by its glyph.
+  A.equal((css.match(/:has\(/g)||[]).length,11);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
   A.equal(U.gate,':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])');
@@ -37,16 +39,16 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.5rem; --portal-rail-width: 12.5rem}'));
   // Hermes' own canvas color behind the open drawer, in every look.
   A.ok(css.includes('background: var(--portal-surface-canvas, Canvas);'));A.doesNotMatch(css,/--theme-background|--theme-ring/);
-  // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list and on a rail
+  // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list, another plugin's row outside the layout (V6.2), and on a rail
   // destination the visible rows already show (V6 CHR-04), so its tray, update row and status source stay mounted.
   A.doesNotMatch(css,/visibility:\s*hidden|content-visibility/);
-  for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|:root\[data-rm-nav~="cron"\] & /,m[1].slice(-80));
+  for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|^\.portal-agent-header-slot > \[data-rm-nav-row\]$|:root\[data-rm-nav~="connections"\] & /,m[1].slice(-80));
   // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
-  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
+  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
   A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.
-  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav {display: flex}'));A.match(css,/\.rm-nav-b \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg {inline-size: 1rem; block-size: 1rem;'));
+  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav {display: flex}'));A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes(':is(.rm-nav-b, [data-rm-nav-row]) svg {inline-size: 1rem; block-size: 1rem;'));
   // Closed, the 6px edge does not act as Hermes' resize handle.
   A.ok(css.includes('& > .portal-nav-resize-handle {pointer-events: none}'));
   A.match(css,/@media \(prefers-reduced-motion: reduce\) \{[^}]+\{transition: none\}\}/);
@@ -78,8 +80,8 @@ function page(){
     addEventListener:(t,f)=>listeners.push([t,f]),removeEventListener:(t,f)=>{const i=listeners.findIndex(l=>l[0]===t&&l[1]===f);if(i>=0)listeners.splice(i,1);}};
   return {attrs,heads,listeners,doc,host};
 }
-function live(extra={}){
-  const p=page(),regs=[],ran=[];
+function live(extra={},opts={}){
+  const p=page(),regs=[],ran=[],went=[];
   const ctx={runAction:id=>{ran.push(id);return {ok:true};},register:c=>{regs.push(c);return ()=>regs.splice(regs.indexOf(c),1);},...extra};
   const saved=globalThis.document;globalThis.document=p.doc;
   const h=(type,props,...kids)=>({type,props:props||{},kids:kids.flat()});
@@ -89,9 +91,10 @@ function live(extra={}){
   const mount=()=>{const s=[],fx=[],stops=[];let at=0;const me={useState:v=>{const i=at++;if(!(i in s))s[i]=typeof v==='function'?v():v;return [s[i],x=>{s[i]=x;}];},useEffect:f=>{const i=at++;if(!(i in s)){s[i]=true;fx.push(f);}},
     draw(C){cur=me;at=0;C();for(const f of fx.splice(0))stops.push(f());at=0;return C();},gone(){for(const f of stops.splice(0))f?.();}};return me;};
   const one=mount(),draw=C=>one.draw(C);
-  const shell=U.create({ctx,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{groupHeader:'sidebar.profileGroup.header',keybinds:'keybinds',palette:'palette'}});
+  const navigate='navigate' in opts?opts.navigate:(path=>went.push(path));
+  const shell=U.create({ctx,navigate,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{groupHeader:'sidebar.profileGroup.header',keybinds:'keybinds',palette:'palette'}});
   globalThis.document=saved;
-  return {...p,regs,ran,shell,draw,mount};
+  return {...p,regs,ran,went,shell,draw,mount};
 }
 
 test('live: off adds nothing; on adds one sheet, the navigation row, a shortcut without a default key and two palette commands; off again leaves nothing',()=>{
@@ -114,26 +117,27 @@ test('live: Compact Overview alone adds only its sheet; an unsupported host (no 
   A.equal(old.heads.length,0);A.equal(old.regs.length,0);A.equal(old.listeners.length,0);
 });
 
-test('live: the row runs Hermes\' documented actions; the drawer opens from the button, the shortcut and the palette, and closes on Escape, an outside press and a navigation action',()=>{
+test('live: the rows run Hermes\' documented actions and host.navigate; the drawer opens from the shortcut and the palette, and closes on Escape, an outside press and a navigation action',()=>{
   const m=live();m.shell.apply({uiUnified:true});
   const row=m.regs[0].data.render({profile:'default',connectionId:null});const view=()=>m.draw(row.type),nav=view();
   A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');
   // One row per destination: an icon hidden from assistive technology and a visible label, which is the button's name.
-  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','More']);
+  // V6.2: no More row; Connections (host.navigate) and Search (the command palette) are rows of their own.
+  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Search']);
   for(const b of buttons){A.equal(b.type,'button');A.equal(b.props.type,'button');A.ok(!('aria-label' in b.props));A.equal(b.kids[0].type,'svg');A.equal(b.kids[0].props['aria-hidden'],true);A.equal(b.kids[1].type,'span');}
-  // Only the drawer row says whether the drawer is open, and it is told when that changes.
-  const drawer=buttons[4],expanded=()=>view().kids[4].props['aria-expanded'];
-  A.equal(drawer.props['aria-expanded'],false);for(const b of buttons.slice(0,4))A.ok(!('aria-expanded' in b.props));
+  for(const b of buttons)A.ok(!('aria-expanded' in b.props),'no row opens the drawer');
   const click=b=>b.props.onClick({stopPropagation(){}});
-  for(const b of buttons.slice(0,4))click(b);
-  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron']);
-  // A Hermes that lists its actions: a row whose action is not listed is left out; More, which runs none, stays.
+  for(const b of buttons)click(b);
+  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections']);
+  // A Hermes that lists its actions: a row whose action is not listed is left out; Connections needs host.navigate only.
   const some=live({listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]});some.shell.apply({uiUnified:true});
-  A.deepEqual(some.draw(some.regs[0].data.render({profile:'default',connectionId:null}).type).kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','More']);
+  A.deepEqual(some.draw(some.regs[0].data.render({profile:'default',connectionId:null}).type).kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
+  const nonav=live({},{navigate:null});nonav.shell.apply({uiUnified:true});
+  A.ok(!nonav.draw(nonav.regs[0].data.render({profile:'default',connectionId:null}).type).kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
   const broken=live({listActions:()=>{throw Error('x')}});broken.shell.apply({uiUnified:true});
-  A.equal(broken.draw(broken.regs[0].data.render({profile:'default',connectionId:null}).type).kids.length,5,'an unreadable list leaves every row');
+  A.equal(broken.draw(broken.regs[0].data.render({profile:'default',connectionId:null}).type).kids.length,6,'an unreadable list leaves every row');
   const open=()=>m.attrs.has('data-rm-drawer'),fire=(t,e)=>{for(const [type,f] of [...m.listeners])if(type===t)f(e);};
-  click(drawer);A.ok(open());A.equal(expanded(),true);click(drawer);A.ok(!open());A.equal(expanded(),false);
+  m.regs[1].data.run();A.ok(open());m.regs[1].data.run();A.ok(!open());
   m.regs[1].data.run();A.ok(open());fire('keydown',{key:'a'});A.ok(open());fire('keydown',{key:'Escape'});A.ok(!open());
   m.regs[2].data.run();A.ok(open());
   fire('pointerdown',{clientX:60,target:{}});A.ok(open(),'a press inside the drawer keeps it');

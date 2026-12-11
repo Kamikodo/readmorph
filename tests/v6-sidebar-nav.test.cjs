@@ -6,16 +6,19 @@ const model=['addons/text-colors','addons/reading-layout','addons/codex-style','
 const U=Function(model+'\nreturn unifiedShell;')();
 const css=U.css({uiUnified:true}), media=css.slice(0,css.indexOf('\n}\n')), outside=css.slice(css.indexOf('\n}\n'));
 
-test('NAV-01: five labelled rows on a 28px pitch for a fine pointer (140px); touch keeps the taller rows; the Agents row stays',()=>{
-  A.ok(css.includes('@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} .rm-nav-b {min-block-size: 1.75rem}}'));
-  A.match(css,/\.rm-nav-b \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\)/);
-  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','More']);
-  A.deepEqual(U.items.map(i=>i.action),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron',undefined]);
+test('NAV-01 / V6.2: six labelled rows on a 28px pitch for a fine pointer; touch keeps the taller rows; no More row',()=>{
+  A.ok(css.includes('@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} :is(.rm-nav-b, [data-rm-nav-row]) {min-block-size: 1.75rem}}'));
+  A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\)/);
+  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','Connections','Search']);
+  A.deepEqual(U.items.map(i=>i.action??i.route),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','/connections','nav.commandPalette']);
+  A.ok(!U.items.some(i=>i.id==='drawer'));
 });
 
-test('NAV-14: More draws three dots (Tabler dots), not the panel glyph',()=>{
-  const more=U.items.find(i=>i.id==='drawer');
-  A.deepEqual(more.paths,['M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0','M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0','M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0']);
+test('V6.2: another plugin\'s row ([data-rm-nav-row], its own page) shows only in the unified layout, after Readmorph\'s rows, with their look',()=>{
+  A.match(outside,/\n\.portal-agent-header-slot > \[data-rm-nav-row\] \{display: none; order: 1;/);
+  A.ok(media.includes('\n'+U.gate+' .portal-agent-header-slot > [data-rm-nav-row] {display: flex}'));
+  A.ok(css.includes(':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid'));
+  A.doesNotMatch(css+src('addons/unified-shell'),/kullanim-takvimi/,'no other plugin\'s route or id');
 });
 
 test('RSP-01: the rows show only where the drawer replaces the rail (docked list, window >= 1024px, not Hermes\' layout)',()=>{
@@ -24,13 +27,14 @@ test('RSP-01: the rows show only where the drawer replaces the rail (docked list
   A.equal((css.match(/\.rm-nav \{display: flex\}/g)||[]).length,1);
 });
 
-test('CHR-05: no pointer opening while the rows (with More) are drawn; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
+test('CHR-05 / V6.2: no pointer opening while the rows are drawn; keyboard focus (:focus-visible) only, not any focus; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
   A.match(css,/\.portal-rail \{position: fixed; inset-block: 0; inset-inline-start: -5rem; [^{}]*inline-size: 5rem !important;/);
   A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.5rem;'));
-  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
+  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
+  A.doesNotMatch(media,/&:focus-within/,'a click or a programmatic focus inside the rail does not open it');
   // Hover opens it only while no row is drawn (no More row to click): every hover selector starts at :root:not([data-rm-nav]).
   for(const m of css.matchAll(/[^,{}']*&:hover[^,{]*/g))A.match(m[0].trim(),/^:root:not\(\[data-rm-nav\]\)/,m[0]);
-  A.ok(css.includes(':root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {margin-inline-start: 6px}'));
+  A.ok(css.includes(':root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover):not(:has(:focus-visible)) {margin-inline-start: 6px}'));
   // No transform on the rail: it would become the containing block of the fixed foot and alert mark (acceptance review).
   A.doesNotMatch(css,/portal-rail[^{}]*\{[^}]*(?:translate|transform):/);A.doesNotMatch(css,/&[^{}]*\{(?:translate|transform):/);
   A.doesNotMatch(css,/transition-delay/);
@@ -39,14 +43,15 @@ test('CHR-05: no pointer opening while the rows (with More) are drawn; closed, t
 
 test('CHR-04: only the four destinations the rows show leave the drawer, each only while its row is drawn and without an alert dot',()=>{
   const rule=css.match(/ (:root\[data-rm-nav~="profiles"\][^{]*)\{display: none\}/)[1].split(', ');
-  A.equal(rule.length,4);
-  A.deepEqual(rule.map(s=>s.match(/data-rm-nav~="(\w+)"/)[1]),['profiles','capabilities','artifacts','cron']);
+  A.equal(rule.length,5);
+  A.deepEqual(rule.map(s=>s.match(/data-rm-nav~="(\w+)"/)[1]),['profiles','capabilities','artifacts','cron','connections']);
   for(const s of rule){A.ok(s.includes(' & .portal-rail-group:not(.portal-rail-foot) .portal-nav-row'),s);A.ok(s.trim().endsWith(':not(:has(.portal-nav-row-dot))'),s);}
-  // Chats, Connections (Hermes gives it the spot "capabilities"), Profile, plugin pages and the foot are never matched.
-  A.doesNotMatch(rule.join(),/data-nav-spot="(?:chat|capabilities|connections|plugin|notifications)"|portal-rail-foot \./);
+  // Chats, Profile, plugin pages and the foot are never matched; Connections (Hermes' spot "capabilities") only by its own row (V6.2).
+  A.doesNotMatch(rule.slice(0,4).join(),/data-nav-spot="(?:chat|capabilities|connections|plugin|notifications)"|portal-rail-foot \./);
+  A.ok(rule[4].includes('.portal-nav-row[data-nav-spot="capabilities"]'));A.doesNotMatch(rule.join(),/data-nav-spot="(?:chat|plugin|notifications)"/);
   A.ok(rule[1].includes('.portal-nav-row:not([data-nav-spot]):has(> .portal-nav-row-icon > svg.codicon-plug)'),'Market by its glyph, never a plugin page');
   // Inside the wide-window gate only, and no new app-markup selector line.
-  A.ok(media.includes('data-rm-nav~='));A.doesNotMatch(outside,/data-rm-nav/);
+  A.ok(media.includes('data-rm-nav~='));A.doesNotMatch(outside,/data-rm-nav~=/);
   A.equal(css.split('\n').filter(l=>/\[data-slot/.test(l)).length,3);
 });
 
@@ -109,8 +114,8 @@ test('CHR-05 live: Hermes\' own rail key ([) opens and closes the drawer once He
   e={key:'[',defaultPrevented:true};narrow.key(e);narrow.flush();A.ok(!narrow.attrs.has('data-rm-drawer'),'narrow window: Hermes\' rail is back, no drawer');
   const native=live({unifiedRoot:false});t.after(native.restore);native.shell.apply({uiUnified:true});
   e={key:'[',defaultPrevented:true};native.key(e);native.flush();A.ok(!native.attrs.has('data-rm-drawer'),'Hermes\' layout (or a covered route): no drawer');
-  // The More row still opens it.
-  const r=live();t.after(r.restore);r.shell.apply({uiUnified:true});const nav=r.mount().draw(r.regs[0].data.render({profile:'a'}).type);
-  nav.kids[4].props.onClick({stopPropagation(){}});A.ok(r.attrs.has('data-rm-drawer'));
+  // V6.2: no More row; Readmorph's shortcut still opens it.
+  const r=live();t.after(r.restore);r.shell.apply({uiUnified:true});r.mount().draw(r.regs[0].data.render({profile:'a'}).type);
+  r.regs[1].data.run();A.ok(r.attrs.has('data-rm-drawer'));
   r.shell.dispose();A.equal(r.winL.length,0);A.equal(r.docL.length,0);
 });

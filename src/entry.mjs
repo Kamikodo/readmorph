@@ -90,7 +90,7 @@ export default {
     const lookStore=createLookStore(ctx,appearanceProtected);
     var unifiedChat=createUnifiedChat(host,ctx);
     // Unified sidebar and Compact Overview (addons/unified-shell.js). The slot name is Hermes' documented sidebar.profileGroup.header.
-    var shell=unifiedShell.create({ctx,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
+    var shell=unifiedShell.create({ctx,navigate:typeof host?.navigate==='function'?p=>host.navigate(p):null,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
       areas:{groupHeader:'sidebar.profileGroup.header',keybinds:typeof KEYBINDS_AREA==='string'?KEYBINDS_AREA:null,palette:typeof PALETTE_AREA==='string'?PALETTE_AREA:null}});
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
