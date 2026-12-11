@@ -73,7 +73,8 @@ test('Thin navigation icons: opt-in, eight Tabler masks keyed by Hermes glyph cl
   for(const cls of Object.keys(api.sidebarV6.navIconSet)){const g=cls.startsWith('codicon-')?`svg.codicon.${cls}`:`.${cls}`;
     A.ok(css.includes(`.portal-nav-row-icon > ${g} {visibility: hidden}`),cls);A.ok(css.includes(`.portal-nav-row-icon:has(> ${g})::before`),cls);}
   A.doesNotMatch(css,markup);A.doesNotMatch(css,/display\s*:\s*none/);
-  A.equal((css.match(/mask: url\("data:image\/svg\+xml,/g)||[]).length,16);
+  // V6.6: plus the chat list header's two (Mark all as read, Filters).
+  A.equal((css.match(/mask: url\("data:image\/svg\+xml,/g)||[]).length,20);
   // Off by default in a stored look, and independent of Customize sidebar.
   const t=api.makeTheme({...api.preset('Calm'),unified:{sbNavIcons:true}},'okuma-temasi-a');A.match(t.customCSS,/portal-nav-row-icon/);
   A.doesNotMatch(api.makeTheme({...api.preset('Calm'),unified:{}},'okuma-temasi-a').customCSS,/portal-nav-row-icon/);
@@ -150,7 +151,7 @@ test('Kamikodo interface type and compact rules: one family and weight ladder by
   A.deepEqual(hooks.map(l=>l.slice(l.indexOf('] [')+2)),[
     '[data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}',
     '[data-slot="composer-dock"] {--portal-composer-dock-floor: 0.5rem !important}',
-    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; & span, & div, & button, & time, & small, & strong, & b, & i, & em, & kbd, & code, & a, & p, & svg, & img, & abbr, & label, & output, & data {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} [data-status-item="context-usage"] > & > span + span {flex: none; inline-size: 1px; block-size: 1px; margin-inline-start: calc(-0.25rem - 1px); overflow: hidden; clip-path: inset(50%); white-space: nowrap}}']);
+    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; font-size: 0.6875rem; gap: 0.25rem; & span, & div, & button, & time, & small, & strong, & b, & i, & em, & kbd, & code, & a, & p, & svg, & img, & abbr, & label, & output, & data {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 0.75rem; block-size: 0.75rem; font-size: 0.75rem !important} [data-status-item="context-usage"] > & > span + span {flex: none; inline-size: 1px; block-size: 1px; margin-inline-start: calc(-0.25rem - 1px); overflow: hidden; clip-path: inset(50%); white-space: nowrap}}']);
   // Size only: nothing is taken out of the page or the accessibility tree (V6.3's context detail is clipped, not hidden).
   for(const l of hooks){A.match(l,/^:scope:root\[data-shell="portal"\]|^:root\[data-shell="portal"\]|data-shell="portal"/,l);A.doesNotMatch(l,/display|visibility|content\s*:|position|order\s*:|aria-hidden/,l);}
   for(const f of api.themeNames.filter(n=>n!=='Clarity')){const o=api.makeTheme({...api.preset(f),unified:{}},'okuma-temasi-a').customCSS;

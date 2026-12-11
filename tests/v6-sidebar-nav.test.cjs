@@ -52,7 +52,8 @@ test('CHR-04: only the four destinations the rows show leave the drawer, each on
   A.ok(rule[1].includes('.portal-nav-row:not([data-nav-spot]):has(> .portal-nav-row-icon > svg.codicon-plug)'),'Market by its glyph, never a plugin page');
   // Inside the wide-window gate only, and no new app-markup selector line.
   A.ok(media.includes('data-rm-nav~='));A.doesNotMatch(outside,/data-rm-nav~=/);
-  A.equal(css.split('\n').filter(l=>/\[data-slot/.test(l)).length,3);
+  // V6.6: plus six documented data-slot rules for the full-height list and its docked foot (unified-shell.test.cjs).
+  A.equal(css.split('\n').filter(l=>/\[data-slot/.test(l)).length,3+6);
 });
 
 test('RSP-02 and NAV-16: the foot is as wide as the chat list\'s rows at its real width, 4px over its floor (V6.3), its rule only over the rows',()=>{

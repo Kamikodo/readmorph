@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: d52c17df194e
+// Build: 26736dd8e270
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1912,6 +1912,10 @@ const sidebarV6 = (() => {
     'codicon-bell': ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'], // bell
     'codicon-settings-gear': ['M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065', 'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0'], // settings
   };
+  const headIconSet = {
+    'codicon-check-all': ['M7 12l5 5l10 -10', 'M2 12l5 5m5 -5l5 -5'], // checks
+    'codicon-list-filter': ['M4 6h16', 'M7 12h10', 'M10 18h4'], // filter lines (as in the Sidebar tab's sample)
+  };
   const navMask = paths => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`)}")`;
   function navIcons(raw) {
     if (raw?.sbNavIcons !== true) return '';
@@ -1922,7 +1926,12 @@ const sidebarV6 = (() => {
       return `${box}:has(> ${glyph(cls)}) {position: relative}\n${box} > ${glyph(cls)} {visibility: hidden}\n`
         + `${box}:has(> ${glyph(cls)})::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 1.125rem; block-size: 1.125rem; `
         + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
-    }).join('\n');
+    }).join('\n')
+      // V6.6: the chat list header's Mark all as read and Filters glyphs as the same thin outlines, 14px in their 28px buttons; the
+      // foot's (Notifications, Settings) 14px too. Matched by Hermes' codicon classes, like the rail's (not a documented hook).
+      + '\n' + Object.entries(headIconSet).map(([cls, paths]) => { const m = navMask(paths), b = `:scope:root[data-shell="portal"] .portal-sidebar-head button:has(> svg.codicon.${cls})`;
+        return `${b} {position: relative}\n${b} > svg {visibility: hidden}\n${b}::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 0.875rem; block-size: 0.875rem; background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`; }).join('\n')
+      + `\n:scope:root[data-shell="portal"] .portal-rail-foot .portal-nav-row-icon:has(> svg.codicon)::before {inline-size: 0.875rem; block-size: 0.875rem}`;
   }
   return {densities, RADIUS, MAX_RADIUS, DEVICE, extras, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();
@@ -2020,6 +2029,19 @@ const unifiedShell = (() => {
     '@media (prefers-reduced-motion: reduce) {' + `${gate} [data-slot="global-nav"].portal-rail {transition: none}` + '}',
     // 5. Readmorph's navigation rows show only here, beside the drawer; elsewhere Hermes' rail shows them (V6 RSP-01).
     `${gate} .rm-nav:not([hidden]) {display: flex}`,
+    // V6.6: while the status bar is open, the frame reaches the window's floor (4px, as at its top) instead of stopping 30px above
+    // it, so the chat list, its ground and its edge run to the bottom. The columns right of the list keep the 30px for the bar (its
+    // chips stay where they were), and the bar never reaches over the list: it ends at the list's edge. A notice strip lifts the
+    // frame by its height, as Hermes does. Short windows, a raised keyboard and the folded bar keep Hermes' own floor.
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="layout-cover"] {margin-block-end: var(--portal-status-bar-floor, 0.25rem)}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="layout-cover"] {margin-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem))}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="layout-tree"] > [data-tree-split] > :not(:first-child) {padding-block-end: calc(var(--portal-workspace-inset-bottom) - var(--portal-status-bar-floor, 0.25rem))}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="portal-status-bar"] {max-inline-size: calc(100vw - clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - var(--portal-workspace-inset-end, 0.375rem) - 0.75rem)}`,
+    // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
+    // V6.6: New chat's icon and the header's buttons' icons 14px, like the rows under them (the buttons keep their 28px).
+    `${gate} .portal-new-session-icon, ${gate} .portal-sidebar-head button > svg {inline-size: 0.875rem; block-size: 0.875rem}`,
     // A row another plugin contributes for its own page in the same slot (contract: a <button data-rm-nav-row="<id>"> with a 16px
     // icon and a label, drawn in the first group only; it hides itself while :root has no data-rm-nav). Shown only here, after
     // Readmorph's rows, with their look; Hermes' slot (.portal-agent-header-slot) is a flex column, the row a direct child of it.
@@ -2044,7 +2066,8 @@ const unifiedShell = (() => {
     ':is(.rm-nav-b, [data-rm-nav-row]):hover {background: var(--portal-sidebar-hover, color-mix(in srgb, currentColor 8%, transparent))}',
     ':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid var(--portal-focus-ring-color, Highlight); outline-offset: -2px}',
     // Lists, not :is(...) before the last tag: the browser then skips them quickly for spans and svgs outside the rows.
-    '.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 1rem; block-size: 1rem; flex: none}',
+    // V6.6: 14px thin outlines (the 1.75 stroke of a 24px grid draws about 1px at this size), on the 16px icon column.
+    '.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 0.875rem; block-size: 0.875rem; margin-inline: 1px; flex: none}',
     '.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
     '@media (forced-colors: active) {:is(.rm-nav-b, [data-rm-nav-row]) {color: ButtonText} :is(.rm-nav-b, [data-rm-nav-row]):hover {outline: 1px solid Highlight; outline-offset: -1px} :is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline-color: Highlight}}'
   ].join('\n');
@@ -2139,15 +2162,17 @@ const unifiedShell = (() => {
       // group-header slot) is moved, as one element, to just after Hermes' New chat block of the same sidebar column; the wrapper
       // stays in the slot and the list goes back into it before React removes or the group closes it. Not found: it stays here.
       const list = hooks.useRef?.(null), home = hooks.useRef?.(null);
+      // Placed once per mount and per change of the group that draws the list (not on every render); a focused row keeps focus.
+      const place = (el, to) => { const had = el.contains(globalThis.document?.activeElement) ? globalThis.document.activeElement : null; to(el); had?.focus?.({preventScroll: true}); };
       (hooks.useLayoutEffect || hooks.useEffect)(() => {
         const el = list?.current, wrap = home?.current;
-        if (!el || !wrap) return;
+        if (!el || !wrap || !first) return;
         const column = wrap.closest('.portal-sidebar-content'), anchor = column && [...column.children].find(c => c.matches('[data-slot="new-session-split"], .portal-new-session'));
-        if (first && anchor && anchor.nextElementSibling !== el) anchor.after(el);
-        if (!first && el.parentNode !== wrap) wrap.appendChild(el);
-        el.toggleAttribute('data-rm-top', el.parentNode !== wrap);
-        return () => { if (el.parentNode !== wrap && wrap.isConnected) wrap.appendChild(el); else if (el.parentNode !== wrap) el.remove(); el.removeAttribute('data-rm-top'); };
-      });
+        if (!anchor) return;
+        if (anchor.nextElementSibling !== el) place(el, x => anchor.after(x));
+        el.setAttribute('data-rm-top', '');
+        return () => { el.removeAttribute('data-rm-top'); if (el.parentNode === wrap) return; if (wrap.isConnected) place(el, x => wrap.appendChild(x)); else el.remove(); };
+      }, [first]);
       // Always rendered (hidden when another group draws the list), so React never has to remove a moved element.
       return h('div', {ref: home, className: 'rm-nav-home'}, h('div', {ref: list, className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme'), hidden: !first || undefined}, rows.map(it => h('button', {
       key: it.id, type: 'button', className: 'rm-nav-b',
@@ -2729,7 +2754,7 @@ const clarity = {
         // Its text is Hermes' 12px micro step, as the sidebar's ages and counts are.
         // At rest the bar steps back to 80% so the conversation leads; the pointer or the keyboard brings it to full, as in Hermes.
         // V6.1: the bar's toggle glyph 16px (Hermes: 13px), the size of every readout's icon (rule 3 below).
-        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; --portal-status-bar-glyph: 1rem; `
+        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; --portal-status-bar-glyph: 0.75rem; `
         // The bar over the chat column and every panel (tabs, the side-panel toggle, View): 36px instead of 48px. Hermes' tabs are
         // 32px tall on their own (no token), so this is the shortest bar that still holds them. Hermes' layout
         // editor places its edit veil by a fixed 48px, so in layout-edit mode a 12px strip under the bar stays uncovered.
@@ -2805,9 +2830,10 @@ const clarity = {
       // V6.1: one size inside every readout, Running's timer included (whatever text size an item's own element asks for), 4px from
       // icon to text, and every icon 16px (Hermes mixes 12, 14 and 15px). Colors are not touched: the update pill's brand ink, a
       // warning's or the running spinner's own color stay. Nested, so the bar's one data-slot hook is still named once.
-      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; `
+      // V6.6: 11px text and 12px icons (the size Hermes gives them, size-3), one size in every readout.
+      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; font-size: 0.6875rem; gap: 0.25rem; `
         // Its descendants by tag, not `& *`, which was tried on every element of the page at each style recalc.
-        + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
+        + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 0.75rem; block-size: 0.75rem; font-size: 0.75rem !important} `
         // V6.3: the context readout shows its token count only. Hermes' trailing `[bar] N%` (and the layers count after a compression)
         // repeat what its panel shows; they are clipped to 1px, not removed, so the button's name still reads them and the panel
         // (percent, compressions) is unchanged. The negative margin takes back the 4px gap. Hermes' item id, not a documented hook:

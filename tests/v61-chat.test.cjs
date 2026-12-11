@@ -40,10 +40,10 @@ test('item 7: meta at 64% in both modes reaches 4.5:1 on Kamikodo\'s light and d
 
 test('item 9: status readouts one text size, 16px icons and toggle glyph; colors and the 30px strip untouched',()=>{
   const out=css(now,'Clarity');
-  A.match(out,/--portal-status-bar-floor: 0\.25rem; --portal-status-bar-open-inset: 1\.875rem; --portal-status-bar-rest-opacity: 0\.8; --portal-status-bar-glyph: 1rem;/);
+  A.match(out,/--portal-status-bar-floor: 0\.25rem; --portal-status-bar-open-inset: 1\.875rem; --portal-status-bar-rest-opacity: 0\.8; --portal-status-bar-glyph: 0\.75rem;/);
   const line=out.split('\n').find(l=>l.includes('[data-slot="portal-status-bar-chip"] > *'));
   // Descendants by tag (a list of `& tag`), not `& *`; the svg/.codicon rule after it unchanged.
-  A.match(line,/ (?:& [a-z]+, )+& [a-z]+ \{font-size: inherit\} & :is\(svg, \.codicon\) \{flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important\}/);
+  A.match(line,/ (?:& [a-z]+, )+& [a-z]+ \{font-size: inherit\} & :is\(svg, \.codicon\) \{flex: none; inline-size: 0\.75rem; block-size: 0\.75rem; font-size: 0\.75rem !important\}/);
   A.doesNotMatch(line,/& \* \{/);
   A.doesNotMatch(line,/color|background|opacity/);
   A.doesNotMatch(out,/--portal-type-micro-size\s*:/,'Hermes\' shared micro step is read, never set');
@@ -78,7 +78,10 @@ test('other families byte-identical to the installed V6 build; bundle adds only 
   // two [data-slot='overlay-main'] occurrences on one line, the page column being the only element that carries Hermes' column variables.
   const lead=(bundle.match(/\[data-slot='overlay-main'\]:has\(\.rt-panel\)/g)||[]).length;A.equal(lead,2);
   // V6.5 (user-approved): the navigation list is placed after Hermes' New chat block, found by its one data-slot (unified-shell.js Nav).
-  const placed=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed,1);
+  const placed0=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed0,1);
+  // V6.6 (user-approved chrome): layout-cover x2, layout-tree, portal-status-bar, global-nav x2 and data-tree-split hooks in unified-shell.js.
+  const v66=(bundle.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length-(old.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length;
+  const placed=placed0+v66;
   A.ok(hooks(bundle)-lead-placed<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1+placed,'lines');A.ok(hookLines(bundle)<=145);
 });
 
@@ -159,8 +162,9 @@ test('real Chrome + Hermes\' compiled CSS: Kamikodo computes items 7, 9, 10 (and
       A.equal(k.head,28,'row '+tag);A.equal(k.pitch,28,'pitch '+tag);A.equal(k.icon,16,'icon');A.equal(kb.icon,14,'base icon');A.equal(k.actH,28,'activity row');
       A.equal(k.caret,'12px','caret unchanged');A.equal(k.aria,'false');
       // 9. One 12px text size (Running's label and timer too), 16px icons and glyph; the strip and every color as before.
-      for(const key of ['runLabel','runDetail'])A.equal(k[key],'12px',key+' '+tag);
-      for(const key of ['runIcon','cwdIcon','glyph'])A.equal(k[key],16,key+' '+tag);A.equal(k.acct,'16px','codicon');
+      // V6.6: 11px text, 12px icons and glyph.
+      for(const key of ['runLabel','runDetail'])A.equal(k[key],'11px',key+' '+tag);
+      for(const key of ['runIcon','cwdIcon','glyph'])A.equal(k[key],12,key+' '+tag);A.equal(k.acct,'12px','codicon');
       A.equal(k.upd,kb.upd,'update ink');A.equal(k.cwdInk,kb.cwdInk,'chip ink');A.equal(k.barH,kb.barH,'bar height');A.equal(k.chipGap,'4px');
       // 10. 12px padding, 12px corners and the 1px frame kept, a 28px lane: 28px round Stop and Send with 16px glyphs, 8px gaps.
       A.equal(k.pad,'12px');A.equal(k.padX,'12px');A.equal(k.radius,'12px');A.equal(k.border,'1px');A.equal(k.borderInk,kb.borderInk,'frame ink');

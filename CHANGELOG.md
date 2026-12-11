@@ -4,7 +4,9 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**Navigation under New chat (latest local build).** With Unified sidebar, Agents, Hermes Market, Library, Routines, Connections and Search sit right under New chat, above the Agents list, in the same column and keyboard order. As before they show while an agent card is open (Hermes offers plugins no place in the sidebar otherwise); with every card folded the drawer at the window edge is the way in.
+**Sidebar and status bar, finer (latest local build).** With Unified sidebar, the chat list runs to the window's bottom edge, its ground and edge included; Notifications and Settings sit at its foot (Settings last, 12px from the edge), and the status bar keeps its place on the right without reaching over the list. New chat, the list header's buttons, the navigation rows and the foot draw 14px thin-line icons (the header's and foot's with Line icons on). The status readouts are 11px with 12px icons.
+
+**Navigation under New chat.** With Unified sidebar, Agents, Hermes Market, Library, Routines, Connections and Search sit right under New chat, above the Agents list, in the same column and keyboard order. As before they show while an agent card is open (Hermes offers plugins no place in the sidebar otherwise); with every card folded the drawer at the window edge is the way in.
 
 **Less style work while a session runs.** Hermes re-applies the same theme every few seconds while an agent works. Readmorph used to answer each time by rebuilding one of its style sheets (which restyles the whole window), re-checking every chat and re-marking bold labels. Unchanged values now cost nothing; real theme changes work as before.
 

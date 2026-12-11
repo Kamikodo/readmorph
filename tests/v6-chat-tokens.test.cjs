@@ -143,7 +143,8 @@ test('A11-02 / A11-04: Kamikodo message actions ring 2px off the button; forced-
 test('A11-03, CHR-07, CHR-08, CHR-03, CM-01: Kamikodo token edits',()=>{
   const out=css(now,'Clarity');
   A.doesNotMatch(out,/portal-composer-pill-caret/,'no opacity on the pickers\' arrow');
-  A.doesNotMatch(out,/0\.6875rem/,'status readouts at Hermes\' 12px');
+  // V6.6 (user request): status readouts 11px, icons 12px.
+  A.match(out,/portal-status-bar-chip"\] > \* \{[^{]*font-size: 0\.6875rem;/,'status readouts 11px');
   A.match(out,/\[data-slot="portal-status-bar-chip"\] > \* \{font-family: "Readmorph Meter"/);
   A.match(out,/--portal-status-bar-floor: 0\.25rem; --portal-status-bar-open-inset: 1\.875rem;/);
   // Composer 12px above the bar: 8px dock floor + (30 - 4 - 22)px under the frame = 12px, as with 4 + (36 - 7 - 22) + 1 before.

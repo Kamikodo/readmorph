@@ -233,7 +233,7 @@ const clarity = {
         // Its text is Hermes' 12px micro step, as the sidebar's ages and counts are.
         // At rest the bar steps back to 80% so the conversation leads; the pointer or the keyboard brings it to full, as in Hermes.
         // V6.1: the bar's toggle glyph 16px (Hermes: 13px), the size of every readout's icon (rule 3 below).
-        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; --portal-status-bar-glyph: 1rem; `
+        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; --portal-status-bar-glyph: 0.75rem; `
         // The bar over the chat column and every panel (tabs, the side-panel toggle, View): 36px instead of 48px. Hermes' tabs are
         // 32px tall on their own (no token), so this is the shortest bar that still holds them. Hermes' layout
         // editor places its edit veil by a fixed 48px, so in layout-edit mode a 12px strip under the bar stays uncovered.
@@ -309,9 +309,10 @@ const clarity = {
       // V6.1: one size inside every readout, Running's timer included (whatever text size an item's own element asks for), 4px from
       // icon to text, and every icon 16px (Hermes mixes 12, 14 and 15px). Colors are not touched: the update pill's brand ink, a
       // warning's or the running spinner's own color stay. Nested, so the bar's one data-slot hook is still named once.
-      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; `
+      // V6.6: 11px text and 12px icons (the size Hermes gives them, size-3), one size in every readout.
+      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; font-size: 0.6875rem; gap: 0.25rem; `
         // Its descendants by tag, not `& *`, which was tried on every element of the page at each style recalc.
-        + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
+        + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 0.75rem; block-size: 0.75rem; font-size: 0.75rem !important} `
         // V6.3: the context readout shows its token count only. Hermes' trailing `[bar] N%` (and the layers count after a compression)
         // repeat what its panel shows; they are clipped to 1px, not removed, so the button's name still reads them and the panel
         // (percent, compressions) is unchanged. The negative margin takes back the 4px gap. Hermes' item id, not a documented hook:

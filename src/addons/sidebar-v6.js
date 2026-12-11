@@ -184,6 +184,10 @@ const sidebarV6 = (() => {
     'codicon-bell': ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'], // bell
     'codicon-settings-gear': ['M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065', 'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0'], // settings
   };
+  const headIconSet = {
+    'codicon-check-all': ['M7 12l5 5l10 -10', 'M2 12l5 5m5 -5l5 -5'], // checks
+    'codicon-list-filter': ['M4 6h16', 'M7 12h10', 'M10 18h4'], // filter lines (as in the Sidebar tab's sample)
+  };
   const navMask = paths => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`)}")`;
   function navIcons(raw) {
     if (raw?.sbNavIcons !== true) return '';
@@ -194,7 +198,12 @@ const sidebarV6 = (() => {
       return `${box}:has(> ${glyph(cls)}) {position: relative}\n${box} > ${glyph(cls)} {visibility: hidden}\n`
         + `${box}:has(> ${glyph(cls)})::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 1.125rem; block-size: 1.125rem; `
         + `background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`;
-    }).join('\n');
+    }).join('\n')
+      // V6.6: the chat list header's Mark all as read and Filters glyphs as the same thin outlines, 14px in their 28px buttons; the
+      // foot's (Notifications, Settings) 14px too. Matched by Hermes' codicon classes, like the rail's (not a documented hook).
+      + '\n' + Object.entries(headIconSet).map(([cls, paths]) => { const m = navMask(paths), b = `:scope:root[data-shell="portal"] .portal-sidebar-head button:has(> svg.codicon.${cls})`;
+        return `${b} {position: relative}\n${b} > svg {visibility: hidden}\n${b}::before {content: ""; position: absolute; inset: 0; margin: auto; inline-size: 0.875rem; block-size: 0.875rem; background-color: currentColor; -webkit-mask: ${m} center / contain no-repeat; mask: ${m} center / contain no-repeat; pointer-events: none}`; }).join('\n')
+      + `\n:scope:root[data-shell="portal"] .portal-rail-foot .portal-nav-row-icon:has(> svg.codicon)::before {inline-size: 0.875rem; block-size: 0.875rem}`;
   }
   return {densities, RADIUS, MAX_RADIUS, DEVICE, extras, keys:['sbOn', 'sbDensity', 'sbRadius', 'sbStatus', 'sbHideCounts', 'sbHideWorking', 'sbSections', 'sbNavIcons'], normalize, vars, css, previewVars, navIcons, navIconSet};
 })();

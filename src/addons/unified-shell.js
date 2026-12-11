@@ -92,6 +92,19 @@ const unifiedShell = (() => {
     '@media (prefers-reduced-motion: reduce) {' + `${gate} [data-slot="global-nav"].portal-rail {transition: none}` + '}',
     // 5. Readmorph's navigation rows show only here, beside the drawer; elsewhere Hermes' rail shows them (V6 RSP-01).
     `${gate} .rm-nav:not([hidden]) {display: flex}`,
+    // V6.6: while the status bar is open, the frame reaches the window's floor (4px, as at its top) instead of stopping 30px above
+    // it, so the chat list, its ground and its edge run to the bottom. The columns right of the list keep the 30px for the bar (its
+    // chips stay where they were), and the bar never reaches over the list: it ends at the list's edge. A notice strip lifts the
+    // frame by its height, as Hermes does. Short windows, a raised keyboard and the folded bar keep Hermes' own floor.
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="layout-cover"] {margin-block-end: var(--portal-status-bar-floor, 0.25rem)}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="layout-cover"] {margin-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem))}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="layout-tree"] > [data-tree-split] > :not(:first-child) {padding-block-end: calc(var(--portal-workspace-inset-bottom) - var(--portal-status-bar-floor, 0.25rem))}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="portal-status-bar"] {max-inline-size: calc(100vw - clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - var(--portal-workspace-inset-end, 0.375rem) - 0.75rem)}`,
+    // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
+    `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
+    // V6.6: New chat's icon and the header's buttons' icons 14px, like the rows under them (the buttons keep their 28px).
+    `${gate} .portal-new-session-icon, ${gate} .portal-sidebar-head button > svg {inline-size: 0.875rem; block-size: 0.875rem}`,
     // A row another plugin contributes for its own page in the same slot (contract: a <button data-rm-nav-row="<id>"> with a 16px
     // icon and a label, drawn in the first group only; it hides itself while :root has no data-rm-nav). Shown only here, after
     // Readmorph's rows, with their look; Hermes' slot (.portal-agent-header-slot) is a flex column, the row a direct child of it.
@@ -116,7 +129,8 @@ const unifiedShell = (() => {
     ':is(.rm-nav-b, [data-rm-nav-row]):hover {background: var(--portal-sidebar-hover, color-mix(in srgb, currentColor 8%, transparent))}',
     ':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid var(--portal-focus-ring-color, Highlight); outline-offset: -2px}',
     // Lists, not :is(...) before the last tag: the browser then skips them quickly for spans and svgs outside the rows.
-    '.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 1rem; block-size: 1rem; flex: none}',
+    // V6.6: 14px thin outlines (the 1.75 stroke of a 24px grid draws about 1px at this size), on the 16px icon column.
+    '.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 0.875rem; block-size: 0.875rem; margin-inline: 1px; flex: none}',
     '.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
     '@media (forced-colors: active) {:is(.rm-nav-b, [data-rm-nav-row]) {color: ButtonText} :is(.rm-nav-b, [data-rm-nav-row]):hover {outline: 1px solid Highlight; outline-offset: -1px} :is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline-color: Highlight}}'
   ].join('\n');
@@ -211,15 +225,17 @@ const unifiedShell = (() => {
       // group-header slot) is moved, as one element, to just after Hermes' New chat block of the same sidebar column; the wrapper
       // stays in the slot and the list goes back into it before React removes or the group closes it. Not found: it stays here.
       const list = hooks.useRef?.(null), home = hooks.useRef?.(null);
+      // Placed once per mount and per change of the group that draws the list (not on every render); a focused row keeps focus.
+      const place = (el, to) => { const had = el.contains(globalThis.document?.activeElement) ? globalThis.document.activeElement : null; to(el); had?.focus?.({preventScroll: true}); };
       (hooks.useLayoutEffect || hooks.useEffect)(() => {
         const el = list?.current, wrap = home?.current;
-        if (!el || !wrap) return;
+        if (!el || !wrap || !first) return;
         const column = wrap.closest('.portal-sidebar-content'), anchor = column && [...column.children].find(c => c.matches('[data-slot="new-session-split"], .portal-new-session'));
-        if (first && anchor && anchor.nextElementSibling !== el) anchor.after(el);
-        if (!first && el.parentNode !== wrap) wrap.appendChild(el);
-        el.toggleAttribute('data-rm-top', el.parentNode !== wrap);
-        return () => { if (el.parentNode !== wrap && wrap.isConnected) wrap.appendChild(el); else if (el.parentNode !== wrap) el.remove(); el.removeAttribute('data-rm-top'); };
-      });
+        if (!anchor) return;
+        if (anchor.nextElementSibling !== el) place(el, x => anchor.after(x));
+        el.setAttribute('data-rm-top', '');
+        return () => { el.removeAttribute('data-rm-top'); if (el.parentNode === wrap) return; if (wrap.isConnected) place(el, x => wrap.appendChild(x)); else el.remove(); };
+      }, [first]);
       // Always rendered (hidden when another group draws the list), so React never has to remove a moved element.
       return h('div', {ref: home, className: 'rm-nav-home'}, h('div', {ref: list, className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme'), hidden: !first || undefined}, rows.map(it => h('button', {
       key: it.id, type: 'button', className: 'rm-nav-b',
