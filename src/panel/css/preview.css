@@ -27,7 +27,7 @@
   /* Clarity's composer as the theme draws it in Hermes: a 44px card with 8px corners and no shadow. */
   .preview[data-rt-family=Clarity][data-okuma-preview] .composer{box-sizing:border-box;min-height:44px;padding:3px 3px 3px 12px;border-radius:16px;box-shadow:none}
   /* Sidebar sample (Sidebar category). --rm-p-* are the values the theme writes as Hermes' --portal-sidebar-*; unset, Hermes 1.0.0's own. */
-  .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:0 auto var(--rt-space-2) 0;padding:var(--rt-space-2);border-radius:var(--rt-radius-card);background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-sb{--rm-ink:color-mix(in srgb,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:2px;inline-size:min(100%,18.75rem);margin:0 auto var(--rt-space-2) 0;padding:var(--rt-space-2);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);font-size:14px;line-height:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb ul{margin:0;padding:0;list-style:none}
   .rt-sb-head{display:flex;align-items:center;justify-content:space-between;padding:var(--rm-p-head-top,14px) 6px var(--rm-p-head-bottom,12px)}
   .rt-sb-heading{font-family:var(--portal-font-display,sans-serif);font-size:var(--rm-p-wordmark-size,1.75rem);line-height:var(--rm-p-wordmark-line,2rem);letter-spacing:var(--rm-p-wordmark-tracking,-1px);font-weight:300}
@@ -82,7 +82,7 @@
   .rt-sb-foot{display:flex;flex-direction:column;gap:2px;margin-block-start:6px;padding:6px 0 0;border-block-start:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rt-space-3)}
   .rt-sb-pair>.rt-sb{flex:none;margin:0 0 var(--rt-space-2)}
-  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);padding:var(--rt-space-2) var(--rt-space-3) var(--rt-space-3);border-radius:var(--rt-radius-card);background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+  .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);padding:var(--rt-space-2) var(--rt-space-3) var(--rt-space-3);border-radius:10px;background:var(--sidebar);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-ov-caption{display:block;margin-block-end:var(--rt-space-2);color:var(--secondary);font-size:12px;line-height:16px}
   .rt-ov-agent{display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:12px;align-items:center}
   .rt-ov-avatar{grid-row:1 / span 2;inline-size:2rem;block-size:2rem;border-radius:50%;background:var(--accent)}

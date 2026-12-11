@@ -4,7 +4,7 @@
   .rt-tools{display:flex;flex:none;align-items:center;gap:var(--rt-space-1)}
   .rt-tools .rt-icon-button{width:var(--rt-hit);height:var(--rt-hit)}
   .rt-byline{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--rt-text-xs);line-height:1.25;color:var(--rt-text-faint)}
-  .rt-enable{display:inline-flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:var(--rt-space-2);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-enable{display:inline-flex;align-items:center;gap:var(--rt-space-2);margin-inline-start:var(--rt-space-2);font-size:var(--rt-text-md);color:var(--rt-text-muted)}
 
   /* Category tabs: as wide as their labels, left-aligned, 16px apart; the first label starts on the content edge.
      The chosen one is a 2px underline in the text color, as wide as its label, on the row's hairline (a border, so forced colors keep it).
@@ -27,9 +27,9 @@
   /* The chosen tab is the category's only visible title; its heading stays for assistive technology. The row keeps the category's tools
      (its reset, Themes' mode) at the right: a 28px box and 8px under it in every category, level with the preview's bar, so switching never moves the body. */
   .rt-category-head{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:0 var(--rt-space-4) var(--rt-space-2) 0}
-  /* The settings scroll on their own between the tools row and the footer. 4px at the start (taken back by the margin) keeps focus rings
-     of edge-aligned controls from being cut by the scroll box. */
-  .rt-body{scrollbar-gutter:stable;margin-inline-start:-4px;padding:0 var(--rt-space-4) var(--rt-space-4) 4px}
+  /* The settings scroll on their own between the tools row and the footer. 4px at the top and at the start (taken back by the margins)
+     keeps focus rings of edge-aligned controls from being cut by the scroll box. */
+  .rt-body{scrollbar-gutter:stable;margin:-4px 0 0 -4px;padding:4px var(--rt-space-4) var(--rt-space-4) 4px}
 
   /* Footer: fixed under the scrolling settings, one hairline above it; the signature at the left, Discard and Save at the right, level with
      the preview's composer (same bottom edge). Both buttons are 28px with 6px corners; Save is the accent-filled primary, Discard a quiet
@@ -57,7 +57,9 @@
   }
   /* Stacked (narrow panel): no hairline beside the settings, so they run to the panel's edge like the preview above them. */
   @container rt-panel (max-width:760px){
-    :is(.rt-category-head,.rt-body,.rt-foot){padding-inline-end:0}
+    :is(.rt-category-head,.rt-foot){padding-inline-end:0}
+    /* The scroll box keeps 4px at the end too (taken back by the margin), for the focus rings of the controls that end there. */
+    .rt-body{margin-inline-end:-4px;padding-inline-end:4px}
   }
 
   /* Quiet structure: hairlines only under the top row, between the columns, above the footer and between Layout's groups. */

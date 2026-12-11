@@ -31,7 +31,7 @@ function measure(){
     // The settings column keeps 16px to the hairline between the columns (the hairline is the column's own end border).
     rightSettings:[box(head.lastElementChild).right,box(seen('.rt-body>*')[0]).right,box(save).right].map(x=>Math.round(box(side).right-parseFloat(cs(side).borderRightWidth)-x)),
     rightPreview:[box(p.querySelector('.rt-tools')).right,box(p.querySelector('#compare')).right,box(p.querySelector('#rt-preview')).right].map(x=>Math.round(box(p).right-x)),
-    level:near(box(head).top,box(p.querySelector('.rt-preview-bar')).top)&&near(box(body).top,box(p.querySelector('#rt-preview')).top),
+    level:near(box(head).top,box(p.querySelector('.rt-preview-bar')).top)&&near(box(body).top+parseFloat(cs(body).paddingTop),box(p.querySelector('#rt-preview')).top),
     overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
 }
 
@@ -67,6 +67,10 @@ test('design system in the redesigned shell: one top row, one edge per side, 32p
         assert.deepEqual(g.left,[0,0,0],msg);assert.deepEqual(g.rightSettings,[16,16,16],msg);assert.deepEqual(g.rightPreview,[0,0,0],msg);
         assert.deepEqual(g.iconBoxes,['28x28'],msg);assert.ok(g.icons.every(s=>s===16||s===12),msg);assert.ok(g.level&&g.overflow===0,msg);
       }
+      // Stacked (narrow) layout: the scroll box still leaves 4px for focus rings on every side a control reaches.
+      await p.setViewportSize({width:700,height:1000});await p.waitForTimeout(300);
+      const pad=await p.evaluate(()=>{const b=document.querySelector('.rt-panel .rt-body'),s=getComputedStyle(b),r=b.getBoundingClientRect(),c=b.firstElementChild.getBoundingClientRect();return [s.paddingTop,s.paddingRight,s.paddingLeft,Math.round(c.left-r.left),Math.round(r.right-c.right)>=4,document.documentElement.scrollWidth-document.documentElement.clientWidth]});
+      assert.deepEqual(pad,['4px','4px','4px',4,true,0]);
     }finally{await close()}
   });
 });

@@ -31,7 +31,7 @@ function sidebarControls(api){
       sw('sbHideWorking','Hide “Working” text','“Çalışıyor” yazısını gizle',v.hideWorking,on=>flag('sbHideWorking',on),'The spinner stays.','Dönen gösterge kalır.'),
       // Two space savers kept apart from themes (their own stored preference): they apply when switched, without Save.
       head('rows','Compact rows','Sıkı satırlar'),
-      note('rt-sb-rows','Applied at once, kept across themes; needs Customize sidebar.','Hemen uygulanır, temalar arasında korunur; Kenar çubuğunu özelleştir açık olmalı.'),
+      note('rt-sb-rows','Applied at once, kept across themes; needs a saved theme with Customize sidebar.','Hemen uygulanır, temalar arasında korunur; Kenar çubuğunu özelleştir açık bir kayıtlı tema gerekir.'),
       sw('sbHideFilterBar','Hide filter summary','Filtre özetini gizle',x.hideFilterBar,on=>api.changeExtras('hideFilterBar',on),'Hides the line that sums up active filters and ordering (“Ordering: … · Reset to defaults”). Filters, ordering and reset stay in the Filters menu.','Etkin filtreleri ve sıralamayı özetleyen satırı (“Ordering: … · Reset to defaults”) gizler. Filtreler, sıralama ve sıfırlama Filtreler menüsünde kalır.'),
       sw('sbCompactDevice','Compact device row','Sıkı cihaz satırı',x.compactDevice,on=>api.changeExtras('compactDevice',on),'“This device” at 28px. The connection status stays.','“This device” satırı 28 piksel. Bağlantı durumu kalır.')
     ]:[]),
