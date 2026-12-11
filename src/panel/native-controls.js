@@ -21,7 +21,7 @@ function nativeControls({h,range,setting,seg,group}){
     // reset: an icon-only reset whose label becomes its name and tooltip.
     button:({label,onClick,disabled,pressed,className,variant,reset})=>sdkButton({label,key:label,className,disabled,onClick,'aria-pressed':pressed,variant:pressed?'secondary':variant,
       ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(16,...lucideRotateCCW)}:{})}),
-    group:({id,label,children,open=false})=>group({id,label},open,...(Array.isArray(children)?children:[children])),
+    group:({id,label,children,open=false,reset})=>group({id,label,reset},open,...(Array.isArray(children)?children:[children])),
     // disabledReason: id of the note that says why the choice is locked.
     segment:({label,value,options,onChange,disabledReason,sizing})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},h(kit.SegmentedControl,{className:'rt-sdk-segment',sizing,disabled:!!disabledReason,value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label,,o.description]),onChange,disabledReason),
     select:({label,value,options,onChange,disabled,placeholder})=>{
@@ -58,7 +58,8 @@ function colorPlane(color,hsv,pick){
   const sat=Math.round(hsv.s*100),brightness=Math.round(hsv.v*100);
   return h('div',{className:'spectrum',tabIndex:0,role:'slider','aria-label':uiText('Saturation and brightness'),'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':sat,'aria-valuetext':uiText('{0}% saturation, {1}% brightness',sat,brightness),'aria-description':uiText('Left and right adjust saturation; up and down adjust brightness. Alternatively enter a HEX color.'),style:{background:`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsv.h} 100% 50%))`},onKeyDown:key,onPointerDown:e=>{if(e.button!==0)return;e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);pointer(e);},onPointerMove:e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))pointer(e);}},h('span',{className:'point',style:{left:hsv.s*100+'%',top:(1-hsv.v)*100+'%',background:color}}));
 }
-function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip'},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
+// --hue fills the handle with the chosen hue (CO-08).
+function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip',style:{'--hue':`hsl(${Math.round(hsv.h)%360} 100% 50%)`}},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
 function colorDrop(alpha,update,say,disabled){
   const available=typeof globalThis.EyeDropper==='function';
   // iconButton's box and look; the tooltip says when this desktop has no EyeDropper.

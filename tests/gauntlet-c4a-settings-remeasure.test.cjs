@@ -34,7 +34,7 @@ test('a Save of wrap or code size measures the code cards again',{skip,timeout:1
       await p.locator('.rt-panel:not([inert])').waitFor();
       const save=async name=>{await p.getByRole('button',{name:'Save',exact:true}).click();await p.evaluate(()=>bench.frames(3));out.push([name,await state()]);};
       await p.getByRole('tab',{name:'Layout'}).click();
-      await p.locator('#layout-code > summary').click();const wrap=p.getByRole('switch',{name:'Wrap code'});
+      await p.locator('#layout-code-tables > summary, #layout-code > summary').click();const wrap=p.getByRole('switch',{name:'Wrap code'});
       await wrap.click();await save('wrap on');await wrap.click();await save('wrap off');
       for(const [theme,size] of [['Calm',120],['Hermes original',120],['Hermes original',80]]){
         await p.getByRole('tab',{name:'Themes'}).click();await p.getByRole('button',{name:theme,exact:true}).click();

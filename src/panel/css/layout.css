@@ -1,19 +1,30 @@
 @scope (.rt-panel){
-  /* A range or color row with its own reset icon at the end. */
-  .rt-geometry-field{display:flex;align-items:center;gap:var(--rt-space-1)}
-  .rt-geometry-field>:first-child{flex:1;min-width:0}
-  /* Resets keep the panel's control size: a 28px box, 13/500 text. Group-wide reset sits at the row end, like Reset layout. */
-  .rt-geometry-reset{min-width:var(--rt-hit);min-height:var(--rt-hit);border-radius:var(--rt-radius-control);font-size:var(--rt-text-md);font-weight:500}
-  .rt-layout .rt-v9-fold>.rt-geometry-reset{display:flex;margin-inline-start:auto}
-  /* Preset rows wrap under their label in a narrow inspector and stay right-aligned. */
+  /* LA-10: group headers are 32px rows stacked without rules; one hairline closes an open group. (Beats shell.css's Layout rule by specificity.) */
+  .rt-layout.rt-layout>.rt-v9-fold:not(:first-child){margin-top:0;padding-top:0;border-top:0}
+  .rt-layout.rt-layout>.rt-v9-fold[open]{margin-bottom:var(--rt-space-2);padding-bottom:var(--rt-space-2);border-bottom:1px solid var(--rt-divider)}
+  /* LA-02: the group reset sits in the open header, before the caret: a 28px icon box with a 16px glyph, centred in the 32px row.
+     It follows the summary in the DOM (a button inside a summary is not allowed), so a closed group never shows it. */
+  .rt-layout .rt-v9-fold.rt-has-reset{position:relative}
+  .rt-layout .rt-v9-fold.rt-has-reset>summary{padding-inline-end:calc(var(--rt-hit) + var(--rt-space-2))}
+  .rt-layout .rt-v9-fold.rt-has-reset>summary>.rt-caret{position:absolute;inset-inline-end:0;top:calc((var(--rt-row-height) - 12px) / 2)}
+  .rt-layout .rt-v9-fold>.rt-fold-reset{position:absolute;top:calc((var(--rt-row-height) - var(--rt-hit)) / 2);inset-inline-end:calc(12px + var(--rt-space-2))}
+  /* Preset rows: the label, then the segments; in a narrow column the segments take a line of their own and shrink to it (never past the column). */
   .rt-layout :is(.rt-density-presets,.rt-geometry-presets){flex-wrap:wrap;row-gap:var(--rt-space-1)}
-  .rt-layout :is(.rt-density-presets,.rt-geometry-presets)>:last-child{margin-inline-start:auto}
-  /* Short answers: one more row after the groups, the same 8px apart. */
-  .immediate{margin-top:var(--rt-space-2)}
+  .rt-layout :is(.rt-density-presets,.rt-geometry-presets)>:last-child{margin-inline-start:auto;min-width:0;max-width:100%}
+  .rt-layout :is(.rt-density-presets,.rt-geometry-presets) .rt-sdk-segment{max-width:100%;grid-auto-columns:minmax(0,auto)}
+  .rt-layout :is(.rt-density-presets,.rt-geometry-presets) .rt-sdk-segment>button{min-width:0;overflow:hidden;white-space:nowrap}
+  @container rt-inspector (max-width:375px){
+    .rt-layout :is(.rt-density-presets,.rt-geometry-presets)>:last-child{flex-basis:100%}
+    .rt-layout :is(.rt-density-presets,.rt-geometry-presets) .rt-sdk-segment{width:100%;grid-auto-columns:minmax(0,1fr)}
+    .rt-layout.rt-layout :is(.rt-density-presets,.rt-geometry-presets) .rt-sdk-segment.rt-sdk-segment>button{padding-inline:2px}
+  }
+  /* The narrowest columns (330-350px): 'Comfortable' needs 12px text to keep its full word inside a quarter of the row. */
+  @container rt-inspector (max-width:350px){.rt-layout.rt-layout .rt-density-presets .rt-sdk-segment.rt-sdk-segment>button{font-size:var(--rt-text-sm)}}
+  /* LA-08: Replies, its own section after the groups: a section label 16px below the last group, then the Short answers row. */
+  .immediate{margin-top:var(--rt-space-4)}
+  .immediate>.sectionhead{margin:0 0 var(--rt-space-2)}
+  .immediate h3{margin:0;font:inherit;color:inherit}
   .immediate [role=alert]{display:block;margin-block:var(--rt-space-1);color:var(--rt-text)}
-  /* Compatibility note: one faint small line at the end, not a block. */
-  .rt-layout .layout-reset{display:block;margin:var(--rt-space-2) 0 0;padding-top:0;border-top:0}
-  .rt-layout .layout-reset .rt-hint{margin:0;font-size:var(--rt-text-sm);line-height:1.45;color:var(--rt-text-muted)}
   /* Sidebar tab: one line per setting. A row's hint is its tooltip; the text stays in the row for assistive technology. */
   .rt-sidebar .rt-setting-hint{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .rt-sidebar .rt-sb-told .rt-setting-hint{position:static;inline-size:auto;block-size:auto;overflow:visible;clip:auto;white-space:normal}

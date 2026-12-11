@@ -18,7 +18,7 @@ test('absent, invalid and unrelated settings generate no host or preview rules',
 
 const scratch = process.env.TMPDIR || require('node:os').tmpdir();
 
-test('eight sibling groups own the geometry fields; a flat draft, paired density presets and resets touch only owned fields',()=>{
+test('five sibling groups own the geometry fields; a flat draft, paired density presets and group resets touch only owned fields',()=>{
   const controls=Function('uiText','spacings','normalizeLayout',source('addons/unified-geometry.js')+source('panel/unified-geometry.js')+';return unifiedLayoutControls')(v=>v,[],()=>({}));
   const draft={unified:{nav:true}}, writes=[], legacy=[];
   const h=(tag,props,...children)=>({tag,props:props||{},children:children.flat(Infinity)});
@@ -30,10 +30,15 @@ test('eight sibling groups own the geometry fields; a flat draft, paired density
   const button=name=>{const b=field('button',name);assert.ok(!b.disabled,name);b.onClick()};
   function preset(group,name){const s=field('segment',group),val=s.options.find(o=>o.label===name).value;s.onChange(val);assert.equal(field('segment',group).value,val);}
   const groups=lang=>nodes(lang).filter(n=>n.tag==='group'),inside=g=>{const list=[];(function visit(n){if(n&&typeof n==='object'){list.push(n);n.children.forEach(visit)}})(g);return list.filter(n=>['range','color'].includes(n.tag)).map(n=>n.props.label)};
-  assert.deepEqual(groups().map(n=>n.props.label),['Chat','Code','Tables','App','Spacing','Corners & borders','Shadows','Scrollbar']);
-  assert.deepEqual(groups().map(n=>n.props.id),['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id));
-  assert.deepEqual(groups().map(inside),[[],[],[],[],['Padding','Outer spacing'],['Corner radius','Border width','Border color','Border opacity'],['Shadow blur','Shadow distance','Shadow opacity'],[]]);assert.equal(writes.length,0);
-  assert.deepEqual(groups('tr').slice(5).map(n=>n.props.label),['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']);
+  // V6 LA-01: Chat, Code & tables, Spacing, Shape (corners, borders, shadows), Scrollbar. Surviving groups keep their ids.
+  assert.deepEqual(groups().map(n=>n.props.label),['Chat','Code & tables','Spacing','Shape','Scrollbar']);
+  assert.deepEqual(groups().map(n=>n.props.id),['chat','code-tables','spacing','shape','scrollbar'].map(id=>'layout-'+id));
+  assert.deepEqual(groups().map(inside),[[],[],['Padding','Outer spacing'],['Corner radius','Border width','Border color','Border opacity','Shadow blur','Shadow distance','Shadow opacity'],[]]);assert.equal(writes.length,0);
+  assert.deepEqual(groups('tr').slice(1).map(n=>n.props.label),['Kod ve tablolar','Spacing','Şekil','Kaydırma çubuğu']); // 'Spacing' is translated by the shared widget
+  // LA-02: one reset per group, carried by the group (its open header), none per field.
+  assert.deepEqual(groups().map(n=>n.props.reset.label),['Reset chat','Reset code & tables','Reset spacing','Reset shape','Reset scrollbar']);
+  assert.ok(!nodes().some(n=>n.tag==='button'));
+  const groupReset=label=>{const r=groups().find(n=>n.props.label===label).props.reset;assert.ok(!r.disabled,label);r.run();assert.ok(groups().find(n=>n.props.label===label).props.reset.disabled,label);};
   field('switch','messageBubble').onChange(true);assert.deepEqual(legacy,[{messageBubble:true}]);assert.equal(writes.length,0);
   for(const [name,inner,outer] of [['Compact',6,12],['Default',12,20],['Comfortable',16,26],['Spacious',20,32]]) {preset('Interface density presets',name);assert.deepEqual(draft.unified,{nav:true,inner,outer});}
   for(const [name,radius] of [['Square',0],['Soft',6],['Rounded',14]]){preset('Corner radius presets',name);assert.equal(draft.unified.radius,radius);}
@@ -43,15 +48,13 @@ test('eight sibling groups own the geometry fields; a flat draft, paired density
   const controlsAndValues=[['Corner radius',27,'radius'],['Border width',4,'borderWidth'],['Border color','#010203','borderColor'],['Border opacity',0,'borderOpacity'],['Shadow blur',22,'shadowBlur'],['Shadow distance',0,'shadowDistance'],['Shadow opacity',45,'shadowOpacity'],['Padding',29,'inner'],['Outer spacing',38,'outer']];
   for(const [name,value,key] of controlsAndValues){edit(name,value,key);assert.equal(draft.unified[key],value);}
   edit('Corner radius',32,'radius');assert.equal(draft.unified.radius,27);
-  button('Reset: Border color');assert.ok(!Object.hasOwn(draft.unified,'borderColor'));assert.equal(draft.unified.borderOpacity,0);
-  button('Reset border');assert.ok(!Object.hasOwn(draft.unified,'borderOpacity'));assert.equal(draft.unified.shadowBlur,22);
-  button('Reset shadow');assert.ok(!Object.hasOwn(draft.unified,'shadowBlur'));assert.equal(draft.unified.radius,27);
-  edit('Border width',2,'borderWidth');edit('Shadow opacity',0,'shadowOpacity');preset('Corner radius presets','Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38,borderWidth:2,shadowOpacity:0});button('Reset border');button('Reset shadow');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
+  groupReset('Shape');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
+  edit('Border width',2,'borderWidth');edit('Shadow opacity',0,'shadowOpacity');preset('Corner radius presets','Original');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38,borderWidth:2,shadowOpacity:0});groupReset('Shape');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
   field('switch','Customize scrollbar').onChange(true);
   for(const [name,value,key] of [['Scrollbar width',11,'scrollWidth'],['Thumb color','#223344','scrollThumb'],['Thumb radius',12,'scrollRadius'],['Thumb opacity',25,'scrollOpacity'],['Visibility','scroll','scrollVisibility']]) {edit(name,value,key);assert.equal(draft.unified[key],value);}
   assert.equal(field('color','Track color'),undefined);field('switch','Show track').onChange(true);edit('Track color','#445566','scrollTrack');assert.equal(draft.unified.scrollTrack,'#445566');
-  button('Reset: Thumb opacity');assert.ok(!Object.hasOwn(draft.unified,'scrollOpacity'));assert.equal(draft.unified.scrollThumb,'#223344');
-  field('switch','Customize scrollbar').onChange(false);assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});button('Reset spacing');assert.deepEqual(draft.unified,{nav:true});
+  groupReset('Scrollbar');assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});
+  field('switch','Customize scrollbar').onChange(true);edit('Thumb opacity',25,'scrollOpacity');field('switch','Customize scrollbar').onChange(false);assert.deepEqual(draft.unified,{nav:true,inner:29,outer:38});groupReset('Spacing');assert.deepEqual(draft.unified,{nav:true});
 });
 
 const chrome = [process.env.CHROME_BIN,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>p && fs.existsSync(p));

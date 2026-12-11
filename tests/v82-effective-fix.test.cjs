@@ -16,7 +16,7 @@ for(const action of ['Fix','Fix all'])for(const [theme,key,value] of [['Beacon',
     if(action==='Fix all')await btn('Back to colors').click();await btn(action).click();
     if(action==='Fix')await btn('Back to colors').click();
     const status=await p.locator('section[aria-label="Advanced contrast"] [role=status]').textContent();
-    assert.ok(parseFloat(status)>=4.5,status);assert.equal(await p.evaluate(()=>qa.stored()),stored);
+    assert.ok(parseFloat(status.match(/(\d+\.\d+):1/)[1])>=4.5,status);assert.equal(await p.evaluate(()=>qa.stored()),stored);
     if(theme==='Calm')await expect(p.locator('#rt-preview .chat p').first()).toHaveCSS('color','rgb(45, 48, 50)');
   });
 }

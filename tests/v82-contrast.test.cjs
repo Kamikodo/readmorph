@@ -12,8 +12,11 @@ test('Integrated view: announced minimum and edit action use the same role in bo
   for(const codeColors of [undefined,false]){d.codeColors=codeColors;let target;
     const tree=nodes(view({h,draft:d,side:'light',openColor:k=>target=k}));
     const text=n=>typeof n==='string'?n:[].concat(n?.children??[]).flat(Infinity).map(text).join('');
-    assert.equal(text(tree.find(n=>n.props.role==='status')),'1.00:1 Links / Background');
-    tree.find(n=>n.type==='button').props.onClick();assert.equal(target,'link');
+    // V6 CO-04: a setting row; the pair, then "ratio · level"; the failing ratio is marked; one secondary Edit color button.
+    assert.equal(text(tree.find(n=>n.props.role==='status')),'Links / Background 1.00:1 · Below AA');
+    assert.equal(tree.find(n=>n.props.className==='rt-ratio').props['data-pass'],'false');
+    const edit=tree.filter(n=>n.type==='button');assert.equal(edit.length,1);assert.match(edit[0].props.className,/\brt-secondary\b/);
+    edit[0].props.onClick();assert.equal(target,'link');
   }
 });
 const paint=(d,side='light',scale=100)=>model(d,side,scale,{nativeMode:side,resolvedMode:side,inheritedLine:1.5});
@@ -51,10 +54,14 @@ test('stripe alpha reads once on Calm paper; decorative hairline is never a text
 });
 const pickerEnv=(k,d,extra={})=>({h,draft:d,side:'light',family:d.family,current:d.family==='Current',colorKey:k,roleColor:()=> '#F8F8F8',previousColor:'#224466',hexDraft:null,opacityDraft:null,colorFormat:'HEX',pickState:null,paletteBase:null,hardToRead:[],layoutDraft:{},surfacesFor:()=>[],say(){},closeColor(){},setColorFormat(){},section:(title,c)=>h('header',{},title,c),...extra});
 function picker(env){return nodes(load(src('panel/color-picker.js')+'\nreturn pickerView()',{lucideRotateCCW:[],...env}));}
-test('picker shows the same 1:1 as the minimum pair, with two labelled swatches',()=>{
+test('picker shows the same 1:1 as the minimum pair, with one split sample naming both colors',()=>{
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';const tree=picker(pickerEnv('link',d,{hardToRead:['light:link']}));
   assert.deepEqual(tree.find(n=>n.props.id==='ratio').children,['1.00:1']);
-  assert.deepEqual(tree.filter(n=>n.type==='small').flatMap(n=>n.children),['Previous color','Current color']);
+  // V6 CO-06: no Previous/Current row; the two halves of one sample keep both names and values as text.
+  assert.deepEqual(tree.filter(n=>n.props.role==='img').map(n=>[n.props.id,n.props['aria-label']]),[['previousSwatch','Previous color: #224466'],['currentSwatch','Current color: #F8F8F8']]);
+  assert.ok(!tree.some(n=>n.props.className==='rt-picker-swatches'));
+  // V6 CO-05: one header row, Back (with the tab name) / role name.
+  assert.ok(tree.some(n=>n.props.id==='closePicker'&&n.props['aria-label']==='Back to colors'));assert.ok(tree.some(n=>n.props.className==='rt-crumb'));
   assert.ok(tree.some(n=>n.type==='button'&&n.children.includes('Fix')));
 });
 test('all fifteen Original inspectors are read-only except Bold',()=>{
@@ -96,14 +103,14 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await expect(field).toHaveAccessibleDescription('Enter a valid color.');await expect(p.getByText('Enter a valid color.',{exact:true})).toHaveCount(1);
   await inspector.getByRole('alert').focus();await expect(inspector.getByRole('alert')).toBeFocused();
   const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
-  assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
+  assert.ok(a&&b&&a.height===28&&a.y===b.y&&Math.abs(a.width-b.width)<1&&Math.abs(a.x+a.width-b.x)<1&&Math.abs(a.width+b.width-28)<1,JSON.stringify([a,b]));
   for(const action of ['Fix','Fix all']){
     if(action==='Fix all'){await btn('Back to colors').click();await btn('Hermes').click();await p.locator('[data-role="link"]').click();}
     await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
     await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
     if(action==='Fix all'){
-      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 Links / Background');
+      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('Links / Background 1.00:1 · Below AA');
       await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
       assert.notEqual(await inspector.locator('#ratio').innerText(),'1.00:1');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,1);await btn('Back to colors').click();
     }

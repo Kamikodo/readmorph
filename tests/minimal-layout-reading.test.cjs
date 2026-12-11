@@ -17,22 +17,25 @@ for(const lang of ['en','tr'])test('Layout: complete, unique control groups and 
   const layoutView=make(env,read('panel/views-layout')+';return layoutView');
   const nativePane=make({},read('panel/native-shell')+';return nativePane');
   const tree=walk(nativePane({layoutView,ui},'Layout'));
-  const ids=['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id);
+  const ids=['chat','code-tables','spacing','shape','scrollbar'].map(id=>'layout-'+id);
   const sections=tree.filter(n=>n.tag==='group');A.deepEqual(sections.map(n=>n.props.id),ids);A.deepEqual(sections.map(n=>n.props.open),ids.map(id=>id==='layout-chat'));
-  A.deepEqual(sections.slice(5).map(n=>n.props.label),lang==='tr'?['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']:['Corners & borders','Shadows','Scrollbar']);
+  A.deepEqual(sections.slice(3).map(n=>n.props.label),lang==='tr'?['Şekil','Kaydırma çubuğu']:['Shape','Scrollbar']);
   const switches=tree.filter(n=>n.tag==='switch'),byLabel=l=>switches.find(n=>n.props.label===l);
   const legacy=key=>({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??key,names=groups.map(g=>legacy(g.key));
-  // Chat scrollbar needs sidebar styling, which is off here: hidden, not disabled.
-  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,key==='chatScrollbar'?0:1,key);
+  // Chat scrollbar needs sidebar styling, which is off here: shown right under it, disabled, with its reason (V6 LA-05).
+  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,1,key);
+  A.equal(byLabel('Chat scrollbar').props.disabled,true);A.ok(byLabel('Chat scrollbar').props.hint);A.ok(!byLabel('Sidebar styling').props.disabled);
   A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='switch'&&names.includes(n.props.label)).map(n=>n.props.label)),
-    [['messageBubble','composer','smallImages','replyFooter'],['wrapCode'],['tableLines','stripedRows','tableCopy','wideTables'],['Sidebar styling','Menus & dialogs'],[],['roundedRoomy'],[],[]]);
-  A.ok(walk(sections[4]).some(n=>n.props.label==='Content spacing'));
+    [['messageBubble','composer','smallImages','replyFooter','Menus & dialogs'],['wrapCode','tableLines','stripedRows','tableCopy','wideTables'],[],['roundedRoomy'],['Sidebar styling','Chat scrollbar']]);
+  A.ok(walk(sections[2]).some(n=>n.props.label==='Content spacing'));
   A.equal(tree.filter(n=>n.tag===env.ShortAnswers).length,1);A.ok(!sections.some(s=>walk(s).some(n=>n.tag===env.ShortAnswers)));
-  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,0,0,2,3,3,3]);
-  A.equal(byLabel('Chat scrollbar'),undefined);A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
+  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,2,6,3]);
+  A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
   tree.find(n=>n.tag==='range'&&n.props.label===(lang==='tr'?'Köşe yarıçapı':'Corner radius')).props.onChange(17);
   A.deepEqual(draft.unified,{radius:17,sbOn:true,scrollWidth:10,trackVisible:true});
   // Reset layout lives by the category title now (layoutCategoryReset), not inside the pane.
-  A.equal(tree.filter(n=>n.props.label==='Disable Codex style').length,1);A.equal(tree.filter(n=>n.props.label==='Reset layout').length,0);
+  // V6 LA-07: Codex style is a switch (this look has it on); LA-02: no reset button inside the pane, each group carries its own reset.
+  A.equal(tree.filter(n=>n.props.label==='Disable Codex style').length,0);A.equal(byLabel(lang==='tr'?'Codex biçimi':'Codex style').props.checked,true);
+  A.equal(tree.filter(n=>n.tag==='button').length,0);A.ok(sections.every(n=>n.props.reset&&typeof n.props.reset.run==='function'));
 });
 
