@@ -105,7 +105,17 @@ const unifiedShell = (() => {
     `${ov} > .portal-overview-orb {grid-row: 1 / span 2; inline-size: 2rem; block-size: 2rem; box-shadow: none}`,
     `${ov} > .portal-overview-orb > * {inline-size: 100% !important; block-size: 100% !important}`,
     `${ov} > .portal-overview-name {font-family: var(--portal-font-body); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; letter-spacing: 0}`,
-    `${ov} > .portal-overview-status {margin: 0; justify-self: start}`
+    `${ov} > .portal-overview-status {margin: 0; justify-self: start}`,
+    // V6.1: the panel's lists on the design system's sizes, through Hermes' own Overview tokens on the pane: 28px rows (Hermes: 36px,
+    // 28px with its Compact spacing, the floor kept here), 13px text (body step 14px) and 12px section labels and status line (13px).
+    // Icons 16px: the rows' and the warning mark already are; the section's + and New routine glyphs were 14px.
+    // Decoration without meaning goes: the avatar's gloss and drop shadows, and the count's tinted pill (the number keeps its brand
+    // ink). Cards, links, status dots and words, counts, chevrons, filter chips and their pressed state stay as Hermes draws them.
+    ':root[data-shell="portal"] .portal-overview {--overview-row-height: 1.75rem; --overview-section-size: 0.75rem; --portal-type-body-size: 0.8125rem}',
+    ':root[data-shell="portal"] .portal-overview :is(.portal-overview-add, .portal-overview-new-routine) > svg {inline-size: 1rem; block-size: 1rem}',
+    ':root[data-shell="portal"] .portal-overview :is(.portal-overview-orb, .portal-overview-orb-more) {box-shadow: none}',
+    ':root[data-shell="portal"] .portal-overview .portal-overview-orb::after {content: none}',
+    ':root[data-shell="portal"] .portal-overview .portal-overview-count {padding-inline: 0; background: none}'
   ].join('\n');
   const css = raw => { const v = normalize(raw); return [v.unified ? shellCSS : '', v.overview ? overviewCSS : ''].filter(Boolean).join('\n'); };
   // Rows of Readmorph's navigation list: each runs one of Hermes' documented app actions; the last opens the drawer with the rest

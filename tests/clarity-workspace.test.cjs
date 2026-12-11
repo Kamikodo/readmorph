@@ -51,12 +51,12 @@ test('Clarity theme: chrome colors, system sans, workspace tokens only; other fa
     A.doesNotMatch(o.customCSS,/--portal-radius-frame|--portal-rail-width/,f);A.deepEqual(o.typography,{},f);}
 });
 
-test('Clarity V4 precision: unified canvas, selected fill, 44px composer through the existing composer selector, edge hidden with a focus frame',()=>{
+test('Clarity V4 precision: unified canvas, selected fill, 54px composer (V6.1: 12px padding, 28px lane) through the existing composer selector, edge hidden with a focus frame',()=>{
   const t=api.makeTheme({...api.preset('Clarity'),unified:{}},'okuma-temasi-a'),css=t.customCSS;
   A.match(css,/:not\(\.dark\) \{--portal-skin-window: #FDFDFD; --portal-nav-fill-selected: #E8E8E8;/);
   A.match(css,/\.dark \{--portal-skin-window: #181818; --portal-nav-fill-selected: #2A2A2A;/);
   // V6 CH-06/CM-01: the corner follows Rounded composer while it is on (12px), 16px as before while it is off; the pickers' tokens ride on the card.
-  A.ok(css.includes(`[data-portal-composer] [data-slot='composer-surface'][data-slot] {padding: 3px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; --portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent)}`));
+  A.ok(css.includes(`[data-portal-composer] [data-slot='composer-surface'][data-slot] {padding: 12px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; --composer-control-size: 1.75rem; --composer-input-min-height: 1.75rem; --portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent); & .portal-composer-field {min-block-size: var(--composer-control-size)} `));
   A.match(css,/\[data-slot\]:focus-within \{box-shadow: none !important; border-color: color-mix\(in srgb, var\(--theme-foreground\) 55%, transparent\) !important\}/);
   A.match(css,/\.portal-composer-edge \{display: none\}/);
   // The composer selector is written once in the source (layout.js), shared by the Rounded composer group and Clarity.
@@ -150,7 +150,7 @@ test('Kamikodo interface type and compact rules: one family and weight ladder by
   A.deepEqual(hooks.map(l=>l.slice(l.indexOf('] [')+2)),[
     '[data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}',
     '[data-slot="composer-dock"] {--portal-composer-dock-floor: 0.5rem !important}',
-    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}']);
+    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; & * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}']);
   for(const l of hooks){A.match(l,/^:scope:root\[data-shell="portal"\]|^:root\[data-shell="portal"\]|data-shell="portal"/,l);A.doesNotMatch(l,/display|visibility|content\s*:|position|order\s*:/,l);}
   for(const f of api.themeNames.filter(n=>n!=='Clarity')){const o=api.makeTheme({...api.preset(f),unified:{}},'okuma-temasi-a').customCSS;
     A.doesNotMatch(o,/data-slot="pane-tab"|data-slot="composer-dock"|portal-status-bar-chip|Readmorph Meter|--portal-font-signal|--rm-ui-font:|--portal-weight-regular/,f);}

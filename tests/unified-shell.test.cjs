@@ -60,9 +60,13 @@ test('Compact Overview CSS: 32px avatar, 15px name at 600, on its own switch; no
   A.ok(css.includes('.portal-overview-agent:has(> .portal-overview-orb) {display: grid; grid-template-columns: 2rem minmax(0, 1fr);'));
   A.ok(css.includes('> .portal-overview-orb {grid-row: 1 / span 2; inline-size: 2rem; block-size: 2rem;'));
   A.ok(css.includes('> .portal-overview-name {font-family: var(--portal-font-body); font-size: 0.9375rem; font-weight: 600;'));
-  for(const l of css.split('\n'))A.ok(l.startsWith(':root[data-shell="portal"] .portal-overview-'),l.slice(0,60));
-  // Only the single-agent header: a group chat's avatar stack keeps Hermes' header.
-  for(const l of css.split('\n'))A.match(l,/:has\(> \.portal-overview-(orb|agent > \.portal-overview-orb)\)/,l.slice(0,90));
+  for(const l of css.split('\n'))A.ok(l.startsWith(':root[data-shell="portal"] .portal-overview'),l.slice(0,60));
+  // Only the single-agent header: a group chat's avatar stack keeps Hermes' header layout. V6.1's list rules (rows, text, icons,
+  // decoration) start at the pane itself and set no layout of the header.
+  const lists=css.split('\n').filter(l=>l.startsWith(':root[data-shell="portal"] .portal-overview {')||l.startsWith(':root[data-shell="portal"] .portal-overview :')||l.startsWith(':root[data-shell="portal"] .portal-overview .'));
+  A.equal(lists.length,5);
+  for(const l of css.split('\n').filter(l=>!lists.includes(l)))A.match(l,/:has\(> \.portal-overview-(orb|agent > \.portal-overview-orb)\)/,l.slice(0,90));
+  for(const l of lists)A.doesNotMatch(l,/:has\(|grid|display|inline-size: 2rem|font-size: 0\.9375rem/,l.slice(0,90));
   const both=U.css({uiUnified:true,uiOverview:true});A.ok(both.includes('portal-overview-agent')&&both.includes('global-nav'));
 });
 
