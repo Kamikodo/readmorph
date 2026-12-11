@@ -20,7 +20,7 @@
   .rt-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
   @container rt-panel (max-width:620px){
     /* A narrow top row: the tabs close up to 12px and the switch drops its caption (its name stays), so tabs and tools fit down to about 420px. */
-    .rt-tabs{flex:1 1 0;gap:var(--rt-space-3)}.rt-enable-caption{display:none}
+    .rt-tabs{flex:1 1 0;gap:var(--rt-space-3)}.rt-enable-caption{display:none}header .spacer{display:none}
     /* Where the panel draws its own title (not in the redesigned shell), the title takes a line of its own above the row. */
     header{flex-wrap:wrap}header h1{flex-basis:100%;padding-top:var(--rt-space-2)}}
 
