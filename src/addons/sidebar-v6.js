@@ -126,7 +126,8 @@ const sidebarV6 = (() => {
         +`--portal-weight-semibold: 500; --portal-space-compact: 0.5rem}`,
       `${bar} .portal-new-session {--portal-sidebar-action: var(--rm-sb-new-chat)}`,
       // A 32px New chat for a fine pointer only: touch keeps Hermes' own touch-target height.
-      `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)}}`,
+      // V6.1: Hermes' Button draws New chat at its own 32px (h-8) inside the row, so the button itself takes the row height too.
+      `@media (hover: hover) and (pointer: fine) {${bar} .portal-new-session {--portal-row-panel: var(--rm-sb-new-chat-h)} ${bar} .portal-new-session > button {block-size: var(--rm-sb-new-chat-h)}}`,
       // V6 NAV-12: the head's icon buttons (Mark all read, Filters, Search) at 28px for a fine pointer; touch keeps Hermes' target.
       `@media (hover: hover) and (pointer: fine) {${bar} {--portal-sidebar-search-button: 1.75rem}}`,
       // V6 NAV-05: the Agents count and a running chat's status ("3 subagents", "Working") in the meta grey, like every other

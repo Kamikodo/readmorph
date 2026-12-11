@@ -59,7 +59,7 @@ test('theme CSS: Redesign-keyed light and dark blocks, minimal surfaces, no app 
   // Every rule is inside the Redesigned shell; Classic never matches.
   for(const line of css.split('\n'))A.ok(line.replace(/^@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: no-preference)\) \{/,'').startsWith(':scope:root[data-shell="portal"]'),line);
   // The shorter New chat never applies to touch: Hermes' touch-target height stays.
-  A.match(css,/@media \(hover: hover\) and \(pointer: fine\) \{[^\n]*\.portal-new-session \{--portal-row-panel: var\(--rm-sb-new-chat-h\)\}\}/);
+  A.match(css,/@media \(hover: hover\) and \(pointer: fine\) \{[^\n]*\.portal-new-session \{--portal-row-panel: var\(--rm-sb-new-chat-h\)\} [^\n]*\.portal-new-session > button \{block-size: var\(--rm-sb-new-chat-h\)\}\}/);
   for(const k of ['--portal-sidebar-agent-fill-open: transparent','--portal-sidebar-agent-avatar: 1.75rem','--portal-sidebar-inset: 1.5rem','--portal-sidebar-bleed: 0.5rem'])A.ok(css.includes(k),k);
 });
 
