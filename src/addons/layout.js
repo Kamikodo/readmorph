@@ -141,6 +141,8 @@ const rules = {
     // The send arrow sits on the right of the last line again (Hermes' own pr-7 column), so a short message's box is only as tall as its text.
     // Hermes drops the time row while editing: its room (0.5625rem gap + 1.25rem row) stays under the box, outside it, so the chat below does not jump up.
     rule(["[data-slot='aui_edit-composer-root'] > [data-slot='aui_user-message-root']"], 'padding-bottom: calc(0.5625rem + 1.25rem) !important;'),
+    // Forced colors drop the bubble's fill, and its frame is off above: a 1px system-colored frame keeps the prompt apart from the reply.
+    `@media (forced-colors: active) {\n${rule(['.composer-human-message'], 'border: 1px solid CanvasText !important;')}\n}`,
   ],
   composer: ({ rule, dark, fg }) => [
     rule([''], `--composer-surface-pad-x: 0.75rem;
@@ -163,19 +165,21 @@ const rules = {
     // Redesigned shell: Hermes' composer is already one rounded card (--portal-radius-composer) that squares the corner it shares with the
     // status stack. Take the larger corner through that token and add the shadow; its fill, frame, edge and docking stay Hermes' own.
     // The repeated [data-slot] matches Hermes' dark-mode shadow rule (0,5,0 !important) so the scoped rule wins the tie.
-    rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: 1.25rem;'),
+    // A family may give its own corner (--rt-composer-radius, theme-css.js clarity): the card, Hermes' token and the completion list share it.
+    // --rt-composer-card-radius exists only while this group is on, so a family's own card rule can follow it then and keep its own value otherwise.
+    rule(["[data-redesigned-composer] [data-slot='composer-surface']"], '--portal-radius-composer: var(--rt-composer-radius, 1.25rem); --rt-composer-card-radius: var(--rt-composer-radius, 1.25rem);'),
     rule([PORTAL_SURFACE], 'box-shadow: var(--cs-shadow-composer) !important;'),
     rule([PORTAL_SURFACE + ':focus-within'], 'box-shadow: var(--cs-shadow-composer-focus) !important;'),
     rule(["[data-slot='composer-rich-input']:is(:empty, [data-empty])::before"], `color: color-mix(in srgb, ${fg} 80%, transparent) !important;`),
     // The completion list over the composer ("/", "@", ":" and the "?" hint; Hermes: app/chat/composer/completion-drawer.tsx) wears the composer's
     // corner, fill, frame and shadow, instead of Hermes' small corner, bright border and faint shadow. The 6px padding keeps the first row clear of the 20px corner.
-    rule(["[data-slot='composer-completion-drawer']"], `border-radius: 1.25rem;
+    rule(["[data-slot='composer-completion-drawer']"], `border-radius: var(--rt-composer-radius, 1.25rem);
   padding: 0.375rem;
   border-color: var(--cs-composer-border, var(--ui-stroke-secondary));
   background-color: var(--composer-fill, color-mix(in srgb, var(--dt-card) 72%, transparent));
   box-shadow: var(--cs-shadow-composer);`),
     // Row corner: concentric with the list's would be 13px (20 - 1 border - 6 padding); one less, as in the menus.
-    rule(["[data-slot='composer-completion-drawer'] button"], 'border-radius: 0.75rem;'),
+    rule(["[data-slot='composer-completion-drawer'] button"], 'border-radius: var(--rt-composer-row-radius, 0.75rem);'),
     // The status card above the composer (Hermes: app/chat/composer/status-stack/index.tsx): no card, whatever rows it holds (queue, subagents,
     // goal, the usage-stats question), so they stay plain rows on the chat's own ground and the composer keeps its four round corners.
     // The ground is opaque and square so chat text scrolling behind the row ends at a straight line instead of showing through the label.
@@ -184,6 +188,7 @@ const rules = {
     rule(["[data-slot='composer-status-stack'] > div"], `background: var(--dt-background) !important;
   border-color: transparent !important;
   border-radius: 0 !important;
+  margin-block-end: var(--rt-status-gap, 0px);
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;`),
     rule(["[data-slot='composer-status-stack'] [data-slot='composer-subagents'] .status-section-icon"], 'display: none !important;'),
@@ -201,7 +206,7 @@ const rules = {
   max-width: none !important;
   max-height: none !important;
   object-fit: cover !important;
-  border-radius: 12px !important;`),
+  border-radius: var(--rt-card-radius, 12px) !important;`),
     // Attach marks the holder of an image that failed to load
     rule(['[data-cs-broken-image]'], 'display: none !important;'),
     rule(["span[class~='group/image'] > button.absolute", "[data-slot='dialog-content'][data-variant='media-lightbox'] .fixed.bottom-4"], 'display: none !important;'),
@@ -217,7 +222,7 @@ const rules = {
   ],
   replyFooter: ({ rule, fg, muted }) => [
     rule([''], `--conversation-scaffold-text: color-mix(in srgb, ${fg} 74%, transparent);
-  --conversation-scaffold-meta: color-mix(in srgb, ${fg} 52%, transparent);`),
+  --conversation-scaffold-meta: color-mix(in srgb, ${fg} var(--rt-meta-mix, 52%), transparent);`),
     rule(['[data-conversation-scaffold]'], `font-family: var(--dt-font-sans);
   color: color-mix(in srgb, ${fg} 78%, transparent);`),
     rule(['[data-conversation-scaffold] code', "[data-conversation-scaffold] [data-slot='aui_turn-duration']"], 'font-family: var(--dt-font-mono);'),
@@ -236,7 +241,10 @@ const rules = {
     rule(["[data-slot='aui_assistant-message-content'] > .aui-md:last-child > div > :last-child"], 'margin-bottom: 0 !important;'),
   ],
   roundedRoomy: ({ rule, fg, dark }) => [
-    rule([CARD, "[data-slot='aui_user-fence']", "[data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block']"], 'border-radius: 0.75rem;'),
+    // A family may round its cards its own way (--rt-card-radius, theme-css.js clarity); the table keeps its 8px.
+    rule([CARD, "[data-slot='aui_user-fence']", "[data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block']"], 'border-radius: var(--rt-card-radius, 0.75rem);'),
+    // Forced colors: the hairline above becomes a system color; a real 1px frame makes the card's edge explicit there too.
+    `@media (forced-colors: active) {\n${rule([CARD], 'border: 1px solid CanvasText;')}\n}`,
     // A hairline frame, as Graphite has, so a card whose fill sits near the page still reads as a box (Graphite keeps its own !important frame).
     // Drawn inside the box: Hermes' reply container cuts what lies outside it, which took the left line and the bottom line of a reply's last card.
     rule(["[data-chat-surface] [data-slot='code-card']"], `outline: 1px solid color-mix(in srgb, ${fg} 12%, transparent); outline-offset: -1px;`),
@@ -298,13 +306,15 @@ const rules = {
     rule(['.size-1\\.5.rounded-full.bg-\\(--ui-success\\)'], 'background-color: color-mix(in oklab, var(--ui-success) 50%, var(--ui-base, currentColor)) !important;'),
     rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-tertiary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 85%, transparent) !important;'),
     rule(['.size-1\\.5.rounded-full.border-\\(--ui-text-quaternary\\)'], 'border-color: color-mix(in srgb, var(--ui-base, currentColor) 62%, transparent) !important;')]),
-    rule(['.thread-timeline-ticks'], 'width: 1.25rem !important;'),
+    // A family may widen the rail so each mark is a wider target (--rt-timeline-width; the mark itself: theme-css.js appLayoutCSS).
+    rule(['.thread-timeline-ticks'], 'width: var(--rt-timeline-width, 1.25rem) !important;'),
     // With Chat scrollbar on these two are left out, so Hermes' own thin scrollbar shows again under the pointer.
     ...(v.chatScrollbar ? [] : [rule(["[data-slot='aui_thread-viewport']"], 'scrollbar-width: none;'),
       rule(["[data-slot='aui_thread-viewport']::-webkit-scrollbar"], 'display: none;')]),
     rule(['[data-chat-surface]'], `border-inline-start: 1px solid color-mix(in srgb, ${fg} 12%, transparent) !important;`),
     rule(["[data-slot='tooltip-content'][style*='text-align: right']"], 'text-align: left !important;'),
   ],
+  // A family may hand the corners back to Hermes' tokens (--rt-menu-radius / --rt-menu-row-radius, theme-css.js clarity).
   // Menus follow the Mac's own: a 1rem corner and one faint hairline (a second 1px ring in the shadow, both in the full border color, read as a thick bright frame).
   menusDialogs: ({ rule, dark, fg }) => [
     rule([''], `--cs-shadow-menu: 0 2px 4px -1px rgb(0 0 0 / 0.08);
@@ -321,16 +331,16 @@ const rules = {
   border: 1px solid var(--dt-border);
   box-shadow: var(--cs-shadow-dialog);`),
     rule(["[data-slot='dropdown-menu-content']", "[data-slot='dropdown-menu-sub-content']", "[data-slot='context-menu-content']",
-      "[data-slot='context-menu-sub-content']", "[data-slot='select-content']", "[data-slot='popover-content']", "[data-slot='command']"], `border-radius: 1rem;
+      "[data-slot='context-menu-sub-content']", "[data-slot='select-content']", "[data-slot='popover-content']", "[data-slot='command']"], `border-radius: var(--rt-menu-radius, 1rem);
   border: 1px solid color-mix(in srgb, ${fg} 14%, transparent);
   box-shadow: var(--cs-shadow-menu);`),
     // The ⌘K window and the session picker draw their own box around the list: that box takes the corner and hairline, the list inside has none (two frames, the square one showing past the round one).
-    rule(["[role='dialog']:not([data-slot]):has(> [data-slot='command'])"], `border-radius: 1rem;
+    rule(["[role='dialog']:not([data-slot]):has(> [data-slot='command'])"], `border-radius: var(--rt-menu-radius, 1rem);
   border: 1px solid color-mix(in srgb, ${fg} 14%, transparent);`),
     rule(["[role='dialog']:not([data-slot]) > [data-slot='command']"], 'border-radius: 0; border: 0; box-shadow: none;'),
     // Row corner: concentric with the menu's would be 11px (16 - 1 border - 4 padding); one less, so a 24px row is not a pill.
     rule(["[data-slot='dropdown-menu-item']", "[data-slot='dropdown-menu-checkbox-item']", "[data-slot='dropdown-menu-radio-item']", "[data-slot='dropdown-menu-sub-trigger']",
-      "[data-slot='context-menu-item']", "[data-slot='context-menu-checkbox-item']", "[data-slot='context-menu-sub-trigger']", "[data-slot='select-item']", "[data-slot='command-item']"], 'border-radius: 0.625rem;'),
+      "[data-slot='context-menu-item']", "[data-slot='context-menu-checkbox-item']", "[data-slot='context-menu-sub-trigger']", "[data-slot='select-item']", "[data-slot='command-item']"], 'border-radius: var(--rt-menu-row-radius, 0.625rem);'),
     // The row under the pointer or keys: Hermes' fill (a faint step, ~1.02-1.3:1 from its neighbour) is lifted to the match color (--ui-accent) at 23.5% dark / 30% light over the list,
     // ≥1.4:1 from the neighbour row with the text still ≥4.5:1 (Slate dark caps the dark step); the match letters on that row move 75% to the text color so they still read on their own tint
     // (Slate dark: 30% gave 4.48:1, 25% gives 4.50:1; Hermes' medium weight still sets them apart).

@@ -34,8 +34,9 @@ const themes = {
 };
 // Optional roles a built-in theme sets beyond its ten colors.
 // Kamikodo's (family key Clarity) reading values, applied when its card is picked (Discard undoes it): system sans at Hermes' size, 1.65 lines,
-// 1.15em paragraphs (17.7px at the default size), the column's 770px.
-const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 'max' };
+// 1.15em paragraphs (17.7px at the default size), prose lines at Readmorph's 75 characters (Wide). Only a fresh pick of the card
+// takes these: a stored look keeps the width it stored ('max' included), and a stored look without one never falls back to this.
+const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 75 };
 // Kamikodo's conversation type, beyond the Typography tab's own fields. The body stays Hermes' own conversation size (15.4px at
 // Hermes' default Text size: 14px x 1.1), so no size is stored in a look and none can follow the user into another theme. Headings
 // are shares of that size: 26 / 24 / 20px at the default (h4 at the body size), and Text size moves them with the body. Regular

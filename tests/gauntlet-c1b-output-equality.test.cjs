@@ -44,7 +44,7 @@ function withoutRedesignRules(html){
   const copies=html.match(PORTAL_COPY)||[];
   let selectors=0;
   for(const c of copies)for(const [,prelude] of c.replace(/^\/\*[^\n]*\*\/\n/,'').matchAll(/(?:^|\})\s*([^{}]+)\{/g))
-    for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
+    if(!prelude.trim().startsWith('@'))for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
   const out=html.replace(PORTAL_COPY,'');
   return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length,actions:actions.length};
 }
@@ -57,6 +57,21 @@ function withoutBubbleGap(html,k){
   const bubble=/(> \.composer-human-message\s*\{\s*padding-right: 0\.875rem !important;) margin-block-end: 0 !important;/g;
   A.ok((html.match(row)||[]).length>=1,`${k}: the row margin is 1px`);A.ok((html.match(bubble)||[]).length>=1,`${k}: the bubble has no bottom margin`);
   return html.replace(row,'$10.5625rem$2').replace(bubble,'$1');
+}
+
+// V6 chat tokens: the shared Layout sheet reads a family's corners, gaps and widths through var(--rt-…, value) hooks whose fallback is the
+// value the base wrote, adds a forced-colors frame to the bubble and the code card, and an always-on timeline mark hook (fallback auto).
+// Only Kamikodo sets the hooks; the fixture never shows it. Each hook is proved present, then put back to the base's text.
+const V6_HOOKS=['--rt-card-radius','--rt-composer-radius','--rt-composer-row-radius','--rt-menu-radius','--rt-menu-row-radius','--rt-meta-mix','--rt-timeline-width'];
+function withoutV6Chat(html,k){
+  let s=html;
+  const forced=/\n@media \(forced-colors: active\) \{\n[^{}\n]*\{\n  border: 1px solid CanvasText(?: !important)?;\n\}\n\}/g;
+  A.equal((s.match(forced)||[]).length,2,`${k}: forced-colors frames for the bubble and the code card (the Redesign copy is already taken out)`);s=s.replace(forced,'');
+  const gap=/\n  margin-block-end: var\(--rt-status-gap, 0px\);/g;A.ok((s.match(gap)||[]).length>=1,`${k}: status gap hook`);s=s.replace(gap,'');
+  const tick='min-inline-size:var(--rt-timeline-target, auto);';A.ok(s.includes(tick),`${k}: timeline mark hook`);s=s.split(tick).join('');
+  for(const v of V6_HOOKS){const parts=s.split(`var(${v}, `);A.ok(parts.length>1,`${k}: ${v}`);
+    s=parts.map((x,i)=>{if(!i)return x;const j=x.indexOf(')');return x.slice(0,j)+x.slice(j+1);}).join('');}
+  return s;
 }
 
 async function snapshots(browser,A0,bundle,chat){
@@ -88,7 +103,7 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(after[k]);
       A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
       A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
-      const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(rn.html,k));
+      const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(withoutV6Chat(rn.html,k),k));
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
       if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
     }

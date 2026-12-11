@@ -64,7 +64,8 @@ const proseText = `${prose} :is(p, li)${outsideOf(structures)}`;
 const proseHeadings = `${prose} :is(h1, h2, h3, h4, h5, h6)${outsideOf(structures)}`;
 const headingScale = [1.5, 1.3, 1.15, 1], h1to4 = ':is(h1, h2, h3, h4)';
 
-/** The caller supplies the scope surrounding the chat surface. typeOnly may be {lineWidth,paragraph} to opt those rules in. */
+/** The caller supplies the scope surrounding the chat surface. typeOnly may be {lineWidth,paragraph} to opt those rules in.
+ *  type: a family's own {headingScale, weight, strong, listGapEm}; without one the shared values apply. */
 function css(scope, value, typeOnly=false, type={}) {
   if (typeof scope !== 'string' || !scope.trim()) throw new TypeError('A theme or preview scope is required.');
   const { bodyPx, lineHeight, lineWidthCh, paragraphEm, textAlign, bodyFont, codeFont, spacing, codeSize, ligatures } = normalize(value);
@@ -122,7 +123,8 @@ ${chat} ${prose} [data-slot="code-card"] { max-width: min(100%, var(--rt-prose-w
 ${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
     (!typeOnly || typeOnly.paragraph) && `${chat} ${prose} p${outsideOf(structures)} { margin-block: 0 ${paragraphEm}em; }`,
     // Only the space between list items (Hermes' prose gives 0.5em); a list's top and bottom and the paragraph gap stay.
-    !typeOnly && `${chat} ${prose} li + li${outsideOf(structures)} { margin-top: 0.75em; }`,
+    // A family may set its own (type.listGapEm): Kamikodo keeps a list's items together at 0.25em, as Calm does.
+    !typeOnly && `${chat} ${prose} li + li${outsideOf(structures)} { margin-top: ${type.listGapEm ?? 0.75}em; }`,
     headings].filter(Boolean).join('\n');
 }
 
