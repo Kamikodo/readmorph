@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 26736dd8e270
+// Build: 0bebd440a520
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2037,6 +2037,11 @@ const unifiedShell = (() => {
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="layout-cover"] {margin-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem))}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="layout-tree"] > [data-tree-split] > :not(:first-child) {padding-block-end: calc(var(--portal-workspace-inset-bottom) - var(--portal-status-bar-floor, 0.25rem))}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="portal-status-bar"] {max-inline-size: calc(100vw - clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - var(--portal-workspace-inset-end, 0.375rem) - 0.75rem)}`,
+    // V6.6.1: the two seams of the frame's top row (list | chat, chat | right panel) show no line at rest. Hermes draws each as
+    // the 1px first span of its resize sash (portal-shell.css sets it to the divider ink at full opacity; nothing else strokes the
+    // seam). The sash, its 8px grab area, cursor, keyboard focus and the hover band are untouched; the line comes back on hover,
+    // on keyboard focus and while it is pressed. Nested splits (inside a column) keep theirs. Not with more contrast or forced colors.
+    `@media not ((prefers-contrast: more) or (forced-colors: active)) {${gate} [data-slot="layout-tree"] > [data-tree-split] > * > [data-sash-overlap="trailing"]:not(:hover, :focus-visible, :active) > span:first-child {opacity: 0}}`,
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,

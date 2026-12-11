@@ -80,6 +80,7 @@ test('other families byte-identical to the installed V6 build; bundle adds only 
   // V6.5 (user-approved): the navigation list is placed after Hermes' New chat block, found by its one data-slot (unified-shell.js Nav).
   const placed0=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed0,1);
   // V6.6 (user-approved chrome): layout-cover x2, layout-tree, portal-status-bar, global-nav x2 and data-tree-split hooks in unified-shell.js.
+  // V6.6.1: one more layout-tree hook (the top row's seams).
   const v66=(bundle.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length-(old.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length;
   const placed=placed0+v66;
   A.ok(hooks(bundle)-lead-placed<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1+placed,'lines');A.ok(hookLines(bundle)<=145);

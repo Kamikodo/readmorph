@@ -24,9 +24,12 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(lines[0]==='@media (min-width: 64rem) {');
   const host=lines.filter(l=>markup.test(l));
   // V6.6 (user-approved chrome): seven more, each a documented data-slot or Hermes' sidebar classes: the frame's floor (2, notice strip),
-  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2). (The 14px icons rule names Hermes' sidebar classes only.)
-  const v66=host.filter(l=>/layout-cover|layout-tree|data-slot=\"portal-status-bar\"|portal-sidebar-head|portal-new-session-icon|rail-foot \{inset-block-end: calc\(var\(--portal-(?:status-bar-floor|notice-strip-height, 1\.5rem\) \+ var\(--portal-status-bar-floor)/.test(l));A.equal(v66.length,6,v66.join('\n').slice(0,400));
+  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1). (The 14px icons rule names Hermes' sidebar classes only.)
+  const v66=host.filter(l=>/layout-cover|layout-tree|data-slot=\"portal-status-bar\"|portal-sidebar-head|portal-new-session-icon|rail-foot \{inset-block-end: calc\(var\(--portal-(?:status-bar-floor|notice-strip-height, 1\.5rem\) \+ var\(--portal-status-bar-floor)/.test(l));A.equal(v66.length,7,v66.join('\n').slice(0,400));
   A.equal(host.length-v66.length,3,'rail drawer, alert mark, reduced motion');
+  // V6.6.1: only the top row's sash hairline, only at rest, never with more contrast or forced colors; the sash itself is not styled.
+  const seam=lines.filter(l=>l.includes('data-sash-overlap'));A.equal(seam.length,1);
+  A.ok(seam[0].startsWith('@media not ((prefers-contrast: more) or (forced-colors: active)) {'+U.gate+' [data-slot="layout-tree"] > [data-tree-split] > * > [data-sash-overlap="trailing"]:not(:hover, :focus-visible, :active) > span:first-child {opacity: 0}}'),seam[0]);
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
   for(const l of lines)for(const m of l.matchAll(/([^\s{}]*):has\(/g))A.doesNotMatch(m[1],/^(?::root|html|body)?(?:\[[^\]]*\]|:not\([^)]*\))*$/,l.slice(0,90));
   // Five for the drawer (open on keyboard focus: :has(:focus-visible) and the foot's exception; the 6px edge's focus exception; hover
