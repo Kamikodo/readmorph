@@ -137,7 +137,7 @@
   .preview .chat{scrollbar-gutter:stable}
   /* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade
      at the bottom, so no line is cut flat against the composer. */
-  .preview .chat{padding-bottom:16px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent)}
+  .preview .chat{padding-bottom:12px}
   /* A long code line scrolls sideways, as in Hermes. macOS overlay scrollbars hid that it continues, so it read as cut off: a styled 6px bar
      (the ::-webkit-scrollbar form, which Chromium draws even with overlay scrollbars) shows it. Chromium ignores that form while
      scrollbar-color is set, and the chat's scrollbar-color is inherited, so the code block resets it to auto. */

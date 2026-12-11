@@ -79,7 +79,7 @@ const sidebarV6 = (() => {
       '--portal-sidebar-action-gap':'0.375rem', '--portal-sidebar-agent-pad-end':'0.6875rem',
       // Tighter sections, a shorter device status slot.
       '--portal-sidebar-section-gap':'0.25rem', '--portal-sidebar-label-top':'0.375rem', '--portal-sidebar-label-bottom':'0.25rem',
-      '--portal-device-status-slot':'5rem', '--rm-sb-new-chat-h':'2rem',
+      '--portal-device-status-slot':'5rem', '--rm-sb-new-chat-h':'1.75rem',
       // Transparent tools and ordering bar; New chat keeps one neutral fill (set again on its own box below). V6 NAV-13: the shortcut
       // keycaps lose their fill and read as plain quiet text; the rim (the picker's divider, the search field's outline) stays.
       '--portal-sidebar-action':'transparent', '--rm-sb-new-chat':mix(6), '--portal-sidebar-action-key':'transparent', '--portal-sidebar-action-rim':mix(10),

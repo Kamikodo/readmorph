@@ -8,15 +8,15 @@
         store.snapshot&&hasDamaged(store.snapshot.raw)&&withTip(removeLabel,h('button',{type:'button',className:'rt-removebad','data-armed':removeArmed,'aria-label':removeLabel,...tipProps(removeLabel),onClick:pressRemoveDamaged,onPointerLeave:disarm,onBlur:disarm},uiText('Remove'))));
       const conflictRows=store.conflicts.map(c=>h('div',{key:c.at,className:'rt-damaged'},h('span',{},t('conflict')+': '+c.name),naming?.conflict===c?nameForm:button(t('rename'),()=>{say('');setNaming({conflict:c});setTitle(c.name);})));
       // One preview for every card; p null draws the live Hermes colors (Hermes original, Current-family drafts).
-      const swatch=(p,on)=>h('span',{key:'swatch',className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},'Aa'),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),h('span',{key:'dots',className:'rt-dots'},['heading','label','link','inlineCode'].map(k=>h('b',{key:k,style:{background:p?.textRoles[k]??roleColor(k)}}))));
-      const tile=(id,name,d,click)=>{const on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},swatch(d.family==='Current'?null:d[side],on),h('span',{className:'personal-name'},name));};
+      const swatch=(p,on,name)=>h('span',{key:'swatch',className:'swatch','aria-hidden':true,style:{background:p?.bg??roleColor('bg'),color:p?.textRoles.heading??roleColor('heading')}},h('strong',{},name),h('i',{style:{background:p?.accent??roleColor('accent')}}),h('i',{style:{background:p?.muted??roleColor('muted')}}),h('span',{key:'dots',className:'rt-dots'},['heading','label','link','inlineCode'].map(k=>h('b',{key:k,style:{background:p?.textRoles[k]??roleColor(k)}}))));
+      const tile=(id,name,d,click)=>{const on=selected===id;return h('button',{key:id,type:'button',className:'theme rt-tile'+(on?' active':''),'aria-pressed':on,'aria-label':name,onClick:click},swatch(d.family==='Current'?null:d[side],on,name));};
       const native=()=>{rememberPalette();rememberLook();const base=baseDraft(target.theme,target.mode);set({...base,readingLayout:draft.readingLayout,...(draft.unified?{unified:draft.unified}:{})});setActiveLook(null);setPinCustom(false);setHermesBase(null);setEditedType(stableJSON(base.readingLayout)!==stableJSON(draft.readingLayout));say('');};
       // Monitor/Sun/Moon sit at the right of the Themes title row (the shell draws it); the lock reason shares that row, so neither state adds or removes a line.
       // Locked segments stay focusable (aria-disabled) so keyboard and tooltip users still meet the reason.
       const modeIcons={system:'monitor',light:'sun',dark:'moon'};
       // One short visible line; the full reason is the tooltip and, via the hidden span, the group's description.
       const themeMode=()=>{const tr=panelLocale()==='tr',originalNote=current?(tr?'Özgün temanın görünüm modunu Hermes belirler.':'Hermes controls the mode for its original theme.'):'';
-        return [h('p',{key:'note',id:'rt-original-mode',className:'hint rt-mode-hint',title:originalNote||undefined},current?[h('span',{key:'short','aria-hidden':true},tr?'Modu Hermes belirler':'Mode set by Hermes'),h('span',{key:'full',className:'rt-sr'},originalNote)]:''),
+        return [h('span',{key:'label',className:'rt-mode-label','aria-hidden':true},uiText('Appearance')),h('p',{key:'note',id:'rt-original-mode',className:'hint rt-mode-hint',title:originalNote||undefined},current?[h('span',{key:'short','aria-hidden':true},tr?'Modu Hermes belirler':'Mode set by Hermes'),h('span',{key:'full',className:'rt-sr'},originalNote)]:''),
           h('div',{key:'mode',role:'group',className:'rt-mode-seg','aria-label':uiText('Appearance mode'),'aria-describedby':current?'rt-original-mode':undefined},
             Object.keys(modePaths).map(v=>iconButton({key:v,icon:modeIcons[v],label:v[0].toUpperCase()+v.slice(1),size:'xs',pressed:mode===v,'aria-disabled':current||undefined,onClick:current?undefined:()=>{setEditedMode(true);change('mode',v);}})))];};
       // files: the shell passes a maker for the theme-file actions (Import, Export and the import review), which join the My themes heading row.
@@ -27,7 +27,7 @@
         const main=themeTiles,more=[...seenRetired].map(v=>tile(v,v,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);}));
         return h('div',{className:'rt-view'},
         h('div',{className:'themes rt-tiles'},
-          sdkButton({key:'native',className:'native-theme','aria-pressed':current&&selected===null,onClick:native,children:[swatch(null,current&&selected===null),uiText('Hermes original')]}),
+          sdkButton({key:'native',className:'native-theme','aria-pressed':current&&selected===null,'aria-label':uiText('Hermes original'),onClick:native,children:[swatch(null,current&&selected===null,uiText('Hermes original'))]}),
           main.map(([v,n])=>tile(v,n,{...preset(v),...bank[v]},()=>{rememberLook();resetPalette(v);}))),
         more.length>0&&h('div',{className:'themes rt-tiles rt-tiles-more'},more),damagedRow,conflictRows,
         // My themes: one heading row. Delete (only while a personal theme is open; first in the group, so nothing after it moves), then Import and

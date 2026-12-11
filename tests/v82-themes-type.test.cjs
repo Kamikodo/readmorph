@@ -24,7 +24,8 @@ for(const lang of ['en','tr']){
   test(lang+': Original exposes the host mode and reason; palette modes still edit the draft',()=>{
     const native=mount(lang).themes(),group=native.find(n=>n.props.role==='group');
     const visible=native.flatMap(n=>n.children.filter(c=>typeof c==='string'));
-    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[]);
+    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[lang==='tr'?'Görünüm':'Appearance']);
+    A.equal(native.find(n=>n.props.className==='rt-mode-label').props['aria-hidden'],true);
     A.equal(group.props['aria-label'],lang==='tr'?'Görünüm modu':'Appearance mode');
     // Icon segments: the name and tooltip carry the mode; locked ones stay focusable so the reason can be reached.
     A.deepEqual(group.children.map(n=>n.props['aria-label']),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);

@@ -7,7 +7,7 @@ const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
 for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected state and native action',()=>{
   const Button=Symbol('Button'),name='Dark',draft={family:'Current'},row={id:'fixture-1',name,draft},calls=[];
   const tree=nodes(panel(lang,{sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
-  const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
+  const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.equal(original.props['aria-label'],lang==='tr'?'Özgün Hermes':'Hermes original');
   const tile=tree.find(n=>n.props['aria-label']===name);assert.equal(tile.props['aria-pressed'],true);assert.ok(!nodes(tile).some(n=>n.props.className==='check'),'no check glyph: the ring marks the selection');
   tile.props.onClick();assert.deepEqual(calls,[row.id]);assert.ok(tree.some(n=>n.props.id==='saveLook'));assert.ok(tree.some(n=>n.props.id==='savedList'));
 });
