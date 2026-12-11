@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: f896926863ff
+// Build: d64704340eca
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1971,7 +1971,8 @@ const unifiedShell = (() => {
       // window edge and it opens on hover there, as before V6, so a pointer can still reach it. A margin, not a transform: a transform would
       // make the rail the containing block of its fixed-position foot and alert mark and move them off screen.
       + ' :root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover):not(:has(:focus-visible)) {margin-inline-start: 6px}'
-      + ' &:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0; background: var(--portal-surface-canvas, Canvas); box-shadow: 0.5rem 0 1.75rem rgb(0 0 0 / 0.28);'
+      // :active:focus-within keeps a drawer opened by Tab in place while a pointer press moves focus to another of its rows.
+      + ' &:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), &:active:focus-within:not(:has(.portal-rail-foot :focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0; background: var(--portal-surface-canvas, Canvas); box-shadow: 0.5rem 0 1.75rem rgb(0 0 0 / 0.28);'
       + ' & > :not(.portal-rail-foot) {opacity: 1} & > .portal-nav-resize-handle {pointer-events: auto}}'
       // A destination Readmorph's rows already show (data-rm-nav lists the ones drawn) is left out of the drawer, unless it carries
       // Hermes' alert dot. Matched by Hermes' data-nav-spot (Market has none: by its glyph); if those names go, nothing is left out.
@@ -2015,14 +2016,15 @@ const unifiedShell = (() => {
     ':is(.rm-nav-b, [data-rm-nav-row]) {display: flex; align-items: center; gap: 0.375rem; inline-size: 100%; min-block-size: max(2rem, var(--portal-sidebar-chat-row, 2rem)); padding: 0 0.5rem; border: 0; border-radius: 6px; background: none; color: inherit; font: 400 0.8125rem/1.2 var(--portal-font-body, system-ui, sans-serif); letter-spacing: 0; text-align: start; cursor: pointer}',
     // Another plugin's row (see rule 5): hidden outside the unified layout; inside it, it continues Readmorph's list (same column
     // and width, directly under its last row).
-    '.portal-agent-header-slot > [data-rm-nav-row] {display: none; order: 1; inline-size: auto; margin-inline: calc(-1 * var(--portal-sidebar-chat-title, 0px)) calc(-1 * var(--portal-sidebar-chat-end, 0px)); margin-block: calc(-0.375rem - var(--portal-sidebar-row-gap, 0px)) 0.375rem}',
+    '[data-rm-nav-row] {display: none}',
+    '.portal-agent-header-slot > [data-rm-nav-row] {order: 1; inline-size: auto; margin-inline: calc(-1 * var(--portal-sidebar-chat-title, 0px)) calc(-1 * var(--portal-sidebar-chat-end, 0px)); margin-block: calc(-0.375rem - var(--portal-sidebar-row-gap, 0px)) 0.375rem}',
     '.portal-agent-header-slot > [data-rm-nav-row][aria-current="page"] {background: var(--portal-sidebar-row-selected, color-mix(in srgb, currentColor 10%, transparent))}',
     '@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} :is(.rm-nav-b, [data-rm-nav-row]) {min-block-size: 1.75rem}}',
     ':is(.rm-nav-b, [data-rm-nav-row]):hover {background: var(--portal-sidebar-hover, color-mix(in srgb, currentColor 8%, transparent))}',
     ':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid var(--portal-focus-ring-color, Highlight); outline-offset: -2px}',
     ':is(.rm-nav-b, [data-rm-nav-row]) svg {inline-size: 1rem; block-size: 1rem; flex: none}',
     ':is(.rm-nav-b, [data-rm-nav-row]) span {min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}',
-    '@media (forced-colors: active) {.rm-nav-b {color: ButtonText} .rm-nav-b:hover {outline: 1px solid Highlight; outline-offset: -1px} .rm-nav-b:focus-visible {outline-color: Highlight}}'
+    '@media (forced-colors: active) {:is(.rm-nav-b, [data-rm-nav-row]) {color: ButtonText} :is(.rm-nav-b, [data-rm-nav-row]):hover {outline: 1px solid Highlight; outline-offset: -1px} :is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline-color: Highlight}}'
   ].join('\n');
   // Compact Overview: the right panel's agent header as one row (32px avatar, 15px name, status under the name), top aligned.
   const ov = ':root[data-shell="portal"] .portal-overview-agent:has(> .portal-overview-orb)';

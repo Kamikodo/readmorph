@@ -15,7 +15,7 @@ test('NAV-01 / V6.2: six labelled rows on a 28px pitch for a fine pointer; touch
 });
 
 test('V6.2: another plugin\'s row ([data-rm-nav-row], its own page) shows only in the unified layout, after Readmorph\'s rows, with their look',()=>{
-  A.match(outside,/\n\.portal-agent-header-slot > \[data-rm-nav-row\] \{display: none; order: 1;/);
+  A.match(outside,/\n\[data-rm-nav-row\] \{display: none\}\n\.portal-agent-header-slot > \[data-rm-nav-row\] \{order: 1;/);
   A.ok(media.includes('\n'+U.gate+' .portal-agent-header-slot > [data-rm-nav-row] {display: flex}'));
   A.ok(css.includes(':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid'));
   A.doesNotMatch(css+src('addons/unified-shell'),/kullanim-takvimi/,'no other plugin\'s route or id');
@@ -30,7 +30,7 @@ test('RSP-01: the rows show only where the drawer replaces the rail (docked list
 test('CHR-05 / V6.2: no pointer opening while the rows are drawn; keyboard focus (:focus-visible) only, not any focus; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
   A.match(css,/\.portal-rail \{position: fixed; inset-block: 0; inset-inline-start: -5rem; [^{}]*inline-size: 5rem !important;/);
   A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.5rem;'));
-  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
+  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), &:active:focus-within:not(:has(.portal-rail-foot :focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
   A.doesNotMatch(media,/&:focus-within/,'a click or a programmatic focus inside the rail does not open it');
   // Hover opens it only while no row is drawn (no More row to click): every hover selector starts at :root:not([data-rm-nav]).
   for(const m of css.matchAll(/[^,{}']*&:hover[^,{]*/g))A.match(m[0].trim(),/^:root:not\(\[data-rm-nav\]\)/,m[0]);

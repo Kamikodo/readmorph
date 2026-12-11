@@ -29,7 +29,8 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // Five for the drawer (open on keyboard focus: :has(:focus-visible) and the foot's exception; the 6px edge's focus exception; hover
   // while no row is drawn; the alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (CHR-04 + Connections),
   // and one finds Market by its glyph.
-  A.equal((css.match(/:has\(/g)||[]).length,11);
+  // V6.2 acceptance D1: one more keeps a Tab-opened drawer in place during a pointer press inside it.
+  A.equal((css.match(/:has\(/g)||[]).length,12);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
   A.equal(U.gate,':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])');
@@ -42,9 +43,9 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list, another plugin's row outside the layout (V6.2), and on a rail
   // destination the visible rows already show (V6 CHR-04), so its tray, update row and status source stay mounted.
   A.doesNotMatch(css,/visibility:\s*hidden|content-visibility/);
-  for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|^\.portal-agent-header-slot > \[data-rm-nav-row\]$|:root\[data-rm-nav~="connections"\] & /,m[1].slice(-80));
+  for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|^\[data-rm-nav-row\]$|:root\[data-rm-nav~="connections"\] & /,m[1].slice(-80));
   // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
-  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
+  A.ok(css.includes('&:has(:focus-visible):not(:has(.portal-rail-foot :focus-visible)), &:active:focus-within:not(:has(.portal-rail-foot :focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
   A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.

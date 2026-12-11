@@ -8,7 +8,7 @@ Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses 
 
 - **No More row.** Every destination is a row: Agents, Hermes Market, Library, Routines, Connections and Search (Hermes' command palette, which also lists other plugins' pages). The chat list itself replaces Chats. Rows stay 28px with their icons.
 - **Other plugins' own rows.** A plugin can show a row for its page in the same list (for example Profile); Readmorph draws it with the same look and only in this layout.
-- **The old drawer no longer opens by itself.** It opens when you move to it with the keyboard (Tab), with Hermes' `[` key, and with Readmorph's shortcut and palette command; a click elsewhere or focus moved by the app does not open it. With every agent card closed (no rows), the window edge still opens it on hover. Narrower windows and Unified off keep Hermes' rail as before.
+- **The old drawer no longer opens by itself.** It opens when you move to it with the keyboard (Tab), with Hermes' `[` key, and with Readmorph's shortcut and palette command; a mouse click, or focus the app moves into it after a click, does not open it. With every agent card closed (no rows), the window edge still opens it on hover. Narrower windows and Unified off keep Hermes' rail as before.
 
 **V6.1 visual refinements.** Ten approved refinements. No setting, stored value or theme color changes.
 
