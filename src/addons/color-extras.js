@@ -233,15 +233,16 @@ function attach(doc, themed = () => true) {
       p.classList.toggle('rt-bold-head', isBoldHead(p));
       const label = boldLabel(p);
       p.querySelectorAll(':scope > .rt-bold-label').forEach(el => { if (el !== label) el.classList.remove('rt-bold-label'); });
-      label?.classList.add('rt-bold-label');
+      if (label && !label.classList.contains('rt-bold-label')) label.classList.add('rt-bold-label');
     });
   };
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => records.forEach(scans.change));
   mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
   // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
-  const themeWatch = new win.MutationObserver(scans.all);
-  themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
+  // Hermes re-writes the same theme name and mode while a session runs: only a changed value re-sweeps.
+  const themeWatch = new win.MutationObserver(records => { if (records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) scans.all(); });
+  themeWatch.observe(doc.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
   scans.all();
   return () => {
     mo.disconnect(); themeWatch.disconnect(); scans.stop();

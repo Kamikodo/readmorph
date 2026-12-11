@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: cd7e6754f83a
+// Build: 5ab45fd9012c
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -833,6 +833,8 @@ const attach = (doc, insert, options) => {
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
+    // html's attributes re-written with the same value (Hermes does so with its theme while a session runs) change nothing.
+    if (r.target === doc.documentElement && r.type === 'attributes' && r.oldValue === r.target.getAttribute(r.attributeName)) continue;
     if (r.target === doc.documentElement && r.attributeName === 'style') { styleGen++; scans.all(); }
     else if (r.target === doc.documentElement || doc.head?.contains(r.target)) {
       styleGen++;
@@ -927,7 +929,7 @@ const attach = (doc, insert, options) => {
   doc.querySelectorAll(rtSurface).forEach(sweep);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
-  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true });
+  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeOldValue: true });
   if (doc.head) mo.observe(doc.head, { childList: true, subtree: true, characterData: true, attributes: true });
   // A font that finishes loading changes widths with no mutation; the next streamed sweep must measure afresh.
   const fontsLoaded = () => { styleGen++; };
@@ -1191,15 +1193,16 @@ function attach(doc, themed = () => true) {
       p.classList.toggle('rt-bold-head', isBoldHead(p));
       const label = boldLabel(p);
       p.querySelectorAll(':scope > .rt-bold-label').forEach(el => { if (el !== label) el.classList.remove('rt-bold-label'); });
-      label?.classList.add('rt-bold-label');
+      if (label && !label.classList.contains('rt-bold-label')) label.classList.add('rt-bold-label');
     });
   };
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => records.forEach(scans.change));
   mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
   // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
-  const themeWatch = new win.MutationObserver(scans.all);
-  themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
+  // Hermes re-writes the same theme name and mode while a session runs: only a changed value re-sweeps.
+  const themeWatch = new win.MutationObserver(records => { if (records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) scans.all(); });
+  themeWatch.observe(doc.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
   scans.all();
   return () => {
     mo.disconnect(); themeWatch.disconnect(); scans.stop();
@@ -1580,9 +1583,9 @@ function createUnifiedChat(host, ctx) {
     if (tiles.length > 1) tiles = tiles.filter(shown);
     return tiles.length === 1 ? tiles[0] : null;
   }
-  let geometry, geometryPrefs, spacing;
-  function paintGeometry(){geometry?.();geometry=root&&geometryPrefs?unifiedGeometry.apply(root,geometryPrefs,spacing):null;}
-  function detach() { geometry?.();geometry=null; root=null; }
+  let geometry, geometryPrefs, spacing, painted='';
+  function paintGeometry(){const key=root&&geometryPrefs?JSON.stringify([geometryPrefs,spacing]):'';if(geometry&&key===painted)return;geometry?.();painted=key;geometry=key?unifiedGeometry.apply(root,geometryPrefs,spacing):null;}
+  function detach() { geometry?.();geometry=null; painted=''; root=null; }
   function sync() {
     if (dead) return;
     const o = owner();
@@ -1699,7 +1702,7 @@ ${shown} {scrollbar-color:${thumb} ${track}}
       if (!el.matches?.(target==='preview'?'.rt-chat':'[data-slot="aui_thread-viewport"]') || el.closest(`${preview},${chat}`)!==root || el.closest(excluded)) return;
       if (target==='preview' && el.parentElement!==root) return;
       if (el.hasAttribute(scrolling) && !timers.has(el)) return;
-      el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
+      if (el.getAttribute(scrolling)!==id) el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
       timers.set(el,win.setTimeout(()=>{if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);timers.delete(el);},700));
     };
     const listen=raw?.scrollVisibility==='scroll';
@@ -3391,9 +3394,10 @@ function UnifiedPaper({api,saved,children}){
   const missing=!valid||(pv.native&&!pv.tokens&&(saved||api.nativeMissing)),html=missing?null:previewFixture(api.t('sampleLocale')==='tr',api.short?.enabled,compact);
   const [node,setNode]=useState(null),[clip,setClip]=useState(null);
   useEffect(()=>{if(node&&!api.busy)return unifiedGeometry.apply(node,prefs,spacing);},[node,prefsKey,spacing,api.busy]);
-  useEffect(()=>{if(!clip)return;const align=()=>{const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
-    align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
-    return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);
+  useEffect(()=>{if(!clip)return;let frame=0,last='';const now=()=>{frame=0;const {x,y}=clip.getBoundingClientRect(),key=x+','+y;if(key===last)return;last=key;clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
+    const align=()=>{if(!frame)frame=requestAnimationFrame(now);};
+    now();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,{capture:true,passive:true});
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,{capture:true});};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
   // Every chat preview (all categories but Sidebar, which previews the sidebar) shows the chat tab strip above the reply, so the sample starts at the same height in each (no status row: Save and Discard stay level with the composer), painted from
   // the same draft palette. Decorative only (aria-hidden); the values are fixed sample text, not live Hermes data.
@@ -3906,14 +3910,15 @@ export default {
     // not the host setting. A different host size takes precedence over the saved override.
     // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
     var ownSheets={};
+    // Writes an own <style> only when its text changes (a rewrite re-parses the sheet and restyles the whole page), and tracks it
+    // even when an earlier register() left it, so cleanup removes it.
+    function ownSheet(doc,id,text){let sheet=doc.getElementById(id);if(!sheet){sheet=doc.createElement('style');sheet.id=id;sheet.textContent=text;doc.head.appendChild(sheet);}else if(sheet.textContent!==text)sheet.textContent=text;ownSheets[id]=sheet;return sheet;}
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
     function displayScale(record){const value=localScale(record),doc=globalThis.document,old=doc?.getElementById(scaleId);
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
-      const sheet=old??doc.createElement('style');sheet.id=scaleId;
-      sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
-      if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
+      ownSheet(doc,scaleId,`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`);}
     displayScale(scaleRecord());
     var stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
@@ -3950,17 +3955,14 @@ export default {
       if (!doc?.head || typeof value.theme!=='string') return;
       const css=[okumaDuzeni.css(':scope',value.layout,value.explicit||true),boldCSS(':scope.dark',value.bold?.dark),boldCSS(':scope:not(.dark)',value.bold?.light)].filter(Boolean).join('\n');
       if (!css) {old?.remove();return;}
-      const sheet=old || doc.createElement('style');sheet.id=typeId;
-      sheet.textContent=`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`;
-      if (!old) ownSheets[typeId]=doc.head.appendChild(sheet);
+      ownSheet(doc,typeId,`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`);
     }
     // Default Wide column for Hermes themes without saved type edits; Reading Theme themes carry their own width.
     const defaultWidthId=nameOf('default-width');
     function displayDefaultWidth(){
-      const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=defaultWidthId;
+      const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}
       const skip=currentType?`:not([data-hermes-theme="${CSS.escape(currentType.theme)}"])`:'';
-      sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
-      if(!old)ownSheets[defaultWidthId]=doc.head.appendChild(sheet);
+      ownSheet(doc,defaultWidthId,`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`);
     }
     let currentType=appearanceProtected()?null:withoutRetiredUnified(storage.get('current-type',null));
     if (currentType) displayType(currentType);
@@ -3971,7 +3973,7 @@ export default {
     const extrasId=nameOf('sidebar-extras');let sidebarExtras=sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null));
     function displayExtras(on){const doc=globalThis.document,old=doc?.getElementById(extrasId),text=on?sidebarV6.extras.css(':root[data-shell="portal"]',sidebarExtras):'';
       if(!text){old?.remove();return;}if(!doc?.head)return;
-      const sheet=old??doc.createElement('style');sheet.id=extrasId;sheet.textContent=text;if(!old)ownSheets[extrasId]=doc.head.appendChild(sheet);}
+      ownSheet(doc,extrasId,text);}
     // Stores first (and reads back), then shows: a refused write changes nothing on the page.
     // One switch at a time, on top of what is stored now (another window may have changed the other one since this one loaded).
     function setSidebarExtras(key,on){const v={...sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null)),[key]:on===true},record=sidebarV6.extras.stored(v);
@@ -3986,8 +3988,8 @@ export default {
       shell.apply(active?.unified??{});
       displayExtras(!!active&&!!applied&&active===applied.draft&&sidebarV6.normalize(active.unified).on);
     }
-    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
-    themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
+    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(records=>{if(records.some(r=>r.oldValue!==themeRoot.getAttribute('data-hermes-theme')))syncUnified();}):null;
+    themeObserver?.observe(themeRoot,{attributes:true,attributeOldValue:true,attributeFilter:['data-hermes-theme']});syncUnified();
 
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
     function baseDraft(theme,mode){const d=preset('Current',readScale(),mode);
@@ -4026,7 +4028,7 @@ export default {
     let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
-    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
+    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}ownSheet(doc,layoutId,appLayoutCSS(appliedLayout));}
     displayLayout();
     const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     var detach=readingOn?attachAll():[];

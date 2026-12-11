@@ -488,6 +488,8 @@ const attach = (doc, insert, options) => {
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
   const scans = rtSweeps(doc, SKIP, sweep);
   const mo = new win.MutationObserver(records => { for (const r of records) {
+    // html's attributes re-written with the same value (Hermes does so with its theme while a session runs) change nothing.
+    if (r.target === doc.documentElement && r.type === 'attributes' && r.oldValue === r.target.getAttribute(r.attributeName)) continue;
     if (r.target === doc.documentElement && r.attributeName === 'style') { styleGen++; scans.all(); }
     else if (r.target === doc.documentElement || doc.head?.contains(r.target)) {
       styleGen++;
@@ -582,7 +584,7 @@ const attach = (doc, insert, options) => {
   doc.querySelectorAll(rtSurface).forEach(sweep);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
-  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true });
+  if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeOldValue: true });
   if (doc.head) mo.observe(doc.head, { childList: true, subtree: true, characterData: true, attributes: true });
   // A font that finishes loading changes widths with no mutation; the next streamed sweep must measure afresh.
   const fontsLoaded = () => { styleGen++; };

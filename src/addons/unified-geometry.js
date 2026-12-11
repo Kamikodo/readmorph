@@ -86,7 +86,7 @@ ${shown} {scrollbar-color:${thumb} ${track}}
       if (!el.matches?.(target==='preview'?'.rt-chat':'[data-slot="aui_thread-viewport"]') || el.closest(`${preview},${chat}`)!==root || el.closest(excluded)) return;
       if (target==='preview' && el.parentElement!==root) return;
       if (el.hasAttribute(scrolling) && !timers.has(el)) return;
-      el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
+      if (el.getAttribute(scrolling)!==id) el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
       timers.set(el,win.setTimeout(()=>{if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);timers.delete(el);},700));
     };
     const listen=raw?.scrollVisibility==='scroll';

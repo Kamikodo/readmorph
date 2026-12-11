@@ -23,9 +23,10 @@ function UnifiedPaper({api,saved,children}){
   const missing=!valid||(pv.native&&!pv.tokens&&(saved||api.nativeMissing)),html=missing?null:previewFixture(api.t('sampleLocale')==='tr',api.short?.enabled,compact);
   const [node,setNode]=useState(null),[clip,setClip]=useState(null);
   useEffect(()=>{if(node&&!api.busy)return unifiedGeometry.apply(node,prefs,spacing);},[node,prefsKey,spacing,api.busy]);
-  useEffect(()=>{if(!clip)return;const align=()=>{const {x,y}=clip.getBoundingClientRect();clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
-    align();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,true);
-    return ()=>{observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,true);};},[clip]);
+  useEffect(()=>{if(!clip)return;let frame=0,last='';const now=()=>{frame=0;const {x,y}=clip.getBoundingClientRect(),key=x+','+y;if(key===last)return;last=key;clip.style.setProperty('--rt-origin-x',-x+'px');clip.style.setProperty('--rt-origin-y',-y+'px');};
+    const align=()=>{if(!frame)frame=requestAnimationFrame(now);};
+    now();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,{capture:true,passive:true});
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,{capture:true});};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
   // Every chat preview (all categories but Sidebar, which previews the sidebar) shows the chat tab strip above the reply, so the sample starts at the same height in each (no status row: Save and Discard stay level with the composer), painted from
   // the same draft palette. Decorative only (aria-hidden); the values are fixed sample text, not live Hermes data.

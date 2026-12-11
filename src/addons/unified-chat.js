@@ -30,9 +30,9 @@ function createUnifiedChat(host, ctx) {
     if (tiles.length > 1) tiles = tiles.filter(shown);
     return tiles.length === 1 ? tiles[0] : null;
   }
-  let geometry, geometryPrefs, spacing;
-  function paintGeometry(){geometry?.();geometry=root&&geometryPrefs?unifiedGeometry.apply(root,geometryPrefs,spacing):null;}
-  function detach() { geometry?.();geometry=null; root=null; }
+  let geometry, geometryPrefs, spacing, painted='';
+  function paintGeometry(){const key=root&&geometryPrefs?JSON.stringify([geometryPrefs,spacing]):'';if(geometry&&key===painted)return;geometry?.();painted=key;geometry=key?unifiedGeometry.apply(root,geometryPrefs,spacing):null;}
+  function detach() { geometry?.();geometry=null; painted=''; root=null; }
   function sync() {
     if (dead) return;
     const o = owner();
