@@ -188,8 +188,9 @@ const unifiedShell = (() => {
     // V6.10 Inbox: Hermes' rail row goes to its INBOX_ROUTE (/inbox); no app action opens it (nav.messaging is Messaging), so the row
     // uses host.navigate, as Connections does.
     {id: 'inbox', en: 'Inbox', tr: 'Gelen kutusu', route: '/inbox', spot: 'inbox', paths: ['M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z', 'M4 13h3l3 3h4l3 -3h3']},
-    // Search: Hermes' command palette (nav.commandPalette), as the rail's Search button; it also lists other plugins' pages.
-    {id: 'search', en: 'Search', tr: 'Ara', action: 'nav.commandPalette', paths: ['M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6']}
+    // V6.11 Plugins: Hermes' Settings ▸ Plugins, the list of installed plugins (its own route, /settings?tab=plugins, as Hermes' model
+    // settings link to it), not the Market. Search stays the icon in the list's own head.
+    {id: 'plugins', en: 'Plugins', tr: 'Eklentiler', route: '/settings?tab=plugins', paths: ['M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1']}
   ];
   // The live part: the style sheet, the navigation row, the shortcut and the palette commands. apply(raw) is called with the
   // committed settings whenever they or the theme change; dispose() leaves nothing behind.
@@ -245,8 +246,10 @@ const unifiedShell = (() => {
     const listColumn = () => doc.querySelector?.('.portal-sidebar')?.closest('[data-zone-pane="sessions"]')?.parentElement || null;
     const coverOf = col => { for (let n = col?.parentElement; n && n !== doc.body; n = n.parentElement) if (n.getAttribute('data-slot') === 'layout-cover') return n; return null; };
     // V6.11: Settings stays Hermes' own, except an agent's own pages there (Hermes opens an agent card as /settings?agentProfile=<id>,
-    // its Instructions and other panels keep the parameter): those keep the list like Agents. The parameter is read, not assumed.
-    const agentSettings = hash => { const m = /^#\/settings(?:\/[^?]*)?\?(.*)$/.exec(hash); if (!m) return false; try { return !!new URLSearchParams(m[1]).get('agentProfile'); } catch { return false; } };
+    // its Instructions and other panels keep the parameter), and Settings ▸ Plugins: the list itself (tab=plugins) and Readmorph's own
+    // pages opened from it (plugin=okuma-temasi:…). Those keep the list like Agents. The parameters are read, not assumed.
+    const agentSettings = hash => { const m = /^#\/settings(?:\/[^?]*)?\?(.*)$/.exec(hash); if (!m) return false; try { const q = new URLSearchParams(m[1]), plugin = q.get('plugin');
+      return !!q.get('agentProfile') || q.get('tab') === 'plugins' && !q.get('agent') && (!plugin || plugin.startsWith('okuma-temasi:')); } catch { return false; } };
     const onPage = () => { const hash = win?.location?.hash || '';
       return !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native') && root.getAttribute('data-shell') === 'portal'
         && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false && (!/^#\/settings(?:[/?]|$)/.test(hash) || agentSettings(hash)); };

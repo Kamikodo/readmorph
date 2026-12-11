@@ -6,7 +6,7 @@ const {execFileSync}=require('node:child_process'),{host,launch}=require('./poli
 async function compareLayout(p){
   const button=p.locator('#compare');if(await button.isDisabled())return 'off';
   // V6.4: the compact sample is short; the full example (Full example toggle) is the one that scrolls.
-  const full=p.locator('.rt-full-toggle');if(await full.getAttribute('aria-pressed')!=='true'){await full.click();assert.equal(await full.getAttribute('aria-pressed'),'true');}
+  assert.equal(await p.locator('.rt-full-toggle').count(),0,'V6.11: the full example shows without a toggle');
 
   const boxes=()=>p.locator('.rt-preview-workspace').evaluate(w=>[w,w.querySelector('#compare'),w.querySelector('#rt-preview')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join(',')}).join(' '));
   const chat=p.locator('#rt-preview .rt-chat'),before=await boxes();assert.equal(await chat.evaluate(e=>{e.scrollTop=48;return e.scrollTop}),48);

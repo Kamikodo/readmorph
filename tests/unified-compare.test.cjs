@@ -64,10 +64,9 @@ function mount() {
 test('Compare is one button: no Saved / Draft switch, no content source, no response picker',()=>{
   const ui=mount();
   for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';const tree=nodes(ui.view()),all=text(ui.view());
-    // V6.4: the bar also carries the Full example toggle (a view switch, not a Saved / Draft switch); Compare is still the one compare button.
-    const buttons=tree.filter(n=>n.type==='button');assert.equal(buttons.length,2);
-    const full=buttons.find(n=>/\brt-full-toggle\b/.test(n.props.className||''));assert.ok(full,'Full example toggle');assert.equal(full.props['aria-pressed'],false);
-    assert.equal(buttons.filter(n=>n!==full&&n.props.id==='compare').length,1);assert.equal(text(ui.button()),tr?'Basılı tutup karşılaştır':'Hold to compare');
+    // V6.11: no Full example toggle (the full example always shows); Compare is the one button in the bar.
+    const buttons=tree.filter(n=>n.type==='button');assert.equal(buttons.length,1);
+    assert.equal(buttons.filter(n=>n.props.id==='compare').length,1);assert.equal(text(ui.button()),tr?'Basılı tutup karşılaştır':'Hold to compare');
 
     assert.equal(tree.some(n=>n.type==='select'||n.type==='native-select'||n.type==='h3'),false);
     assert.doesNotMatch(all,/Built-in sample|Selected passage|Response|Content source|Yerleşik örnek|Yanıt|Draft|Taslak/);
@@ -75,14 +74,10 @@ test('Compare is one button: no Saved / Draft switch, no content source, no resp
     assert.equal(ui.button().props.type,'button');
   }
 });
-// V6.4 Full example is a toggle (aria-pressed). Its name must stay the same in both states, or a screen reader hears
-// "Short example, pressed" while the FULL example is shown. Fails today: unified-compare.js swaps the label to 'Short example'.
-test('Full example toggle: pressing shows the full sample and keeps one constant name with aria-pressed',()=>{
-  const ui=mount(),full=()=>nodes(ui.view()).find(n=>n.type==='button'&&/\brt-full-toggle\b/.test(n.props.className||''));
-  assert.equal(full().props['aria-pressed'],false);assert.equal(text(full()),'Full example');
-  full().props.onClick();
-  assert.equal(full().props['aria-pressed'],true);assert.equal(ui.shown().props['data-rt-compact'],undefined,'full sample shown');
-  assert.equal(text(full()),'Full example','a pressed toggle keeps its name; only aria-pressed changes');
+// V6.11: the full example shows directly, with no toggle to press.
+test('the full sample shows without a Full example toggle',()=>{
+  const ui=mount();assert.equal(nodes(ui.view()).some(n=>n.type==='button'&&/\brt-full-toggle\b/.test(n.props.className||'')),false);
+  assert.equal(ui.shown().props['data-rt-compact'],undefined,'full sample shown');
 });
 test('holding shows Saved; pointer up, cancel, lost capture and blur all return to Draft',()=>{
 

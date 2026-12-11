@@ -130,7 +130,7 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await expect(btn('Save')).toBeDisabled();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
   // V6.4: the code card is in the full example; the compact Themes sample has none.
-  const full=p.locator('.rt-preview-bar .rt-full-toggle');await full.click();await expect(full).toHaveAttribute('aria-pressed','true');
+  /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
 
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
 

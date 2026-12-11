@@ -145,15 +145,15 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
   A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');A.equal(nav.props.className,'rm-nav');A.ok(!('hidden' in nav.props));
   // One row per destination: an icon hidden from assistive technology and a visible label, which is the button's name.
   // V6.2: no More row; Connections and V6.10 Inbox (host.navigate) and Search (the command palette) are rows of their own.
-  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Search']);
+  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Plugins']);
   for(const b of buttons){A.equal(b.type,'button');A.equal(b.props.type,'button');A.ok(!('aria-label' in b.props));A.equal(b.kids[0].type,'svg');A.equal(b.kids[0].props['aria-hidden'],true);A.equal(b.kids[1].type,'span');}
   for(const b of buttons)A.ok(!('aria-expanded' in b.props),'no row opens the drawer');
   const click=b=>b.props.onClick({stopPropagation(){}});
   for(const b of buttons)click(b);
-  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections','/inbox']);
+  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron']);A.deepEqual(m.went,['/connections','/inbox','/settings?tab=plugins']);
   // A Hermes that lists its actions: a row whose action is not listed is left out; Connections and Inbox need host.navigate only.
   const some=live({listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]});some.shell.apply({uiUnified:true});
-  A.deepEqual(some.draw(some.regs[0].render().type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections','Inbox']);
+  A.deepEqual(some.draw(some.regs[0].render().type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections','Inbox','Plugins']);
   const nonav=live({},{navigate:null});nonav.shell.apply({uiUnified:true});
   A.ok(!nonav.draw(nonav.regs[0].render().type).kids[0].kids.some(b=>['Connections','Inbox'].includes(b.kids[1].kids[0])),'no host.navigate, no Connections or Inbox row');
   const broken=live({listActions:()=>{throw Error('x')}});broken.shell.apply({uiUnified:true});

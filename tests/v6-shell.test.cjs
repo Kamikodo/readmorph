@@ -19,7 +19,7 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     // SH-08 / V6.4: Hold to compare is a text action (no fill, icon hidden); disabled with nothing to compare, at full opacity.
     assert.deepEqual(await q('#compare',e=>{const s=getComputedStyle(e),i=e.querySelector('.rt-ic');return [e.disabled,s.opacity,s.backgroundColor!=='rgba(0, 0, 0, 0)',!i||getComputedStyle(i).display==='none']}),[true,'1',false,true]);
     // V6.4: the preview bar: an h2 Preview title, the Full example toggle, then Hold to compare.
-    assert.deepEqual(await q('.rt-preview-bar',e=>[e.querySelector('h2.rt-preview-title')?.textContent,e.querySelector('.rt-full-toggle')?.getAttribute('aria-pressed')]),['Preview','false']);
+    assert.deepEqual(await q('.rt-preview-bar',e=>[e.querySelector('h2.rt-preview-title')?.textContent,e.querySelector('.rt-full-toggle')]),['Preview',null]);
 
     // TH-01 / TH-03 / TH-04: a ring marks the chosen card; Import and Export sit in the My themes row; Delete only for an open personal theme.
     await p.getByRole('button',{name:'Beacon',exact:true}).click();
@@ -41,9 +41,9 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     await p.keyboard.press('Escape');await p.getByRole('button',{name:'New theme',exact:true}).waitFor();
 
     // SH-07 / PV-04: the chat tab strip in all four chat previews (V6.4: in the full example), the sample starting at the same height.
-    await q('#rt-preview',e=>!e.querySelector('.rt-ws-tabs')&&!e.querySelector('table')&&!e.querySelector('ul,ol'))
-      .then(compact=>assert.ok(compact,'the compact sample is the default: no workspace tabs, table or list'));
-    await p.locator('.rt-full-toggle').click();await p.waitForTimeout(150);
+    await q('#rt-preview',e=>!!e.querySelector('.rt-ws-tabs')&&!!e.querySelector('table'))
+      .then(full=>assert.ok(full,'V6.11: the full example is the default: workspace tabs and a table'));
+    // V6.11: the full example already shows (no toggle).
     const tops=[];for(const n of ['Themes','Typography','Colors','Layout']){await tab(n);tops.push(await q('#rt-preview',e=>[!!e.querySelector('.rt-ws-tabs'),Math.round(e.querySelector('.rt-chat').getBoundingClientRect().top)].join()));}
     assert.deepEqual([...new Set(tops)].length,1,JSON.stringify(tops));assert.ok(tops[0].startsWith('true'));
     // PV-06: the sample composer shows + and the pickers, and still ends level with Save.

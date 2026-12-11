@@ -33,8 +33,8 @@ test('panel width, tab labels, signature, and picker value in the source Page',a
       },top);
       const preview=p.locator('#rt-preview'),collapse=p.locator('.rt-preview-collapse');
       // V6.4: the sample composer shows with the full example (and in Layout); the compact default has none, so measure the full one.
-      assert.equal(await p.locator('#rt-preview .composer').count(),0,'compact default: no composer');
-      await p.locator('.rt-preview-bar .rt-full-toggle').click();await p.locator('#rt-preview .composer').waitFor();
+      // V6.11: the full example (with its composer) is the default.
+      /* V6.11: the full example shows without a toggle. */await p.locator('#rt-preview .composer').waitFor();
 
       for(const [width,panel] of [[1440,1200],[1024,800],[1024,600],[768,740],[390,370],[320,300]]){
         await p.setViewportSize({width,height:680});await p.locator('.rt-panel').evaluate((el,w)=>el.parentElement.style.width=w+'px',panel);

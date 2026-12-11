@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 600cfc4c22ea
+// Build: 824b4141f559
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2125,8 +2125,9 @@ const unifiedShell = (() => {
     // V6.10 Inbox: Hermes' rail row goes to its INBOX_ROUTE (/inbox); no app action opens it (nav.messaging is Messaging), so the row
     // uses host.navigate, as Connections does.
     {id: 'inbox', en: 'Inbox', tr: 'Gelen kutusu', route: '/inbox', spot: 'inbox', paths: ['M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z', 'M4 13h3l3 3h4l3 -3h3']},
-    // Search: Hermes' command palette (nav.commandPalette), as the rail's Search button; it also lists other plugins' pages.
-    {id: 'search', en: 'Search', tr: 'Ara', action: 'nav.commandPalette', paths: ['M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6']}
+    // V6.11 Plugins: Hermes' Settings ▸ Plugins, the list of installed plugins (its own route, /settings?tab=plugins, as Hermes' model
+    // settings link to it), not the Market. Search stays the icon in the list's own head.
+    {id: 'plugins', en: 'Plugins', tr: 'Eklentiler', route: '/settings?tab=plugins', paths: ['M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1']}
   ];
   // The live part: the style sheet, the navigation row, the shortcut and the palette commands. apply(raw) is called with the
   // committed settings whenever they or the theme change; dispose() leaves nothing behind.
@@ -2182,8 +2183,10 @@ const unifiedShell = (() => {
     const listColumn = () => doc.querySelector?.('.portal-sidebar')?.closest('[data-zone-pane="sessions"]')?.parentElement || null;
     const coverOf = col => { for (let n = col?.parentElement; n && n !== doc.body; n = n.parentElement) if (n.getAttribute('data-slot') === 'layout-cover') return n; return null; };
     // V6.11: Settings stays Hermes' own, except an agent's own pages there (Hermes opens an agent card as /settings?agentProfile=<id>,
-    // its Instructions and other panels keep the parameter): those keep the list like Agents. The parameter is read, not assumed.
-    const agentSettings = hash => { const m = /^#\/settings(?:\/[^?]*)?\?(.*)$/.exec(hash); if (!m) return false; try { return !!new URLSearchParams(m[1]).get('agentProfile'); } catch { return false; } };
+    // its Instructions and other panels keep the parameter), and Settings ▸ Plugins: the list itself (tab=plugins) and Readmorph's own
+    // pages opened from it (plugin=okuma-temasi:…). Those keep the list like Agents. The parameters are read, not assumed.
+    const agentSettings = hash => { const m = /^#\/settings(?:\/[^?]*)?\?(.*)$/.exec(hash); if (!m) return false; try { const q = new URLSearchParams(m[1]), plugin = q.get('plugin');
+      return !!q.get('agentProfile') || q.get('tab') === 'plugins' && !q.get('agent') && (!plugin || plugin.startsWith('okuma-temasi:')); } catch { return false; } };
     const onPage = () => { const hash = win?.location?.hash || '';
       return !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native') && root.getAttribute('data-shell') === 'portal'
         && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false && (!/^#\/settings(?:[/?]|$)/.test(hash) || agentSettings(hash)); };
@@ -3529,7 +3532,7 @@ function previewFixture(tr,short,compact){
   if(!previewFixtures.has(key))previewFixtures.set(key,{__html:compact&&short!==null&&!short?v9Compact(tr,compact):v9Sample(tr,short)});
   return previewFixtures.get(key);
 }
-// V6.4: the compact sample a category shows (Full example shows v9Sample). ctx: the setting in use (code, chat) or, in Colors, the open role.
+// V6.4: the compact sample a category shows (V6.11: unused by the panel, which always shows the full example; kept for its callers). ctx: the setting in use (code, chat) or, in Colors, the open role.
 const compactKind=(tab,ctx)=>tab==='Typography'?(ctx==='code'?'type-code':'type'):tab==='Layout'?(ctx==='code'?'layout-code':'layout'):tab==='Colors'?
   ({tableLine:'colors-table',tableStripe:'colors-table',selection:'colors-selection',error:'colors-error',highlight:'colors-highlight',surface:'colors-code',inlineCode:'colors-code'})[ctx]||'colors':'themes';
 // One paper: the Draft, or the Saved look while Compare is held. Same element either way, so the scroll position stays.
@@ -3567,7 +3570,7 @@ function UnifiedPaper({api,saved,children}){
 const narrowPanel=760;
 const holdKey=e=>e.key===' '||e.key==='Enter';
 function unifiedCompareView(api) {
-  const {h,root,dirty}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true),[held,setHeld]=useState(false),[full,setFull]=useState(false),[sbView,setSbView]=useState('sidebar');
+  const {h,root,dirty}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true),[held,setHeld]=useState(false),full=true,[sbView,setSbView]=useState('sidebar');
   useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=narrowPanel));observer.observe(root);return ()=>observer.disconnect();},[root]);
   // A hold must never stick: leaving the window ends it, and so does a save or discard that leaves nothing to compare.
   useEffect(()=>{if(!held)return;const win=root?.ownerDocument?.defaultView,release=()=>setHeld(false);win?.addEventListener('blur',release);return ()=>win?.removeEventListener('blur',release);},[held,root]);
@@ -3577,9 +3580,8 @@ function unifiedCompareView(api) {
   return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
       h('h2',{className:'rt-preview-title'},uiText('Preview')),
-      // Sidebar: which sample (the chat list or the right panel's Overview header); elsewhere the compact sample or the full example.
-      api.tab==='Sidebar'?h('div',{className:'rt-view-seg',role:'group','aria-label':uiText('Preview view')},[['sidebar','Sidebar'],['overview','Overview']].map(([v,l])=>h('button',{key:v,type:'button','aria-pressed':sbView===v,onClick:()=>setSbView(v)},uiText(l)))):
-        h('button',{type:'button',className:'rt-text-action rt-full-toggle','aria-pressed':full,onClick:()=>setFull(!full)},uiText('Full example')),
+      // Sidebar: which sample (the chat list or the right panel's Overview header). V6.11: elsewhere the full example, always (no toggle).
+      api.tab==='Sidebar'&&h('div',{className:'rt-view-seg',role:'group','aria-label':uiText('Preview view')},[['sidebar','Sidebar'],['overview','Overview']].map(([v,l])=>h('button',{key:v,type:'button','aria-pressed':sbView===v,onClick:()=>setSbView(v)},uiText(l)))),
       !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Readmorph off: Hermes appearance')),
       mobile&&iconButton({icon:expanded?'eyeOff':'eye',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded),label:expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')}),
       // The wrapper carries the disabled reason (a disabled button gets no hover). The tag keeps its width while empty, so nothing moves.

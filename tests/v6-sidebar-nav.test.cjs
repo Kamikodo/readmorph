@@ -10,8 +10,8 @@ const css=U.css({uiUnified:true}), media=css.slice(0,css.indexOf('\n}\n')), outs
 test('NAV-01 / V6.2: seven labelled rows (V6.10 Inbox) on a 28px pitch for a fine pointer; touch keeps the taller rows; no More row',()=>{
   A.ok(css.includes('@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} :is(.rm-nav-b, [data-rm-nav-row]) {min-block-size: 1.75rem}}'));
   A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\)/);
-  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Search']);
-  A.deepEqual(U.items.map(i=>i.action??i.route),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','/connections','/inbox','nav.commandPalette']);
+  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Plugins']);
+  A.deepEqual(U.items.map(i=>i.action??i.route),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','/connections','/inbox','/settings?tab=plugins']);
   A.ok(!U.items.some(i=>i.id==='drawer'));
 });
 

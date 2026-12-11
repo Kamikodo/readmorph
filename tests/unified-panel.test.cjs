@@ -90,7 +90,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  // V6.4: the bar also has the Full example view toggle (not a Saved / Draft switch); it is checked apart from Compare.
  const fullToggle=view=>walk(view).filter(n=>n.tag==='button'&&/\brt-full-toggle\b/.test(n.props.className||''));
  const toggles=view=>walk(view).filter(n=>n.tag==='button'&&!fullToggle(view).includes(n)).map(n=>[n.props.id,n.props['aria-pressed'],n.props.disabled]);
- A.equal(fullToggle(launch).length,1);A.equal(fullToggle(launch)[0].props['aria-pressed'],false);
+ A.equal(fullToggle(launch).length,0,'V6.11: the full example shows without a toggle');
  A.deepEqual(toggles(launch),[['compare',false,false]]);
 
  const compare=()=>walk(launch).find(n=>n.props.id==='compare').props;

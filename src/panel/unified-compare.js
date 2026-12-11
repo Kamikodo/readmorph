@@ -9,7 +9,7 @@ function previewFixture(tr,short,compact){
   if(!previewFixtures.has(key))previewFixtures.set(key,{__html:compact&&short!==null&&!short?v9Compact(tr,compact):v9Sample(tr,short)});
   return previewFixtures.get(key);
 }
-// V6.4: the compact sample a category shows (Full example shows v9Sample). ctx: the setting in use (code, chat) or, in Colors, the open role.
+// V6.4: the compact sample a category shows (V6.11: unused by the panel, which always shows the full example; kept for its callers). ctx: the setting in use (code, chat) or, in Colors, the open role.
 const compactKind=(tab,ctx)=>tab==='Typography'?(ctx==='code'?'type-code':'type'):tab==='Layout'?(ctx==='code'?'layout-code':'layout'):tab==='Colors'?
   ({tableLine:'colors-table',tableStripe:'colors-table',selection:'colors-selection',error:'colors-error',highlight:'colors-highlight',surface:'colors-code',inlineCode:'colors-code'})[ctx]||'colors':'themes';
 // One paper: the Draft, or the Saved look while Compare is held. Same element either way, so the scroll position stays.
@@ -47,7 +47,7 @@ function UnifiedPaper({api,saved,children}){
 const narrowPanel=760;
 const holdKey=e=>e.key===' '||e.key==='Enter';
 function unifiedCompareView(api) {
-  const {h,root,dirty}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true),[held,setHeld]=useState(false),[full,setFull]=useState(false),[sbView,setSbView]=useState('sidebar');
+  const {h,root,dirty}=api,[mobile,setMobile]=useState(false),[expanded,setExpanded]=useState(true),[held,setHeld]=useState(false),full=true,[sbView,setSbView]=useState('sidebar');
   useEffect(()=>{if(!root||typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(([entry])=>setMobile(entry.contentRect.width<=narrowPanel));observer.observe(root);return ()=>observer.disconnect();},[root]);
   // A hold must never stick: leaving the window ends it, and so does a save or discard that leaves nothing to compare.
   useEffect(()=>{if(!held)return;const win=root?.ownerDocument?.defaultView,release=()=>setHeld(false);win?.addEventListener('blur',release);return ()=>win?.removeEventListener('blur',release);},[held,root]);
@@ -57,9 +57,8 @@ function unifiedCompareView(api) {
   return h('section',{className:'rt-preview-workspace','aria-label':uiText('Live preview'),'data-expanded':visible},
     h('div',{className:'rt-preview-bar',role:'group','aria-label':uiText('Live preview')},
       h('h2',{className:'rt-preview-title'},uiText('Preview')),
-      // Sidebar: which sample (the chat list or the right panel's Overview header); elsewhere the compact sample or the full example.
-      api.tab==='Sidebar'?h('div',{className:'rt-view-seg',role:'group','aria-label':uiText('Preview view')},[['sidebar','Sidebar'],['overview','Overview']].map(([v,l])=>h('button',{key:v,type:'button','aria-pressed':sbView===v,onClick:()=>setSbView(v)},uiText(l)))):
-        h('button',{type:'button',className:'rt-text-action rt-full-toggle','aria-pressed':full,onClick:()=>setFull(!full)},uiText('Full example')),
+      // Sidebar: which sample (the chat list or the right panel's Overview header). V6.11: elsewhere the full example, always (no toggle).
+      api.tab==='Sidebar'&&h('div',{className:'rt-view-seg',role:'group','aria-label':uiText('Preview view')},[['sidebar','Sidebar'],['overview','Overview']].map(([v,l])=>h('button',{key:v,type:'button','aria-pressed':sbView===v,onClick:()=>setSbView(v)},uiText(l)))),
       !api.readingEnabled&&h('span',{className:'modebadge'},uiText('Readmorph off: Hermes appearance')),
       mobile&&iconButton({icon:expanded?'eyeOff':'eye',className:'rt-preview-collapse','aria-expanded':expanded,onClick:()=>setExpanded(!expanded),label:expanded?unifiedCopy(api,'Hide preview','Önizlemeyi gizle'):unifiedCopy(api,'Show preview','Önizlemeyi göster')}),
       // The wrapper carries the disabled reason (a disabled button gets no hover). The tag keeps its width while empty, so nothing moves.
