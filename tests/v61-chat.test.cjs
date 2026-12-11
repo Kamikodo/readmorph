@@ -78,7 +78,8 @@ test('other families byte-identical to the installed V6 build; bundle adds only 
   // two [data-slot='overlay-main'] occurrences on one line, the page column being the only element that carries Hermes' column variables.
   const lead=(bundle.match(/\[data-slot='overlay-main'\]:has\(\.rt-panel\)/g)||[]).length;A.equal(lead,2);
   // V6.5 (user-approved): the navigation list is placed after Hermes' New chat block, found by its one data-slot (unified-shell.js Nav).
-  const placed0=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed0,1);
+  // V6.7: the same selector twice, once to place the list and once in the column watch that checks it is still there.
+  const placed0=(bundle.match(/\[data-slot="new-session-split"\]/g)||[]).length;A.equal(placed0,2);
   // V6.6 (user-approved chrome): layout-cover x2, layout-tree, portal-status-bar, global-nav x2 and data-tree-split hooks in unified-shell.js.
   // V6.6.1: one more layout-tree hook (the top row's seams).
   const v66=(bundle.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length-(old.match(/\[data-slot=\\?"(?:layout-cover|layout-tree|portal-status-bar|global-nav)\\?"\]|\[data-tree-split\]/g)||[]).length;

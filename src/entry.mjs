@@ -59,7 +59,7 @@ export default {
     const storage=createAppearanceStorage(ctx.storage);
     const appearanceProtected=()=>storage.appearanceBlocked()||storage.appearanceStale();
     // The offline VM exposes host bindings as globals; Desktop supplies the module namespace.
-    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,KEYBINDS_AREA}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
+    const {host,useTheme,THEMES_AREA,requestTheme,PALETTE_AREA,KEYBINDS_AREA,TITLEBAR_AREAS}=typeof sdk!=='undefined' && sdk.host ? sdk : globalThis;
     // Fira Code ships inside the plugin (woff2, OFL 1.1: licenses/Fira-Code-OFL-1.1.txt), so it works when not installed and nothing is fetched.
     // Added here, not at module load, so cleanup can take it out and the next register adds it again.
     // shortcut: a saved JetBrains Mono relies on the face Hermes itself bundles (its styles.css @font-face); add its file here if Hermes drops it.
@@ -91,7 +91,7 @@ export default {
     var unifiedChat=createUnifiedChat(host,ctx);
     // Unified sidebar and Compact Overview (addons/unified-shell.js). The slot name is Hermes' documented sidebar.profileGroup.header.
     var shell=unifiedShell.create({ctx,navigate:typeof host?.navigate==='function'?p=>host.navigate(p):null,h:(...a)=>h(...a),hooks:{useState:(...a)=>useState(...a),useEffect:(...a)=>useEffect(...a),useLayoutEffect:(...a)=>useLayoutEffect(...a),useRef:(...a)=>useRef(...a)},sheetId:nameOf('unified-shell'),tr:()=>panelLocale()==='tr',
-      areas:{groupHeader:'sidebar.profileGroup.header',keybinds:typeof KEYBINDS_AREA==='string'?KEYBINDS_AREA:null,palette:typeof PALETTE_AREA==='string'?PALETTE_AREA:null}});
+      areas:{permanent:typeof TITLEBAR_AREAS==='object'&&TITLEBAR_AREAS?.left?TITLEBAR_AREAS.left:'titleBar.left',keybinds:typeof KEYBINDS_AREA==='string'?KEYBINDS_AREA:null,palette:typeof PALETTE_AREA==='string'?PALETTE_AREA:null}});
     const supported = !!(settings?.get && settings?.set && settings?.subscribe);
     const hostScale = () => supported ? settings.get('chatTextScale') : 100;
     // On/Off (stored apart from every look): Off keeps every stored choice and takes the plugin off the page. Anything but a stored false is On, so an upgrade starts On.

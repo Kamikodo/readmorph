@@ -4,6 +4,7 @@ const {test}=require('node:test'), A=require('node:assert/strict'), fs=require('
 const src=p=>fs.readFileSync(path.join(__dirname,'../src',p+'.js'),'utf8');
 const model=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/dom-sweeps','addons/layout','addons/color-extras','addons/table-code','addons/graphite-colors','model','addons/sidebar-v6','addons/unified-shell','theme-css'].map(src).join('\n');
 const U=Function(model+'\nreturn unifiedShell;')();
+const {makeDom,makeHost}=require('./nav-dom-mock.cjs');
 const css=U.css({uiUnified:true}), media=css.slice(0,css.indexOf('\n}\n')), outside=css.slice(css.indexOf('\n}\n'));
 
 test('NAV-01 / V6.2: six labelled rows on a 28px pitch for a fine pointer; touch keeps the taller rows; no More row',()=>{
@@ -23,8 +24,9 @@ test('V6.2: another plugin\'s row ([data-rm-nav-row], its own page) shows only i
 
 test('RSP-01: the rows show only where the drawer replaces the rail (docked list, window >= 1024px, not Hermes\' layout)',()=>{
   A.match(outside,/\n\.rm-nav \{display: none;/);
-  A.ok(media.startsWith('@media (min-width: 64rem) {')&&media.includes('\n'+U.gate+' .rm-nav:not([hidden]) {display: flex}'));
-  A.equal((css.match(/\.rm-nav:not\(\[hidden\]\) \{display: flex\}/g)||[]).length,1);
+  // V6.7: shown only while placed under New chat (data-rm-top), never by a hidden attribute.
+  A.ok(media.startsWith('@media (min-width: 64rem) {')&&media.includes('\n'+U.gate+' .rm-nav[data-rm-top] {display: flex}'));
+  A.equal((css.match(/\.rm-nav\[data-rm-top\] \{display: flex\}/g)||[]).length,1);A.doesNotMatch(css,/\.rm-nav:not\(\[hidden\]\)/);
 });
 
 test('CHR-05 / V6.2: no pointer opening while the rows are drawn; keyboard focus (:focus-visible) only, not any focus; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
@@ -69,38 +71,44 @@ test('RSP-02 and NAV-16: the foot is as wide as the chat list\'s rows at its rea
 
 // A page with a window: listeners on both, a root that answers matches(), a media query.
 function live({wide=true,unifiedRoot=true,extra={}}={}){
-  const attrs=new Map(),regs=[],ran=[],docL=[],winL=[],timers=[];
+  const attrs=new Map(),regs=[],ran=[],docL=[],winL=[],timers=[],p={};
   const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:()=>null,matches:s=>s===U.gate&&unifiedRoot};
   const add=list=>(t,f,c)=>list.push([t,f,c]), del=list=>(t,f)=>{const i=list.findIndex(l=>l[0]===t&&l[1]===f);if(i>=0)list.splice(i,1);};
   const win={addEventListener:add(winL),removeEventListener:del(winL),matchMedia:q=>({matches:q==='(min-width: 64rem)'&&wide}),getComputedStyle:()=>({position:'static'})};
-  const doc={defaultView:win,activeElement:null,body:{},documentElement:root,head:{appendChild(el){el.remove=()=>{};return el;}},createElement:()=>({}),addEventListener:add(docL),removeEventListener:del(docL)};
+  // V6.7: querySelector answers Hermes' chat list column while one is set (p.column).
+  const doc={defaultView:win,activeElement:null,querySelector:s=>s==='.portal-sidebar-content'?p.column||null:null,body:{},documentElement:root,head:{appendChild(el){el.remove=()=>{};return el;}},createElement:()=>({}),addEventListener:add(docL),removeEventListener:del(docL)};
   const ctx={runAction:id=>{ran.push(id);return {ok:true};},register:c=>{regs.push(c);return ()=>regs.splice(regs.indexOf(c),1);},...extra};
   const saved=globalThis.document,savedTimeout=globalThis.setTimeout;globalThis.document=doc;
   globalThis.setTimeout=f=>timers.push(f);
   const h=(type,props,...kids)=>({type,props:props||{},kids:kids.flat()});
-  let cur=null;const hooks={useState:v=>cur.useState(v),useEffect:f=>cur.useEffect(f)};
-  const mount=()=>{const s=[],fx=[],stops=[];let at=0;const me={useState:v=>{const i=at++;if(!(i in s))s[i]=typeof v==='function'?v():v;return [s[i],x=>{s[i]=x;}];},useEffect:f=>{const i=at++;if(!(i in s)){s[i]=true;fx.push(f);}},
-    draw(C){cur=me;at=0;C();for(const f of fx.splice(0))stops.push(f());at=0;return C();},gone(){for(const f of stops.splice(0))f?.();}};return me;};
-  const shell=U.create({ctx,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{groupHeader:'sidebar.profileGroup.header',keybinds:'keybinds',palette:'palette'}});
+  // React-like component host and element tree (tests/nav-dom-mock.cjs).
+  const dom=makeDom(),{hooks,mount}=makeHost(dom);
+  const shell=U.create({ctx,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{permanent:'titleBar.left',keybinds:'keybinds',palette:'palette'}});
   globalThis.document=saved;
   const flush=()=>{for(const f of timers.splice(0))f();};
   const key=(e)=>{for(const [t,f] of [...winL])if(t==='keydown')f(e);};
-  return {attrs,regs,ran,docL,winL,shell,mount,flush,key,restore:()=>{globalThis.setTimeout=savedTimeout;}};
+  return Object.assign(p,{attrs,regs,ran,docL,winL,shell,mount,flush,key,dom,restore:()=>{globalThis.setTimeout=savedTimeout;}});
 }
 
 test('CHR-04 live: data-rm-nav names the drawn rows\' destinations while a list is drawn, and nothing otherwise',t=>{
   const m=live();t.after(m.restore);
-  m.shell.apply({uiUnified:true});A.equal(m.attrs.has('data-rm-nav'),false,'no list drawn yet (no agent open)');
-  const C=m.regs[0].data.render({profile:'a'}).type,a=m.mount(),b=m.mount();
-  a.draw(C);A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron');
-  b.draw(C);a.gone();A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron','the list moved to the other group');
-  b.gone();A.equal(m.attrs.has('data-rm-nav'),false,'every agent folded: the drawer holds everything again');
-  a.draw(C);m.shell.apply({});A.equal(m.attrs.has('data-rm-nav'),false,'Unified off');
-  m.shell.apply({uiUnified:true});const c=m.mount();c.draw(m.regs[0].data.render({profile:'a'}).type);A.ok(m.attrs.has('data-rm-nav'));
-  m.shell.dispose();A.equal(m.attrs.size,0,'plugin disabled');
+  m.shell.apply({uiUnified:true});A.equal(m.attrs.has('data-rm-nav'),false,'no list drawn yet');
+  // V6.7: one list in the permanent titleBar.left slot; it names the rows only once placed under New chat.
+  A.deepEqual(m.regs.filter(c=>c.id==='unified-nav').map(c=>c.area),['titleBar.left']);
+  const C=m.regs[0].render().type,a=m.mount();
+  a.draw(C);A.equal(m.attrs.has('data-rm-nav'),false,'no chat list column (a route page, a zero-width sidebar): not placed, nothing named');A.ok(!a.list.hasAttribute('data-rm-top'));
+  a.gone();m.column=m.dom.column().col;const b=m.mount();
+  b.draw(C);A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron');A.ok(b.list.hasAttribute('data-rm-top'));
+  b.gone();A.equal(m.attrs.has('data-rm-nav'),false,'unmounted: the drawer holds everything again');A.ok(!b.list.hasAttribute('data-rm-top'));
+  const c0=m.mount();c0.draw(C);A.ok(m.attrs.has('data-rm-nav'));m.shell.apply({});A.equal(m.attrs.has('data-rm-nav'),false,'Unified off');
+  m.shell.apply({uiUnified:true});A.ok(m.attrs.has('data-rm-nav'),'on again with the list still placed');
+  m.shell.dispose();A.equal(m.attrs.size,0,'plugin disabled');c0.gone();A.equal(m.attrs.size,0);
   // A row whose action this Hermes does not list is not drawn, so its destination stays in the drawer.
-  const some=live({extra:{listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]}});t.after(some.restore);some.shell.apply({uiUnified:true});
-  some.mount().draw(some.regs[0].data.render({profile:'a'}).type);A.equal(some.attrs.get('data-rm-nav'),'profiles cron');
+  const some=live({extra:{listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]}});t.after(some.restore);some.shell.apply({uiUnified:true});some.column=some.dom.column().col;
+  some.mount().draw(some.regs[0].render().type);A.equal(some.attrs.get('data-rm-nav'),'profiles cron');
+  // Where the drawer does not apply (narrow window, Hermes' layout), the list is not placed and nothing is named.
+  for(const o of [{wide:false},{unifiedRoot:false}]){const n=live(o);t.after(n.restore);n.shell.apply({uiUnified:true});n.column=n.dom.column().col;
+    const k=n.mount();k.draw(n.regs[0].render().type);A.equal(n.attrs.has('data-rm-nav'),false,JSON.stringify(o));A.ok(!k.list.hasAttribute('data-rm-top'),JSON.stringify(o));}
 });
 
 test('CHR-05 live: Hermes\' own rail key ([) opens and closes the drawer once Hermes has taken it, only where the drawer applies',t=>{
@@ -117,7 +125,7 @@ test('CHR-05 live: Hermes\' own rail key ([) opens and closes the drawer once He
   const native=live({unifiedRoot:false});t.after(native.restore);native.shell.apply({uiUnified:true});
   e={key:'[',defaultPrevented:true};native.key(e);native.flush();A.ok(!native.attrs.has('data-rm-drawer'),'Hermes\' layout (or a covered route): no drawer');
   // V6.2: no More row; Readmorph's shortcut still opens it.
-  const r=live();t.after(r.restore);r.shell.apply({uiUnified:true});r.mount().draw(r.regs[0].data.render({profile:'a'}).type);
+  const r=live();t.after(r.restore);r.shell.apply({uiUnified:true});r.mount().draw(r.regs[0].render().type);
   r.regs[1].data.run();A.ok(r.attrs.has('data-rm-drawer'));
   r.shell.dispose();A.equal(r.winL.length,0);A.equal(r.docL.length,0);
 });

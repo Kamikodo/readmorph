@@ -91,7 +91,7 @@ const unifiedShell = (() => {
     `${gate}:not([data-rm-drawer]) [data-slot="global-nav"].portal-rail:has(.portal-rail-group:not(.portal-rail-foot) [data-slot="rail-alert"]):not(:hover, :focus-within)::after {content: ""; position: fixed; inset-inline-start: 0; inset-block-start: calc(50% - 0.75rem); inline-size: 3px; block-size: 1.5rem; border-start-end-radius: 2px; border-end-end-radius: 2px; background: var(--portal-status-attention, currentColor)}`,
     '@media (prefers-reduced-motion: reduce) {' + `${gate} [data-slot="global-nav"].portal-rail {transition: none}` + '}',
     // 5. Readmorph's navigation rows show only here, beside the drawer; elsewhere Hermes' rail shows them (V6 RSP-01).
-    `${gate} .rm-nav:not([hidden]) {display: flex}`,
+    `${gate} .rm-nav[data-rm-top] {display: flex}`,
     // V6.6: while the status bar is open, the frame reaches the window's floor (4px, as at its top) instead of stopping 30px above
     // it, so the chat list, its ground and its edge run to the bottom. The columns right of the list keep the 30px for the bar (its
     // chips stay where they were), and the bar never reaches over the list: it ends at the list's edge. A notice strip lifts the
@@ -182,7 +182,7 @@ const unifiedShell = (() => {
   function create({ctx, navigate, h, hooks, sheetId, areas, tr}) {
     const doc = globalThis.document, root = doc?.documentElement, T = (en, t) => (tr() ? t : en);
     let sheet = null, stops = [], listening = false, shown = '';
-    const watchers = new Set(), mounted = [];
+    const watchers = new Set();
     const supported = () => !!root && typeof ctx.runAction === 'function' && typeof ctx.register === 'function';
     const drawerOpen = () => !!root?.hasAttribute('data-rm-drawer');
     const setDrawer = open => { if (!root) return; if (open) root.setAttribute('data-rm-drawer', ''); else root.removeAttribute('data-rm-drawer'); for (const tell of watchers) tell(); };
@@ -220,29 +220,48 @@ const unifiedShell = (() => {
     const rows = items.filter(it => it.route ? !!navigate : (!it.action || !known || known.has(it.action)));
     // The rail destinations the rows show, on the root while a list is drawn (the sheet then leaves them out of the drawer).
     const spots = rows.map(it => it.spot).filter(Boolean).join(' ');
-    const markRows = () => { if (!root) return; if (mounted.length && spots && listening) root.setAttribute('data-rm-nav', spots); else root.removeAttribute('data-rm-nav'); };
-    // Hermes draws the slot once in every open agent group. The list is drawn in one of them only: the one mounted first.
-    const Nav = () => { const [me] = hooks.useState(() => ({})), [open, setOpen] = hooks.useState(drawerOpen()), [first, setFirst] = hooks.useState(false);
-      hooks.useEffect(() => { const tell = () => { setOpen(drawerOpen()); setFirst(mounted[0] === me); };
-        mounted.push(me); watchers.add(tell); for (const t of watchers) t(); markRows();
-        return () => { const i = mounted.indexOf(me); if (i >= 0) mounted.splice(i, 1); watchers.delete(tell); for (const t of watchers) t(); markRows(); }; }, []);
-      // V6.5: the list sits right under New chat. Hermes documents no slot there, so the list (rendered here, in the documented
-      // group-header slot) is moved, as one element, to just after Hermes' New chat block of the same sidebar column; the wrapper
-      // stays in the slot and the list goes back into it before React removes or the group closes it. Not found: it stays here.
+    // V6.7: one list, rendered by a component in Hermes' titleBar.left slot. The SDK documents titleBar.* as permanent mount points
+    // (mounted on every route, parked hidden and inert in the redesign), so the list exists whether or not an agent card is open;
+    // the collapse arrow folds the agent's chats only. Hermes offers no slot under New chat, so the list (one element, Readmorph's
+    // own) is placed right after Hermes' New chat block of the chat list column while the unified layout applies, and goes back
+    // into its own wrapper otherwise and before React removes it. It is placed again only when something that can move it
+    // changes: the root's layout attributes, the column's own children (not its subtree), or the window crossing the wide width.
+    const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav'];
+    // The instance whose list is placed (a re-registration mounts the new one before the old one's cleanup runs).
+    let placed = null;
+    // Written only when it differs, so the root watch below (which also covers data-rm-nav, for another instance's cleanup during a
+    // plugin reload) does not wake itself.
+    const markRows = () => { if (!root) return; const want = placed && spots && listening ? spots : null;
+      if (want && root.getAttribute('data-rm-nav') !== want) root.setAttribute('data-rm-nav', want); else if (!want && root.hasAttribute('data-rm-nav')) root.removeAttribute('data-rm-nav'); };
+    const Nav = () => { const [me] = hooks.useState(() => ({})), [open, setOpen] = hooks.useState(drawerOpen()), [tick, setTick] = hooks.useState(0);
       const list = hooks.useRef?.(null), home = hooks.useRef?.(null);
-      // Placed once per mount and per change of the group that draws the list (not on every render); a focused row keeps focus.
-      const place = (el, to) => { const had = el.contains(globalThis.document?.activeElement) ? globalThis.document.activeElement : null; to(el); had?.focus?.({preventScroll: true}); };
+      hooks.useEffect(() => { const tell = () => setOpen(drawerOpen()); watchers.add(tell); return () => { watchers.delete(tell); }; }, []);
+      // Triggers, set up once per mount and released at unmount.
+      hooks.useEffect(() => {
+        const bump = () => setTick(n => n + 1), MO = globalThis.MutationObserver;
+        const rootWatch = MO && root ? new MO(bump) : null; rootWatch?.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS});
+        const wide = win?.matchMedia?.('(min-width: 64rem)'); wide?.addEventListener?.('change', bump);
+        const columnWatch = MO ? new MO(() => { const el = list?.current; if (!el || !el.isConnected || !el.hasAttribute('data-rm-top') || !el.previousElementSibling?.matches?.('[data-slot="new-session-split"], .portal-new-session')) bump(); }) : null;
+        me.watchColumn = col => { columnWatch?.disconnect(); if (col) columnWatch?.observe(col, {childList: true}); };
+        bump(); // once the watches run, a check for anything that changed before them (another instance's cleanup during a reload)
+        return () => { rootWatch?.disconnect(); columnWatch?.disconnect(); wide?.removeEventListener?.('change', bump); me.watchColumn = null; };
+      }, []);
+      // A focused row keeps focus when the list moves.
+      const place = (el, to) => { const had = el.contains(doc.activeElement) ? doc.activeElement : null; to(el); had?.focus?.({preventScroll: true}); };
       (hooks.useLayoutEffect || hooks.useEffect)(() => {
         const el = list?.current, wrap = home?.current;
-        if (!el || !wrap || !first) return;
-        const column = wrap.closest('.portal-sidebar-content'), anchor = column && [...column.children].find(c => c.matches('[data-slot="new-session-split"], .portal-new-session'));
-        if (!anchor) return;
-        if (anchor.nextElementSibling !== el) place(el, x => anchor.after(x));
-        el.setAttribute('data-rm-top', '');
-        return () => { el.removeAttribute('data-rm-top'); if (el.parentNode === wrap) return; if (wrap.isConnected) place(el, x => wrap.appendChild(x)); else el.remove(); };
-      }, [first]);
-      // Always rendered (hidden when another group draws the list), so React never has to remove a moved element.
-      return h('div', {ref: home, className: 'rm-nav-home'}, h('div', {ref: list, className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme'), hidden: !first || undefined}, rows.map(it => h('button', {
+        if (!el || !wrap) return;
+        const column = unifiedNow() ? doc.querySelector?.('.portal-sidebar-content') : null;
+        const anchor = column && [...column.children].find(c => c.matches('[data-slot="new-session-split"], .portal-new-session'));
+        if (anchor) { if (anchor.nextElementSibling !== el) place(el, x => anchor.after(x)); el.setAttribute('data-rm-top', ''); }
+        else { el.removeAttribute('data-rm-top'); if (el.parentNode !== wrap) place(el, x => wrap.appendChild(x)); }
+        me.watchColumn?.(anchor ? column : null);
+        if (anchor) placed = me; else if (placed === me) placed = null; markRows();
+      }, [tick]);
+      // Unmount (dispose, plugin reload): the list goes back into its wrapper first, so React removes what it rendered.
+      (hooks.useLayoutEffect || hooks.useEffect)(() => () => { const el = list?.current, wrap = home?.current; if (placed === me) { placed = null; markRows(); }
+        if (!el) return; el.removeAttribute('data-rm-top'); if (wrap && el.parentNode !== wrap) { if (wrap.isConnected) wrap.appendChild(el); else el.remove(); } }, []);
+      return h('div', {ref: home, className: 'rm-nav-home'}, h('div', {ref: list, className: 'rm-nav', role: 'group', 'aria-label': T('Navigation', 'Gezinme')}, rows.map(it => h('button', {
       key: it.id, type: 'button', className: 'rm-nav-b',
       onClick: e => { e.stopPropagation(); setDrawer(false); if (it.route) { try { navigate(it.route); } catch {} } else run(it.action); }
     }, h('svg', {viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true},
@@ -251,7 +270,7 @@ const unifiedShell = (() => {
       for (const stop of stops.splice(0)) try { stop(); } catch {}
       if (!on) return;
       const add = c => { try { const stop = ctx.register(c); if (typeof stop === 'function') stops.push(stop); } catch {} };
-      add({id: 'unified-nav', area: areas.groupHeader, data: {render: () => h(Nav)}});
+      if (areas.permanent) add({id: 'unified-nav', area: areas.permanent, render: () => h(Nav)});
       if (areas.keybinds) add({id: 'unified-drawer-key', area: areas.keybinds, data: {id: 'okuma-temasi.drawer', label: T('Readmorph: show navigation', 'Readmorph: gezinmeyi göster'), category: 'Readmorph', defaults: [], run: () => setDrawer(!drawerOpen())}});
       if (areas.palette) {
         add({id: 'unified-drawer-cmd', area: areas.palette, data: {id: 'okuma-temasi.drawer', label: T('Readmorph: show navigation', 'Readmorph: gezinmeyi göster'), keywords: ['navigation', 'rail', 'drawer', 'sidebar'], run: () => setDrawer(!drawerOpen())}});
@@ -269,7 +288,7 @@ const unifiedShell = (() => {
       if (!unified) { setDrawer(false); root?.removeAttribute('data-rm-native'); }
       listen(unified); contribute(unified); markRows();
     }
-    function dispose() { shown = ''; watchers.clear(); mounted.length = 0; sheet?.remove(); sheet = null; listen(false); contribute(false); setDrawer(false); markRows(); root?.removeAttribute('data-rm-native'); }
+    function dispose() { shown = ''; watchers.clear(); placed = null; sheet?.remove(); sheet = null; listen(false); contribute(false); setDrawer(false); markRows(); root?.removeAttribute('data-rm-native'); }
     return {apply, dispose};
   }
   return {keys, normalize, css, create, items, gate};

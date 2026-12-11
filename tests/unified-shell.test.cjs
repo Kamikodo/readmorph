@@ -6,6 +6,7 @@ const {test}=require('node:test'), A=require('node:assert/strict'), fs=require('
 const src=p=>fs.readFileSync(path.join(__dirname,'../src',p+'.js'),'utf8');
 const model=['addons/text-colors','addons/reading-layout','addons/codex-style','addons/dom-sweeps','addons/layout','addons/color-extras','addons/table-code','addons/graphite-colors','model','addons/sidebar-v6','addons/unified-shell','theme-css'].map(src).join('\n');
 const api=Function(model+'\nreturn {preset,makeTheme,themeNames,normalizeUnified,unifiedShell,sidebarV6};')();
+const {makeDom,makeObservers,makeHost}=require('./nav-dom-mock.cjs');
 const U=api.unifiedShell, markup=/\[data-(?:slot|tour|sidebar|testid|tree-[\w-]+|pane-host|titlebar-cluster)\b/;
 
 test('settings: both off by default, each on its own, stored as booleans in the unified record',()=>{
@@ -55,7 +56,7 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
   A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.
-  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav:not([hidden]) {display: flex}'));A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 0.875rem; block-size: 0.875rem; margin-inline: 1px;'));A.ok(css.includes('.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0;'));
+  A.ok(css.includes('.rm-nav {display: none; flex-direction: column;'));A.ok(css.includes(U.gate+' .rm-nav[data-rm-top] {display: flex}'));A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\);[^}]*font: 400 0\.8125rem\/1\.2 var\(--portal-font-body,/);A.ok(css.includes('.rm-nav-b svg, [data-rm-nav-row] svg {inline-size: 0.875rem; block-size: 0.875rem; margin-inline: 1px;'));A.ok(css.includes('.rm-nav-b span, [data-rm-nav-row] span {min-inline-size: 0;'));
   // V6.4.1: the icon/label rules are lists ending in the tag (same matching, same 0,1,1 specificity), not :is(...) before it.
   A.doesNotMatch(css,/\[data-rm-nav-row\]\) (?:svg|span) \{/);
   // Closed, the 6px edge does not act as Hermes' resize handle.
@@ -82,28 +83,27 @@ test('Compact Overview CSS: 32px avatar, 15px name at 600, on its own switch; no
 });
 
 // A page that only counts: a head that holds style elements, root attributes, listeners.
+// V6.7: querySelector answers Hermes' chat list column (p.column, none by default) and records every selector asked for.
 function page(){
-  const attrs=new Map(),heads=[],listeners=[],host=new Map();
+  const attrs=new Map(),heads=[],listeners=[],host=new Map(),asked=[],p={};
   const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:k=>host.get(k)??null};
-  const doc={defaultView:{getComputedStyle:el=>({position:el.fixed?'fixed':'static'})},activeElement:null,body:{},documentElement:root,head:{appendChild(el){heads.push(el);el.remove=()=>heads.splice(heads.indexOf(el),1);return el;}},createElement:()=>({}),
+  const doc={defaultView:{getComputedStyle:el=>({position:el.fixed?'fixed':'static'})},activeElement:null,querySelector:s=>{asked.push(s);return s==='.portal-sidebar-content'?p.column||null:null;},body:{},documentElement:root,head:{appendChild(el){heads.push(el);el.remove=()=>heads.splice(heads.indexOf(el),1);return el;}},createElement:()=>({}),
     addEventListener:(t,f)=>listeners.push([t,f]),removeEventListener:(t,f)=>{const i=listeners.findIndex(l=>l[0]===t&&l[1]===f);if(i>=0)listeners.splice(i,1);}};
-  return {attrs,heads,listeners,doc,host};
+  return Object.assign(p,{attrs,heads,listeners,doc,host,asked});
 }
 function live(extra={},opts={}){
   const p=page(),regs=[],ran=[],went=[];
   const ctx={runAction:id=>{ran.push(id);return {ok:true};},register:c=>{regs.push(c);return ()=>regs.splice(regs.indexOf(c),1);},...extra};
   const saved=globalThis.document;globalThis.document=p.doc;
   const h=(type,props,...kids)=>({type,props:props||{},kids:kids.flat()});
-  // A component host that keeps state between draws: draw(C) calls C again after a state change, like React does.
-  // mount() is one place the component is drawn, with its own state; gone() unmounts it.
-  let cur=null;const hooks={useState:v=>cur.useState(v),useEffect:f=>cur.useEffect(f)};
-  const mount=()=>{const s=[],fx=[],stops=[];let at=0;const me={useState:v=>{const i=at++;if(!(i in s))s[i]=typeof v==='function'?v():v;return [s[i],x=>{s[i]=x;}];},useEffect:f=>{const i=at++;if(!(i in s)){s[i]=true;fx.push(f);}},
-    draw(C){cur=me;at=0;C();for(const f of fx.splice(0))stops.push(f());at=0;return C();},gone(){for(const f of stops.splice(0))f?.();}};return me;};
+  // A component host that keeps state between draws (tests/nav-dom-mock.cjs): draw(C) calls C again after a state change, like
+  // React does; mount() is one place the component is drawn, with its own state and list/wrapper elements; gone() unmounts it.
+  const dom=makeDom(),{hooks,mount}=makeHost(dom);
   const one=mount(),draw=C=>one.draw(C);
   const navigate='navigate' in opts?opts.navigate:(path=>went.push(path));
-  const shell=U.create({ctx,navigate,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{groupHeader:'sidebar.profileGroup.header',keybinds:'keybinds',palette:'palette'}});
+  const shell=U.create({ctx,navigate,h,hooks,sheetId:'okuma-temasi-unified-shell',tr:()=>false,areas:{permanent:'titleBar.left',keybinds:'keybinds',palette:'palette'}});
   globalThis.document=saved;
-  return {...p,regs,ran,went,shell,draw,mount};
+  return Object.assign(p,{regs,ran,went,shell,draw,mount,one,dom});
 }
 
 test('live: off adds nothing; on adds one sheet, the navigation row, a shortcut without a default key and two palette commands; off again leaves nothing',()=>{
@@ -111,7 +111,9 @@ test('live: off adds nothing; on adds one sheet, the navigation row, a shortcut 
   m.shell.apply({});A.equal(m.heads.length,0);A.equal(m.regs.length,0);A.equal(m.listeners.length,0);
   m.shell.apply({uiUnified:true});
   A.equal(m.heads.length,1);A.equal(m.heads[0].id,'okuma-temasi-unified-shell');A.equal(m.heads[0].textContent,U.css({uiUnified:true}));
-  A.deepEqual(m.regs.map(c=>c.area),['sidebar.profileGroup.header','keybinds','palette','palette']);
+  A.deepEqual(m.regs.map(c=>c.area),['titleBar.left','keybinds','palette','palette']);
+  // V6.7: one registration of the list, in Hermes' permanent titleBar.left slot, with a top-level render (no per-agent data).
+  A.equal(m.regs[0].id,'unified-nav');A.equal(typeof m.regs[0].render,'function');A.ok(!('data' in m.regs[0]));
   A.deepEqual(m.regs[1].data.defaults,[]);A.equal(m.regs[1].data.category,'Readmorph');
   A.deepEqual(m.listeners.map(l=>l[0]).sort(),['click','keydown','pointerdown']);
   m.shell.apply({uiUnified:true});A.equal(m.heads.length,1);A.equal(m.regs.length,4,'the same settings again change nothing');
@@ -128,10 +130,10 @@ test('live: Compact Overview alone adds only its sheet; an unsupported host (no 
 
 test('live: the rows run Hermes\' documented actions and host.navigate; the drawer opens from the shortcut and the palette, and closes on Escape, an outside press and a navigation action',()=>{
   const m=live();m.shell.apply({uiUnified:true});
-  const row=m.regs[0].data.render({profile:'default',connectionId:null});const view=()=>m.draw(row.type).kids[0],nav=view();
-  // V6.5: the list sits in a wrapper that stays in Hermes' slot while the list itself is placed under New chat.
+  const row=m.regs[0].render();const view=()=>m.draw(row.type).kids[0],nav=view();
+  // V6.5/V6.7: the list sits in a wrapper that stays in Hermes' slot while the list itself is placed under New chat; never hidden.
   A.equal(m.draw(row.type).props.className,'rm-nav-home');
-  A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');
+  A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');A.equal(nav.props.className,'rm-nav');A.ok(!('hidden' in nav.props));
   // One row per destination: an icon hidden from assistive technology and a visible label, which is the button's name.
   // V6.2: no More row; Connections (host.navigate) and Search (the command palette) are rows of their own.
   const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Search']);
@@ -142,11 +144,11 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
   A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections']);
   // A Hermes that lists its actions: a row whose action is not listed is left out; Connections needs host.navigate only.
   const some=live({listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]});some.shell.apply({uiUnified:true});
-  A.deepEqual(some.draw(some.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
+  A.deepEqual(some.draw(some.regs[0].render().type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
   const nonav=live({},{navigate:null});nonav.shell.apply({uiUnified:true});
-  A.ok(!nonav.draw(nonav.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
+  A.ok(!nonav.draw(nonav.regs[0].render().type).kids[0].kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
   const broken=live({listActions:()=>{throw Error('x')}});broken.shell.apply({uiUnified:true});
-  A.equal(broken.draw(broken.regs[0].data.render({profile:'default',connectionId:null}).type).kids[0].kids.length,6,'an unreadable list leaves every row');
+  A.equal(broken.draw(broken.regs[0].render().type).kids[0].kids.length,6,'an unreadable list leaves every row');
   const open=()=>m.attrs.has('data-rm-drawer'),fire=(t,e)=>{for(const [type,f] of [...m.listeners])if(type===t)f(e);};
   m.regs[1].data.run();A.ok(open());m.regs[1].data.run();A.ok(!open());
   m.regs[1].data.run();A.ok(open());fire('keydown',{key:'a'});A.ok(open());fire('keydown',{key:'Escape'});A.ok(!open());
@@ -178,26 +180,67 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
   A.equal(m.attrs.size,0);A.equal(m.heads.length,0);A.equal(m.regs.length,0);A.equal(m.listeners.length,0);
 });
 
-test('live: with several agent groups open the list is drawn in one of them, and moves on when that one goes',()=>{
-  const m=live();m.shell.apply({uiUnified:true});const C=m.regs[0].data.render({profile:'a'}).type;
-  const a=m.mount(),b=m.mount();
-  // V6.5: every group keeps its wrapper (React never removes a placed list); only the first group's list is shown.
-  const list=x=>x.draw(C).kids[0];
-  A.equal(list(a).props.className,'rm-nav');A.ok(!list(a).props.hidden);A.equal(list(b).props.hidden,true,'the second group shows nothing');A.ok(!list(a).props.hidden);
-  a.gone();A.ok(!list(b).props.hidden,'the list moves to the group that is left');
-  b.gone();m.shell.dispose();A.equal(m.regs.length,0);
+test('live (V6.7): one list, placed right after Hermes\' New chat block while Unified applies, back in its wrapper otherwise; nothing left after unmount, off or dispose',()=>{
+  const mo=makeObservers(),savedMO=globalThis.MutationObserver;globalThis.MutationObserver=mo.MO;
+  try{
+    const m=live();m.shell.apply({uiUnified:true});A.equal(m.regs.filter(c=>c.id==='unified-nav').length,1,'a single registration');
+    const C=m.regs[0].render().type,{col,anchor}=m.dom.column();m.column=col;
+    const out=m.draw(C),list=m.one.list,wrap=m.one.wrap;
+    A.equal(out.kids[0].props.role,'group');A.equal(out.kids[0].props['aria-label'],'Navigation');A.equal(out.kids[0].kids.length,6);
+    // Placed: moved after the anchor (one after() call), marked, and the rows' destinations named on the root.
+    A.deepEqual(m.dom.log.filter(l=>l[0]==='after'),[['after','anchor','list']]);
+    A.equal(anchor.nextElementSibling,list);A.equal(list.parentNode,col);A.ok(list.hasAttribute('data-rm-top'));
+    A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron connections');
+    // Bounded scope: one selector, the column; the root watched for its layout attributes only, the column for its own children only.
+    A.ok(m.asked.length>=1&&m.asked.every(q=>q==='.portal-sidebar-content'),m.asked.join());
+    const obs=()=>mo.made.flatMap(o=>o.targets);
+    A.equal(obs().length,2,'one root watch, one column watch');for(const [,opts] of obs())A.ok(!opts.subtree,'never subtree');
+    A.deepEqual(obs().find(([t])=>t===m.doc.documentElement)[1],{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav']});
+    A.deepEqual(obs().find(([t])=>t===col)[1],{childList:true});
+    // Drawn again with nothing changed: no further move.
+    m.draw(C);A.equal(m.dom.log.filter(l=>l[0]==='after').length,1,'not moved again');
+    // Hermes drops the New chat block (the column's children change): back into its wrapper, unmarked, no rows named.
+    m.dom.detach(anchor);mo.fire(t=>t===col);m.draw(C);
+    A.equal(list.parentNode,wrap);A.ok(!list.hasAttribute('data-rm-top'));A.equal(m.attrs.has('data-rm-nav'),false);
+    A.ok(!obs().some(([t])=>t===col),'the column is not watched while the list is not placed there');
+    // No column at all (a route page, a zero-width sidebar): not placed.
+    m.column=null;mo.fire(t=>t===m.doc.documentElement);m.draw(C);
+    A.equal(list.parentNode,wrap);A.ok(!list.hasAttribute('data-rm-top'));A.equal(m.attrs.has('data-rm-nav'),false);
+    // The column comes back (a root layout attribute changed): placed again.
+    m.column=m.dom.column().col;mo.fire(t=>t===m.doc.documentElement);m.draw(C);A.ok(list.hasAttribute('data-rm-top'));A.ok(m.attrs.has('data-rm-nav'));
+    // Unmount: the list goes back into its wrapper, the root is cleared, every observer is disconnected.
+    m.one.gone();A.equal(list.parentNode,wrap);A.ok(!list.hasAttribute('data-rm-top'));A.equal(m.attrs.has('data-rm-nav'),false);
+    A.equal(obs().length,0,'every observer disconnected');
+    // A wrapper React already took away: the list removes itself.
+    const n=m.mount();m.column=m.dom.column().col;n.draw(C);A.ok(n.list.hasAttribute('data-rm-top'));n.wrap.isConnected=false;n.gone();A.equal(n.list.parentNode,null);
+    // Unified off while a list is placed, then on again and dispose: nothing left.
+    const k=m.mount();m.column=m.dom.column().col;k.draw(C);A.ok(m.attrs.has('data-rm-nav'));
+    m.shell.apply({});A.equal(m.attrs.size,0);A.equal(m.regs.length,0);k.gone();
+    m.shell.apply({uiUnified:true});m.shell.dispose();A.equal(m.attrs.size,0);A.equal(m.regs.length,0);A.equal(m.heads.length,0);
+    // Where Unified does not apply (a narrow window), the column is not even asked for.
+    const q=live();q.doc.defaultView.matchMedia=()=>({matches:false});q.shell.apply({uiUnified:true});q.column=q.dom.column().col;
+    const qa=q.asked.length;q.draw(q.regs[0].render().type);A.equal(q.asked.length,qa);A.ok(!q.one.list.hasAttribute('data-rm-top'));A.equal(q.attrs.has('data-rm-nav'),false);
+    // A host without the permanent area: no list registration (the shortcut is still there).
+    const r=[],bp=page(),sd=globalThis.document;globalThis.document=bp.doc;const bare=U.create({ctx:{runAction:()=>({ok:true}),register:c=>{r.push(c);return ()=>{};}},navigate:null,h:()=>null,hooks:{},sheetId:'x',tr:()=>false,areas:{keybinds:'keybinds'}});globalThis.document=sd;
+    bare.apply({uiUnified:true});A.deepEqual(r.map(c=>c.id),['unified-drawer-key']);bare.dispose();
+  }finally{globalThis.MutationObserver=savedMO;}
 });
 
 test('bundle: the sheet id is this plugin\'s, the slot is Hermes\' documented one, and the committed settings drive it',()=>{
   const js=fs.readFileSync(path.join(__dirname,'../desktop/plugin.js'),'utf8');
-  A.ok(js.includes("sheetId:nameOf('unified-shell')"));A.ok(js.includes("groupHeader:'sidebar.profileGroup.header'"));
+  A.ok(js.includes("sheetId:nameOf('unified-shell')"));A.ok(js.includes("areas:{permanent:typeof TITLEBAR_AREAS==='object'&&TITLEBAR_AREAS?.left?TITLEBAR_AREAS.left:'titleBar.left',"));A.doesNotMatch(js,/groupHeader/);
   A.ok(js.includes('shell.apply(active?.unified??{});'));A.ok(js.includes('run(()=>shell?.dispose());'));
-  // Nothing queries or observes Hermes' markup for this feature.
-  const part=src('addons/unified-shell');A.doesNotMatch(part,/querySelector|getElementBy|MutationObserver/);
+  // V6.7: the query and watches of Hermes' markup are bounded: one querySelector (the chat list column), no getElementBy*, and the
+  // observers use an attribute filter or {childList: true} only, never a subtree; each is disconnected in the cleanup.
+  const part=src('addons/unified-shell');A.doesNotMatch(part,/getElementBy|querySelectorAll|subtree\s*:/);
+  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar-content')"]);
+  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),['.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
+  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav'];"));
+  A.ok(part.includes("return () => { rootWatch?.disconnect(); columnWatch?.disconnect(); wide?.removeEventListener?.('change', bump); me.watchColumn = null; };"));
   // V6.5: the only placement is Readmorph's own list, after New chat and back into its own wrapper.
-  // V6.6: once per mount/ownership change (effect keyed on the first group), a focused row keeps focus.
-  A.match(part,/\}, \[first\]\);/);A.match(part,/had\?\.focus\?\.\(\{preventScroll: true\}\)/);
-  A.deepEqual(part.match(/\b\w+\.(?:appendChild|after)\([^)]*\)/g),['anchor.after(x)','wrap.appendChild(x)','head.appendChild(sheet)']);
+  // V6.7: placed again on each trigger (layout effect keyed on [tick]), a focused row keeps focus.
+  A.match(part,/\}, \[tick\]\);/);A.match(part,/had\?\.focus\?\.\(\{preventScroll: true\}\)/);
+  A.deepEqual(part.match(/\b\w+\.(?:appendChild|after)\([^)]*\)/g),['anchor.after(x)','wrap.appendChild(x)','wrap.appendChild(el)','head.appendChild(sheet)']);
   // No selector tests the whole document with :has().
   A.doesNotMatch(part,/\$\{gate\}:has\(|:root[^ ,{]*:has\(/);
 });
