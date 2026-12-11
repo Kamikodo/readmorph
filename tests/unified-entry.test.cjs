@@ -30,7 +30,7 @@ test('bundle: registered React page saves only on Save; active chat follows off/
   A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
   await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
   const root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!d.querySelector('[data-rm-reading],[data-rm-map],[data-rm-scope]');
-  await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');
+  await click('#rt-tab-Layout');await click('#layout-shape .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');
   A.equal(active(),false);A.ok(root().hasAttribute('data-rt-geometry-root'));A.ok(w.localStorage.getItem('readmorph.appearance.v1.current-type'));A.equal(raw.has('current-type'),false);
   for(const [sel,on] of [['header [role=switch]',false],['header [role=switch]',true],['.rt-restore',false],['.rt-undo',true]]){await click(sel);A.equal(active(),false,sel);A.equal(root().hasAttribute('data-rt-geometry-root'),on,sel);}
   const old=root(),next=d.createRange().createContextualFragment(chat); // Fixed test markup, not session content.
@@ -51,7 +51,7 @@ test('bundle: saved legacy appearance at boot; another window invalidates the li
   const {d,w,render,click,raw,written}=boot(t,{'current-type':type,kayitlar:[]});const root=d.querySelector('[data-chat-surface]');
   A.ok(root.hasAttribute('data-rt-geometry-root'));A.equal(root.hasAttribute('data-rm-scope'),false);A.deepEqual(written,[]);
   A.ok(Array.from(d.head.querySelectorAll('style')).some(s=>s.textContent.includes('margin-block-end: 20px')));
-  await render();await click('#rt-tab-Layout');await click('#layout-corners-borders .rt-geometry-presets button:nth-child(3)');
+  await render();await click('#rt-tab-Layout');await click('#layout-shape .rt-geometry-presets button:nth-child(3)');
   raw.set('current-type',{...type,unified:{radius:1}});w.dispatchEvent(new w.StorageEvent('storage'));
   A.equal(root.hasAttribute('data-rt-geometry-root'),false);
   await click('.rt-foot .primary');A.deepEqual(written,[]);A.deepEqual(raw.get('current-type').unified,{radius:1});

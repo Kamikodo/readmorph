@@ -14,7 +14,7 @@ for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected
 for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens the unchanged role key',()=>{
   const opened=[];const tree=nodes(panel(lang,{roleGroups:[['Text',0,1]],allRoles:[['label','Bold']],hardToRead:[],roleColor:()=>'#0080ff',openColor:k=>opened.push(k)}).colorsView());
   const group=tree.find(n=>n.type==='section');assert.ok(group,'named color section');const heading=nodes(group).find(n=>n.props.id===group.props['aria-labelledby']);assert.deepEqual(heading.children,[lang==='tr'?'Metin':'Text']);
-  const role=tree.find(n=>n.props['data-role']==='label');assert.ok(role.children.includes(lang==='tr'?'Kalın metin':'Bold'));role.props.onClick();assert.deepEqual(opened,['label']);
+  const role=tree.find(n=>n.props['data-role']==='label');assert.ok(nodes(role).some(n=>n.children?.includes?.(lang==='tr'?'Kalın metin':'Bold')));role.props.onClick();assert.deepEqual(opened,['label']);
 });
 for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences folded without hiding confirmation',()=>{
   const pending={row:{name:'Dark'},diff:[{field:'draft.scale',before:100,after:105}],conflict:false};let i=0;

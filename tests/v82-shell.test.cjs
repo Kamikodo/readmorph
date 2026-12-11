@@ -56,9 +56,9 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
         // G077 / V3: the selected swatch keeps its 1px border (accent) and adds no outline, so its content does not move.
         assert.deepEqual(await tile.evaluate(selected),['1px','none','none']);
         await p.locator('#rt-tab-Colors').click();await p.locator('[data-role=tableStripe]').click();
-        for(const id of ['previousSwatch','currentSwatch']){
-          const r=await p.locator('#'+id).boundingBox();assert.ok(r.width>=28&&r.height>=27,JSON.stringify({id,r}));
-        }
+        // V6 CO-06: previous | current share one 28px sample.
+        {const r=await p.locator('.rt-split-swatch').boundingBox();assert.ok(Math.abs(r.width-28)<1&&Math.abs(r.height-28)<1,JSON.stringify(r));
+          for(const id of ['previousSwatch','currentSwatch']){const h=await p.locator('#'+id).boundingBox();assert.ok(Math.abs(h.width-14)<1&&Math.abs(h.height-28)<1,JSON.stringify({id,h}));}}
         await p.locator('#closePicker').click();await p.locator('#rt-tab-Themes').click();
         t.diagnostic(`${width}px: preview=${g.preview}, inspector=${g.inspector}, compare=${cards}`);
       }

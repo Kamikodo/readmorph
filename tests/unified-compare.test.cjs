@@ -32,7 +32,7 @@ test('stripe alpha composites onto Calm paper beneath the table, not the seed or
   // #000000D0 over #F8F8F8 → RGB(46,46,46); Calm cell ink is RGB(45,48,50).
   const lin=x=>((x/255+.055)/1.055)**2.4;
   const expected=(.2126*lin(45)+.7152*lin(48)+.0722*lin(50)+.05)/(lin(46)+.05);
-  assert.ok(text(view()).includes(expected.toFixed(2)+':1 Body text / Table rows'));
+  assert.ok(text(view()).includes('Body text / Table rows '+expected.toFixed(2)+':1'));
   draft.light.tableStripe='#00000000'; assert.doesNotMatch(text(view()),/Body text \/ Table rows/);
 });
 
@@ -43,7 +43,7 @@ test('94% body ink is judged on the mixed chat ground, not a raw seed',()=>{
   const lin=x=>((x/255+.055)/1.055)**2.4,expected=(lin(254)+.05)/(lin(.94*240+.06*254)+.05);
   // Isolate body on chat from the independently painted editor card.
   d.light.surface='#101010'; d.light.tableStripe='#000000';
-  assert.ok(text(unifiedContrastView({h,draft:d,side:'light'})).includes(expected.toFixed(2)+':1 Body text / Background'));
+  assert.ok(text(unifiedContrastView({h,draft:d,side:'light'})).includes('Body text / Background '+expected.toFixed(2)+':1'));
 });
 
 function mount() {

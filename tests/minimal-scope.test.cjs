@@ -96,7 +96,7 @@ test('Increased contrast uses full host ink for preference labels and the inspec
 }));
 
 test('SDK preset selection has a non-color cue and a keyboard outline in forced colors',()=>withPage(async p=>{
-  await openLayoutGroup(p,'corners-borders');
+  await openLayoutGroup(p,'shape');
   const soft=p.getByRole('button',{name:'Soft',exact:true});await soft.click();await expect(soft).toHaveAttribute('aria-pressed','true');
   await p.emulateMedia({forcedColors:'active'});await soft.press('Tab');await p.keyboard.press('Shift+Tab');await expect(soft).toBeFocused();
   const state=await soft.evaluate(el=>{const css=getComputedStyle(el);return [css.textDecorationLine,css.outlineStyle,css.boxShadow]});
