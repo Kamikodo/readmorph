@@ -7,11 +7,11 @@ const U=Function(model+'\nreturn unifiedShell;')();
 const {makeDom,makeHost}=require('./nav-dom-mock.cjs');
 const css=U.css({uiUnified:true}), media=css.slice(0,css.indexOf('\n}\n')), outside=css.slice(css.indexOf('\n}\n'));
 
-test('NAV-01 / V6.2: six labelled rows on a 28px pitch for a fine pointer; touch keeps the taller rows; no More row',()=>{
+test('NAV-01 / V6.2: seven labelled rows (V6.10 Inbox) on a 28px pitch for a fine pointer; touch keeps the taller rows; no More row',()=>{
   A.ok(css.includes('@media (hover: hover) and (pointer: fine) {.rm-nav {gap: 0} :is(.rm-nav-b, [data-rm-nav-row]) {min-block-size: 1.75rem}}'));
   A.match(css,/:is\(\.rm-nav-b, \[data-rm-nav-row\]\) \{[^}]*min-block-size: max\(2rem, var\(--portal-sidebar-chat-row, 2rem\)\)/);
-  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','Connections','Search']);
-  A.deepEqual(U.items.map(i=>i.action??i.route),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','/connections','nav.commandPalette']);
+  A.deepEqual(U.items.map(i=>i.en),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Search']);
+  A.deepEqual(U.items.map(i=>i.action??i.route),['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','/connections','/inbox','nav.commandPalette']);
   A.ok(!U.items.some(i=>i.id==='drawer'));
 });
 
@@ -72,7 +72,7 @@ test('RSP-02 and NAV-16: the foot is as wide as the chat list\'s rows at its rea
 // A page with a window: listeners on both, a root that answers matches(), a media query.
 function live({wide=true,unifiedRoot=true,extra={}}={}){
   const attrs=new Map(),regs=[],ran=[],docL=[],winL=[],timers=[],p={};
-  const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:()=>null,matches:s=>s===U.gate&&unifiedRoot};
+  const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:()=>null,style:{setProperty(){},removeProperty(){}},matches:s=>s===U.gate&&unifiedRoot};
   const add=list=>(t,f,c)=>list.push([t,f,c]), del=list=>(t,f)=>{const i=list.findIndex(l=>l[0]===t&&l[1]===f);if(i>=0)list.splice(i,1);};
   const win={addEventListener:add(winL),removeEventListener:del(winL),matchMedia:q=>({matches:q==='(min-width: 64rem)'&&wide}),getComputedStyle:()=>({position:'static'})};
   // V6.7: querySelector answers Hermes' chat list column while one is set (p.column).

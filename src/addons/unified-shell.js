@@ -39,11 +39,10 @@ const unifiedShell = (() => {
   const keys = ['uiUnified', 'uiOverview'];
   const normalize = raw => ({unified: raw?.uiUnified === true, overview: raw?.uiOverview === true});
   // data-rm-native is this plugin's own attribute: the palette command sets it to show Hermes' layout without changing the setting.
-  // V6.8: or Hermes Market (data-rm-market, this plugin's own attribute, below): Hermes takes the chat list off screen beside a
-  // page (route collapse: the list stays mounted, its column display: none) and covers the chat; on Market the list comes back.
-  // V6.9: or Agents (data-rm-agents, likewise): Hermes paints that page over the whole layout and covers it (inert); with Unified
-  // the page starts at the chat list's edge and only the list is uncovered.
-  const gate = ':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market], [data-rm-agents]):not([data-rm-native])';
+  // V6.10: or any page but Settings (data-rm-page, this plugin's own attribute, below): beside a page Hermes collapses the chat list
+  // (its column display: none, list still mounted), over a route overlay it covers the whole layout (inert). With Unified the
+  // list stays: the page takes the rest of the frame (an overlay starts at the list's end) and only the list is uncovered.
+  const gate = ':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-page]):not([data-rm-native])';
   const shellCSS = ['@media (min-width: 64rem) {',
     // 1. The rail's column closes. Hermes derives its rail popovers' offset from that width; it keeps the small gap Hermes uses beside the rail.
     `${gate} {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}`,
@@ -112,13 +111,11 @@ const unifiedShell = (() => {
     // V6.7.1: the frame's 1px edge only where it meets the window. Hermes insets the frame 4px from the window's top, end and
     // bottom (flush at its start), and the system draws the window's own edge there too, so those three sides showed two
     // parallel lines. The 1px stays (geometry unchanged), drawn in no color on those sides; the start side, flush with the window, keeps it.
-    // (V6.8's Market rule and V6.9's Agents rules share this line: one line per frame hook in the bundle.) On Agents: the covered
-    // layout is painted again (Hermes skips it under its page), its columns other than the chat list's hidden (visibility: out of
-    // paint, focus and the accessibility tree), and Hermes' page starts at the list's end (measured below).
-    `${gate} [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent} ${gate}[data-rm-market] [data-slot="layout-tree"] > [data-tree-split] > div:has(> [data-zone-pane="sessions"]) {display: flex !important; flex: 0 1 var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)); min-inline-size: var(--sessions-pane-min-width, 14.8125rem); max-inline-size: var(--sessions-pane-max-width, 22.5rem)} ${gate}[data-rm-agents] [data-slot="layout-cover"] {content-visibility: visible} ${gate}[data-rm-agents] [data-slot="layout-tree"] > [data-tree-split] > div:not(:has(> [data-zone-pane="sessions"])) {visibility: hidden} ${gate}[data-rm-agents] [data-overlay-surface][data-page-surface] {inset-inline-start: var(--rm-list-end, 17.5rem) !important}`,
-    // V6.8: on Market the chat list's column, which Hermes collapsed for the route (an inline display: none, list still mounted),
-    // is shown again at the list's own width; the page takes the rest. The chat under the page stays covered and inert, the right
-    // panel stays off for the page as Hermes has it. :has() starts at the frame's top row, not at the document.
+    // (The page rules share this line: one line per frame hook in the bundle.) On a page: the chat list's column, collapsed by Hermes
+    // for the route (inline display: none), is shown at the width it had beside the chat (measured below). Under an overlay
+    // (data-rm-overlay): the covered layout is painted again, its columns other than the list's hidden (visibility: out of paint,
+    // focus and the accessibility tree), and Hermes' page starts at the list's end.
+    `${gate} [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent} ${gate}[data-rm-page] [data-slot="layout-tree"] > [data-tree-split] > div[style*="display: none"]:has(> [data-zone-pane="sessions"]) {display: flex !important; flex: 0 0 var(--rm-list-w, var(--portal-sidebar-width, 17.5rem)); min-inline-size: var(--sessions-pane-min-width, 14.8125rem); max-inline-size: var(--sessions-pane-max-width, 22.5rem)} ${gate}[data-rm-overlay] [data-slot="layout-cover"] {content-visibility: visible} ${gate}[data-rm-overlay] [data-slot="layout-tree"] > [data-tree-split] > div:not(:has(> [data-zone-pane="sessions"])) {visibility: hidden} ${gate}[data-rm-overlay] [data-overlay-surface][data-page-surface] {inset-inline-start: var(--rm-list-end, 17.5rem) !important}`,
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
@@ -188,6 +185,9 @@ const unifiedShell = (() => {
     // Connections: Hermes' rail row goes to its CONNECTIONS_ROUTE (/connections, the same in 1.0.0 and 1.0.2); no app action opens it,
     // so the row uses the documented host.navigate verb, and is left out when the host has none.
     {id: 'connections', en: 'Connections', tr: 'Bağlantılar', route: '/connections', spot: 'connections', paths: set['codicon-symbol-misc']},
+    // V6.10 Inbox: Hermes' rail row goes to its INBOX_ROUTE (/inbox); no app action opens it (nav.messaging is Messaging), so the row
+    // uses host.navigate, as Connections does.
+    {id: 'inbox', en: 'Inbox', tr: 'Gelen kutusu', route: '/inbox', spot: 'inbox', paths: ['M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z', 'M4 13h3l3 3h4l3 -3h3']},
     // Search: Hermes' command palette (nav.commandPalette), as the rail's Search button; it also lists other plugins' pages.
     {id: 'search', en: 'Search', tr: 'Ara', action: 'nav.commandPalette', paths: ['M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6']}
   ];
@@ -195,7 +195,7 @@ const unifiedShell = (() => {
   // committed settings whenever they or the theme change; dispose() leaves nothing behind.
   function create({ctx, navigate, h, hooks, sheetId, areas, tr}) {
     const doc = globalThis.document, root = doc?.documentElement, T = (en, t) => (tr() ? t : en);
-    let sheet = null, stops = [], listening = false, shown = '', pageWatch = null, held = null, sizeWatch = null, pageSwap = null;
+    let sheet = null, stops = [], listening = false, shown = '', pageWatch = null, held = null, sizeWatch = null, pageSwap = null, coverWatch = null;
     const watchers = new Set();
     const supported = () => !!root && typeof ctx.runAction === 'function' && typeof ctx.register === 'function';
     const drawerOpen = () => !!root?.hasAttribute('data-rm-drawer');
@@ -221,7 +221,7 @@ const unifiedShell = (() => {
     const unifiedNow = () => root?.matches?.(gate) !== false && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false;
     const onRailKey = e => { if (e.key !== '[' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       setTimeout(() => { if (e.defaultPrevented && listening && unifiedNow()) setDrawer(!drawerOpen()); }, 0); };
-    const onClick = e => { if (!e.target?.closest?.('button, a') || !railOf(e.target)) return; if (drawerOpen()) setDrawer(false); if (e.detail > 0) release(); };
+    const onClick = e => { if (!e.target?.closest?.('button, a') || !railOf(e.target)) return; if (drawerOpen()) setDrawer(false); if (e.detail > 0) release(); win?.requestAnimationFrame?.(onRoute); };
     function listen(on) {
       if (on === listening || !doc) return;
       listening = on;
@@ -233,39 +233,44 @@ const unifiedShell = (() => {
       win?.matchMedia?.('(min-width: 64rem)')?.[f]?.('change', syncMarket);
       syncMarket();
     }
-    // V6.8: Hermes Market is open (its route, /capabilities, the page nav.capabilities opens; Hermes' hash router) and the chat list
-    // is mounted, only collapsed for the route (a list the person hid is unmounted: then nothing comes back). Read on the router's
-    // own events (hashchange, popstate), on apply, and when Hermes flips the root's own page attributes (data-route-covered,
-    // data-sessions-docked: its router moves by pushState, which fires no event); one attribute on the root.
-    const onMarket = () => /^#\/capabilities(?:[/?]|$)/.test(win?.location?.hash || '') && !!doc.querySelector?.('.portal-sidebar');
+    // V6.10: a page is open (Hermes' root carries data-route-covered: a workspace page beside the chat, or a route overlay over the
+    // whole layout), the chat list is mounted (one the person hid is unmounted: then nothing comes back), the window is wide, the
+    // shell is the redesign and Settings is not the page (it keeps Hermes' own layout). Read on the router's own events, on apply,
+    // when Hermes flips the root's page attributes or the layout cover's own (its router moves by pushState, which fires no event),
+    // and when it swaps one overlay page for another. Root attributes: data-rm-page, and data-rm-overlay while an overlay is held.
     const flag = (name, want) => { if (want !== root.hasAttribute(name)) { if (want) root.setAttribute(name, ''); else root.removeAttribute(name); } };
-    // V6.9: Agents (/profiles, the page nav.profiles opens) is a route overlay: Hermes makes the whole layout under it inert and
-    // hidden from assistive technology. In the wide unified layout the chat list's column alone is given back: the cover's inert and
-    // aria-hidden are lifted and the other columns of the frame row take them instead (marked data-rm-held, given back on leaving);
-    // the hidden chat stays out of reach. Leaving Agents for another overlay puts the cover's own attributes back; leaving for a
-    // chat leaves them to Hermes, which uncovers. The page's start follows the list's end (a size watch on that column only).
-    const onAgents = () => /^#\/profiles(?:[/?]|$)/.test(win?.location?.hash || '') && !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native')
-      && root.getAttribute('data-shell') === 'portal' && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false;
+    const listColumn = () => doc.querySelector?.('.portal-sidebar')?.closest('[data-zone-pane="sessions"]')?.parentElement || null;
+    const coverOf = col => { for (let n = col?.parentElement; n && n !== doc.body; n = n.parentElement) if (n.getAttribute('data-slot') === 'layout-cover') return n; return null; };
+    const onPage = () => !!root.hasAttribute('data-route-covered') && !root.hasAttribute('data-rm-native') && root.getAttribute('data-shell') === 'portal'
+      && win?.matchMedia?.('(min-width: 64rem)')?.matches !== false && !/^#\/settings(?:[/?]|$)/.test(win?.location?.hash || '');
+    // Over an overlay the cover's inert and aria-hidden are lifted and the other columns of the frame row take them instead (marked
+    // data-rm-held, given back on leaving); the hidden chat stays out of reach. Leaving for Settings puts the cover's own attributes
+    // back; leaving for a chat or a page leaves them to Hermes, which uncovers. The page's start follows the list's end.
     const unhold = () => { if (!held) return; const {cover, sibs} = held; held = null; sizeWatch?.disconnect(); sizeWatch = null; root.style.removeProperty('--rm-list-end');
       for (const [el, aria] of sibs) if (el.hasAttribute('data-rm-held')) { el.removeAttribute('data-rm-held'); el.removeAttribute('inert'); if (aria === null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', aria); }
       if (cover.isConnected && cover.getAttribute('data-route-covered') === 'true') { cover.setAttribute('inert', ''); cover.setAttribute('aria-hidden', 'true'); } };
-    const hold = () => { const col = doc.querySelector?.('.portal-sidebar')?.closest('[data-zone-pane="sessions"]')?.parentElement, cover = col?.closest('[data-route-covered]');
-      if (!col || !cover || !col.parentElement) { unhold(); return false; }
+    const hold = (col, cover) => {
       if (held && held.cover !== cover) unhold();
       if (!held) { held = {cover, sibs: []}; const measure = () => root.style.setProperty('--rm-list-end', Math.round(col.getBoundingClientRect().right) + 'px'); measure();
         if (globalThis.ResizeObserver) { sizeWatch = new globalThis.ResizeObserver(measure); sizeWatch.observe(col); } }
       cover.removeAttribute('inert'); cover.removeAttribute('aria-hidden');
-      for (const el of col.parentElement.children) if (el !== col && !el.hasAttribute('data-rm-held')) { held.sibs.push([el, el.getAttribute('aria-hidden')]); el.setAttribute('data-rm-held', ''); el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
-      return true; };
-    // A page to another page (Agents and Settings, Agents and Library) keeps the root's attributes and fires no router event:
-    // Hermes swaps the page in its overlay layer. While the root is covered, that layer's own children and its page surface's own
-    // children (not their subtrees) are watched; nothing is watched on a chat.
+      for (const el of col.parentElement.children) if (el !== col && !el.hasAttribute('data-rm-held')) { held.sibs.push([el, el.getAttribute('aria-hidden')]); el.setAttribute('data-rm-held', ''); el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); } };
+    // Watches, each on one element's own attributes or children (never a subtree), only while listening: the layout cover's
+    // data-route-covered, and while the root is covered the overlay layer's and its page surface's children.
+    const watchCover = cover => { if (coverWatch?.cover === cover) return; coverWatch?.disconnect(); coverWatch = null; if (!cover || !globalThis.MutationObserver) return;
+      coverWatch = new globalThis.MutationObserver(onRoute); coverWatch.cover = cover; coverWatch.observe(cover, {attributes: true, attributeFilter: ['data-route-covered']}); };
     const watchPages = on => { const layer = on ? doc.querySelector?.('[data-overlay-surface]')?.parentElement : null;
       if (layer && pageSwap?.layer === layer) return; pageSwap?.disconnect(); pageSwap = null; if (!layer || !globalThis.MutationObserver) return;
       pageSwap = new globalThis.MutationObserver(onRoute); pageSwap.layer = layer; pageSwap.observe(layer, {childList: true});
       for (const el of layer.children) if (el.hasAttribute('data-overlay-surface')) pageSwap.observe(el, {childList: true}); };
-    const syncMarket = () => { if (!root) return; flag('data-rm-market', listening && onMarket()); watchPages(listening && root.hasAttribute('data-route-covered'));
-      const agents = listening && onAgents() && hold(); if (!agents) unhold(); flag('data-rm-agents', !!agents); };
+    const syncMarket = () => { if (!root) return;
+      const col = listening ? listColumn() : null, cover = col && coverOf(col), page = !!col && !!col.parentElement && onPage();
+      watchCover(listening ? cover : null); watchPages(listening && root.hasAttribute('data-route-covered'));
+      // Beside a chat: the list's width, for the page to show it at.
+      if (col && !page && !root.hasAttribute('data-route-covered')) { const w = Math.round(col.getBoundingClientRect().width); if (w > 0) root.style.setProperty('--rm-list-w', w + 'px'); }
+      flag('data-rm-page', page);
+      const overlay = page && !!cover && cover.getAttribute('data-route-covered') === 'true';
+      if (overlay) hold(col, cover); else unhold(); flag('data-rm-overlay', overlay); };
     const onRoute = () => { syncMarket(); win?.requestAnimationFrame?.(syncMarket); };
     const run = id => { try { return ctx.runAction(id); } catch { return {ok: false}; } };
     const known = (() => { try { const list = ctx.listActions?.(); return Array.isArray(list) ? new Set(list.map(a => a?.id)) : null; } catch { return null; } })();
@@ -278,7 +283,7 @@ const unifiedShell = (() => {
     // own) is placed right after Hermes' New chat block of the chat list column while the unified layout applies, and goes back
     // into its own wrapper otherwise and before React removes it. It is placed again only when something that can move it
     // changes: the root's layout attributes, the column's own children (not its subtree), or the window crossing the wide width.
-    const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market', 'data-rm-agents'];
+    const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-page', 'data-rm-overlay'];
     // The instance whose list is placed (a re-registration mounts the new one before the old one's cleanup runs).
     let placed = null;
     // Written only when it differs, so the root watch below (which also covers data-rm-nav, for another instance's cleanup during a
@@ -340,7 +345,7 @@ const unifiedShell = (() => {
       if (!unified) { setDrawer(false); root?.removeAttribute('data-rm-native'); }
       listen(unified); contribute(unified); markRows();
     }
-    function dispose() { shown = ''; watchers.clear(); placed = null; unhold(); pageSwap?.disconnect(); pageSwap = null; root?.removeAttribute('data-rm-agents'); root?.removeAttribute('data-rm-market'); sheet?.remove(); sheet = null; listen(false); contribute(false); setDrawer(false); markRows(); root?.removeAttribute('data-rm-native'); }
+    function dispose() { shown = ''; watchers.clear(); placed = null; unhold(); pageSwap?.disconnect(); pageSwap = null; coverWatch?.disconnect(); coverWatch = null; root?.removeAttribute('data-rm-page'); root?.removeAttribute('data-rm-overlay'); root?.style.removeProperty('--rm-list-w'); sheet?.remove(); sheet = null; listen(false); contribute(false); setDrawer(false); markRows(); root?.removeAttribute('data-rm-native'); }
     return {apply, dispose};
   }
   return {keys, normalize, css, create, items, gate};

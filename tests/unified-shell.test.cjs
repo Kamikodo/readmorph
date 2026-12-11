@@ -25,12 +25,13 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(lines[0]==='@media (min-width: 64rem) {');
   const host=lines.filter(l=>markup.test(l));
   // V6.6 (user-approved chrome): seven more, each a documented data-slot or Hermes' sidebar classes: the frame's floor (2, notice strip),
-  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1), V6.7.1 the frame's edge on its three inset sides (1) and V6.8 the chat list's column on Market (the same line). (The 14px icons rule names Hermes' sidebar classes only.)
+  // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1), V6.7.1 the frame's edge on its three inset sides (1) and V6.10 the chat list's column on a page (the same line). (The 14px icons rule names Hermes' sidebar classes only.)
   const v66=host.filter(l=>/layout-cover|layout-tree|data-slot=\"portal-status-bar\"|portal-sidebar-head|portal-new-session-icon|rail-foot \{inset-block-end: calc\(var\(--portal-(?:status-bar-floor|notice-strip-height, 1\.5rem\) \+ var\(--portal-status-bar-floor)/.test(l));A.equal(v66.length,8,v66.join('\n').slice(0,400));
   A.equal(host.length-v66.length,3,'rail drawer, alert mark, reduced motion');
   // V6.6.1: only the top row's sash hairline, only at rest, never with more contrast or forced colors; the sash itself is not styled.
   A.ok(lines.includes('  '+U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}')||css.includes(U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}'),'V6.7.1 frame edge');
-  A.ok(css.includes(U.gate+'[data-rm-market] [data-slot="layout-tree"] > [data-tree-split] > div:has(> [data-zone-pane="sessions"]) {display: flex !important;'),'V6.8 Market column');
+  A.ok(css.includes(U.gate+'[data-rm-page] [data-slot="layout-tree"] > [data-tree-split] > div[style*="display: none"]:has(> [data-zone-pane="sessions"]) {display: flex !important; flex: 0 0 var(--rm-list-w, var(--portal-sidebar-width, 17.5rem));'),'V6.10 page column');
+  A.doesNotMatch(css,/data-rm-market|data-rm-agents/);
   const seam=lines.filter(l=>l.includes('data-sash-overlap'));A.equal(seam.length,1);
   A.ok(seam[0].startsWith('@media not ((prefers-contrast: more) or (forced-colors: active)) {'+U.gate+' [data-slot="layout-tree"] > [data-tree-split] > * > [data-sash-overlap="trailing"]:not(:hover, :focus-visible, :active) > span:first-child {opacity: 0}}'),seam[0]);
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
@@ -39,14 +40,14 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // while no row is drawn; the alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (CHR-04 + Connections),
   // and one finds Market by its glyph.
   // V6.2 acceptance D1: one more keeps a Tab-opened drawer in place during a pointer press inside it.
-  // V6.8: one more, starting at the frame row's column (the chat list's column on Market); V6.9 one more (the other columns on Agents).
+  // V6.10: one more, starting at the frame row's column (the chat list's column on a page); one more (the other columns under an overlay).
   A.equal((css.match(/:has\(/g)||[]).length,14);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
-  // V6.8: or Hermes Market (Readmorph's own data-rm-market); V6.9: or Agents (data-rm-agents).
-  A.equal(U.gate,':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-market], [data-rm-agents]):not([data-rm-native])');
-  // V6.9 Agents: the covered layout painted, its other columns out of paint/focus/AT, the page from the list's end.
-  for(const r of ['[data-rm-agents] [data-slot="layout-cover"] {content-visibility: visible}','[data-rm-agents] [data-slot="layout-tree"] > [data-tree-split] > div:not(:has(> [data-zone-pane="sessions"])) {visibility: hidden}','[data-rm-agents] [data-overlay-surface][data-page-surface] {inset-inline-start: var(--rm-list-end, 17.5rem) !important}'])A.ok(css.includes(U.gate+r),r);
+  // V6.10: or any page but Settings (Readmorph's own data-rm-page).
+  A.equal(U.gate,':root[data-shell="portal"]:is([data-sessions-docked]:not([data-route-covered]), [data-rm-page]):not([data-rm-native])');
+  // V6.10 overlay (data-rm-overlay): the covered layout painted, its other columns out of paint/focus/AT, the page from the list's end.
+  for(const r of ['[data-rm-overlay] [data-slot="layout-cover"] {content-visibility: visible}','[data-rm-overlay] [data-slot="layout-tree"] > [data-tree-split] > div:not(:has(> [data-zone-pane="sessions"])) {visibility: hidden}','[data-rm-overlay] [data-overlay-surface][data-page-surface] {inset-inline-start: var(--rm-list-end, 17.5rem) !important}'])A.ok(css.includes(U.gate+r),r);
   A.ok(css.includes(U.gate+' {--portal-rail-width: 0px !important; --portal-rail-popover-offset: var(--portal-space-tight, 0.25rem) !important}'));
   // The drawer sets its width against Hermes' inline width, and gives the rail's own rows the real rail width back (the root's is 0).
   A.match(css,/\.portal-rail \{position: fixed; [^{}]*inline-size: 5rem !important; min-inline-size: 5rem; --portal-rail-width: 5rem;/);
@@ -55,8 +56,8 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.ok(css.includes('background: var(--portal-surface-canvas, Canvas);'));A.doesNotMatch(css,/--theme-background|--theme-ring/);
   // The rail is moved, never removed: no visibility:hidden anywhere, and display:none only on Readmorph's own list, another plugin's row outside the layout (V6.2), and on a rail
   // destination the visible rows already show (V6 CHR-04), so its tray, update row and status source stay mounted.
-  // V6.9: the only exceptions are the Agents rules (the cover painted again, the frame row's other columns hidden under the page).
-  A.doesNotMatch(css.split('\n').filter(l=>!l.includes('[data-rm-agents] [data-slot="layout-cover"]')).join('\n'),/visibility:\s*hidden|content-visibility/);
+  // V6.10: the only exceptions are the overlay rules (the cover painted again, the frame row's other columns hidden under the page).
+  A.doesNotMatch(css.split('\n').filter(l=>!l.includes('[data-rm-overlay] [data-slot="layout-cover"]')).join('\n'),/visibility:\s*hidden|content-visibility/);
   A.doesNotMatch(css,/global-nav[^{}]*\{[^}]*visibility/,'never on the rail');
   for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|^\[data-rm-nav-row\]$|:root\[data-rm-nav~="connections"\] & /,m[1].slice(-80));
   // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
@@ -94,7 +95,7 @@ test('Compact Overview CSS: 32px avatar, 15px name at 600, on its own switch; no
 // V6.7: querySelector answers Hermes' chat list column (p.column, none by default) and records every selector asked for.
 function page(){
   const attrs=new Map(),heads=[],listeners=[],host=new Map(),asked=[],p={};
-  const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:k=>host.get(k)??null};
+  const root={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:k=>host.get(k)??null,style:{setProperty(){},removeProperty(){}}};
   const doc={defaultView:{getComputedStyle:el=>({position:el.fixed?'fixed':'static'})},activeElement:null,querySelector:s=>{asked.push(s);return s==='.portal-sidebar-content'?p.column||null:null;},body:{},documentElement:root,head:{appendChild(el){heads.push(el);el.remove=()=>heads.splice(heads.indexOf(el),1);return el;}},createElement:()=>({}),
     addEventListener:(t,f)=>listeners.push([t,f]),removeEventListener:(t,f)=>{const i=listeners.findIndex(l=>l[0]===t&&l[1]===f);if(i>=0)listeners.splice(i,1);}};
   return Object.assign(p,{attrs,heads,listeners,doc,host,asked});
@@ -143,20 +144,20 @@ test('live: the rows run Hermes\' documented actions and host.navigate; the draw
   A.equal(m.draw(row.type).props.className,'rm-nav-home');
   A.equal(nav.props.role,'group');A.equal(nav.props['aria-label'],'Navigation');A.equal(nav.props.className,'rm-nav');A.ok(!('hidden' in nav.props));
   // One row per destination: an icon hidden from assistive technology and a visible label, which is the button's name.
-  // V6.2: no More row; Connections (host.navigate) and Search (the command palette) are rows of their own.
-  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Search']);
+  // V6.2: no More row; Connections and V6.10 Inbox (host.navigate) and Search (the command palette) are rows of their own.
+  const buttons=nav.kids;A.deepEqual(buttons.map(b=>b.kids[1].kids[0]),['Agents','Hermes Market','Library','Routines','Connections','Inbox','Search']);
   for(const b of buttons){A.equal(b.type,'button');A.equal(b.props.type,'button');A.ok(!('aria-label' in b.props));A.equal(b.kids[0].type,'svg');A.equal(b.kids[0].props['aria-hidden'],true);A.equal(b.kids[1].type,'span');}
   for(const b of buttons)A.ok(!('aria-expanded' in b.props),'no row opens the drawer');
   const click=b=>b.props.onClick({stopPropagation(){}});
   for(const b of buttons)click(b);
-  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections']);
-  // A Hermes that lists its actions: a row whose action is not listed is left out; Connections needs host.navigate only.
+  A.deepEqual(m.ran,['nav.profiles','nav.capabilities','nav.artifacts','nav.cron','nav.commandPalette']);A.deepEqual(m.went,['/connections','/inbox']);
+  // A Hermes that lists its actions: a row whose action is not listed is left out; Connections and Inbox need host.navigate only.
   const some=live({listActions:()=>[{id:'nav.cron'},{id:'nav.profiles'}]});some.shell.apply({uiUnified:true});
-  A.deepEqual(some.draw(some.regs[0].render().type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections']);
+  A.deepEqual(some.draw(some.regs[0].render().type).kids[0].kids.map(b=>b.kids[1].kids[0]),['Agents','Routines','Connections','Inbox']);
   const nonav=live({},{navigate:null});nonav.shell.apply({uiUnified:true});
-  A.ok(!nonav.draw(nonav.regs[0].render().type).kids[0].kids.some(b=>b.kids[1].kids[0]==='Connections'),'no host.navigate, no Connections row');
+  A.ok(!nonav.draw(nonav.regs[0].render().type).kids[0].kids.some(b=>['Connections','Inbox'].includes(b.kids[1].kids[0])),'no host.navigate, no Connections or Inbox row');
   const broken=live({listActions:()=>{throw Error('x')}});broken.shell.apply({uiUnified:true});
-  A.equal(broken.draw(broken.regs[0].render().type).kids[0].kids.length,6,'an unreadable list leaves every row');
+  A.equal(broken.draw(broken.regs[0].render().type).kids[0].kids.length,7,'an unreadable list leaves every row');
   const open=()=>m.attrs.has('data-rm-drawer'),fire=(t,e)=>{for(const [type,f] of [...m.listeners])if(type===t)f(e);};
   m.regs[1].data.run();A.ok(open());m.regs[1].data.run();A.ok(!open());
   m.regs[1].data.run();A.ok(open());fire('keydown',{key:'a'});A.ok(open());fire('keydown',{key:'Escape'});A.ok(!open());
@@ -194,17 +195,18 @@ test('live (V6.7): one list, placed right after Hermes\' New chat block while Un
     const m=live();m.shell.apply({uiUnified:true});A.equal(m.regs.filter(c=>c.id==='unified-nav').length,1,'a single registration');
     const C=m.regs[0].render().type,{col,anchor}=m.dom.column();m.column=col;
     const out=m.draw(C),list=m.one.list,wrap=m.one.wrap;
-    A.equal(out.kids[0].props.role,'group');A.equal(out.kids[0].props['aria-label'],'Navigation');A.equal(out.kids[0].kids.length,6);
+    A.equal(out.kids[0].props.role,'group');A.equal(out.kids[0].props['aria-label'],'Navigation');A.equal(out.kids[0].kids.length,7);
     // Placed: moved after the anchor (one after() call), marked, and the rows' destinations named on the root.
     A.deepEqual(m.dom.log.filter(l=>l[0]==='after'),[['after','anchor','list']]);
     A.equal(anchor.nextElementSibling,list);A.equal(list.parentNode,col);A.ok(list.hasAttribute('data-rm-top'));
-    A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron connections');
-    // Bounded scope: one selector, the column; the root watched for its layout attributes only, the column for its own children only.
-    A.ok(m.asked.length>=1&&m.asked.every(q=>q==='.portal-sidebar-content'),m.asked.join());
+    A.equal(m.attrs.get('data-rm-nav'),'profiles capabilities artifacts cron connections inbox');
+    // Bounded scope: two selectors, the column (placement) and V6.10 the chat list (the shell's page check); the root watched for
+    // its layout attributes only, the column for its own children only.
+    A.ok(m.asked.includes('.portal-sidebar-content')&&m.asked.every(q=>q==='.portal-sidebar-content'||q==='.portal-sidebar'),m.asked.join());
     const obs=()=>mo.made.flatMap(o=>o.targets);
-    // V6.8: plus the shell's own page watch (two root attributes) for the Market attribute.
+    // V6.8: plus the shell's own page watch (two root attributes). V6.10: the mock has no '.portal-sidebar', so no cover watch.
     A.equal(obs().length,3,'two root watches, one column watch');for(const [,opts] of obs())A.ok(!opts.subtree,'never subtree');
-    A.deepEqual(obs().filter(([t])=>t===m.doc.documentElement).map(o=>o[1]),[{attributes:true,attributeFilter:['data-route-covered','data-sessions-docked']},{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav','data-rm-market','data-rm-agents']}]);
+    A.deepEqual(obs().filter(([t])=>t===m.doc.documentElement).map(o=>o[1]),[{attributes:true,attributeFilter:['data-route-covered','data-sessions-docked']},{attributes:true,attributeFilter:['data-shell','data-sessions-docked','data-route-covered','data-rm-native','data-rm-nav','data-rm-page','data-rm-overlay']}]);
     A.deepEqual(obs().find(([t])=>t===col)[1],{childList:true});
     // Drawn again with nothing changed: no further move.
     m.draw(C);A.equal(m.dom.log.filter(l=>l[0]==='after').length,1,'not moved again');
@@ -243,15 +245,15 @@ test('bundle: the sheet id is this plugin\'s, the slot is Hermes\' documented on
   // V6.7: the query and watches of Hermes' markup are bounded: one querySelector (the chat list column), no getElementBy*, and the
   // observers use an attribute filter or {childList: true} only, never a subtree; each is disconnected in the cleanup.
   const part=src('addons/unified-shell');A.doesNotMatch(part,/getElementBy|querySelectorAll|subtree\s*:/);
-  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar')","querySelector?.('.portal-sidebar')","querySelector?.('[data-overlay-surface]')","querySelector?.('.portal-sidebar-content')"]);
-  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),[".observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']})",'.observe(layer, {childList: true})','.observe(el, {childList: true})','.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
-  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-market', 'data-rm-agents'];"));
+  A.deepEqual(part.match(/querySelector\b[^(]*\([^)]*\)/g),["querySelector?.('.portal-sidebar')","querySelector?.('[data-overlay-surface]')","querySelector?.('.portal-sidebar-content')"]);
+  A.deepEqual(part.match(/\.observe\([^;]*?\}\)/g),[".observe(root, {attributes: true, attributeFilter: ['data-route-covered', 'data-sessions-docked']})",".observe(cover, {attributes: true, attributeFilter: ['data-route-covered']})",'.observe(layer, {childList: true})','.observe(el, {childList: true})','.observe(root, {attributes: true, attributeFilter: LAYOUT_ATTRS})','.observe(col, {childList: true})']);
+  A.ok(part.includes("const LAYOUT_ATTRS = ['data-shell', 'data-sessions-docked', 'data-route-covered', 'data-rm-native', 'data-rm-nav', 'data-rm-page', 'data-rm-overlay'];"));
   A.ok(part.includes("return () => { rootWatch?.disconnect(); columnWatch?.disconnect(); wide?.removeEventListener?.('change', bump); me.watchColumn = null; };"));
   // V6.5: the only placement is Readmorph's own list, after New chat and back into its own wrapper.
   // V6.7: placed again on each trigger (layout effect keyed on [tick]), a focused row keeps focus.
   A.match(part,/\}, \[tick\]\);/);A.match(part,/had\?\.focus\?\.\(\{preventScroll: true\}\)/);
   A.deepEqual(part.match(/\b\w+\.(?:appendChild|after)\([^)]*\)/g),['anchor.after(x)','wrap.appendChild(x)','wrap.appendChild(el)','head.appendChild(sheet)']);
-  // V6.9: on Agents the cover's inert/aria-hidden are lifted and the other columns take them, marked data-rm-held and given back;
+  // V6.9/V6.10: under an overlay the cover's inert/aria-hidden are lifted and the other columns take them, marked data-rm-held and given back;
   // the cover gets Hermes' attributes back only while Hermes still covers it.
   A.ok(part.includes("cover.removeAttribute('inert'); cover.removeAttribute('aria-hidden');"));
   A.ok(part.includes("el.setAttribute('data-rm-held', ''); el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true');"));
