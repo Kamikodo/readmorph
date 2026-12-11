@@ -275,7 +275,9 @@ const clarity = {
       `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
       // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
-      `${root} .portal-composer-edge {display: none}`
+      `${root} .portal-composer-edge {display: none}`,
+      // CHR-02: chat tab bar tools without a resting fill (hover/pressed unchanged); class only, native fill if renamed.
+      `${root} .portal-chat-bar-tools {--portal-surface-chrome: transparent}`
       // The pickers' arrow keeps Hermes' own ink (no extra opacity): at 70% it fell to about 1.9:1.
     ].join('\n');
   }

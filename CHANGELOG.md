@@ -42,13 +42,14 @@ Chat (Kamikodo theme only; other themes are unchanged):
 - **Corners (with the Layout tab's rounding options on).** Code cards and pictures 8px, the message box and the "/" list 12px, menus and popovers Hermes' own 8px with 4px rows. With an option off, the look is as before.
 - **Message box.** The model and effort pickers are 13px in one ink; their arrow is no longer faded. A status line above the box (for example "Goal done") has a little space before it.
 - **Readability.** In light mode, times and other reply details are darker (about 4.7:1). The focus ring on message action buttons stands 2px off the button. Timeline marks beside the chat are wider click targets.
+- **Chat tab bar.** The tool buttons at the right of the tab bar have no resting fill; hover shows Hermes' fill as before.
 - **Status bar.** Readouts are 12px, and the strip under the window is 30px instead of 36px.
 - **High-contrast (forced colors) mode, all themes:** your own messages and code cards have a visible frame.
 
 Not done, with the reason:
 
 - **Text size 110% for Kamikodo (CH-02).** The size is Hermes' own setting and its default is already 110%; a smaller size is one you chose. Changing it would overwrite your choice.
-- **"Worked for …" line spacing (AG-03), tab-bar buttons without a resting fill (CHR-02), selected-chat fill 7px short (NAV-15).** Hermes offers no setting for these that would not also change other parts of the app.
+- **"Worked for …" line spacing (AG-03), selected-chat fill 7px short (NAV-15).** Hermes offers no setting for these that would not also change other parts of the app.
 - **Partly done:** the message box placeholder size and + icon (CM-01), the status line's height (AG-02), the device arrow's last 3px (NAV-09), and "Connected" in seven light themes (NAV-04), each for the same reason.
 
 **One design system for the settings page.** The settings page is redrawn on one set of sizes. No setting is added or removed, no stored value changes, and every theme keeps its colors. Who sees a change: everyone who opens Readmorph's settings; outside the settings page only the sidebar's section labels change (below).
