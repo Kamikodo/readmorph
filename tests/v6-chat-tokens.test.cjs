@@ -120,10 +120,10 @@ test('CH-03: Kamikodo list items 0.25em apart; paragraphs keep 1.15em; other fam
   for(const f of ['Velvet','Calm','Beacon'])A.match(css(now,f),/ li \+ li:not\([^)]*\) \{ margin-top: 0\.75em; \}/,f);
 });
 
-test('A11-01: Kamikodo light meta at 64%, dark unchanged; it reaches 4.5:1 on the light ground',()=>{
+test('A11-01 / V6.1 item 7: Kamikodo meta at 64% in light and dark; it reaches 4.5:1 on the light ground',()=>{
   const out=css(now,'Clarity');
   const light=out.split('\n').find(l=>/:not\(\.dark\) \{--portal-skin-window/.test(l)),dark=out.split('\n').find(l=>/\.dark \{--portal-skin-window/.test(l));
-  A.match(light,/--rt-meta-mix: 64%/);A.doesNotMatch(dark,/--rt-meta-mix/);
+  A.match(light,/--rt-meta-mix: 64%/);A.match(dark,/--rt-meta-mix: 64%/);
   const p=now.preset('Clarity').light,mix=(a,b,t)=>[1,3,5].map(i=>Math.round(t*parseInt(a.slice(i,i+2),16)+(1-t)*parseInt(b.slice(i,i+2),16)));
   const lum=c=>c.map(v=>v/255).map(s=>s<=.04045?s/12.92:((s+.055)/1.055)**2.4).reduce((a,s,i)=>a+[.2126,.7152,.0722][i]*s,0);
   const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
@@ -148,7 +148,7 @@ test('A11-03, CHR-07, CHR-08, CHR-03, CM-01: Kamikodo token edits',()=>{
   // Composer 12px above the bar: 8px dock floor + (30 - 4 - 22)px under the frame = 12px, as with 4 + (36 - 7 - 22) + 1 before.
   A.match(out,/--portal-composer-dock-floor: 0\.5rem !important/);
   for(const s of [':not(.dark)','.dark'])A.ok(out.includes(`${s} {--portal-skin-window`)&&out.split('\n').find(l=>l.includes(`${s} {--portal-skin-window`)).includes('--portal-sidebar-row-selected: var(--portal-nav-fill-selected)'),s);
-  A.match(out,/--portal-type-body-size: 0\.8125rem; --portal-raw-ink-90: color-mix\(in srgb, var\(--portal-text-primary\) 72%, transparent\)\}/);
+  A.match(out,/--portal-type-body-size: 0\.8125rem; --portal-raw-ink-90: color-mix\(in srgb, var\(--portal-text-primary\) 72%, transparent\); /);
 });
 
 test('counted markup hooks: this package adds none to the bundle',()=>{

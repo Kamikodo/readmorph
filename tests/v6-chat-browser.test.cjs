@@ -67,8 +67,8 @@ test('Kamikodo computes the catalog values; with a group off and in Velvet it co
       A.equal(k.ticks,'28px');A.equal(k.tick,'24px');A.equal(k.bar,kb.bar);A.equal(kb.ticks,'20px');
       // CHR-08: a 30px floor strip, bar centered (4px).
       A.equal(k.floor,'0.25rem');A.equal(k.inset,'1.875rem');
-      // A11-01: light meta 64%, dark 52% as before.
-      A.match(k.meta,dark?/52%/:/64%/);A.match(kb.meta,/52%/);
+      // A11-01 (light) and V6.1 item 7 (dark): meta 64% in both modes; the base had 52%.
+      A.match(k.meta,/64%/);A.match(kb.meta,/52%/);
       // Kamikodo with Rounded composer, Round code cards, Compact images and Round menus off: everything as in the base.
       const off={composer:false,roundedRoomy:false,smallImages:false,menusDialogs:false};
       const ko=await measure(page,now,'Clarity',off,dark),kob=await measure(page,base,'Clarity',off,dark);

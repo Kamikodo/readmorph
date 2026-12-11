@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 86d8b0087bfc
+// Build: 6610e170ea12
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -2020,7 +2020,17 @@ const unifiedShell = (() => {
     `${ov} > .portal-overview-orb {grid-row: 1 / span 2; inline-size: 2rem; block-size: 2rem; box-shadow: none}`,
     `${ov} > .portal-overview-orb > * {inline-size: 100% !important; block-size: 100% !important}`,
     `${ov} > .portal-overview-name {font-family: var(--portal-font-body); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; letter-spacing: 0}`,
-    `${ov} > .portal-overview-status {margin: 0; justify-self: start}`
+    `${ov} > .portal-overview-status {margin: 0; justify-self: start}`,
+    // V6.1: the panel's lists on the design system's sizes, through Hermes' own Overview tokens on the pane: 28px rows (Hermes: 36px,
+    // 28px with its Compact spacing, the floor kept here), 13px text (body step 14px) and 12px section labels and status line (13px).
+    // Icons 16px: the rows' and the warning mark already are; the section's + and New routine glyphs were 14px.
+    // Decoration without meaning goes: the avatar's gloss and drop shadows, and the count's tinted pill (the number keeps its brand
+    // ink). Cards, links, status dots and words, counts, chevrons, filter chips and their pressed state stay as Hermes draws them.
+    ':root[data-shell="portal"] .portal-overview {--overview-row-height: 1.75rem; --overview-section-size: 0.75rem; --portal-type-body-size: 0.8125rem}',
+    ':root[data-shell="portal"] .portal-overview :is(.portal-overview-add, .portal-overview-new-routine) > svg {inline-size: 1rem; block-size: 1rem}',
+    ':root[data-shell="portal"] .portal-overview :is(.portal-overview-orb, .portal-overview-orb-more) {box-shadow: none}',
+    ':root[data-shell="portal"] .portal-overview .portal-overview-orb::after {content: none}',
+    ':root[data-shell="portal"] .portal-overview .portal-overview-count {padding-inline: 0; background: none}'
   ].join('\n');
   const css = raw => { const v = normalize(raw); return [v.unified ? shellCSS : '', v.overview ? overviewCSS : ''].filter(Boolean).join('\n'); };
   // Rows of Readmorph's navigation list: each runs one of Hermes' documented app actions; the last opens the drawer with the rest
@@ -2628,10 +2638,11 @@ const clarity = {
     // Per side: the window canvas (rails and band) in the theme's background, as Hermes' own Noir theme does (themes/presets.ts), so the
     // workspace no longer sits on a second color; the selected tab and nav row fill in the V4 Selected gray; sidebar meta and status colors.
     // The chat list's open row (Hermes' --portal-sidebar-row-selected) takes the same Selected gray as the tab and the rail, so one
-    // selected state has one tone. Light only: the reply footer's meta line (time, Worked for) at 64% of the text color, Hermes' own
-    // tertiary share, instead of 52% (3.3:1 on the light ground; 64% gives about 4.7:1). Dark keeps 52% (above 5:1 there).
+    // selected state has one tone. The reply footer's and the work log's meta (time, Worked for, a tool's duration and count) at 64% of
+    // the text color, Hermes' own tertiary share, instead of 52%: light 3.3:1 → about 4.7:1 (V6 A11-01), dark 4.9:1 → about 6.8:1 (V6.1),
+    // so both modes keep one meta ink. It applies while the Layout tab's Reply footer group is on (layout.js reads --rt-meta-mix).
     const side = s => { const k = clarity.chrome[s];
-      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-row-selected: var(--portal-nav-fill-selected); --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}${s === 'light' ? '; --rt-meta-mix: 64%' : ''}`; };
+      return `--portal-skin-window: ${d[s].bg}; --portal-nav-fill-selected: ${k.selected}; --portal-sidebar-row-selected: var(--portal-nav-fill-selected); --portal-sidebar-meta: ${k.meta}; --rm-sb-ready: ${k.ready}; --rm-sb-busy: ${k.busy}; --rt-meta-mix: 64%`; };
     // Hermes' green accent reads the same raw green for its fill, with a dark ink on it; Kamikodo's deeper light green would drop that
     // pair to 3.7:1, so the Ready green is left alone while green is the picked accent.
     const ready = s => `--portal-raw-green: ${clarity.chrome[s].ready}`;
@@ -2659,7 +2670,8 @@ const clarity = {
         // Status bar: chips on a 22px line (24px drawn with their frame) 8px apart, centered in a 30px floor under the frame (4px below and above).
         // Its text is Hermes' 12px micro step, as the sidebar's ages and counts are.
         // At rest the bar steps back to 80% so the conversation leads; the pointer or the keyboard brings it to full, as in Hermes.
-        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; `
+        // V6.1: the bar's toggle glyph 16px (Hermes: 13px), the size of every readout's icon (rule 3 below).
+        + `--portal-status-bar-height: 1.375rem; --portal-status-bar-gap: 0.5rem; --portal-status-bar-floor: 0.25rem; --portal-status-bar-open-inset: 1.875rem; --portal-status-bar-rest-opacity: 0.8; --portal-status-bar-glyph: 1rem; `
         // The bar over the chat column and every panel (tabs, the side-panel toggle, View): 36px instead of 48px. Hermes' tabs are
         // 32px tall on their own (no token), so this is the shortest bar that still holds them. Hermes' layout
         // editor places its edit veil by a fixed 48px, so in layout-edit mode a 12px strip under the bar stays uncovered.
@@ -2687,16 +2699,39 @@ const clarity = {
       `${root}:not([data-portal-accent]):not(.dark) {${brand('light')}}`, `${root}:not([data-portal-accent]).dark {${brand('dark')}}`,
       // Hermes' Ready dots (the agent overview, a live screen) read its one raw green, a neon; they take Kamikodo's green instead.
       `${root}:not([data-portal-accent="green"]):not(.dark) {${ready('light')}}`, `${root}:not([data-portal-accent="green"]).dark {${ready('dark')}}`,
-      // The composer card (the Rounded composer group's selector, layout.js): 16px corners, no shadow, 3px padding around the 36px
-      // editor and controls lane, so the empty card is 44px with its 1px frame; it still grows with the draft. Focus is a clearly
+      // The composer card (the Rounded composer group's selector, layout.js): 16px corners, no shadow (padding and lane: V6.1 below).
+      // Focus is a clearly
       // stronger frame (55% text color), since the gradient edge that also signalled focus is hidden below.
       // No bottom margin either: the Layout tab's outer spacing (unified-geometry.js) would put its 20px under the card, where
       // nothing follows it, and push the composer away from the status bar.
       // Corners: 12px while Rounded composer is on (the group's own token, one value for card, Hermes' token and the completion list),
       // 16px as before while it is off. The model and effort pickers: 13px (Hermes' body step is 14px) in one ink, Effort's 72%; the
       // tokens are set on the card, so nothing outside it changes.
-      `${card} {padding: 3px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; `
-        + `--portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent)}`,
+      // V6.1: 12px padding around a 28px lane (Hermes' --composer-control-size, 36px): every icon button, Send, Stop and the one-line
+      // editor are 28px, so the empty card is 54px with its frame, Hermes' own resting height; the editor still grows with the draft.
+      `${card} {padding: 12px; border-radius: var(--rt-composer-card-radius, 16px); box-shadow: none !important; margin-block-end: 0 !important; `
+        + `--composer-control-size: 1.75rem; --composer-input-min-height: 1.75rem; `
+        + `--portal-type-body-size: 0.8125rem; --portal-raw-ink-90: color-mix(in srgb, var(--portal-text-primary) 72%, transparent); `
+        // The card's lanes by class, nested in the card's rule (Hermes has no token for them; if it renames a class its own size and
+        // spacing show): the editor's line follows the lane, the model and effort pills fit it, 8px between controls (Hermes: 2 to 4px),
+        // and Send / Stop / Talk draw a 16px glyph in their 28px circle. Fills, hover, pressed, disabled and the focus ring stay Hermes'.
+        + `& .portal-composer-field {min-block-size: var(--composer-control-size)} `
+        + `& .portal-composer-model button {block-size: var(--composer-control-size)} `
+        + `& :is(.portal-composer-body, .portal-composer-add, .portal-composer-tools, .portal-composer-model, .portal-composer-actions, .portal-composer-trail) {column-gap: 0.5rem} `
+        + `& :is(.portal-composer-send, .portal-composer-stop, .portal-composer-talk) > :is(svg, i) {inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}`,
+      // V6.1 chat and tool activity: the transcript's scaffold lines (a tool call, a thinking header, the live activity line, Worked
+      // for) in 13px text with 12px durations and counts, both at Hermes' default text scale and multiplied by the person's chat text
+      // scale exactly as Hermes' own 12px and 10px are (--chat-text-scale); the work log's rows 28px with no extra gap between them
+      // (Hermes: about 16px rows 6px apart), the live line 28px too, and a tool's icon 16px (Hermes: 14px). Hooks are attributes Hermes
+      // writes once per line (data-conversation-scaffold, data-tool-group, data-tool-row, role) and one Tailwind class for the icon cell;
+      // no :has(), nothing that re-matches while a reply streams. Disclosure, aria-expanded and the open card stay Hermes'.
+      `${root} [data-conversation-scaffold] {--conversation-tool-font-size: calc(0.8125rem * var(--chat-text-scale, 1)); --portal-conversation-meta-size: calc(0.8125rem * var(--chat-text-scale, 1))}`,
+      `${root} [data-conversation-scaffold] > :first-child, ${root} [data-conversation-scaffold][role="status"] {--conversation-meta-scale: calc(1.2 * var(--chat-text-scale, 1))}`,
+      `${root} [data-tool-group] {--tool-row-gap: 0px}`,
+      `${root} [data-tool-group]:not([data-tool-summarized]) [data-tool-row]:not([data-tool-open]) > :first-child {display: flex; align-items: center; min-block-size: 1.75rem}`,
+      `${root} [data-conversation-scaffold][role="status"] {min-block-size: 1.75rem}`,
+      `${root} [data-tool-row] > :first-child .place-items-center {inline-size: 1rem; block-size: 1rem}`,
+      `${root} [data-tool-row] > :first-child .place-items-center > :is(svg, i) {inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}`,
       // Three rules that reach Hermes' markup, because it has no token for them. Each names one documented data-slot hook, changes
       // size (and, for the status readouts, the font) only, and stops applying (Hermes' own look shows) if Hermes renames the hook.
       // 1. Tabs in every tab strip: 28px tall in 13px text, the size Hermes' own terminal tabs already have (chat tabs: 32px, 14px).
@@ -2707,7 +2742,11 @@ const clarity = {
       // The family names Readmorph's two-glyph meter font first: Hermes writes the context meter as block characters, and that font
       // draws them as a thin bar on a hairline track. The numbers and every other character use the interface font; if the font
       // is missing, the interface font draws the blocks at their usual full height.
-      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums}`,
+      // V6.1: one size inside every readout, Running's timer included (whatever text size an item's own element asks for), 4px from
+      // icon to text, and every icon 16px (Hermes mixes 12, 14 and 15px). Colors are not touched: the update pill's brand ink, a
+      // warning's or the running spinner's own color stay. Nested, so the bar's one data-slot hook is still named once.
+      `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; `
+        + `& * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
       // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
       `${root} .portal-composer-edge {display: none}`,
