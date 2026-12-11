@@ -105,6 +105,10 @@ const unifiedShell = (() => {
     // seam). The sash, its 8px grab area, cursor, keyboard focus and the hover band are untouched; the line comes back on hover,
     // on keyboard focus and while it is pressed. Nested splits (inside a column) keep theirs. Not with more contrast or forced colors.
     `@media not ((prefers-contrast: more) or (forced-colors: active)) {${gate} [data-slot="layout-tree"] > [data-tree-split] > * > [data-sash-overlap="trailing"]:not(:hover, :focus-visible, :active) > span:first-child {opacity: 0}}`,
+    // V6.7.1: the frame's 1px edge only where it meets the window. Hermes insets the frame 4px from the window's top, end and
+    // bottom (flush at its start), and the system draws the window's own edge there too, so those three sides showed two
+    // parallel lines. The 1px stays (geometry unchanged), drawn in no color on those sides; the start side, flush with the window, keeps it.
+    `${gate} [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}`,
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
