@@ -62,7 +62,7 @@ test('CH-01: a look this build writes is accepted by the base build\'s validatio
 test('every family but Kamikodo: theme CSS byte-identical to the V6 base',{skip:skipBase},()=>{
   for(const f of now.familyNames.filter(f=>f!=='Clarity'&&now.themeNames.concat(['Pastel','Moss','Contrast']).includes(f))){
     A.equal(css(now,f),css(base,f),f);
-    A.equal(css(now,f,{unified:{sbOn:true}}),css(base,f,{unified:{sbOn:true}}),f+' with Customize sidebar');
+    // With Customize sidebar on, the sidebar package (NAV items) changes every family on purpose; tests/v6-sidebar-*.test.cjs cover that output.
   }
 });
 

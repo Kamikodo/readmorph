@@ -4,7 +4,54 @@
 
 Clarity, the theme added in 1.3.1, is now named **Kamikodo**; this section uses the new name throughout. The newest changes come first. Most change what you see without a new setting, so read the "Who sees a change" lines.
 
-**One design system for the settings page (latest local build).** The settings page is redrawn on one set of sizes. No setting is added or removed, no stored value changes, and every theme keeps its colors. Who sees a change: everyone who opens Readmorph's settings; outside the settings page only the sidebar's section labels change (below).
+**Design catalog, second round (latest local build).** 74 more catalog items across the settings page, the sidebar and the chat. No setting is removed, no stored value or record format changes, and themes keep their colors. Each line says who sees the change.
+
+Settings page (everyone who opens Readmorph's settings):
+
+- **Tabs keep their names at every width.** Below about 420px the tab row scrolls sideways instead of turning into icons; the Enabled switch drops its caption below 620px. The in-between layout step (760 to 1100px) is gone: two columns above 760px, one column below.
+- **Preview.** All four chat previews show the chat tab strip, so the sample starts at the same height on every tab. The sample message box shows +, the model and effort pickers and the microphone, as Hermes' does. Selection is shown as selected words in a sentence and the error color in a tool row; the "Open notes" chip is gone. Hold to compare keeps its grey fill while there is nothing to compare.
+- **Reset.** A tab's reset is a small "Reset" text button; the round-arrow icon now means Restore defaults only.
+- **Search settings.** Up and Down move through the results and Enter opens the chosen one. Rows are 32px.
+- **Themes.** The chosen card has a 2px ring and no check mark. Import and Export sit in the My themes row (the separate "Theme files" heading is gone); the import review opens under that row. Delete shows only while one of your themes is open. Create (new theme) is a secondary button; Enter still creates.
+- **Typography.** Number boxes are 76px with the unit inside. "Font appears available" is no longer shown; a note appears only when the font is not found. The 110% offer is one row: "110% is Hermes’ default size." and Use 110%. Code font, Code size and Ligatures are always visible under a "Code" label (no fold).
+- **Colors.** Each role shows a square sample and its HEX value at the end of the row. "Lowest contrast" is a row like the others: the pair, "ratio · level" under it, and an Edit color button; the ratio turns red only below AA.
+- **Color editor.** One top row reads "‹ Colors / Bold" with the role's reset at its end. Previous and Current are one split sample beside the HEX field. The color plane is taller (180px). The hue and opacity handles show the chosen color. The contrast line looks as on the Colors tab.
+- **Layout.** Five groups instead of eight: Chat, Code & tables, Spacing, Shape (corners, borders, shadows), Scrollbar. "Menus & dialogs" moved to Chat and "Sidebar styling" to Scrollbar; every setting is still there. Each open group has one reset icon in its header; the reset icons beside single sliders and the "Reset spacing/border/shadow" buttons are gone (Reset by the tabs still resets the whole tab; resets wait for Save). "Chat scrollbar" stays visible and is dimmed with a reason while Sidebar styling is off. "Disable Codex style" is a "Codex style" switch (shown for looks that use it). Short answers has its own "Replies" label with "Applies now, no Save needed." The standing compatibility note is gone. Density and Corners choices no longer spill out of a narrow column.
+- **Sidebar tab.** Four switches show a one-line hint under their name: Status colors, Unified sidebar, Compact Overview, Line icons. "Density" is now "Row height" and the last section is "App layout" (same settings, same stored values). The sidebar sample fits the preview without being cut off and follows the changes below; Compact Overview is drawn as the one row it is.
+
+Sidebar (everyone with Customize sidebar on, Redesigned interface):
+
+- **One left line.** Row fills start 16px in and icons and text 24px in; labels share one column. The "Chats" heading is 15px and its buttons 28px. The New chat shortcut is plain text without keycap boxes.
+- **Counts and labels.** The Agents count and running-chat labels such as "3 subagents" are grey like other counts. The red spinner and the unread, needs-input and error colors are unchanged.
+- **Connected (Status colors on).** In dark themes and in Midnight light, "Connected" and its dot use the unread green, which is readable as text. Other light themes keep Hermes' color, because that green would be too pale there.
+- **Arrows.** The device and agent arrows behave like project arrows: closed points right, open points down.
+- **Selected chat (Kamikodo).** The selected chat uses the same grey as the selected tab and rail item.
+
+Unified sidebar (only with Unified sidebar on, windows 1024px and wider):
+
+- **Navigation rows are 28px each** (140px for the five instead of 170px), and More shows a three-dot icon.
+- **The drawer no longer opens when the pointer touches the window edge.** It opens from More, by keyboard focus, with Hermes' own `[` key and with Readmorph's shortcut and palette command.
+- **No repeats in the drawer.** While the navigation rows are visible, the drawer leaves out Agents, Hermes Market, Library and Routines; one with an alert dot stays. Chats, Profile, Connections and other plugins' pages always stay. Whenever the rows are not shown, the drawer is complete again.
+- **Narrow windows.** Under 1024px only Hermes' rail shows; nothing is drawn twice.
+- **Foot.** Notifications and Settings match the chat list's width at any sidebar width.
+
+Chat (Kamikodo theme only; other themes are unchanged):
+
+- **Line length for new choices.** Picking the Kamikodo card now sets reply text to 75 characters per line instead of the full column. A look you already saved or applied keeps its own width, including Max.
+- **Lists.** List items sit closer together (0.25em), so a list reads as one block.
+- **Corners (with the Layout tab's rounding options on).** Code cards and pictures 8px, the message box and the "/" list 12px, menus and popovers Hermes' own 8px with 4px rows. With an option off, the look is as before.
+- **Message box.** The model and effort pickers are 13px in one ink; their arrow is no longer faded. A status line above the box (for example "Goal done") has a little space before it.
+- **Readability.** In light mode, times and other reply details are darker (about 4.7:1). The focus ring on message action buttons stands 2px off the button. Timeline marks beside the chat are wider click targets.
+- **Status bar.** Readouts are 12px, and the strip under the window is 30px instead of 36px.
+- **High-contrast (forced colors) mode, all themes:** your own messages and code cards have a visible frame.
+
+Not done, with the reason:
+
+- **Text size 110% for Kamikodo (CH-02).** The size is Hermes' own setting and its default is already 110%; a smaller size is one you chose. Changing it would overwrite your choice.
+- **"Worked for …" line spacing (AG-03), tab-bar buttons without a resting fill (CHR-02), selected-chat fill 7px short (NAV-15).** Hermes offers no setting for these that would not also change other parts of the app.
+- **Partly done:** the message box placeholder size and + icon (CM-01), the status line's height (AG-02), the device arrow's last 3px (NAV-09), and "Connected" in seven light themes (NAV-04), each for the same reason.
+
+**One design system for the settings page.** The settings page is redrawn on one set of sizes. No setting is added or removed, no stored value changes, and every theme keeps its colors. Who sees a change: everyone who opens Readmorph's settings; outside the settings page only the sidebar's section labels change (below).
 
 - **One top row.** The five tabs sit at the left, as wide as their names, with Search, Restore defaults and the Enabled switch at the right of the same row. The separate strip above the tabs is gone, and so is one of its two lines. "Designed by Kamikodo" moved to the footer, left of Discard and Save.
 - **No repeated title.** The large tab name under the tabs (for example "Typography" under the chosen Typography tab) is no longer drawn; a screen reader still finds it as the category's heading. The row keeps the category's reset (and Themes' appearance mode) at the right.

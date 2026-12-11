@@ -49,9 +49,15 @@
   .rt-sb-order{justify-content:space-between}
   .rt-sb-order-reset{color:var(--text);font-weight:500}
   .rt-sb-caret{inline-size:12px;block-size:12px}
-  .rt-sb-device{min-block-size:var(--rm-p-machine-head,2.5rem);color:var(--text);font-weight:600}
-  .rt-sb-dot.rt-sb-online{background:#3fb950}
-  .rt-sb-connected{color:#3fb950;font-weight:400}
+  .rt-sb-device{min-block-size:var(--rm-p-machine-head,2.5rem);color:var(--text);font-weight:400}
+  /* Connection state: Hermes' green, or the unread green where the theme binds it (--rm-p-green). */
+  .rt-sb-dot.rt-sb-online{background:var(--rm-p-green,#3fb950)}
+  .rt-sb-connected{color:var(--rm-p-green,#3fb950);font-weight:400}
+  .rt-sb-section .rt-sb-count{margin-inline-end:auto}
+  .rt-sb-chip{flex:none;inline-size:16px;block-size:16px;border-radius:50%;background:var(--accent)}
+  .rt-sb-key+.rt-sb-key{margin-inline-start:-6px}
+  :is(.rt-sb-agent,.rt-sb-prow,.rt-sb-device)>.rt-sb-caret{flex:none;color:var(--secondary)}
+  .rt-sb-agent>.rt-sb-agent-text{flex:1}
   .rt-sb-agent{display:flex;align-items:center;gap:12px;margin-block:6px 2px;padding:var(--rm-p-agent-pad-block,12px) 12px var(--rm-p-agent-pad-block,12px) 6px;border-radius:9px;border:1px solid var(--rm-p-agent-rule-open,color-mix(in srgb,var(--text) 22%,transparent));background:var(--rm-p-agent-fill-open,var(--card));box-shadow:var(--rm-p-agent-shadow,0 1px 4px rgb(0 0 0 / .2))}
   .rt-sb-avatar{flex:none;inline-size:var(--rm-p-agent-avatar,2rem);block-size:var(--rm-p-agent-avatar,2rem);border-radius:50%;background:var(--accent)}
   .rt-sb-agent-text{display:flex;flex-direction:column;min-inline-size:0;font-weight:600}
@@ -83,9 +89,9 @@
   .rt-sb-unread{inline-size:5px;block-size:5px;border-radius:50%;background:var(--rm-p-ready,var(--text))}
   @keyframes rt-sb-spin{to{transform:rotate(360deg)}}
   @media(prefers-reduced-motion:reduce){.rt-sb-spin{animation:none}}
-  /* Unified sidebar: the list and the bottom rows as they are drawn live (32px rows, 16px icons in the text color, 13px text). */
-  .rt-sb-nav{display:flex;flex-direction:column;gap:2px;padding:8px 0 6px}
-  .rt-sb-navrow{display:flex;align-items:center;gap:10px;min-block-size:32px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:400;color:var(--text)}
+  /* Unified sidebar: the list and the bottom rows as they are drawn live (28px rows, 16px icons in the text color, 13px text). */
+  .rt-sb-nav{display:flex;flex-direction:column;gap:0;padding:8px 0 6px}
+  .rt-sb-navrow{display:flex;align-items:center;gap:10px;min-block-size:28px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:400;color:var(--text)}
   .rt-sb-navrow .rt-sb-icon{inline-size:16px;block-size:16px;color:inherit}
   .rt-sb-foot{display:flex;flex-direction:column;gap:2px;margin-block-start:6px;padding:6px 0 0;border-block-start:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
   .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rt-space-3)}

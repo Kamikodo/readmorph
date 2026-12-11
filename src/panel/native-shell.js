@@ -14,8 +14,8 @@ const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layo
 // The chosen tab is the visible title; the category's heading is kept for assistive technology only. A category that has its own reset ({label, disabled, run}) shows it as a small "Reset" text button (its full name is the accessible name and tooltip); Themes has none, and the open color editor keeps only its role reset.
 const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
-function CategoryHead({tab,reset,tools}){
-  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),tools,reset&&sdkButton({label:'Reset',className:'rt-reset','aria-label':uiText(reset.label),tip:reset.label,disabled:reset.disabled,onClick:reset.run}));
+function CategoryHead({tab,reset,tools,folded}){
+  return h('div',{className:folded?'rt-category-head rt-head-folded':'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),tools,reset&&sdkButton({label:'Reset',className:'rt-reset','aria-label':uiText(reset.label),tip:reset.label,disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){

@@ -27,6 +27,9 @@
   /* The chosen tab is the category's only visible title; its heading stays for assistive technology. The row keeps the category's tools
      (its reset, Themes' mode) at the right: a 28px box and 8px under it in every category, level with the preview's bar, so switching never moves the body. */
   .rt-category-head{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:var(--rt-space-2);height:calc(var(--rt-space-2) + var(--rt-hit));padding:0 var(--rt-space-4) var(--rt-space-2) 0}
+  /* The colour editor brings its own header row ('‹ Colors / Role'), 28px with 8px under it like this one, so the body does not move. */
+  .rt-category-head.rt-head-folded{height:0;padding:0;overflow:hidden}
+  .rt-head-folded~.rt-body #picker>.sectionhead{margin-bottom:calc(var(--rt-space-2) - var(--rt-space-3))}
   .rt-category-head .rt-reset{height:var(--rt-hit);min-height:var(--rt-hit);padding:0 var(--rt-space-2);border:0;border-radius:var(--rt-radius-control);font-size:var(--rt-text-sm);font-weight:500;line-height:1;color:var(--rt-text-muted);background:transparent;box-shadow:none}
   .rt-category-head .rt-reset:not(:disabled):hover{color:var(--rt-text);background:var(--rt-hover)}
   .rt-category-head .rt-reset:focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
