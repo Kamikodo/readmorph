@@ -14,7 +14,7 @@ test('Typography and Colors category resets: draft-only, scoped, disabled when c
   A.equal(head(),null,'Themes has no category reset');
   // Hermes original: both resets are shown but off.
   await click('#rt-tab-Typography');A.equal(head().getAttribute('aria-label'),'Reset typography');A.equal(head().disabled,true);
-  await click('#rt-tab-Colors');A.equal(head().getAttribute('aria-label'),'Restore preset colors');A.equal(head().disabled,true);
+  await click('#rt-tab-Colors');A.equal(head().getAttribute('aria-label'),'Reset colors');A.equal(head().disabled,true);
 
   await click('#rt-tab-Themes');await press(byLabel('.rt-tile','Beacon'));const before=stored();
 

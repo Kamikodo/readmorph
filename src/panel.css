@@ -55,7 +55,6 @@
   dialog h3{margin:0 0 8px;font-size:14px}
   #hexError{margin:5px 0}
   #resetRole:disabled{opacity:.35;cursor:default}
-  .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
   #layout .hint{font-size:12px}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
     .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

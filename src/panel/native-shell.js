@@ -143,10 +143,13 @@ function NativeSettingsSearch({root,pick,extra=[]}){
   const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
   const Field=sdkKit().SearchField,cur=Math.min(at,matches.length-1),type=v=>{setQuery(v);setAt(0);};
   // Like Hermes' command palette: Up and Down move the chosen row (it wraps), Enter in the field opens it. The rows stay buttons, so Tab and a click work as before.
+  const [moved,setMoved]=useState(false);
   const keys=e=>{
-    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
+    if(e.isComposing||e.keyCode===229)return;
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setMoved(true);setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
     else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&matches.length){e.preventDefault();const m=matches[cur];pick(m.tab,m.label,m.node);}
   };
   return h('div',{onKeyDown:keys},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:type}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>type(e.target.value)}),
+    moved&&matches.length>0&&h('p',{role:'status',className:'rt-sr'},matches[cur].label+', '+uiText(matches[cur].tab)+' · '+(cur+1)+'/'+matches.length),
     matches.length?h('ul',{className:'rt-results',ref:setList},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button','data-active':i===cur||undefined,'aria-current':i===cur?'true':undefined,onPointerMove:()=>{if(i!==cur)setAt(i);},onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
 }

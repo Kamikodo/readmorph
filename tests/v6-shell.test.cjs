@@ -60,11 +60,14 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     // SH-10: Search settings from the keyboard: Down moves the chosen row, Enter opens it.
     await p.getByRole('button',{name:'Search settings',exact:true}).click();const box=p.locator('.rt-dialog input');await box.fill('corner');
     const first=await p.locator('.rt-results button[data-active]').innerText();await box.press('ArrowDown');const second=await p.locator('.rt-results button[data-active]').innerText();assert.notEqual(first,second);
+    // The chosen row is announced (focus stays in the field).
+    assert.match(await p.locator('.rt-dialog [role=status]').innerText(),/^.+ · 2\/\d+$/);
     assert.equal(await p.locator('.rt-results button[data-active]').evaluate(e=>e.getBoundingClientRect().height),32);
     await box.press('ArrowUp');await box.press('Enter');await p.locator('.rt-dialog').waitFor({state:'detached'});
     assert.ok(await p.evaluate(()=>!!document.activeElement&&document.activeElement!==document.body&&!!document.activeElement.closest('.rt-panel')),'focus lands on the chosen setting');
 
     // SH-11 / SH-12 / RSP-03: text tabs at every width; two columns down to the single-column width; no icon mode.
+    await tab('Sidebar');
     for(const [width,cols] of [[1100,2],[900,2],[700,1],[500,1],[380,1]]){
       await p.setViewportSize({width,height:1000});await p.waitForTimeout(250);
       const g=await q('.rt-panel',e=>{const tabs=[...e.querySelectorAll('[role=tab]')],row=e.querySelector('.rt-tabs').getBoundingClientRect(),side=e.querySelector('.rt-side').getBoundingClientRect(),pv=e.querySelector('.rt-preview-workspace').getBoundingClientRect();
@@ -72,6 +75,9 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
           reach:tabs.every(b=>{b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect();return r.left>=row.left-1&&r.right<=row.right+1}),
           cols:side.right<=pv.left?2:1,oneRow:e.querySelector('.rt-tools').getBoundingClientRect().top<row.bottom,sw:e.querySelector('.rt-tools [role=switch]').getBoundingClientRect().right<=e.getBoundingClientRect().right+1,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth}});
       assert.deepEqual(g,{labels:true,reach:true,cols,oneRow:true,sw:true,overflow:0},width+' '+JSON.stringify(g));
+      // The sidebar sample stays inside the preview; when the preview is shorter, the sample scrolls (nothing is cut off out of reach).
+      const fit=await q('#rt-preview',e=>{const s=e.querySelector(':scope>:is(.rt-sb,.rt-sb-pair)'),r=s.getBoundingClientRect(),pv=e.getBoundingClientRect();return r.bottom<=pv.bottom+1&&(s.scrollHeight<=s.clientHeight+1||getComputedStyle(s).overflowY==='auto')});
+      assert.ok(fit,width+': sidebar sample inside the preview or scrollable');
     }
   }finally{await close()}
 });

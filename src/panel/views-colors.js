@@ -7,6 +7,6 @@
         current&&h('div',{className:'readability'},uiText('Native colors. Bold is editable.')));
       // Category reset for the title: every role back to the selected theme's preset color on this side, like each role's Restore preset color. Draft only.
       const colorsReset=()=>{const keys=allRoles.map(([k])=>k),own=(o,k)=>isTextRole(k)?o?.[side]?.textRoles?.[k]:o?.[side]?.[k];
-        return {label:'Restore preset colors',disabled:current||!paletteBase||keys.every(k=>own(draft,k)===own(paletteBase,k)),
+        return {label:'Reset colors',disabled:current||!paletteBase||keys.every(k=>own(draft,k)===own(paletteBase,k)),
           run:()=>{say('');setHexDraft(null);setOpacityDraft(null);commit(d=>{const q={...d[side],textRoles:{...d[side].textRoles}};
             for(const k of keys){const b=own(paletteBase,k);if(isTextRole(k))q.textRoles[k]=b;else if(b===undefined)delete q[k];else q[k]=b;}return {...d,[side]:q};});}};};

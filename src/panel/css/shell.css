@@ -10,7 +10,9 @@
      The chosen one is a 2px underline in the text color, as wide as its label, on the row's hairline (a border, so forced colors keep it).
      The tabs keep their names at every width: when they do not fit beside the tools the row scrolls sideways (arrow keys and focus bring a tab
      into view); 4px of padding (taken back by the margin) leaves room for the focus ring. */
-  .rt-tabs{display:flex;flex:0 1 auto;align-items:center;gap:var(--rt-space-4);box-sizing:border-box;height:var(--rt-tabs-h);min-width:0;margin-inline:-4px;padding-inline:4px;overflow-x:auto;scrollbar-width:none}
+  .rt-tabs{display:flex;flex:0 1 auto;align-items:center;gap:var(--rt-space-4);box-sizing:border-box;height:var(--rt-tabs-h);min-width:0;margin-inline:-4px;padding-inline:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding-inline:4px}
+  /* A row that scrolls stops on whole tab names. */
+  .rt-tabs>button{scroll-snap-align:start}
   .rt-tabs button{position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:var(--rt-hit);min-width:0;padding:0;border:0;border-radius:var(--rt-radius-icon);color:var(--rt-text-muted);background:transparent;font-size:var(--rt-text-md);font-weight:500}
   .rt-tabs button:hover{color:var(--rt-text);background:transparent}
   .rt-tabs button.active{color:var(--rt-text);background:transparent}

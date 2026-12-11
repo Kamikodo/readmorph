@@ -10,14 +10,14 @@ Settings page (everyone who opens Readmorph's settings):
 
 - **Tabs keep their names at every width.** Below about 420px the tab row scrolls sideways instead of turning into icons; the Enabled switch drops its caption below 620px. The in-between layout step (760 to 1100px) is gone: two columns above 760px, one column below.
 - **Preview.** All four chat previews show the chat tab strip, so the sample starts at the same height on every tab. The sample message box shows +, the model and effort pickers and the microphone, as Hermes' does. Selection is shown as selected words in a sentence and the error color in a tool row; the "Open notes" chip is gone. Hold to compare keeps its grey fill while there is nothing to compare.
-- **Reset.** A tab's reset is a small "Reset" text button; the round-arrow icon now means Restore defaults only.
-- **Search settings.** Up and Down move through the results and Enter opens the chosen one. Rows are 32px.
+- **Reset.** A tab's reset is a small "Reset" text button (on Colors its full name is "Reset colors"); the round-arrow icon now means Restore defaults only.
+- **Search settings.** Up and Down move through the results (a screen reader hears the chosen one) and Enter opens it. Rows are 32px.
 - **Themes.** The chosen card has a 2px ring and no check mark. Import and Export sit in the My themes row (the separate "Theme files" heading is gone); the import review opens under that row. Delete shows only while one of your themes is open. Create (new theme) is a secondary button; Enter still creates.
 - **Typography.** Number boxes are 76px with the unit inside. "Font appears available" is no longer shown; a note appears only when the font is not found. The 110% offer is one row: "110% is Hermes’ default size." and Use 110%. Code font, Code size and Ligatures are always visible under a "Code" label (no fold).
 - **Colors.** Each role shows a square sample and its HEX value at the end of the row. "Lowest contrast" is a row like the others: the pair, "ratio · level" under it, and an Edit color button; the ratio turns red only below AA.
 - **Color editor.** One top row reads "‹ Colors / Bold" with the role's reset at its end. Previous and Current are one split sample beside the HEX field. The color plane is taller (180px). The hue and opacity handles show the chosen color. The contrast line looks as on the Colors tab.
 - **Layout.** Five groups instead of eight: Chat, Code & tables, Spacing, Shape (corners, borders, shadows), Scrollbar. "Menus & dialogs" moved to Chat and "Sidebar styling" to Scrollbar; every setting is still there. Each open group has one reset icon in its header; the reset icons beside single sliders and the "Reset spacing/border/shadow" buttons are gone (Reset by the tabs still resets the whole tab; resets wait for Save). "Chat scrollbar" stays visible and is dimmed with a reason while Sidebar styling is off. "Disable Codex style" is a "Codex style" switch (shown for looks that use it). Short answers has its own "Replies" label with "Applies now, no Save needed." The standing compatibility note is gone. Density and Corners choices no longer spill out of a narrow column.
-- **Sidebar tab.** Four switches show a one-line hint under their name: Status colors, Unified sidebar, Compact Overview, Line icons. "Density" is now "Row height" and the last section is "App layout" (same settings, same stored values). The sidebar sample fits the preview without being cut off and follows the changes below; Compact Overview is drawn as the one row it is.
+- **Sidebar tab.** Four switches show a one-line hint under their name: Status colors, Unified sidebar, Compact Overview, Line icons. "Density" is now "Row height" and the last section is "App layout" (same settings, same stored values). The sidebar sample fits the preview (in the one-column layout it scrolls inside it) and follows the changes below; Compact Overview is drawn as the one row it is.
 
 Sidebar (everyone with Customize sidebar on, Redesigned interface):
 
@@ -30,7 +30,7 @@ Sidebar (everyone with Customize sidebar on, Redesigned interface):
 Unified sidebar (only with Unified sidebar on, windows 1024px and wider):
 
 - **Navigation rows are 28px each** (140px for the five instead of 170px), and More shows a three-dot icon.
-- **The drawer no longer opens when the pointer touches the window edge.** It opens from More, by keyboard focus, with Hermes' own `[` key and with Readmorph's shortcut and palette command.
+- **While the navigation rows are shown, the drawer no longer opens when the pointer touches the window edge.** It opens from More, by keyboard focus, with Hermes' own `[` key and with Readmorph's shortcut and palette command. When no row is shown (for example every agent card is closed, so there is no More row), the edge opens it on hover as before.
 - **No repeats in the drawer.** While the navigation rows are visible, the drawer leaves out Agents, Hermes Market, Library and Routines; one with an alert dot stays. Chats, Profile, Connections and other plugins' pages always stay. Whenever the rows are not shown, the drawer is complete again.
 - **Narrow windows.** Under 1024px only Hermes' rail shows; nothing is drawn twice.
 - **Foot.** Notifications and Settings match the chat list's width at any sidebar width.

@@ -24,11 +24,14 @@ test('RSP-01: the rows show only where the drawer replaces the rail (docked list
   A.equal((css.match(/\.rm-nav \{display: flex\}/g)||[]).length,1);
 });
 
-test('CHR-05: no pointer opening; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
+test('CHR-05: no pointer opening while the rows (with More) are drawn; closed, the drawer lies wholly off screen; focus and Readmorph\'s attribute open it; the alert mark stays',()=>{
   A.match(css,/\.portal-rail \{position: fixed; inset-block: 0; inset-inline-start: -5rem; [^{}]*inline-size: 5rem !important;/);
   A.ok(css.includes('&[data-collapsed="false"] {inline-size: 12.5rem !important; inset-inline-start: -12.5rem;'));
-  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
-  A.doesNotMatch(css,/&:hover|:is\(:hover|transition-delay/);
+  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));
+  // Hover opens it only while no row is drawn (no More row to click): every hover selector starts at :root:not([data-rm-nav]).
+  for(const m of css.matchAll(/[^,{}']*&:hover[^,{]*/g))A.match(m[0].trim(),/^:root:not\(\[data-rm-nav\]\)/,m[0]);
+  A.ok(css.includes(':root:not([data-rm-nav]):not([data-rm-drawer]) &:not(:hover, :focus-within) {translate: 6px 0}'));
+  A.doesNotMatch(css,/transition-delay/);
   A.match(css,/:has\(\.portal-rail-group:not\(\.portal-rail-foot\) \[data-slot="rail-alert"\]\)[^{]*::after \{content: ""; position: fixed; inset-inline-start: 0;/);
 });
 

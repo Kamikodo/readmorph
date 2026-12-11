@@ -26,8 +26,8 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.equal(host.length,3,'rail drawer, alert mark, reduced motion');
   // Every :has() starts at the rail (or inside it), never at the root: a change elsewhere in the document does not re-test it.
   for(const l of lines)for(const m of l.matchAll(/([^\s{}]*):has\(/g))A.doesNotMatch(m[1],/^(?::root|html|body)?(?:\[[^\]]*\]|:not\([^)]*\))*$/,l.slice(0,90));
-  // Two for the drawer (open by focus, alert mark); five more, each starting at a rail row, keep a duplicate with an alert dot (V6 CHR-04).
-  A.equal((css.match(/:has\(/g)||[]).length,7);
+  // Three for the drawer (open by focus, by hover while no row is drawn, alert mark); four more, each starting at a rail row, keep a duplicate with an alert dot (V6 CHR-04).
+  A.equal((css.match(/:has\(/g)||[]).length,8);
   // Every rule that reaches Hermes' rail, chat list or tokens is under the gate: docked list, no covering page, not the native override.
   for(const l of lines.filter(l=>/global-nav|\.portal-sidebar|\.portal-rail|--portal-rail-width/.test(l)))A.ok(l.replace(/^@media[^{]+\{/,'').startsWith(U.gate),l.slice(0,80));
   A.equal(U.gate,':root[data-shell="portal"][data-sessions-docked]:not([data-route-covered]):not([data-rm-native])');
@@ -42,7 +42,7 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   A.doesNotMatch(css,/visibility:\s*hidden|content-visibility/);
   for(const m of css.matchAll(/([^{}]*)\{display: none/g))A.match(m[1].trim(),/^\.rm-nav$|:root\[data-rm-nav~="cron"\] & /,m[1].slice(-80));
   // It opens on keyboard focus inside it and on Readmorph's own attribute, never under the pointer (V6 CHR-05); the foot never opens it.
-  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
+  A.ok(css.includes('&:focus-within:not(:has(.portal-rail-foot:focus-within)), :root:not([data-rm-nav]) &:hover:not(:has(.portal-rail-foot:hover)), :root[data-rm-drawer] & {inset-inline-start: 0;'));A.doesNotMatch(css,/:is\(:hover, :focus-within\)|transition-delay: 120ms/);
   // The foot: labelled rows drawn by Hermes' own rail styles, the same for a folded and an opened-out rail; no box is forced on its buttons.
   A.match(css,/& \.portal-rail-foot \{position: fixed; [^{}]*inline-size: calc\(clamp\(var\(--sessions-pane-min-width, 17\.5rem\), var\(--portal-sidebar-width, var\(--sessions-pane-width, 17\.5rem\)\), var\(--sessions-pane-max-width, 23\.75rem\)\) - 2 \* var\(--rm-foot-inset\) \+ 6px\); [^{}]*background: linear-gradient\([^{}]*var\(--portal-sidebar-panel-background, [^{}]*--nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; [^{}]*\}/);A.doesNotMatch(css,/portal-rail-foot \.portal-nav-row \{/);A.ok(css.includes('& .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'));
   // Readmorph's list: one row per destination, as tall as Hermes' own rows (32px in Kamikodo), 16px icon, 13px text in the interface face.

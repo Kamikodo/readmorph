@@ -47,7 +47,9 @@
   .rt-file-status{flex-basis:100%;margin:var(--rt-space-2) 0 0;font-size:var(--rt-text-sm);font-weight:400;color:var(--rt-text-muted)}
 
   @media(forced-colors:active){
-    :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:Highlight;box-shadow:none;outline:1px solid Highlight;outline-offset:-2px}
+    :is(.theme,.native-theme)[aria-pressed=true] .swatch{border-color:Highlight;box-shadow:none}
+    /* The selection's inner outline only while the card has no keyboard focus: the focus ring (2px, outside) wins. */
+    :is(.theme,.native-theme)[aria-pressed=true]:not(:focus-visible) .swatch{outline:1px solid Highlight;outline-offset:-2px}
     .rt-mode-seg [aria-pressed=true]{outline:1px solid Highlight}
   }
 }

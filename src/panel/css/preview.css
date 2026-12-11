@@ -94,7 +94,9 @@
   .rt-sb-navrow{display:flex;align-items:center;gap:10px;min-block-size:28px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:400;color:var(--text)}
   .rt-sb-navrow .rt-sb-icon{inline-size:16px;block-size:16px;color:inherit}
   .rt-sb-foot{display:flex;flex-direction:column;gap:2px;margin-block-start:6px;padding:6px 0 0;border-block-start:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
-  .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--rt-space-3)}
+  /* Like the chat sample, the sidebar sample scrolls inside the preview when the preview is shorter than it (the one-column layout). */
+  .rt-sb-pair{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:var(--rt-space-3)}
+  .preview>:is(.rt-sb,.rt-sb-pair){flex-shrink:1;min-height:0;overflow:auto;scrollbar-width:thin}
   .rt-sb-pair>.rt-sb{flex:none;margin:0 0 var(--rt-space-2)}
   .rt-ov{flex:0 1 15rem;min-inline-size:12rem;margin:0 0 var(--rt-space-2);color:var(--text);font-family:var(--portal-font-body,system-ui,sans-serif)}
   .rt-ov-caption{display:block;margin-block-end:var(--rt-space-1);color:var(--secondary);font-size:12px;line-height:16px}

@@ -64,7 +64,7 @@ test('V8.2 source shell and CSS Compare contract',async t=>{
       await p.emulateMedia({forcedColors:'active'});await p.locator('#rt-tab-Themes').focus();await p.keyboard.press('ArrowRight');
       assert.equal(await p.locator('.rt-tabs :focus-visible').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
       await p.keyboard.press('ArrowLeft');const beacon=p.getByRole('button',{name:'Beacon',exact:true});await beacon.focus();assert.equal(await beacon.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e.querySelector('.swatch')).outlineStyle==='solid'),true); // V3: the card's focus ring is drawn on its swatch, apart from the selection border.
-      assert.equal(await beacon.getAttribute('aria-pressed'),'true');assert.deepEqual(await beacon.locator('.swatch').evaluate(e=>{const s=getComputedStyle(e);return [s.borderWidth,s.outlineStyle]}),['1px','solid']);
+      assert.equal(await beacon.getAttribute('aria-pressed'),'true');assert.deepEqual(await beacon.locator('.swatch').evaluate(e=>{const s=getComputedStyle(e);return [s.borderWidth,s.outlineStyle,s.outlineWidth,s.outlineOffset]}),['1px','solid','2px','2px'],'selected and focused: the 2px focus ring, not the selection outline');
     }finally{await close()}
   });
 });
