@@ -118,10 +118,10 @@
   /* Secondary button, one look wherever the panel offers a second action (Use 110%, Fix all, Edit color, the import review):
      a neutral fill, 28px, 13/500, 6px corners, no outline. Hold to compare (preview.css) draws the same.
      Portal paints these SDK buttons from its control variables (fill, hover, pressed, a 1px stroke), so the look is set through them too. */
-  :is(.rt-recommend,.rt-import-actions button){--portal-surface-control:var(--rt-segment-track);--portal-surface-control-hover:var(--rt-segment-selected);--portal-surface-control-pressed:var(--rt-segment-selected);--portal-stroke-control:transparent;height:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0 var(--rt-space-3,12px);border:0;border-radius:var(--rt-radius-control,6px);font-size:var(--rt-text-md,.8125rem);font-weight:500;line-height:1;color:var(--rt-text,var(--ui-text-primary));background:var(--rt-segment-track);box-shadow:none}
-  :is(.rt-recommend,.rt-import-actions button):not(:disabled):hover{background:var(--rt-segment-selected)}
-  :is(.rt-recommend,.rt-import-actions button):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}
-  @media (forced-colors:active){:is(.rt-recommend,.rt-import-actions button){border:1px solid ButtonText}}
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button){--portal-surface-control:var(--rt-segment-track);--portal-surface-control-hover:var(--rt-segment-selected);--portal-surface-control-pressed:var(--rt-segment-selected);--portal-stroke-control:transparent;height:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0 var(--rt-space-3,12px);border:0;border-radius:var(--rt-radius-control,6px);font-size:var(--rt-text-md,.8125rem);font-weight:500;line-height:1;color:var(--rt-text,var(--ui-text-primary));background:var(--rt-segment-track);box-shadow:none}
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button):not(:disabled):hover{background:var(--rt-segment-selected)}
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}
+  @media (forced-colors:active){:is(.rt-secondary,.rt-recommend,.rt-import-actions button){border:1px solid ButtonText}}
   @media (prefers-reduced-motion:reduce){:is([data-slot=input-group],input[data-slot=input]){transition:none}}
   @media (prefers-contrast:more){:scope{--rt-field-edge:var(--ink,CanvasText);--rt-field-edge-hover:var(--ink,CanvasText)}}
 }
