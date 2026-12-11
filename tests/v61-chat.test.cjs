@@ -65,12 +65,15 @@ test('item 8: Compact Overview lists on 28px rows, 13px text, 12px labels, 16px 
   A.equal(U.css({}),'');A.doesNotMatch(U.css({uiUnified:true}),/portal-overview/);A.equal(hooks(on),0);
 });
 
-test('other families byte-identical to the installed V6 build; bundle adds no counted markup hook',{skip:skipBase},()=>{
+test('other families byte-identical to the installed V6 build; bundle adds only the justified page-column hook',{skip:skipBase},()=>{
   for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.equal(css(now,f),css(base,f),f);
   A.equal(now.appLayoutCSS(),base.appLayoutCSS(),'Layout sheet unchanged');
   const bundle=fs.readFileSync(path.join(root,'desktop/plugin.js'),'utf8');
   const old=execFileSync('git',['show',`${BASE}:desktop/plugin.js`],{cwd:root,encoding:'utf8',maxBuffer:64<<20});
-  A.ok(hooks(bundle)<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old),'lines');A.ok(hookLines(bundle)<=145);
+  // The chat package adds none. The one V6.1 line that does is the settings page column/title rule (items 1-2, src/host-panel.css):
+  // two [data-slot='overlay-main'] occurrences on one line, the page column being the only element that carries Hermes' column variables.
+  const lead=(bundle.match(/\[data-slot='overlay-main'\]:has\(\.rt-panel\)/g)||[]).length;A.equal(lead,2);
+  A.ok(hooks(bundle)-lead<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1,'lines');A.ok(hookLines(bundle)<=145);
 });
 
 // ── Real Chrome, Hermes' compiled CSS ───────────────────────────────────────────────────────────────────────────────────────────
