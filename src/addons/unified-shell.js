@@ -89,7 +89,7 @@ const unifiedShell = (() => {
     // A row another plugin contributes for its own page in the same slot (contract: a <button data-rm-nav-row="<id>"> with a 16px
     // icon and a label, drawn in the first group only; it hides itself while :root has no data-rm-nav). Shown only here, after
     // Readmorph's rows, with their look; Hermes' slot (.portal-agent-header-slot) is a flex column, the row a direct child of it.
-    `${gate} .portal-agent-header-slot > [data-rm-nav-row] {display: flex}`,
+    `${gate}[data-rm-nav] .portal-agent-header-slot > [data-rm-nav-row] {display: flex}`,
     '}',
     // Readmorph's own navigation list (drawn in Hermes' sidebar.profileGroup.header slot): one destination per row, icon and label.
     // The slot is inset to the chat titles' column; the list reaches back out to the chat rows' edges, so its rows are as wide as they are.

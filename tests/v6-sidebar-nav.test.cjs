@@ -16,7 +16,7 @@ test('NAV-01 / V6.2: six labelled rows on a 28px pitch for a fine pointer; touch
 
 test('V6.2: another plugin\'s row ([data-rm-nav-row], its own page) shows only in the unified layout, after Readmorph\'s rows, with their look',()=>{
   A.match(outside,/\n\[data-rm-nav-row\] \{display: none\}\n\.portal-agent-header-slot > \[data-rm-nav-row\] \{order: 1;/);
-  A.ok(media.includes('\n'+U.gate+' .portal-agent-header-slot > [data-rm-nav-row] {display: flex}'));
+  A.ok(media.includes('\n'+U.gate+'[data-rm-nav] .portal-agent-header-slot > [data-rm-nav-row] {display: flex}'));
   A.ok(css.includes(':is(.rm-nav-b, [data-rm-nav-row]):focus-visible {outline: 2px solid'));
   A.doesNotMatch(css+src('addons/unified-shell'),/kullanim-takvimi/,'no other plugin\'s route or id');
 });
