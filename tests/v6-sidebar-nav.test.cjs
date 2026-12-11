@@ -55,11 +55,12 @@ test('CHR-04: only the four destinations the rows show leave the drawer, each on
   A.equal(css.split('\n').filter(l=>/\[data-slot/.test(l)).length,3);
 });
 
-test('RSP-02 and NAV-16: the foot is as wide as the chat list\'s rows at its real width, 8px over its floor, its rule only over the rows',()=>{
+test('RSP-02 and NAV-16: the foot is as wide as the chat list\'s rows at its real width, 4px over its floor (V6.3), its rule only over the rows',()=>{
   const foot=css.match(/& \.portal-rail-foot \{([^}]*)\}/)[1];
   A.ok(foot.includes('inline-size: calc(clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - 2 * var(--rm-foot-inset) + 6px)'));
-  A.ok(foot.includes('inset-block-end: calc(var(--portal-workspace-inset-bottom, 0.375rem) + 0.5rem)'),'3rem while the status bar is open, as before; 14px when it is not');
+  A.ok(foot.includes('inset-block-end: calc(var(--portal-workspace-inset-bottom, 0.375rem) + 0.25rem)'),'34px while the status bar is open (the frame line, above the bar\'s band); 10px when it is not');
   A.doesNotMatch(foot,/border-block-start|inset-block-end: 3rem|17\.5rem - 2/);
+  A.ok(css.includes(':root[data-butterbar] & .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-workspace-inset-bottom, 0.375rem) + 0.25rem)}'),'V6.3: rides up with the notice strip');
   A.ok(foot.includes('background: linear-gradient(var(--rm-foot-rule), var(--rm-foot-rule)) 0.1875rem 0 / calc(100% - 0.375rem) 1px no-repeat, var(--portal-sidebar-panel-background,'));
   A.ok(foot.includes('padding-block-start: calc(0.375rem + 1px)'),'the rows stay where the 1px border left them');
   A.ok(foot.includes('--nav-label-x: -0.25rem'),'NAV-08: foot labels on the label column');

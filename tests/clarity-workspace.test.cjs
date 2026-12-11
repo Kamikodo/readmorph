@@ -150,8 +150,9 @@ test('Kamikodo interface type and compact rules: one family and weight ladder by
   A.deepEqual(hooks.map(l=>l.slice(l.indexOf('] [')+2)),[
     '[data-zone-tabstrip] [data-slot="pane-tab"] {block-size: 1.75rem !important; font-size: 0.8125rem}',
     '[data-slot="composer-dock"] {--portal-composer-dock-floor: 0.5rem !important}',
-    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; & * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}']);
-  for(const l of hooks){A.match(l,/^:scope:root\[data-shell="portal"\]|^:root\[data-shell="portal"\]|data-shell="portal"/,l);A.doesNotMatch(l,/display|visibility|content\s*:|position|order\s*:/,l);}
+    '[data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; & * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} [data-status-item="context-usage"] > & > span + span {flex: none; inline-size: 1px; block-size: 1px; margin-inline-start: calc(-0.25rem - 1px); overflow: hidden; clip-path: inset(50%); white-space: nowrap}}']);
+  // Size only: nothing is taken out of the page or the accessibility tree (V6.3's context detail is clipped, not hidden).
+  for(const l of hooks){A.match(l,/^:scope:root\[data-shell="portal"\]|^:root\[data-shell="portal"\]|data-shell="portal"/,l);A.doesNotMatch(l,/display|visibility|content\s*:|position|order\s*:|aria-hidden/,l);}
   for(const f of api.themeNames.filter(n=>n!=='Clarity')){const o=api.makeTheme({...api.preset(f),unified:{}},'okuma-temasi-a').customCSS;
     A.doesNotMatch(o,/data-slot="pane-tab"|data-slot="composer-dock"|portal-status-bar-chip|Readmorph Meter|--portal-font-signal|--rm-ui-font:|--portal-weight-regular/,f);}
 });

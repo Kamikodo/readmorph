@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
 // Version: 1.3.1
-// Build: 1389cd6c861a
+// Build: 6b6409aaed69
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -1935,15 +1935,15 @@ const sidebarV6 = (() => {
 // option off, a narrow window) the drawer holds everything again.
 // No rule tests the whole document with :has(): the two :has() here start at the rail, so only changes inside the rail re-test them.
 //
-// Host names this depends on (Hermes 1.0.0).
+// Host names this depends on (Hermes 1.0.0; checked against 1.0.2).
 // Documented in the SDK guide: the sidebar.profileGroup.header slot, ctx.runAction and its action ids, the keybind and palette areas.
 // Everything else is Hermes' own markup and tokens, named nowhere in the guide. Each may stop matching in a later Hermes, and then
 // Hermes' own look shows for that part:
 //   data-slot values: global-nav, rail-alert (the guide names data-slot as its hook convention, not these two values);
-//   attributes: data-shell, data-sessions-docked, data-route-covered and data-global-nav-collapsed on the root, data-collapsed on the rail,
+//   attributes: data-shell, data-sessions-docked, data-route-covered, data-global-nav-collapsed and data-butterbar on the root, data-collapsed on the rail,
 //     data-nav-spot on a rail destination;
 //   element: the rail is recognised from script only as a <nav> that this sheet has made position: fixed;
-//   tokens: --portal-sidebar-width, --sessions-pane-width, --sessions-pane-min-width, --sessions-pane-max-width, --portal-workspace-inset-bottom,
+//   tokens: --portal-sidebar-width, --sessions-pane-width, --sessions-pane-min-width, --sessions-pane-max-width, --portal-workspace-inset-bottom, --portal-notice-strip-height,
 //     --portal-sidebar-panel-background, --portal-sidebar-gutter, --portal-sidebar-agent-inset, --portal-sidebar-chat-row, --portal-rail-width, --portal-rail-popover-offset, --portal-space-tight, --portal-surface-canvas, --portal-sidebar-head-top,
 //     --window-native-top, --portal-status-attention, --portal-sidebar-hover, --portal-focus-ring-color, --portal-font-body,
 //     --portal-border-subtle, --portal-sidebar-chat-start, --portal-sidebar-chat-title, --portal-sidebar-chat-end, and the rail's own
@@ -1985,15 +1985,20 @@ const unifiedShell = (() => {
       // The foot starts where the chat list's rows start (the list's own gutter and agent inset, which differ between themes) and
       // is as wide as those rows at the chat list's own width (Hermes' --portal-sidebar-width once the person has sized it, else its
       // default, held to its limits), with the chat list's ground, so a third or fourth row (update, sign-in) covers the list's end
-      // cleanly. It stands 8px over the list's floor, which Hermes raises while the status bar is open (--portal-workspace-inset-bottom).
+      // cleanly. Its rows end 4px over the list's floor, which Hermes raises while the status bar is open (--portal-workspace-inset-bottom),
+      // so the group's 3px focus margin ends on the chat frame's bottom line (V6.3: 4px lower than V6). Lower would reach the status
+      // bar's band, where the bar's width (its chips) is not known to CSS: at 1024px its chips can reach under the foot.
       // Hermes' rail groups keep 3px around their rows for focus rings (padding 0.1875rem, margin -0.1875rem): the +1px is the frame's
       // stroke, the +6px those two pads, and the top rule is drawn only over the rows' own width.
       // The foot as labelled rows, drawn by Hermes the way it draws its opened-out rail (32px rows, 16px icons, labels): the rail's
       // own --nav-* values are set on the foot, so the result is the same whether the person keeps the rail folded or opened out.
       // Its labels sit 4px nearer their icons, on the sidebar's one label column (V6 NAV-08).
-      + ' & .portal-rail-foot {position: fixed; --rm-foot-inset: calc(var(--portal-sidebar-gutter, 0.75rem) + var(--portal-sidebar-agent-inset, 0.25rem)); --rm-foot-rule: var(--portal-border-subtle, color-mix(in srgb, currentColor 12%, transparent)); inset-inline-start: calc(var(--rm-foot-inset) + 1px); inset-block-end: calc(var(--portal-workspace-inset-bottom, 0.375rem) + 0.5rem); inline-size: calc(clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - 2 * var(--rm-foot-inset) + 6px); z-index: 1; padding-block-start: calc(0.375rem + 1px); background: linear-gradient(var(--rm-foot-rule), var(--rm-foot-rule)) 0.1875rem 0 / calc(100% - 0.375rem) 1px no-repeat, var(--portal-sidebar-panel-background, var(--portal-surface-canvas, Canvas));'
+      + ' & .portal-rail-foot {position: fixed; --rm-foot-inset: calc(var(--portal-sidebar-gutter, 0.75rem) + var(--portal-sidebar-agent-inset, 0.25rem)); --rm-foot-rule: var(--portal-border-subtle, color-mix(in srgb, currentColor 12%, transparent)); inset-inline-start: calc(var(--rm-foot-inset) + 1px); inset-block-end: calc(var(--portal-workspace-inset-bottom, 0.375rem) + 0.25rem); inline-size: calc(clamp(var(--sessions-pane-min-width, 17.5rem), var(--portal-sidebar-width, var(--sessions-pane-width, 17.5rem)), var(--sessions-pane-max-width, 23.75rem)) - 2 * var(--rm-foot-inset) + 6px); z-index: 1; padding-block-start: calc(0.375rem + 1px); background: linear-gradient(var(--rm-foot-rule), var(--rm-foot-rule)) 0.1875rem 0 / calc(100% - 0.375rem) 1px no-repeat, var(--portal-sidebar-panel-background, var(--portal-surface-canvas, Canvas));'
       + ' --nav-p: 1; --nav-glyph-size: 16px; --nav-label-opacity: 1; --nav-label-x: -0.25rem; --nav-count-opacity: 1; --nav-unread-opacity: 0; --nav-row-radius: 6px}'
-      + ' & .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}}',
+      + ' & .portal-rail-foot .portal-nav-row-label {font-size: 0.8125rem}'
+      // A notice strip at the window's floor (data-butterbar) lifts the frame and the status bar by its height; the foot rides up
+      // with them, so it never covers the strip or meets the bar (V6.3).
+      + ' :root[data-butterbar] & .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-workspace-inset-bottom, 0.375rem) + 0.25rem)}}',
     // 3. The chat list: its heading clears the window buttons that sat over the rail, and its end leaves room for the foot's two rows.
     `${gate} .portal-sidebar {--portal-sidebar-head-top: max(1rem, var(--window-native-top, 0px)); padding-block-end: 5.5rem}`,
     // 4. A mark at the window's edge while a destination in the closed drawer carries Hermes' alert dot. It starts at the rail,
@@ -2764,7 +2769,12 @@ const clarity = {
       // icon to text, and every icon 16px (Hermes mixes 12, 14 and 15px). Colors are not touched: the update pill's brand ink, a
       // warning's or the running spinner's own color stay. Nested, so the bar's one data-slot hook is still named once.
       `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; gap: 0.25rem; `
-        + `& * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important}}`,
+        + `& * {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 1rem; block-size: 1rem; font-size: 1rem !important} `
+        // V6.3: the context readout shows its token count only. Hermes' trailing `[bar] N%` (and the layers count after a compression)
+        // repeat what its panel shows; they are clipped to 1px, not removed, so the button's name still reads them and the panel
+        // (percent, compressions) is unchanged. The negative margin takes back the 4px gap. Hermes' item id, not a documented hook:
+        // if Hermes renames it, the bar and percent simply show again.
+        + `[data-status-item="context-usage"] > & > span + span {flex: none; inline-size: 1px; block-size: 1px; margin-inline-start: calc(-0.25rem - 1px); overflow: hidden; clip-path: inset(50%); white-space: nowrap}}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) 55%, transparent) !important}`,
       // Hermes' gradient edge under the composer (class, not a documented hook): hidden; if Hermes renames it, the edge simply shows again.
       `${root} .portal-composer-edge {display: none}`,
