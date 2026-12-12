@@ -59,3 +59,40 @@ test('V6.12.2 context readout: token count, and the compression icon and count w
     }
   }finally{await browser.close();}
 });
+
+test('Portal gauge tracks the displayed percentage, remounts and restores the native chip',{skip},async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:1280,height:720}});
+  p.setDefaultTimeout(4000);
+  const theme=api.makeTheme({...api.preset('Clarity'),unified:{}},'okuma-temasi-a').customCSS;
+  await p.setContent(`<html data-shell="portal" data-hermes-theme="okuma-temasi-a" class="dark"><head><style>${hermesCSS}</style><style>${theme}</style></head><body></body></html>`);
+  await p.evaluate(code=>{
+    window.stopGauge=Function('panelLocale',code+';return attachCompressionMeter')(()=> 'en')(
+      {state:{focusedStoredSessionId:{get:()=>null},focusedUsage:{get:()=>({compressions:5})}}},{rest:()=>{}});
+  },fs.readFileSync(path.join(root,'src/addons/compression-meter.js'),'utf8'));
+  for(const width of [1280,420]){
+    await p.setViewportSize({width,height:800});
+    await p.evaluate(html=>document.body.innerHTML=html,width===420?chip('meter',5):page(width,'meter',5));
+    const meter=p.locator('#meter[data-rm-count="5"]');
+    await meter.waitFor();
+    A.equal(await meter.getAttribute('title'),'5 compressions');
+    for(const n of [0,7,69,70,89,90,100]){
+      const state=await meter.evaluate(async(b,n)=>{
+        const el=b.children[1];
+        el.firstElementChild.firstChild.nodeValue='[█░░░░░░░░░] ~'+n+'%';
+        await Promise.resolve();
+        const bar=getComputedStyle(el,'::before');
+        return [bar.width,bar.height,bar.backgroundImage,el.dataset.rmPercent,getComputedStyle(b,'::after').content,
+          b.children[0].scrollWidth<=b.children[0].clientWidth+1,b.getBoundingClientRect().right<=innerWidth+1];
+      },n);
+      A.deepEqual(state.slice(0,2),[width===420?'28px':'64px','4px']);
+      A.ok(state[2].includes(n>=90?'238, 130, 130':n>=70?'237, 184, 103':'159, 190, 235'),state[2]);
+      A.ok(state[4].startsWith('"×5"'));A.ok(state[2].includes(n+'%'));
+      A.equal(state[3],'~'+n+'%');A.deepEqual(state.slice(5),[true,true]);
+    }
+    await meter.evaluate(b=>b.children[1].textContent='[░░░░░░░░░░] 0%');
+    A.equal(await p.locator('#meter').getAttribute('data-rm-count'),null);
+  }
+  await p.evaluate(()=>stopGauge());
+  A.equal(await p.locator('[data-rm-meter],[data-rm-percent],#okuma-temasi-compressions').count(),0);
+});

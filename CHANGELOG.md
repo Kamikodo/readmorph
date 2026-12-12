@@ -1,5 +1,10 @@
 # Changelog
 
+## Readmorph 1.4.2
+
+- Replace the Portal context text bar with a slim gauge. It turns amber at 70% and red at 90%.
+- Show a layers icon, × count and hover hint. Keep estimated percentages and the Context Usage panel.
+
 ## Readmorph 1.4.1
 
 - Set chat text size in pixels. Existing text scales are preserved.
