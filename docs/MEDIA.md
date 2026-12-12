@@ -1,6 +1,8 @@
 # Readmorph media
 
-Both 1.4 screenshots show the same staged conversation in Hermes Desktop 1.0.2 at 1600 × 900 and 100% zoom. The first uses a clean test profile with no plugins. The second uses Readmorph with Kamikodo and Unified sidebar enabled.
+The 1.4 before and after screenshots show the same staged conversation in Hermes Desktop 1.0.2 at 1600 × 900 and 100% zoom. The first uses a clean test profile with no plugins. The second uses Readmorph with Kamikodo and Unified sidebar enabled.
+
+The five settings screenshots show Readmorph 1.4.0 in Hermes Desktop with the built-in sample preview.
 
 ## Earlier versions
 

@@ -48,7 +48,9 @@ if (args.length === 1 && args[0] === '--print-js') {
     for (const name of ['Catppuccin-MIT','Dracula-MIT','Everforest-MIT','Fira-Code-OFL-1.1',
       'Gruvbox-license-excerpt','Gruvbox-MIT','Hermes-MIT','Lucide-ISC-Feather-MIT','One-Dark-MIT','Primer-MIT',
       'Tabler-Icons-MIT','Tokyo-Night-MIT','TokyoNight-nvim-Apache-2.0']) paths.push('licenses/' + name + '.txt');
-    paths.push('assets/open-morph.png', 'assets/screenshots/1.4-before.png', 'assets/screenshots/1.4-after.png');
+    paths.push('assets/open-morph.png');
+    for (const name of ['before','after','themes','typography','colors','layout','sidebar'])
+      paths.push(`assets/screenshots/1.4-${name}.png`);
     // Only named public guides may join the runtime, never a whole documentation tree.
     for (const name of ['docs/INSTALL.md','docs/README.md','docs/SECURITY.md','docs/LICENSE','docs/THIRD_PARTY_NOTICES']) {
       if (lstatSync(join(root, name), {throwIfNoEntry:false})) paths.push(name);
