@@ -8,7 +8,7 @@ const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
 function mount(lang,overrides={}){
   const writes=[],record=(...args)=>writes.push(args),layout={bodyFont:'keep',codeFont:'keep',lineWidthCh:75,paragraphEm:.75,codeSize:100,ligatures:'on',...overrides.layout};
   const row={id:'personal',name:'İnci',draft:{family:'Current'}};
-  const ctx={h,document:{documentElement:{lang},createElement:()=>({getContext:()=>({measureText(){return {width:this.font.includes('Fixture Serif')?110:100};}})})},
+  const ctx={h,document:{documentElement:{lang,dataset:{shell:'portal'}},createElement:()=>({getContext:()=>({measureText(){return {width:this.font.includes('Fixture Serif')?110:100};}})})},
     naming:null,armed:null,store:{rows:[row],conflicts:[]},hermesBase:null,look:null,current:true,family:'Calm',side:'light',mode:'dark',selected:null,
     seenRetired:new Set(),bank:{},lookDrafts:new Map(),tokensFor:()=>undefined,nativeMode:'dark',appearance:{},cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
     tab:'Typography',folds:{},fontEdit:null,fontDraft:'',setFontDraft(){},setFontEdit(){},percent:100,line:1.5,changeLayout:record,setEditedScale:record,...overrides,layout};
@@ -63,7 +63,7 @@ for(const lang of ['en','tr']){
     A.deepEqual(p.writes,[['Beacon'],['custom'],['personal'],['mode','light']]);
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);
   });
-  test(lang+': labelled range and numeric inputs preserve units, real steps and scale gap',()=>{
+  test(lang+': labelled range and numeric inputs preserve units, pixel sizes and scale conversion',()=>{
     const p=mount(lang,{percent:150});p.openCode();const rows=p.type().filter(n=>n.props.className==='range').map(nodes);
     const controls=rows.map(row=>{
       const slider=row.find(n=>n.props.type==='range').props,num=row.find(n=>n.props.type==='number').props;
@@ -72,11 +72,11 @@ for(const lang of ['en','tr']){
       for(const k of ['min','max','step'])A.equal(num[k],slider[k]);
       return {slider,num,spec:[num.min,num.max,num.step,...unit.children]};
     });
-    A.deepEqual(controls.map(c=>c.spec),[[80,175,5,'%'],[1.2,2.2,.05,'×'],[.5,1.5,.05,'em'],[75,125,5,'%']]);
+    A.deepEqual(controls.map(c=>c.spec),[[11.2,24.5,.1,'px'],[1.2,2.2,.05,'×'],[.5,1.5,.05,'em'],[75,125,5,'%']]);
     const {num,slider}=controls[0];
-    for(const input of [80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,175]){slider.onChange({target:{value:String(input)}});A.deepEqual(p.writes.pop(),[input]);}
-    for(const [raw,expected] of [[155,175],[190,175],[22,80],[148,150],[NaN,150]]){const target={valueAsNumber:raw};num.onBlur({target});A.equal(target.value,expected);A.deepEqual(p.writes.pop(),expected===150?undefined:[expected]);}
-    const high=mount(lang,{percent:175}),down=high.type().find(n=>n.props.type==='range');down.props.onChange({target:{value:'170'}});A.deepEqual(high.writes,[[150]]);
+    for(const input of [80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,175]){slider.onChange({target:{value:String(input*14/100)}});A.deepEqual(p.writes.pop(),[input]);}
+    for(const [raw,expected] of [[16,16],[30,24.5],[9,11.2],[14.08,14.1],[NaN,21]]){const target={valueAsNumber:raw};num.onBlur({target});A.equal(target.value,expected);A.deepEqual(p.writes.pop(),expected===21?undefined:[+(expected*100/14).toFixed(8)]);}
+    const high=mount(lang,{percent:175}),down=high.type().find(n=>n.props.type==='range');down.props.onChange({target:{value:'24.4'}});A.deepEqual(high.writes,[[174.28571429]]);
     A.equal(controls[2].slider['aria-valuetext'],lang==='tr'?'0,75em':'0.75em');controls[2].num.onBlur({target:{valueAsNumber:.831}});A.deepEqual(p.writes,[['paragraphEm',.85]]);
   });
   test(lang+': custom body and code editors, font hints and ligatures retain their distinct targets',()=>{

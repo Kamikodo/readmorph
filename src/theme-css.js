@@ -333,14 +333,8 @@ const clarity = {
       `${root} [data-slot="portal-status-bar-chip"] > * {font-family: "Readmorph Meter", var(--portal-font-signal); font-variant-numeric: tabular-nums; font-size: 0.6875rem; gap: 0.25rem; `
         // Its descendants by tag, not `& *`, which was tried on every element of the page at each style recalc.
         + `${chipTags.map(t => '& ' + t).join(', ')} {font-size: inherit} & :is(svg, .codicon) {flex: none; inline-size: 0.75rem; block-size: 0.75rem; font-size: 0.75rem !important} `
-        // V6.3: the context readout shows its token count only. Hermes' trailing `[bar] N%` repeats what its panel shows; it is clipped
-        // to 1px, not removed, so the button's name still reads it and the panel (percent, compressions) is unchanged. The negative
-        // margin takes back the 4px gap. Hermes' item id, not a documented hook: if Hermes renames it, the bar and percent show again.
-        // V6.12.2: after a compression Hermes wraps the bar with its own layers icon and count (ContextMeterDetail: a span holding the
-        // bar text and one inner span). Then only the bar text is collapsed (font size 0: still read in the button's name) and the
-        // icon and count keep the readout's size beside the token count. No compression: Hermes draws no count, and the clip stays.
-        + `[data-status-item="context-usage"] > & > span + span {flex: none; white-space: nowrap; &:not(:has(> span)) {inline-size: 1px; block-size: 1px; margin-inline-start: calc(-0.25rem - 1px); overflow: hidden; clip-path: inset(50%)} `
-        + `&:has(> span) {font-size: 0; overflow: visible; margin-inline-start: 0.125rem; & > span {gap: 0} & > span > span {font-size: 0.6875rem; gap: 0.125rem}}}}`,
+        // Keep Hermes' native usage bar, percentage and optional layers/count together.
+        + `[data-status-item="context-usage"] > & > span + span {flex: none; white-space: nowrap; & > span {gap: 0.375rem} & > span > span {gap: 0.125rem}}}`,
       // The native split trigger borrows space from the mic via a negative margin. Keep both hit areas independent.
       `${card} .portal-composer-voice .portal-composer-voice-toggle {margin-inline-start: 0; min-inline-size: 1.5rem; min-block-size: 1.5rem}`,
       `${card}:focus-within {box-shadow: none !important; border-color: color-mix(in srgb, var(--theme-foreground) var(--rt-composer-focus), transparent) !important}`,

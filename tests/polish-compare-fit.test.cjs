@@ -39,7 +39,7 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       await button('Beacon').click();await button(tr?'Koyu':scheme==='dark'?'Dark':'Light').click();
       await expect(button(tr?'Önizleme':'Preview')).toHaveCount(0);
       if(tr){const hide=button('Önizlemeyi gizle');await expect(hide).toHaveAttribute('aria-expanded','true');await hide.click();await expect(p.locator('#rt-preview')).toHaveCount(0);await button('Önizlemeyi göster').click();}
-      if(!tr&&scheme==='dark'){await p.getByRole('tab',{name:'Typography',exact:true}).click();const scale=p.getByRole('spinbutton',{name:'Text size value'});await scale.fill('175');await scale.press('Enter');await expect(scale).toHaveValue('175');}
+      if(!tr&&scheme==='dark'){await p.getByRole('tab',{name:'Typography',exact:true}).click();const scale=p.getByRole('spinbutton',{name:'Text size value'});await scale.fill('22.75');await scale.press('Enter');await expect(scale).toHaveValue('22.75');}
       // V6.4: the table and code are in the full example (Full example toggle); the default compact sample has neither.
       /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
       const main=p.locator('#rt-preview > .rt-chat table'),before=await main.evaluate(tableState);

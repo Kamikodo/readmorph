@@ -64,14 +64,14 @@ test('V6 shell, Themes, Typography, Sidebar tab and previews in the redesigned s
     await tab('Typography');
     assert.deepEqual(await q('.rt-body',e=>{const w=s=>[...new Set([...e.querySelectorAll(s)].map(n=>n.getBoundingClientRect().width))];
       return [[...e.querySelectorAll('details')].map(d=>[d.id,d.open,d.querySelector(':scope>summary').textContent,!!d.closest('.rt-type-code')].join()),w('.numeric:not(details:not([open]) *)'),[...e.querySelectorAll('.sectionhead')].map(n=>n.textContent),!!e.querySelector('.font-status'),
-        e.querySelector('.rt-recommend').closest('.setting').getBoundingClientRect().height,e.querySelector('.rt-size-hint .rt-recommend')?.textContent.includes('110%'),!!e.querySelector('#rt-font-codeFont')]}),
-      // V6.12: Code is a closed fold (details#type-code) inside .rt-type-code (no Code sectionhead); the Hermes default · Use 110% row is always shown.
+        e.querySelector('.rt-recommend').closest('.setting').getBoundingClientRect().height,e.querySelector('.rt-size-hint .rt-recommend')?.textContent.includes('15.4 px'),!!e.querySelector('#rt-font-codeFont')]}),
+      // V6.12: Code is a closed fold (details#type-code) inside .rt-type-code (no Code sectionhead); the Hermes default · Use 15.4 px row is always shown.
       [['type-code,false,Code,true'],[76],[],false,32,true,true]);
-    // The Use 110% button is disabled exactly at 110%, enabled otherwise.
+    // The Use 15.4 px button is disabled exactly at 15.4 px, enabled otherwise.
     {const size=p.locator('.rt-body input[type=number]').first(),use=p.locator('.rt-size-hint .rt-recommend');const was=await size.inputValue();
-      await size.fill('110');await size.press('Enter');await p.waitForTimeout(150);assert.equal(await use.isDisabled(),true,'disabled at 110%');
-      await size.fill('120');await size.press('Enter');await p.waitForTimeout(150);assert.equal(await use.isDisabled(),false,'enabled away from 110%');
-      await use.click();await p.waitForTimeout(150);assert.equal(await size.inputValue(),'110');assert.equal(await use.isDisabled(),true);
+      await size.fill('15.4');await size.press('Enter');await p.waitForTimeout(150);assert.equal(await use.isDisabled(),true,'disabled at 15.4 px');
+      await size.fill('16');await size.press('Enter');await p.waitForTimeout(150);assert.equal(await use.isDisabled(),false,'enabled away from 15.4 px');
+      await use.click();await p.waitForTimeout(150);assert.equal(await size.inputValue(),'15.4');assert.equal(await use.isDisabled(),true);
       await size.fill(was);await size.press('Enter');await p.waitForTimeout(150);}
     // V6.4: the reset icon carries the full accessible label; Reading is the row's visible title.
     assert.deepEqual(await q('.rt-category-head .rt-reset',e=>[e.textContent,e.getAttribute('aria-label'),e.getBoundingClientRect().height,!!e.querySelector('svg')]),['','Reset typography',28,true]);

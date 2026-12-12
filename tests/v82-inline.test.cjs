@@ -11,7 +11,7 @@ test('Held Saved keeps the sample element and scroll; Draft follows live paint a
   // The compact sample fits at 900px; use a short viewport to exercise real scroll retention.
   await p.setViewportSize({width:1440,height:660});
   const stored=await p.evaluate(()=>qa.stored());await button('Calm').click();
-  await p.getByRole('tab',{name:'Typography'}).click();const size=p.getByRole('spinbutton',{name:'Text size value'});await size.fill('175');await size.press('Enter');
+  await p.getByRole('tab',{name:'Typography'}).click();const size=p.getByRole('spinbutton',{name:'Text size value'});await size.fill('22.75');await size.press('Enter');
   // V6.4: the full example (Full example toggle) has the table, code and scroll this test holds Compare over.
   /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
   const stable=await live.locator('.rt-chat p').first().elementHandle(),scroll=

@@ -1,0 +1,30 @@
+const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {launch}=require('./polish-visual-host.cjs');
+const source=fs.readFileSync(path.resolve(__dirname,'../src/addons/compression-meter.js'),'utf8');
+test('Local summary fallback follows the focused chat, yields to Hermes and cleans up',async t=>{
+  const b=await launch();t.after(()=>b.close());const p=await b.newPage();
+  await p.setContent('<html data-shell="portal"><body><div data-status-item="context-usage"><button><span>65k</span><span>[██░░] 45%</span></button></div><div data-slot="context-usage-panel"><p><span>45%</span></p></div></body></html>');
+  await p.evaluate(code=>{
+    const atom=value=>{const listeners=new Set();return {get:()=>value,listen:f=>{listeners.add(f);return ()=>listeners.delete(f)},set:v=>{value=v;listeners.forEach(f=>f())}}};
+    const state=window.st={focusedSessionOwner:atom({profile:'default',connectionId:'local'}),focusedStoredSessionId:atom('a'),focusedUsage:atom({context_used:400})};
+    window.calls=[];
+    const rest=(url,o)=>{const id=o.body.session_id;calls.push(id);return id==='slow'?new Promise(r=>window.resolveSlow=r):Promise.resolve({count:id==='a'?3:0})};
+    window.stopMeter=Function('panelLocale',code+';return attachCompressionMeter')(()=> 'en')({state},{rest});
+    window.readMeter=()=>['button','p'].map(s=>getComputedStyle(document.querySelector(s),'::after').content);
+  },source);
+  const read=()=>p.evaluate(()=>readMeter()),empty=['none','none'];
+  await p.waitForFunction(()=>readMeter()[0]==='"3"');
+  A.deepEqual(await read(),['"3"','"Compressions: 3"']);
+  await p.evaluate(()=>st.focusedStoredSessionId.set('slow'));
+  A.deepEqual(await read(),empty);
+  await p.waitForFunction(()=>!!window.resolveSlow);
+  await p.evaluate(()=>{st.focusedStoredSessionId.set('b');resolveSlow({count:9})});
+  await p.waitForFunction(()=>calls.includes('b'));A.deepEqual(await read(),empty);
+  await p.evaluate(()=>st.focusedStoredSessionId.set('a'));await p.waitForFunction(()=>readMeter()[0]==='"3"');
+  await p.evaluate(()=>st.focusedUsage.set({compressions:2}));A.deepEqual(await read(),empty);
+  await p.evaluate(()=>{st.focusedSessionOwner.set({connectionId:'remote',profile:'default'});st.focusedUsage.set({});});
+  await p.waitForTimeout(250);A.deepEqual(await read(),empty);
+  A.deepEqual(await p.evaluate(()=>calls),['a','slow','b','a']);
+  await p.evaluate(()=>{st.focusedSessionOwner.set({connectionId:'local',profile:'default'});stopMeter()});
+  await p.waitForTimeout(250);A.deepEqual(await read(),empty);
+});

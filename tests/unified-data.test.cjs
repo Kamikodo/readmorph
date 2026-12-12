@@ -14,7 +14,7 @@ function pageFixture(f,appearance){
  function useState(init){const i=index++;if(!(i in states))states[i]=typeof init==='function'?init():init;return [states[i],v=>{states[i]=typeof v==='function'?v(states[i]):v;}];}
  const env={ctx,storage,appearanceProtected:()=>storage.appearanceBlocked()||storage.appearanceStale(),unifiedChat:{apply(){}},shell:{apply(){}},globalThis:{crypto:globalThis.crypto,navigator:{locks:{request:async(k,fn)=>fn()}}},useState,useEffect:()=>{},useTheme:()=>appearance,useShortText:()=>x=>x,host:{},settings:{subscribe:()=>()=>{}},hostScale:()=>175,supported:true,shortListeners:new Set(),THEMES_AREA:'theme',nameOf:s=>'okuma-temasi-'+s};
  // Same order as entry.mjs: drafts.js needs the picker verdict, and repairChecks only uses the effective preview resolver when native-shell is loaded.
- const parts=['addons/dom-sweeps','addons/color-extras','addons/table-code','addons/graphite-colors','picker','panel/messages','panel/controls','panel/native-shell'];
+ const parts=['addons/compression-meter','addons/dom-sweeps','addons/color-extras','addons/table-code','addons/graphite-colors','picker','panel/messages','panel/controls','panel/native-shell'];
  const factory=Function(...Object.keys(env),model+'\n'+parts.map(src).join('\n')+'\nlet readingOn=true;const lookStore=createLookStore(ctx);\n'+src('panel/apply')+'\nreturn function(){'+src('panel/drafts')+'\nreturn {draft,dirty,openLook,change,resetPalette,commitLook,discard,pressRestore,undoRestore,fixAll,restoreState,notice,store,setStore,showRecords,lookStore,pressDelete,undoDelete,look,toggleReading,readingEnabled};}');
  const page=factory(...Object.values(env));return {render(){index=0;return page();},storage};
 }

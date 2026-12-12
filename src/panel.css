@@ -38,6 +38,9 @@
   .numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
   .numeric:has(>[data-slot]){display:block;width:var(--rt-number-box)}
   .rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}
+  /* Keep the full number field clickable when a localized decimal fills its suffix. */
+  .rt-typography .rt-suffix{position:relative;align-items:center}
+  .rt-typography .rt-suffix .localized-number{position:absolute;inset-inline-end:calc(100% + var(--rt-space-1,4px))}
   .rt-suffix .localized-number{color:var(--ink);padding:0}
   .localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}
   .numeric .unit{grid-column:2;text-align:start;white-space:nowrap}

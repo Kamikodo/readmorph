@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.4.0
+// Version: 1.4.1
 // @part addons/text-colors.js
 // @part addons/reading-layout.js
 // @part addons/codex-style.js
@@ -11,6 +11,7 @@
 // @part addons/color-extras.js
 // @part addons/table-code.js
 // @part addons/graphite-colors.js
+// @part addons/compression-meter.js
 // @part addons/unified-chat.js
 // @part addons/unified-geometry.js
 // @part addons/sidebar-v6.js

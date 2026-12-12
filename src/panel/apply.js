@@ -6,7 +6,7 @@
     // even when an earlier register() left it, so cleanup removes it.
     function ownSheet(doc,id,text){let sheet=doc.getElementById(id);if(!sheet){sheet=doc.createElement('style');sheet.id=id;sheet.textContent=text;doc.head.appendChild(sheet);}else if(sheet.textContent!==text)sheet.textContent=text;ownSheets[id]=sheet;return sheet;}
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
-    function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
+    function localScale(record){return readingOn&&record?.base===hostScale()&&scales.has(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
     function displayScale(record){const value=localScale(record),doc=globalThis.document,old=doc?.getElementById(scaleId);
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
@@ -14,7 +14,7 @@
     displayScale(scaleRecord());
     var stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
-      if(!scales.includes(value))throw Error('scale');
+      if(!scales.has(value))throw Error('scale');
       const base=hostScale(),old=scaleRecord(),next=hostSizes.includes(value)?null:{base,value};
       // Register the display inverse first so it runs after SDK and storage compensation.
       step('scale',()=>{},()=>displayScale(old));
@@ -151,7 +151,7 @@
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}ownSheet(doc,layoutId,appLayoutCSS(appliedLayout,doc.documentElement?.dataset?.shell==='portal'));}
     displayLayout();
-    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
+    const attachAll=()=>[attachCompressionMeter(host,ctx),duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     var detach=readingOn?attachAll():[];
     // The page helpers read the Layout switches below; a save that changes one of them starts the helpers afresh.
     const scanKeys=['smallImages','roundedRoomy','messageBubble','tableCopy','wideTables'];
@@ -176,7 +176,7 @@
       let refusals=0;
       const start=()=>{if(firstStopped||!readingOn||applied)return;
         const family=firstFamily(),theme=themeNow();if(!family)return;if(!theme){waitChange(start);return;}
-        const size=readScale(),scale=scales.includes(size)?size:100,mode=lastMode,before={theme,mode,scale},last={...before,theme:nameOf('a')};
+        const size=readScale(),scale=scales.has(size)?size:100,mode=lastMode,before={theme,mode,scale},last={...before,theme:nameOf('a')};
         const entry={slot:'a',draft:preset(family,scale,mode),builtIn:true,native:nativeFor(theme)},ledger={before,last};
         // Only a fresh store reaches this point. Verify both records before requesting a visible change.
         const matches=(key,value)=>JSON.stringify(storage.get(key,null))===JSON.stringify(value);

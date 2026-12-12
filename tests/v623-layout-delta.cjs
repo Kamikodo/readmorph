@@ -16,7 +16,7 @@ exports.withoutReserve=css=>{
   }
   return css;
 };
-exports.localHooks=["[data-slot='tooltip-trigger']",'[data-slot="thread-timeline"]','[data-slot="aui_message-group"]','[data-slot="aui_assistant-message-root"]',
+exports.localHooks=['[data-slot="context-usage-panel"]',"[data-slot='tooltip-trigger']",'[data-slot="thread-timeline"]','[data-slot="aui_message-group"]','[data-slot="aui_assistant-message-root"]',
   '[data-slot="aui_thread-content"]',"[data-slot='aui_user-bubble-actions']"];
 
 // V6.29: the source rule occurs once in the bundle and twice in generated

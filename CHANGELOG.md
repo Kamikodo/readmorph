@@ -1,5 +1,10 @@
 # Changelog
 
+## Readmorph 1.4.1
+
+- Set chat text size in pixels. Existing text scales are preserved.
+- Show the context bar and percentage. When Hermes omits the live count, local chats use retained summary markers for the layers badge and Context Usage panel.
+
 ## Readmorph 1.4.0
 
 - Combine navigation and chats in one sidebar. Adjust text size, row height and corners.

@@ -1,5 +1,13 @@
 
-const scales = [...Array.from({length:15},(_,i)=>80+i*5),175];
+// Hermes stores percentages. Keep exact preset values and support pixel edits in both shells.
+const textBasePx=()=>globalThis.document?.documentElement?.dataset?.shell==='portal'?14:13;
+const scaleFromPx=(px,base)=>+(px*100/base).toFixed(8);
+const scales=new Set();
+for(const base of [13,14]){
+  // 0.05 px in Classic preserves its 125% (16.25 px) and 175% (22.75 px) presets.
+  const ticks=base===13?20:10;
+  for(let i=base*ticks*.8;i<=base*ticks*1.75;i++)scales.add(scaleFromPx(i/ticks,base));
+}
 const roles = ['bg', 'surface', 'text', 'muted', 'accent'];
 const families = {
   "Graphite": "F5F5F3 E9E9E6 232426 4F5358 245B88 181818 2A2A2A E6E6E6 B5B5B5 95BFE8",
@@ -166,7 +174,7 @@ const isDark=c=>{const [r,g,b]=rgbChannels(c).map(v=>v/255);return .2126*r+.7152
 const fieldNames = { bg: 'Background', surface: 'Card', text: 'Text', muted: 'Secondary', accent: 'Accent' };
 function shapeProblem(d, forApply=false, text=s=>s) {
   try{normalizeUnified(d?.unified);}catch{return text('Layout')+': '+text('enter a valid value.');}
-  if (!d || !scales.includes(d.scale) || !['system','light','dark'].includes(d.mode)) return text('Invalid chat scale or appearance mode.');
+  if (!d || !scales.has(d.scale) || !['system','light','dark'].includes(d.mode)) return text('Invalid chat scale or appearance mode.');
   if(d.family==='Current'&&['light','dark'].some(s=>d[s]!=null&&!hex(d[s]?.textRoles?.label)))return text('Bold')+': '+text('enter a #RRGGBB color.');
   for (const side of d.family==='Current' ? [] : ['light','dark']) {
     const p = d[side], name = side === 'light' ? 'Light' : 'Dark';
@@ -296,7 +304,7 @@ const recordAt=(raw,name)=>Array.isArray(raw)?shownAt(raw,name):-1;
 const keepRow=r=>sound(r)||dataObject(r)&&(!dataKeys(r,['id','name','draft','layout'])||dataObject(r.draft)&&!storedDraftFieldsOK(r.draft)||dataObject(r.layout)&&!dataKeys(r.layout,Object.keys(layoutDefaults)));
 const removeDamaged=raw=>Array.isArray(raw)?raw.filter(keepRow):[];
 const hasDamaged=raw=>Array.isArray(raw)&&!raw.every(keepRow);
-const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.includes(a.scale);
+const appearanceOK=a=>!!a && typeof a.theme==='string' && ['system','light','dark'].includes(a.mode) && scales.has(a.scale);
 function restorable(current,ledger,available){const r={};if(!appearanceOK(ledger?.before)||!appearanceOK(ledger?.last))return r;for(const k of ['theme','mode','scale'])if(current[k]===ledger.last[k] && (k!=='theme'||!available||available.includes(ledger.before[k])))r[k]=ledger.before[k];return r;}
 const previewRoot = '[data-okuma-preview]';
 

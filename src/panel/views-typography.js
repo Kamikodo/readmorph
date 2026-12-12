@@ -1,11 +1,11 @@
+      const basePx=textBasePx(),pxStep=basePx===14 ? .1 : .05;
+      const toPx=scale=>+(Math.round(scale*basePx/100/pxStep)*pxStep).toFixed(2);
+      const defaultPx=toPx(110).toLocaleString(panelLocale());
       const typography=()=>h('div',{className:'rt-typography'},
         font('bodyFont','Body font',bodyFonts),
-        range('Text size',percent,scales[0],scales.at(-1),5,'%',v=>setEditedScale(v),false,v=>scales.includes(v)?v:v>percent?scales.find(s=>s>v):scales.findLast(s=>s<v)),
-        // Below Hermes' default 110% the conversation (and Kamikodo's heading sizes, which are shares of it) is smaller than designed.
-        // The row only offers the size: pressing it changes the draft like the slider does, and Save applies it.
-        // V6.4: one quiet line under the slider, in the control column: "Hermes default · Use 110%".
-        // V6.12: drawn at every size, so choosing a size never moves the rows below; at 110% its action is off.
-        h('div',{className:'setting rt-size-hint'},h('span',{'aria-hidden':true}),h('div',{className:'rt-size-hint-body'},h('span',{className:'rt-setting-hint',id:'rt-hint-recommend',title:uiText('110% is Hermes’ default size.')},uiText('Hermes default')),sdkButton({label:'Use 110%',className:'rt-recommend rt-text-action','aria-describedby':'rt-hint-recommend',disabled:percent===110,onClick:e=>{const size=e?.currentTarget?.closest?.('.setting')?.previousElementSibling?.querySelector?.('input,button');setEditedScale(110);size?.focus?.();}}))),
+        range('Text size',toPx(percent),toPx(80),toPx(175),pxStep,'px',v=>setEditedScale(scaleFromPx(v,basePx))),
+        // Keep the default action in place when the slider moves.
+        h('div',{className:'setting rt-size-hint'},h('span',{'aria-hidden':true}),h('div',{className:'rt-size-hint-body'},h('span',{className:'rt-setting-hint',id:'rt-hint-recommend'},uiText('Hermes default')),sdkButton({label:uiText('Use {0} px',defaultPx),className:'rt-recommend rt-text-action','aria-describedby':'rt-hint-recommend',disabled:percent===110,onClick:e=>{const size=e?.currentTarget?.closest?.('.setting')?.previousElementSibling?.querySelector?.('input,button');setEditedScale(110);size?.focus?.();}}))),
         range('Line height',line,Math.min(1.2,line),Math.max(2.2,line),.05,'×',v=>changeLayout('lineHeight',v)),
         range('Paragraph gap',layout.paragraphEm,Math.min(.5,layout.paragraphEm),Math.max(1.5,layout.paragraphEm),.05,'em',v=>changeLayout('paragraphEm',v)),
         setting('Reading width',api.ui.segment({label:'Reading width',sizing:'content',value:layout.lineWidthCh,options:lineWidths.map(([value,label,,description])=>({value,label,description})),onChange:v=>changeLayout('lineWidthCh',v)})),

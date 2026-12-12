@@ -18,10 +18,10 @@ async function editorTexts(page){
     await p.getByRole('tab',{name:lang==='en'?'Typography':'Tipografi'}).click();
     const texts=await editorTexts(p); console.log(lang,await p.evaluate(()=>[document.documentElement.lang,navigator.language]),texts);
     const values=p.locator('.localized-number:visible');
-    const expected=lang==='en'?['1.5','0.75']:['1,5','0,75'];
+    const expected=lang==='en'?['13','1.5','0.75']:['13','1,5','0,75'];
     assert.deepEqual(await values.allTextContents(),expected);
     const gap=p.getByRole('spinbutton').nth(2);
-    assert.equal(await gap.locator('..').textContent(),expected[1]+'em');
+    assert.equal(await gap.locator('..').textContent(),expected[2]+'em');
     await gap.press('ArrowUp');await gap.press('Enter');assert.equal(await gap.inputValue(),'0.8');
     await gap.fill('9');await gap.press('Enter');assert.equal(await gap.inputValue(),'1.5');
     await gap.fill('');await gap.press('Tab');assert.equal(await gap.inputValue(),'1.5');

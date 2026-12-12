@@ -78,7 +78,7 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
  const render=()=>{cursor=0;return page()},tab=name=>{let r=render();walk(r).find(n=>n.props.role==='tab'&&n.props['aria-label']===name).props.onClick();return render()};
  let tree=render();A.equal(tree.props.dir,'ltr');A.ok(text(tree).includes('Özgün Hermes'));
  // Clean (before any edit): the signature is in the footer, not the header, and the empty status is announce-only.
- {const f0=walk(tree).find(n=>n.tag==='footer'),s0=walk(f0).find(n=>n.props.role==='status');A.ok(text(f0).includes('Designed by Kamikodo'));A.ok(!text(walk(tree).find(n=>n.tag==='header')).includes('Designed by Kamikodo'));A.match(s0.props.className,/\brt-visually-hidden\b/);}tree=tab('Tipografi');A.equal(walk(tree).find(n=>n.props['aria-label']==='Metin boyutu değeri').props.defaultValue,175);
+ {const f0=walk(tree).find(n=>n.tag==='footer'),s0=walk(f0).find(n=>n.props.role==='status');A.ok(text(f0).includes('Designed by Kamikodo'));A.ok(!text(walk(tree).find(n=>n.tag==='header')).includes('Designed by Kamikodo'));A.match(s0.props.className,/\brt-visually-hidden\b/);}tree=tab('Tipografi');A.equal(walk(tree).find(n=>n.props['aria-label']==='Metin boyutu değeri').props.defaultValue,22.75);
  tree=tab('Renkler');A.equal(walk(tree).filter(n=>n.props['data-role']).length,15);
  tree=tab('Düzen');const geom=walk(tree).find(n=>n.tag?.name==='unifiedLayoutControls');let view=geom.tag(geom.props);walk(view).find(n=>n.props['aria-label']==='İç boşluk').props.onChange({target:{value:'21'}});
  tree=tab('Kenar çubuğu');A.equal(walk(tree).some(n=>n.props.role==='tab'&&['Okuma','Erişilebilirlik'].includes(n.props['aria-label'])),false);A.equal(walk(tree).filter(n=>n.props.role==='tab').length,5);
@@ -106,6 +106,6 @@ test('registered Page opens actual TR controls, retains 175%, dispatches geometr
 });
 test('saved and draft preview styles resolve independently including native colors and type scale',()=>{
  const model=(bg,bodyFont)=>({family:'Current',mode:'light',readingLayout:{bodyFont,codeFont:'system',codeSize:100,lineWidthCh:65,paragraphEm:1},light:{textRoles:{label:bg}}});
- const env=fixture({a:model('#113355','arial'),b:model('#eeccaa','georgia'),options:{nativeMode:'light',resolvedMode:'light',tokensFor:()=>({background:'#123456',card:'#334455',foreground:'#efeefe'}),inheritedLine:1.5},hex:()=>false,okumaDuzeni:{customFontName:()=>null}});
+ const env=fixture({textBasePx:()=>13,a:model('#113355','arial'),b:model('#eeccaa','georgia'),options:{nativeMode:'light',resolvedMode:'light',tokensFor:()=>({background:'#123456',card:'#334455',foreground:'#efeefe'}),inheritedLine:1.5},hex:()=>false,okumaDuzeni:{customFontName:()=>null}});
  const [a,b]=run(env,'[nativePreviewModel(a,"light",100,options),nativePreviewModel(b,"light",175,options)]');A.notEqual(a.style['--bold'],b.style['--bold']);A.equal(a.chatStyle.fontFamily,'Arial');A.equal(b.chatStyle.fontFamily,'Georgia');A.match(b.chatStyle.fontSize,/1\.75/);A.equal(a.style['--bg'],'#123456');
 });

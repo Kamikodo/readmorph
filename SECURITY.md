@@ -4,6 +4,7 @@ Readmorph is distributed independently (1.1.2 was published as a [GitHub release
 
 | Action | What the plugin can access or change |
 | --- | --- |
+| Compression count | If Hermes omits the live count, the Desktop plugin sends the focused local session ID to its profile-scoped backend. It counts active and compacted summary markers in the profile’s state.db using a read-only query. Message content is not selected. This fallback reflects retained summaries and can differ from a runtime counter. |
 | Displaying a conversation | It observes the host document, targets internal selectors, applies global styles, adds message actions, and changes JSON markup and diagram SVG. It can inspect React’s private message state to obtain text beyond what is visible. A Desktop update may change what it reads or formats; visual switches do not isolate the plugin. |
 | Editing a message with images | Compact images draws a temporary preview from thumbnails already loaded in the same turn. It does not upload files or modify the draft. |
 | Editing a message with a text attachment | The edit path can obtain the attachment path and call the non-SDK `window.hermesDesktop.readFileText` bridge. If the host permits the read, text can be inserted into a focused, empty editor. This is not a file picker or a guarantee that a file is safe to expose. The action does not itself send the text. Review the editor before sending: sending it can disclose the inserted contents to the configured model provider. |
