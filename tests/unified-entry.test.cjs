@@ -27,7 +27,7 @@ test('bundle: registered React page saves only on Save; active chat follows off/
   A.equal(d.querySelectorAll('[role=tab]').length,5);A.equal(d.querySelector('#rt-tab-Reading, #rt-tab-Accessibility'),null);for(const n of ['Typography','Colors','Layout','Sidebar','Themes'])await click('#rt-tab-'+n);
   // Compare is one hold button on the single preview; with nothing unsaved there is nothing to compare.
   A.equal(d.querySelector('#compare').disabled,true);A.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);A.ok(d.querySelector('.rt-preview-workspace > #rt-preview'));
-  A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
+  A.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3:not(.chat > h3), dialog[open]'),null);
   await click('header [aria-label="Search settings"]');A.ok(d.querySelector('dialog .rt-results button'));await click('dialog .rt-dialog-head button');
   const root=()=>d.querySelector('[data-chat-surface]'),active=()=>!!d.querySelector('[data-rm-reading],[data-rm-map],[data-rm-scope]');
   await click('#rt-tab-Layout');await click('#layout-shape .rt-geometry-presets button:nth-child(3)');await click('.rt-foot .primary');

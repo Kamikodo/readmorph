@@ -134,7 +134,7 @@ ${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
     headings].filter(Boolean).join('\n');
 }
 
-const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName });
+const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName, headingScale });
 
 return okumaDuzeni;
 })();

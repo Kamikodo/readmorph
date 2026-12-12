@@ -2,7 +2,7 @@
 
 Themes, typography and a unified sidebar for Hermes Desktop.
 
-[Download 1.4.2](https://github.com/Kamikodo/readmorph/releases/tag/v1.4.2) · [Install or upgrade](docs/INSTALL.md) · [What changed](CHANGELOG.md)
+[Download the latest release](https://github.com/Kamikodo/readmorph/releases/latest) · [Install or upgrade](docs/INSTALL.md) · [What changed](CHANGELOG.md)
 
 | Hermes Desktop | Readmorph · Kamikodo |
 | --- | --- |

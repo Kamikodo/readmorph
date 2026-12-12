@@ -122,8 +122,17 @@ const unifiedShell = (() => {
     // responsive column, Hermes' settings column (40/52/58rem by window), centred in the page's width and at least --rm-set-gap from
     // the list's edge at the card's outer edge (the cards keep Hermes' bleed: the text, header, breadcrumb and row icons sit one
     // settings inset inside it). General Settings: its column gutter (its <main>, the only one on the page); an agent's pages: the
-    // stage's paddings, which its scroller takes (Hermes reserves the scrollbar on both edges). Hero artwork, fields, focus untouched.
-    `${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] {--rm-set-gap: clamp(1.5rem, 3.5vw, 3rem); --rm-set-g: max(var(--rm-set-gap), (100% - var(--portal-settings-column, 40rem)) / 2)} ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main {--portal-settings-gutter: var(--rm-set-g)} ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage {--page-stage-pad-start: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem) - var(--portal-scrollbar-size, 0.5rem)); --page-stage-pad-end: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem) - var(--portal-scrollbar-size, 0.5rem))}`,
+    // stage's paddings and the same single scrollbar gutter as Settings. Count that gutter once at the trailing edge.
+    `${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] {
+      --rm-set-gap: clamp(1.5rem, 3.5vw, 3rem);
+      --rm-set-g: max(var(--rm-set-gap), (100% - var(--portal-settings-column, 40rem)) / 2);
+      --rm-set-pad: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem));
+      --rm-set-end: calc(var(--rm-set-pad) - var(--portal-page-scrollbar-gutter, 0.5rem));
+    }
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main {--portal-settings-gutter: var(--rm-set-g)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main > [data-slot='settings-content'] > div {padding-inline-end: var(--rm-set-end)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage {--page-stage-pad-start: var(--rm-set-pad); --page-stage-pad-end: var(--rm-set-end)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage > .agent-page-scroll {scrollbar-gutter: stable}`,
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,

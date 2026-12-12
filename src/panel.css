@@ -79,8 +79,10 @@
   .chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}
   .question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}
   .meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}
-  .chat h2{font-size:var(--rt-h2-size,1.4em);line-height:1.3;margin:0 0 8px;letter-spacing:-.4px;color:var(--headings);font-weight:var(--rt-strong-weight,650)}
-  .chat p{margin:0 0 var(--pg)}
+  .chat h2{font-size:var(--rt-h2-size,1.4em);line-height:var(--rt-h2-line,1.3);margin:0 0 .35em;letter-spacing:-.025em;color:var(--headings);font-weight:var(--rt-strong-weight,var(--rt-heading-weight,650))}
+  /* The settings chrome resets smoothing to auto; the transcript uses grayscale on macOS. */
+  .preview .chat{-webkit-font-smoothing:antialiased}
+  .chat p{margin:var(--rt-paragraph-margin,0 0 var(--pg))}
   .preview:has(>.rt-surface-clip){position:relative;isolation:isolate}
   .rt-surface-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;--rt-chrome:var(--rt-painted-bg,var(--bg));--rt-direction:to right}
   :dir(rtl)>.rt-surface-clip{--rt-direction:to left}
@@ -89,13 +91,22 @@
   .chat :is(a,b,pre span,pre i,button){-webkit-text-fill-color:currentColor}
   .chat b{color:var(--bold);font-weight:var(--rt-strong-weight,700)}
   .chat a{color:var(--links);text-decoration:underline}
-  .chat ul{padding-left:22px;margin:6px 0 10px}
+  .chat h3{font-size:var(--rt-h3-size,1.2em);font-weight:var(--rt-strong-weight,var(--rt-heading-weight,650));line-height:var(--rt-h3-line,1.3);color:var(--headings);margin:1.4em 0 .35em}
+  .chat ul{margin:.7rem 0 1.25em}
+  /* The Layout tab deliberately overflows to demonstrate scrolling; Typography uses the chat's intrinsic table width. */
+  .preview .chat[data-typography] .tablewrap{position:relative;width:fit-content;max-width:100%;border-color:var(--rt-table-frame,var(--tablelines));margin:.7rem 0 .5rem}
+  .preview .chat[data-typography] table{width:auto;min-width:0;font-size:inherit}
+  .preview .chat[data-typography] th{border-bottom:2px solid color-mix(in srgb,currentColor 60%,transparent);white-space:nowrap}
+  .chat[data-typography] tbody tr:last-child td{border-bottom:0}
+  .chat[data-typography] #rt-v9-copyTable{position:absolute;right:0;top:2px}
+  @media (hover:hover){.chat[data-typography] .tablewrap:not(:hover,:focus-within) .copybtn{opacity:0;pointer-events:none}}
+  .preview[data-layout-flags~=roundedRoomy] .chat[data-typography] p code{background:color-mix(in srgb,var(--text) 5%,transparent)}
   .chat li::marker{color:var(--headings)}
   code{color:var(--code);font-size:.91em;background:var(--card);padding:2px 4px;border-radius:3px}
   pre{margin:12px 0;background:var(--card);padding:14px 16px;line-height:1.65;position:relative;overflow:auto;font-size:.88em;border-radius:0;white-space:pre-wrap}
   pre span{color:var(--code)}
   pre i{font-style:normal;color:var(--links)}
-  .tablewrap{overflow:auto}
+  .tablewrap{overflow:auto;border-width:0!important;padding:0!important}
   table{border-collapse:collapse;width:100%;font-size:.9em;text-align:left}
   th,td{vertical-align:top;padding:7px 9px}
   th{font-weight:550;color:var(--rt-header-ink,var(--headings));background:var(--rt-header,var(--card));border-bottom:1px solid var(--tablelines)}
@@ -107,7 +118,11 @@
   .composer{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--tablelines);border-radius:12px;color:var(--secondary);font-size:13px;margin-top:8px;padding:7px 10px;flex:none}
   .send{border-radius:50%;width:27px;height:27px;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px}
   .copybtn{float:right;font-size:11px;color:var(--secondary)}
-  .chat li{padding:0}
+  /* Lists as the chat spaces them: Hermes' prose indent (1.625em + .375em) and .5em item margins, with the family's gap between
+     items on top (Kamikodo and Calm .25em, others .75em); adjacent margins collapse as they do there. */
+  .chat :is(ul,ol){padding-left:1.625em}
+  .chat li{padding:0 0 0 .375em;margin:.5em 0}
+  .chat li+li{margin-top:var(--rt-li-gap,.75em)}
   .chat pre{padding:10px 12px;margin:10px 0}
   .attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}
   .attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}
@@ -140,7 +155,7 @@
   .chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}
   .chat .attachment .label span{opacity:.8}
   .chat .details{margin-top:10px}
-  .preview .chat{scrollbar-gutter:stable}
+  .preview .chat{scrollbar-gutter:stable;overflow-anchor:none}
   /* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade
      at the bottom, so no line is cut flat against the composer. */
   .preview .chat{padding-bottom:12px}
@@ -153,11 +168,34 @@
   .preview .chat pre::-webkit-scrollbar-thumb{border-radius:3px;background:color-mix(in srgb,var(--text) 30%,transparent)}
   .preview .chat .long-code{display:inline}
   .preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}
-  .preview .chat pre{background:var(--rt-code-card,var(--card));font-size:var(--rt-code-size);white-space:pre;border-radius:0}
-  .chat p code{background:var(--rt-inline-bg,var(--card));font-size:var(--rt-inline-size)}
+  .preview .chat pre{background:var(--rt-code-card,var(--card));font-size:var(--rt-code-size);line-height:1.625;white-space:pre;border-radius:0}
+  /* Hermes' copy icon is in the muted ink (host-panel.css gives the button the text color). */
+  .preview .chat .copybtn{color:var(--secondary)}
+  .chat p code{background:var(--rt-inline-bg,var(--card));font-size:var(--rt-inline-size);padding:1px .1875rem;border-radius:.25rem}
   .chat pre span:not(.long-code){color:var(--rt-syntax)}
   .chat pre i{color:var(--rt-keyword)}
-  .preview[data-layout-flags~=roundedRoomy] pre{padding:16px 18px;border-radius:6px}
+  .preview .chat pre{color:var(--rt-plain,var(--secondary));-webkit-text-fill-color:currentColor}
+  .preview .chat pre span.plain{color:inherit}
+  .preview .chat pre span.binding{color:var(--rt-binding,var(--links))}
+  .preview .chat pre span.param{color:var(--rt-param,var(--links))}
+  .preview .chat pre span.fn{color:var(--rt-fn,var(--headings))}
+  .preview .chat pre .long-code{color:var(--rt-comment,var(--secondary));font-style:var(--rt-comment-style,italic)}
+  .preview .chat pre .copybtn{position:absolute;right:1rem;top:.375rem;height:1.25rem;padding:0 .25rem;background:transparent;opacity:0;transition:opacity .15s}
+  .preview .chat pre:hover .copybtn,.preview .chat pre .copybtn:focus-visible{opacity:1}
+  /* With the layout override off, Hermes still gives cards and tables native corners. */
+  .preview:not([data-layout-flags~=roundedRoomy]) .chat[data-typography] pre{max-height:7.5rem;box-sizing:border-box}
+  .preview:where(:not([data-layout-flags~=roundedRoomy])) .chat pre{border-radius:.625rem}
+  .preview:where(:not([data-layout-flags~=roundedRoomy])) .tablewrap{border-radius:.375rem}
+  .preview:where(:not([data-layout-flags~=roundedRoomy])) .chat[data-typography] :is(th,td){padding:var(--rt-cell-padding,.375rem .625rem);line-height:1.375}
+  .preview:where(:not([data-layout-flags~=roundedRoomy])) .chat[data-typography] th{font-size:var(--rt-caption-size);font-weight:500;line-height:calc(24 / 14)}
+  /* Rounded and roomy, as layout.js roundedRoomy draws the chat: the card's 12px corner (its padding stays Hermes' 10px 12px),
+     inline code at .88em with .08em .3em padding, tables with an 8px corner and cells at the chat's 13px scale (or the saved size),
+     19/13 lines, .7em 1em padding and a 600 header. */
+  .preview[data-layout-flags~=roundedRoomy] pre{border-radius:.75rem}
+  .preview[data-layout-flags~=roundedRoomy] .chat p code{font-size:.88em;padding:.08em .3em;border-radius:.25rem}
+  .preview[data-layout-flags~=roundedRoomy] .tablewrap{border-radius:8px}
+  .preview[data-layout-flags~=roundedRoomy] .chat :is(th,td){font-size:var(--rt-cell-size,1em);line-height:calc(var(--rt-cell-size,1em) * 19 / 13);padding:var(--rt-cell-padding,.7em 1em)}
+  .preview[data-layout-flags~=roundedRoomy] .chat th{font-weight:600}
   .preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap;overflow-wrap:anywhere}
   .preview:not([data-layout-flags~=messageBubble]) .question,.preview:not([data-layout-flags~=composer]) .composer{border-radius:3px}
   .preview[data-layout-flags~=composer] .composer{border-radius:12px;box-shadow:0 2px 8px #0002}

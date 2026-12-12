@@ -151,13 +151,29 @@
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}ownSheet(doc,layoutId,appLayoutCSS(appliedLayout,doc.documentElement?.dataset?.shell==='portal'));}
     displayLayout();
-    const attachAll=()=>[attachCompressionMeter(host,ctx),duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
-    var detach=readingOn?attachAll():[];
+    var detach=[];
+    function stopHelpers(){
+      let failure;
+      for(const stop of detach.splice(0))try{stop();}catch(e){failure??=e;}
+      if(failure)throw failure;
+    }
+    function attachAll(){
+      // Keep each disposer as soon as its helper starts, including on a settings restart.
+      const doc=globalThis.document;
+      try{
+        detach.push(attachCompressionMeter(host,ctx));
+        detach.push(duzen.attach(doc,text=>host.composer?.insertText?.(null,text) ?? false,()=>appliedLayout,host.state,
+          message=>host.notify?.({kind:'error',title:'Readmorph',message})));
+        detach.push(tabloKod.attach(doc,()=>appliedLayout));
+        detach.push(renkEkleri.attach(doc,()=>!!doc?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-')));
+      }catch(e){stopHelpers();throw e;}
+    }
+    if(readingOn)attachAll();
     // The page helpers read the Layout switches below; a save that changes one of them starts the helpers afresh.
     const scanKeys=['smallImages','roundedRoomy','messageBubble','tableCopy','wideTables'];
-    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;for(const stop of detach.splice(0))stop();detach=attachAll();}
+    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;stopHelpers();attachAll();}
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
-    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayPalette();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
+    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayPalette();displayLayout();stopHelpers();if(on)attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
     const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;

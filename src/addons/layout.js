@@ -410,19 +410,20 @@ const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [d
 // Small images (the auto-prompt marks), Rounded and roomy (the code fade), Message bubble (the bubble tools and the clamp width).
 // The code-card width stays: Typography's line width uses it too; it reads nothing for a reply with fewer than two code cards.
 // Without options (a caller that passes none) every part runs.
-const attach = (doc, insert, options) => {
+const attach = (doc, insert, options, state, warn) => {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
   const on = key => { const v = typeof options === 'function' ? options() : null; return !v || v[key] !== false; };
   const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
   // Long threads: leave remote rows in Hermes' hands. An observer serves every
   // viewport without reading coordinates or walking the transcript on scroll.
-  let toolObserver, scrollTimer = 0;
-  const pendingTools = new Set();
+  let toolObserver;
+  const scrolling = new Map();
   // Throttle the browser's intersection checks as well as our DOM writes.
   // Both delays run in parallel. Keyboard and pointer activation bypass both.
   const scrollDelay = 80;
-  const eagerLimit = 64, events = ['focusin','focusout','pointerover'];
+  // The first history window itself can contain dozens of offscreen rows.
+  const eagerLimit = 24, events = ['focusin','focusout','pointerover'];
   const longThreads = new WeakSet(), watched = new WeakSet(), nearby = new WeakSet(), mounted = new WeakMap();
   const placeTools = row => {
     const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
@@ -453,36 +454,41 @@ const attach = (doc, insert, options) => {
       if (on('messageBubble')) placeTools(row);
     } else if (mounted.has(row) && !row.contains(doc.activeElement)) dropTools(row);
   };
-  const flushTools = () => {
-    scrollTimer = 0;
-    for (const row of pendingTools) syncTools(row);
-    pendingTools.clear();
-  };
   const onScroll = e => {
-    if (e.target !== doc && !e.target.closest?.(rtSurface)) return;
-    win.clearTimeout(scrollTimer);
-    scrollTimer = win.setTimeout(flushTools, scrollDelay);
+    const surface = e.target.closest?.(rtSurface);
+    if (!surface) return;
+    const batch = scrolling.get(surface) || {rows:new Set()};
+    scrolling.set(surface, batch);
+    win.clearTimeout(batch.timer);
+    batch.timer = win.setTimeout(() => {
+      scrolling.delete(surface);
+      for (const row of batch.rows) if (row.closest(rtSurface) === surface) syncTools(row);
+    }, scrollDelay);
   };
   const startToolObserver = () => {
     toolObserver = new win.IntersectionObserver(entries => {
       if (stopped) return;
       for (const {target:row, isIntersecting} of entries) {
+        const batch = scrolling.get(row.closest(rtSurface));
         if (isIntersecting) nearby.add(row);
         else {
           nearby.delete(row);
-          pendingTools.delete(row);
+          batch?.rows.delete(row);
           if (!mounted.has(row)) continue;
         }
-        if (scrollTimer) pendingTools.add(row);
+        if (batch) batch.rows.add(row);
         else syncTools(row);
       }
     }, {rootMargin:'400px 0px', delay:scrollDelay});
     doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
     for (const event of events) doc.addEventListener(event, activation, true);
   };
-  const sweep = (scope, streamed) => {
+  const sweep = (scope, streamed, siblings) => {
+    const findAll = selector => siblings
+      ? siblings.flatMap(group => [...group.querySelectorAll(selector)])
+      : scope.querySelectorAll(selector);
     const images = on('smallImages'), roomy = on('roundedRoomy'), bubbles = on('messageBubble');
-    if (images) scope.querySelectorAll('.composer-human-message').forEach(el => {
+    if (images) findAll('.composer-human-message').forEach(el => {
       // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
       const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
       const auto = (el.textContent || '').trim() === AUTO && (image(root?.previousElementSibling) || image(root?.nextElementSibling));
@@ -490,8 +496,8 @@ const attach = (doc, insert, options) => {
       root?.toggleAttribute('data-cs-auto-root', auto && image(root.nextElementSibling));
     });
     // All cards are read first, then marked: a mark set between two reads made the next read lay the page out again.
-    const scrollers = [], cardsInScope = scope.querySelectorAll(CARD);
-    const allCards = Array.prototype.filter.call(cardsInScope, turns.measureNow);
+    const scrollers = [], cardsInScope = findAll(CARD);
+    const allCards = Array.prototype.filter.call(cardsInScope, card => turns.measureNow(card, true));
     // Mark the card during the existing sweep. A descendant :has(:hover) invalidates
     // styles throughout long transcripts as code passes under a stationary pointer.
     const expandable = new Set();
@@ -508,9 +514,12 @@ const attach = (doc, insert, options) => {
       scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
     }
     if (bubbles) {
-      const rows = scope.querySelectorAll(ROW);
+      const rows = findAll(ROW);
       const surface = rows.length && scope.closest(rtSurface);
-      if (surface && rows.length > eagerLimit && win.IntersectionObserver) {
+      // Backfill can arrive one group per mutation. The list length is a
+      // cheap hint even when this sweep only sees a single user row.
+      if (surface && win.IntersectionObserver && !longThreads.has(surface) &&
+          (rows.length > eagerLimit || scope.closest(rtThreadContent)?.childElementCount > eagerLimit)) {
         longThreads.add(surface);
         if (!toolObserver) startToolObserver();
       }
@@ -522,14 +531,15 @@ const attach = (doc, insert, options) => {
           watched.add(row);
           toolObserver.observe(row);
         } else if (nearby.has(row) || mounted.has(row)) {
-          if (scrollTimer) pendingTools.add(row);
+          const batch = scrolling.get(surface);
+          if (batch) batch.rows.add(row);
           else placeTools(row);
         }
       }
     }
     // --rt-clamp-width: the widest line in view of a clamped bubble plus the bubble's own padding. Measured once per text, column width and font.
     // shortcut: a bubble with a code fence is left alone (the fence is a full-width block); measure it too if such bubbles look too wide.
-    if (bubbles) scope.querySelectorAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
+    if (bubbles) findAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
       if (!turns.measureNow(clamp)) return;
       const bubble = clamp.closest('.composer-human-message'), root = bubble.closest("[data-slot='aui_user-message-root']") || bubble;
       const cs = win.getComputedStyle(bubble), key = [clamp.textContent, root.clientWidth, cs.fontSize, cs.fontFamily].join('|');
@@ -563,6 +573,15 @@ const attach = (doc, insert, options) => {
       if (!replies.has(md)) replies.set(md, []);
       replies.get(md).push(card);
     });
+    // Reset, measure and publish across the whole batch. Publishing one reply's
+    // minimum before reading its neighbour would force another layout per reply.
+    if (!replies.size) return;
+    const measurements = [];
+    // Reuse this sweep's full text, even when the previous widest card shrank.
+    const source = (card, full) => {
+      const text = card.querySelector('pre')?.textContent || '';
+      return {card, text, rest: full.replace(text, '')};
+    };
     replies.forEach((cards, md) => {
       // The first card's code font, wrap and padding: a look switch (a Save of code size or padding on a Readmorph theme) changes these and nothing else in the key.
       const style = c => { const pre = win.getComputedStyle(c.querySelector('pre code') || c.querySelector('pre') || c), box = win.getComputedStyle(c); return [pre.fontSize, pre.fontFamily, pre.whiteSpace, box.paddingLeft, box.paddingRight]; };
@@ -579,19 +598,26 @@ const attach = (doc, insert, options) => {
       // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
       // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
       // Any other trigger (resize, html style, a setting sheet, a header change) takes the width off and measures afresh.
-      const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
-      const kept = streamed === true && was?.gen === styleGen && was.frame === frame && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
-      if (!kept) md.style.removeProperty(CODE_W);
-      let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
-      for (const c of cards) { if (kept && c === was.card) continue; const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
-      codeKeys.set(md, { texts, frame, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
-      if (md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
+      const index = streamed === true && was?.gen === styleGen && was.frame === frame ? cards.indexOf(was.card) : -1;
+      const candidate = index < 0 ? null : source(was.card, texts[index]);
+      const kept = candidate && candidate.text.startsWith(was.text) && candidate.rest === was.rest;
+      measurements.push({md, cards, texts, frame, candidate, floor:kept ? was.card : null});
     });
+    for (const {md, floor} of measurements) if (!floor) md.style.removeProperty(CODE_W);
+    for (const item of measurements) {
+      const {md, cards, texts, frame, floor} = item;
+      let card = floor, width = floor ? floor.getBoundingClientRect().width : 0;
+      for (const c of cards) { if (c === floor) continue; const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
+      const widest = !card ? {card, text:'', rest:''} : item.candidate?.card === card ? item.candidate : source(card, texts[cards.indexOf(card)]);
+      codeKeys.set(md, { texts, frame, gen: styleGen, ...widest });
+      item.width = Math.ceil(width) + 'px';
+    }
+    for (const {md, width} of measurements) if (md.style.getPropertyValue(CODE_W) !== width) md.style.setProperty(CODE_W, width);
   };
   // Bumped by any change to <head> (style sheets: settings, looks, theme), to html's attributes (chat text scale, theme, color mode) and by a font load.
   let styleGen = 0, sheetGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
-  const turns = rtMeasureTurns(win, sweep);
+  const turns = rtMeasureTurns(win, sweep, {batchGroups:true});
   const scans = rtSweeps(doc, SKIP, sweep, (el, r) => {
     // Shared widths depend on all cards, but ordinary text and table updates
     // outside cards cannot change the set of cards or their code.
@@ -599,7 +625,7 @@ const attach = (doc, insert, options) => {
     for (const nodes of [r.addedNodes, r.removedNodes]) for (const node of nodes)
       if (node.nodeType === 1 && (node.matches(CARD_SLOT) || node.querySelector(CARD_SLOT))) return false;
     return true;
-  });
+  }, true);
   // Hermes replaces the prompt and its sibling attachments with a contents
   // form. Only mirror already decoded thumbnails removed from that same turn.
   // A canvas keeps blob previews alive without re-fetching or editing the draft.
@@ -668,26 +694,61 @@ const attach = (doc, insert, options) => {
   };
   // Hermes opens a message that was only a pasted-text chip for edit with an empty box (its edit draws typed text only). The box is filled here with the pasted text,
   // read from the file the chip names. The chips are read at the press: the bubble is gone once the edit is open.
-  // Without the whole text (no way to read or to insert, a refused, empty or cut read) nothing is added and nothing is reported: the box opens as Hermes opens it.
-  const PASTE = /(?:^|[\\/])pasted_content_[\w-]+\.txt$/; // Hermes: large-paste.ts
+  // Never insert a partial paste or expose a path, content or host error in a notification.
+  // A chip is display data. Only Desktop can resolve the local user's home;
+  // never pass a home prefix from the message to the filesystem bridge.
+  const pasteHome = () => {
+    const owner = state?.focusedSessionOwner?.get?.(), profile = state?.profile?.get?.();
+    const connection = state?.connectionId?.get?.();
+    if (owner?.connectionId !== 'local' || (connection !== null && connection !== 'local') ||
+        !profile || owner.profile !== profile || !/^[\w-]+$/.test(profile)) return null;
+    return profile === 'default' ? '.hermes' : `.hermes/profiles/${profile}`;
+  };
+  const pastePath = (id, home) => {
+    const path = id.replaceAll('\\', '/');
+    if (/[\x00-\x1f]/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) return false;
+    const parts = path.split('/');
+    const name = parts.pop(), folder = parts.length ? parts.pop() : 'composer-pastes';
+    if (!/^pasted_content_[\w-]+\.txt$/.test(name) || !['composer-pastes','attachments'].includes(folder)) return false;
+    const root = parts.join('/'), absolute = /^(?:[A-Za-z]:)?\//.test(path);
+    if (absolute ? !root.endsWith('/' + home) : parts.length && root !== home && root !== '~/' + home) return false;
+    return {local:`~/${home}/${folder}/${name}`, expected:absolute ? path : null};
+  };
   let fillRun = 0, editFrame = 0;
   const fillEdit = bubble => {
     win.cancelAnimationFrame(editFrame);
     const surface = bubble.closest(rtSurface);
-    const run = ++fillRun, ids = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")].map(c => c.getAttribute('data-directive-id'));
+    const run = ++fillRun, chips = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")];
+    // Accept legacy untyped chips only as a set, never mixed with typed references.
+    if (!chips.length || !(chips.every(c => c.dataset.ref === 'file') || chips.every(c => !c.hasAttribute('data-ref')))) return;
     const read = win.hermesDesktop?.readFileText;
-    if (typeof insert !== 'function' || typeof read !== 'function' || !ids.length || !ids.every(id => PASTE.test(id))) return;
-    // The chip's path is relative to the chat's folder. Hermes keeps its pastes below the home folder, so a relative path is read from there.
-    // shortcut: a chat whose folder is another parent of the paste folder gets an empty box, as in Hermes; resolve against the chat's folder if the SDK ever gives it.
-    const text = Promise.all(ids.map(async id => read(/^([\\/~]|\w:)/.test(id) ? id : '~/' + id)))
+    const home = pasteHome(), paths = home && chips.map(c => pastePath(c.dataset.directiveId, home));
+    if (!paths || !paths.every(Boolean)) return;
+    // Hermes reuses the surface across chats, but replaces the user row inside a stable turn.
+    const turn = bubble.closest(rtMessageGroup), scope = turn || surface, anchor = surface.dataset.sessionAnchor;
+    const editor = "[data-slot='aui_edit-composer-root'] [role='textbox']";
+    const owns = box => turn && pasteHome() === home && turn.isConnected && surface.dataset.sessionAnchor === anchor && box.closest(rtMessageGroup) === turn &&
+      box.closest(rtSurface) === surface && doc.activeElement === box && box.matches(editor);
+    const readText = () => typeof insert !== 'function' || typeof read !== 'function' ? Promise.resolve('') : Promise.all(paths.map(async ({local, expected}) => {
+      const file = await read(local);
+      return expected && file?.path?.replaceAll('\\','/') !== expected ? null : file;
+    }))
       .then(files => files.every(f => typeof f?.text === 'string' && f.text.trim() && !f.truncated) ? files.map(f => f.text).join('\n\n') : '', () => '');
     let tries = 60;
     const step = () => {
-      if (run !== fillRun) return;
-      const box = surface?.isConnected && surface.querySelector("[data-slot='aui_edit-composer-root'] [role='textbox']");
+      if (run !== fillRun || !scope.isConnected) return;
+      const box = doc.activeElement;
       // Inserted text goes to the composer Hermes last focused: wait until that is the edit box, or the text would land in the main one.
-      if (!box || doc.activeElement !== box) { if (tries--) editFrame = win.requestAnimationFrame(step); return; }
-      text.then(value => { if (value && run === fillRun && doc.activeElement === box && !box.textContent) return insert(value); }).catch(() => {});
+      if (!box?.matches(editor)) { if (tries--) editFrame = win.requestAnimationFrame(step); return; }
+      const empty = () => run === fillRun && owns(box) && !box.textContent;
+      if (!empty()) return;
+      readText().then(async value => {
+        if (!empty()) return;
+        if (value) {
+          try { if (await insert(value) !== false) return; } catch { /* rejected by the host */ }
+        }
+        if (empty()) warn?.(uiText('Could not restore pasted text. Paste it again.'));
+      }).catch(() => {});
     };
     editFrame = win.requestAnimationFrame(step);
   };
@@ -722,7 +783,7 @@ const attach = (doc, insert, options) => {
   doc.addEventListener('click', onClick, true);
   // Images that broke before the plugin loaded.
   doc.querySelectorAll(`${rtSurface} ${THUMB}`).forEach(img => { if (img.getAttribute('src') && img.complete && img.naturalWidth === 0) hideHolder(img); });
-  doc.querySelectorAll(rtSurface).forEach(sweep);
+  doc.querySelectorAll(rtSurface).forEach(surface => sweep(surface, false));
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
   if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeOldValue: true });
@@ -741,8 +802,8 @@ const attach = (doc, insert, options) => {
     turns.stop();
     if (toolObserver) {
       toolObserver.disconnect();
-      win.clearTimeout(scrollTimer);
-      pendingTools.clear();
+      for (const batch of scrolling.values()) win.clearTimeout(batch.timer);
+      scrolling.clear();
       doc.removeEventListener('scroll', onScroll, true);
       for (const event of events) doc.removeEventListener(event, activation, true);
     }

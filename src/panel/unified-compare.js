@@ -29,7 +29,7 @@ function UnifiedPaper({api,saved,children}){
     now();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,{capture:true,passive:true});
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,{capture:true});};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
-  const chat={className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(!layout.sidebarEdges||layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
+  const chat={'data-typography':api.tab==='Typography'?'':undefined,className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(!layout.sidebarEdges||layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
   return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-rt-compact':compact||(api.tab==='Sidebar'?'sidebar':undefined),'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,'data-rt-family':d.family==='Clarity'?'Clarity':undefined,
     style:pv.style},
     glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),

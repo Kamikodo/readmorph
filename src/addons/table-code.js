@@ -66,20 +66,21 @@ ${tools} [data-rt-tool='copy'] { display: inline-flex !important; }`);
   // hidden; a thin thumb over the table's bottom edge shows under the pointer instead, and only while the table overflows
   // (the keyframes that show and move it need an active scroll timeline).
   // shortcut: the thumb cannot be dragged and has a fixed length; make it a real element with pointer handling if dragging is asked for.
-  // The edge fade masks the whole box, Copy table included: a second, opaque layer over the button (30x26, 2px down, inside the 1px border) keeps the top right corner whole.
+  // The edge fade masks the whole box, Copy table included: a second, opaque layer over the button (30x26, 2px down) keeps the top right corner whole.
   // Only the right edge fades: the first column stays at the left edge while the rest scrolls under it, and a left fade would fade that column.
   // Instead, once the table is scrolled, a hairline on the column's right edge shows that text runs under it.
   // Its cells are filled solid in every theme: the chat ground (Hermes' --ui-bg-chrome stays opaque even under glass; the preview sets it too), with
   // the row stripe (color-extras's --rt-stripe) on top. A Reading theme's header fill (color-extras, layered !important) wins on the header cell.
   // Only a box that attach marked data-rt-pin (room enough for the rest, see PIN_BOX) pins its first column; elsewhere it scrolls with the others.
   // Row lines off: no line between body rows. The theme's line takes its width from --rt-row-line (color-extras, graphite-colors),
-  // Hermes' own (a 1px bottom border on every row) is zeroed. The header line and the frame stay. As with Striped rows, off is what emits.
+  // Hermes' own (a 1px bottom border on every row) is zeroed. The header line stays. As with Striped rows, off is what emits.
   if (value.tableLines === false) out.push(`${S} ${TABLE} { --rt-row-line: 0px; }
 ${S} ${TABLE} > table > tbody > tr { border-bottom-width: 0 !important; }`);
   // Every reply table, Wide tables on or off: as wide as its content and on the left, at most the message column, and a
   // wider one scrolls inside its own box (Hermes' box has overflow-x: auto). Hermes' w-full and 18rem floor would stretch a short one.
   // Hand-sized columns (table-fixed, percentages of the box) keep the full-width box. Not tied to a key: always emitted.
-  out.push(`${S} ${TABLE}:not(:has(> table.table-fixed)) { width: fit-content; max-width: 100%; }
+  out.push(`${S} ${TABLE} { border-width: 0 !important; padding: 0 !important; }
+${S} ${TABLE}:not(:has(> table.table-fixed)) { width: fit-content; max-width: 100%; }
 ${S} ${TABLE} > table:not(.table-fixed) { width: auto !important; min-width: 0 !important; }`);
   const corner = value.tableCopy === true ? ', linear-gradient(black, black)' : '';
   if (value.wideTables === true) out.push(`${S} ${TABLE} { overflow-x: auto !important; max-width: 100%; }
@@ -205,8 +206,10 @@ const fixedMin = (table, win, cache) => {
 // Measured, not a container query: the box is as wide as its content, and inline-size containment would collapse a short table.
 const PIN_BOX = 560, PIN_REST = 280;
 const pin = wrap => {
-  const area = wrap.clientWidth, first = wrap.querySelector(':scope > table > :is(thead, tbody) > tr > :first-child');
-  wrap.toggleAttribute('data-rt-pin', area >= PIN_BOX && area - (first?.offsetWidth || 0) >= PIN_REST);
+  const area = wrap.clientWidth;
+  const canPin = area >= PIN_BOX &&
+    area - (wrap.querySelector(':scope > table > :is(thead, tbody) > tr > :first-child')?.offsetWidth || 0) >= PIN_REST;
+  wrap.toggleAttribute('data-rt-pin', canPin);
 };
 
 // options(): the applied Layout switches, read at each sweep. The copy button is added only with Copy tables on; the pin and the
@@ -220,7 +223,6 @@ function attach(doc, options) {
   const stopped = () => !active;
   let headerWidths = new WeakMap();
   const clearWidths = () => { headerWidths = new WeakMap(); };
-  doc.fonts?.addEventListener?.('loadingdone', clearWidths);
   const copiedTimers = new Map(), observed = new WeakSet();
   // A window resize, or rows that widen the first column, change the room without a new table.
   const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected && on('wideTables') ? pin(target) : ro.unobserve(target))) : null;
@@ -235,7 +237,7 @@ function attach(doc, options) {
     const wide = on('wideTables'), copy = on('tableCopy');
     if (!wide && !copy) return;
     rtEachBlock(root, TABLE, wrap => {
-      if (!turns.measureNow(wrap)) return;
+      if (!turns.measureNow(wrap, true)) return;
       if (wide) {
       const table = wrap.querySelector(':scope > table'), cols = table?.querySelectorAll(':scope > colgroup > col').length;
       // Hand-sized columns use a fixed layout: the rule needs their count to know when the table stops fitting,
@@ -280,6 +282,7 @@ function attach(doc, options) {
     e.preventDefault(); e.stopPropagation();
     copyTable(button, wrap, win, copiedTimers, stopped);
   };
+  doc.fonts?.addEventListener?.('loadingdone', clearWidths);
   doc.addEventListener('click', onClick, true);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   scans.all();

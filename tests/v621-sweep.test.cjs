@@ -108,3 +108,22 @@ test('only plain label and timestamp updates bypass the assistant scan',()=>{
   flush();assert.equal(calls.pop(),reply);
   mo.disconnect();scan.stop();w.close();
 });
+
+test('backfill batches only connected siblings in the same pane and leaves mixed changes on the full path',()=>{
+  const pane='<section data-chat-surface><main data-slot="aui_thread-content"></main></section>';
+  const {window:w}=new JSDOM(pane+pane);
+  const [a,b]=w.document.querySelectorAll('main'),calls=[];
+  let frame;
+  w.requestAnimationFrame=fn=>{frame=fn;return 1};
+  const scan=sweeps(w.document,'textarea',(root,stream,rows)=>calls.push(rows||[root]),null,true);
+  const mo=new w.MutationObserver(()=>{});
+  mo.observe(w.document.body,{childList:true,subtree:true});
+  const flush=()=>{mo.takeRecords().forEach(scan.change);frame();};
+  for(const list of [a,b,a,b,a])list.insertAdjacentHTML('beforeend','<div data-slot="aui_message-group"></div>');
+  a.firstChild.remove();flush();
+  assert.deepEqual(calls,[[...a.children],[...b.children]]);
+  calls.length=0;
+  a.replaceChildren(w.document.createElement('footer'));flush();
+  assert.deepEqual(calls,[[a.parentElement]]);
+  mo.disconnect();scan.stop();w.close();
+});

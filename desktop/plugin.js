@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Kamikodo (https://github.com/Kamikodo)
 // SPDX-License-Identifier: GPL-3.0-only
 // Third-party material retains its own terms; see THIRD_PARTY_NOTICES and licenses/Fira-Code-OFL-1.1.txt for the embedded Fira Code font.
-// Version: 1.4.2
-// Build: 62acf7ea8f37
+// Version: 1.4.3
+// Build: 9084aaf814f3
 const yaziRenkleri = (() => {
 const fields = Object.freeze({
   heading: 'Headings', label: 'Bold', link: 'Links', inlineCode: 'Code',
@@ -251,7 +251,7 @@ ${chat} ${prose} ${diagram} img { max-height: none; margin-inline: 0 auto; }`,
     headings].filter(Boolean).join('\n');
 }
 
-const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName });
+const okumaDuzeni = Object.freeze({ defaults, controls, normalize, css, customFontName, headingScale });
 
 return okumaDuzeni;
 })();
@@ -308,6 +308,7 @@ return codexBicimi;
 })();
 // No SDK row lifecycle: inspect added subtrees for a new chat, never cache a session's DOM.
 const rtMessageGroup = '[data-slot="aui_message-group"]';
+const rtThreadContent = '[data-slot="aui_thread-content"]';
 const rtSurface = '[data-chat-surface]';
 // On dispose: a style or class the addon emptied goes, so the element is as Hermes drew it.
 // shortcut: a host attribute that was already empty before the addon wrote to it goes too; track the elements written to if that ever matters.
@@ -317,7 +318,14 @@ function rtEachBlock(root, selector, visit) {
   if (root.matches(selector)) visit(root);
   root.querySelectorAll(selector).forEach(visit);
 }
-function rtSweeps(doc, skip, sweep, markdownChange) {
+// A layout sweep reads all sibling cards before marking any of them. Keep
+// both mutation and visibility batches local to a single transcript.
+function rtBatchTurn(batches, turn) {
+  const parent = turn.parentElement;
+  if (!batches.has(parent)) batches.set(parent, []);
+  batches.get(parent).push(turn);
+}
+function rtSweeps(doc, skip, sweep, markdownChange, batchGroups = false) {
   const win = doc.defaultView, pending = new Map();
   const user = "[data-slot='aui_user-message-root']";
   const group = rtMessageGroup;
@@ -330,7 +338,21 @@ function rtSweeps(doc, skip, sweep, markdownChange) {
   const now = () => win.performance?.now?.() ?? Date.now();
   const flush = () => {
     frame = 0; last = now();
-    for (const [root, streamed] of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root, streamed);
+    // React can append many complete turns in one commit. Keep layout
+    // reads together without scanning the older siblings or another pane.
+    const batches = batchGroups && pending.size > 1 ? new Map() : null;
+    for (const [root, streamed] of pending) {
+      if (!root.isConnected || !root.closest(rtSurface)) continue;
+      if (batches && !streamed && root.matches(group)) rtBatchTurn(batches, root);
+      else {
+        // The code renderer can also queue its markdown within a new group.
+        // Its parent will already read the cards. Keep empty-reply cleanup.
+        if (batches && root.matches('.aui-md') && pending.get(root.closest(group)) === false &&
+            root.querySelector('[data-slot="code-card"]')) continue;
+        sweep(root, streamed);
+      }
+    }
+    if (batches) for (const rows of batches.values()) sweep(rows[0], false, rows);
     pending.clear();
   };
   // streamed: queued only by nodes added or removed inside the row (a stream); one other cause makes the sweep a full one.
@@ -376,9 +398,11 @@ function rtSweeps(doc, skip, sweep, markdownChange) {
     // stream timer, disconnected-node checks and final flush.
     if (markdownChange && row?.matches('.aui-md') && markdownChange(el, r, add)) return;
     // Hermes wraps historical turns in independent groups, followed by a
-    // composer spacer. A new group need not be the last child of the list.
-    if (!row && el.matches('[data-slot="aui_thread-content"]') && r.type === 'childList' &&
-        r.addedNodes.length && !r.removedNodes.length && [...r.addedNodes].every(n => n.matches?.(group))) {
+    // composer spacer. Removing whole groups does not change their neighbours'
+    // internal layout. Keep the conservative fallback for mixed changes.
+    if (!row && el.matches(rtThreadContent) && r.type === 'childList' &&
+        (r.addedNodes.length || r.removedNodes.length) &&
+        [...r.addedNodes, ...r.removedNodes].every(n => n.matches?.(group))) {
       for (const node of r.addedNodes) add(node);
       return;
     }
@@ -401,10 +425,10 @@ rtSweeps.STREAM_GAP = 250;
 
 // Measuring a descendant of a skipped Hermes turn forces Chrome to lay out
 // its contents. Observe the turn itself and replay only dirty turns near view.
-// Geometry reads stay synchronous for live turns and nonvirtualized hosts.
-function rtMeasureTurns(win, sweep, deferHistory = false) {
-  // Colour-only work can also wait on older, fully rendered turns. Never
-  // add containment to rows Hermes is measuring for scroll anchoring.
+// Geometry reads stay synchronous for the live tail and hosts without IO.
+function rtMeasureTurns(win, sweep, {deferHistory = false, batchGroups = false} = {}) {
+  // During prepend Hermes temporarily renders old turns without the virtual
+  // class to preserve its scroll anchor. Don't force their descendants open.
   const historical = turn => {
     for (let i = 0; i < 6; i++) {
       turn = turn.nextElementSibling;
@@ -434,8 +458,12 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
       }
     }, 100);
   };
+  // The scroll that mounts history can precede its first observation.
+  const watchScroll = deferHistory && win.IntersectionObserver;
+  if (watchScroll) doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
   const receive = entries => {
     if (stopped) return;
+    const batches = batchGroups ? new Map() : null;
     for (const {target, isIntersecting} of entries) {
       if (!target.isConnected || !target.closest(rtSurface)) {
         observer.unobserve(target);
@@ -447,11 +475,15 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
         visible.add(target);
         const state = scrolling.get(target.closest(rtSurface));
         if (state && dirty.has(target)) state.pending.add(target);
-        else if (dirty.delete(target)) sweep(target, false);
+        else if (dirty.delete(target)) {
+          if (batches) rtBatchTurn(batches, target);
+          else sweep(target, false);
+        }
       }
     }
+    if (batches) for (const rows of batches.values()) sweep(rows[0], false, rows);
   };
-  const measureNow = block => {
+  const measureNow = (block, deferBackfill = false) => {
     if (!win.IntersectionObserver) return true;
     const turn = block.closest(rtMessageGroup);
     if (!turn) return true;
@@ -463,13 +495,10 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
       return false;
     }
     if (!(turn.classList.contains('[content-visibility:auto]') ||
-        turn.style.contentVisibility === 'auto' || (deferHistory && historical(turn)))) return true;
+        turn.style.contentVisibility === 'auto' || ((deferHistory || deferBackfill) && historical(turn)))) return true;
     if (!dirty.has(turn)) {
       dirty.add(turn);
-      if (!observer) {
-        observer = new win.IntersectionObserver(receive, {rootMargin:'400px 0px'});
-        if (deferHistory) doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
-      }
+      if (!observer) observer = new win.IntersectionObserver(receive, {rootMargin:'400px 0px'});
       observer.observe(turn);
     }
     return false;
@@ -477,7 +506,7 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
   return {measureNow, stop() {
     stopped = true;
     observer?.disconnect();
-    if (deferHistory && observer) doc.removeEventListener('scroll', onScroll, true);
+    if (watchScroll) doc.removeEventListener('scroll', onScroll, true);
     for (const state of scrolling.values()) win.clearTimeout(state.timer);
     scrolling.clear();
   }};
@@ -894,19 +923,20 @@ const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [d
 // Small images (the auto-prompt marks), Rounded and roomy (the code fade), Message bubble (the bubble tools and the clamp width).
 // The code-card width stays: Typography's line width uses it too; it reads nothing for a reply with fewer than two code cards.
 // Without options (a caller that passes none) every part runs.
-const attach = (doc, insert, options) => {
+const attach = (doc, insert, options, state, warn) => {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || !doc.body) return () => {};
   const on = key => { const v = typeof options === 'function' ? options() : null; return !v || v[key] !== false; };
   const hideHolder = img => img.closest("span[class~='group/image']")?.setAttribute('data-cs-broken-image', '');
   // Long threads: leave remote rows in Hermes' hands. An observer serves every
   // viewport without reading coordinates or walking the transcript on scroll.
-  let toolObserver, scrollTimer = 0;
-  const pendingTools = new Set();
+  let toolObserver;
+  const scrolling = new Map();
   // Throttle the browser's intersection checks as well as our DOM writes.
   // Both delays run in parallel. Keyboard and pointer activation bypass both.
   const scrollDelay = 80;
-  const eagerLimit = 64, events = ['focusin','focusout','pointerover'];
+  // The first history window itself can contain dozens of offscreen rows.
+  const eagerLimit = 24, events = ['focusin','focusout','pointerover'];
   const longThreads = new WeakSet(), watched = new WeakSet(), nearby = new WeakSet(), mounted = new WeakMap();
   const placeTools = row => {
     const time = row.querySelector(':scope > time'), old = row.querySelector(`:scope > [${TOOLS}]`);
@@ -937,36 +967,41 @@ const attach = (doc, insert, options) => {
       if (on('messageBubble')) placeTools(row);
     } else if (mounted.has(row) && !row.contains(doc.activeElement)) dropTools(row);
   };
-  const flushTools = () => {
-    scrollTimer = 0;
-    for (const row of pendingTools) syncTools(row);
-    pendingTools.clear();
-  };
   const onScroll = e => {
-    if (e.target !== doc && !e.target.closest?.(rtSurface)) return;
-    win.clearTimeout(scrollTimer);
-    scrollTimer = win.setTimeout(flushTools, scrollDelay);
+    const surface = e.target.closest?.(rtSurface);
+    if (!surface) return;
+    const batch = scrolling.get(surface) || {rows:new Set()};
+    scrolling.set(surface, batch);
+    win.clearTimeout(batch.timer);
+    batch.timer = win.setTimeout(() => {
+      scrolling.delete(surface);
+      for (const row of batch.rows) if (row.closest(rtSurface) === surface) syncTools(row);
+    }, scrollDelay);
   };
   const startToolObserver = () => {
     toolObserver = new win.IntersectionObserver(entries => {
       if (stopped) return;
       for (const {target:row, isIntersecting} of entries) {
+        const batch = scrolling.get(row.closest(rtSurface));
         if (isIntersecting) nearby.add(row);
         else {
           nearby.delete(row);
-          pendingTools.delete(row);
+          batch?.rows.delete(row);
           if (!mounted.has(row)) continue;
         }
-        if (scrollTimer) pendingTools.add(row);
+        if (batch) batch.rows.add(row);
         else syncTools(row);
       }
     }, {rootMargin:'400px 0px', delay:scrollDelay});
     doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
     for (const event of events) doc.addEventListener(event, activation, true);
   };
-  const sweep = (scope, streamed) => {
+  const sweep = (scope, streamed, siblings) => {
+    const findAll = selector => siblings
+      ? siblings.flatMap(group => [...group.querySelectorAll(selector)])
+      : scope.querySelectorAll(selector);
     const images = on('smallImages'), roomy = on('roundedRoomy'), bubbles = on('messageBubble');
-    if (images) scope.querySelectorAll('.composer-human-message').forEach(el => {
+    if (images) findAll('.composer-human-message').forEach(el => {
       // Hidden only beside an image (Hermes adds this text only with one); a changed text or a gone image takes the mark off again.
       const root = el.closest("[data-slot='aui_user-message-root']"), image = s => Boolean(s?.querySelector("[data-slot='aui_directive-image']"));
       const auto = (el.textContent || '').trim() === AUTO && (image(root?.previousElementSibling) || image(root?.nextElementSibling));
@@ -974,8 +1009,8 @@ const attach = (doc, insert, options) => {
       root?.toggleAttribute('data-cs-auto-root', auto && image(root.nextElementSibling));
     });
     // All cards are read first, then marked: a mark set between two reads made the next read lay the page out again.
-    const scrollers = [], cardsInScope = scope.querySelectorAll(CARD);
-    const allCards = Array.prototype.filter.call(cardsInScope, turns.measureNow);
+    const scrollers = [], cardsInScope = findAll(CARD);
+    const allCards = Array.prototype.filter.call(cardsInScope, card => turns.measureNow(card, true));
     // Mark the card during the existing sweep. A descendant :has(:hover) invalidates
     // styles throughout long transcripts as code passes under a stationary pointer.
     const expandable = new Set();
@@ -992,9 +1027,12 @@ const attach = (doc, insert, options) => {
       scroller.toggleAttribute('data-cs-code-fade', Boolean(closed) && !fits);
     }
     if (bubbles) {
-      const rows = scope.querySelectorAll(ROW);
+      const rows = findAll(ROW);
       const surface = rows.length && scope.closest(rtSurface);
-      if (surface && rows.length > eagerLimit && win.IntersectionObserver) {
+      // Backfill can arrive one group per mutation. The list length is a
+      // cheap hint even when this sweep only sees a single user row.
+      if (surface && win.IntersectionObserver && !longThreads.has(surface) &&
+          (rows.length > eagerLimit || scope.closest(rtThreadContent)?.childElementCount > eagerLimit)) {
         longThreads.add(surface);
         if (!toolObserver) startToolObserver();
       }
@@ -1006,14 +1044,15 @@ const attach = (doc, insert, options) => {
           watched.add(row);
           toolObserver.observe(row);
         } else if (nearby.has(row) || mounted.has(row)) {
-          if (scrollTimer) pendingTools.add(row);
+          const batch = scrolling.get(surface);
+          if (batch) batch.rows.add(row);
           else placeTools(row);
         }
       }
     }
     // --rt-clamp-width: the widest line in view of a clamped bubble plus the bubble's own padding. Measured once per text, column width and font.
     // shortcut: a bubble with a code fence is left alone (the fence is a full-width block); measure it too if such bubbles look too wide.
-    if (bubbles) scope.querySelectorAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
+    if (bubbles) findAll(".composer-human-message .sticky-human-clamp[data-clamped='true']").forEach(clamp => {
       if (!turns.measureNow(clamp)) return;
       const bubble = clamp.closest('.composer-human-message'), root = bubble.closest("[data-slot='aui_user-message-root']") || bubble;
       const cs = win.getComputedStyle(bubble), key = [clamp.textContent, root.clientWidth, cs.fontSize, cs.fontFamily].join('|');
@@ -1047,6 +1086,15 @@ const attach = (doc, insert, options) => {
       if (!replies.has(md)) replies.set(md, []);
       replies.get(md).push(card);
     });
+    // Reset, measure and publish across the whole batch. Publishing one reply's
+    // minimum before reading its neighbour would force another layout per reply.
+    if (!replies.size) return;
+    const measurements = [];
+    // Reuse this sweep's full text, even when the previous widest card shrank.
+    const source = (card, full) => {
+      const text = card.querySelector('pre')?.textContent || '';
+      return {card, text, rest: full.replace(text, '')};
+    };
     replies.forEach((cards, md) => {
       // The first card's code font, wrap and padding: a look switch (a Save of code size or padding on a Readmorph theme) changes these and nothing else in the key.
       const style = c => { const pre = win.getComputedStyle(c.querySelector('pre code') || c.querySelector('pre') || c), box = win.getComputedStyle(c); return [pre.fontSize, pre.fontFamily, pre.whiteSpace, box.paddingLeft, box.paddingRight]; };
@@ -1063,19 +1111,26 @@ const attach = (doc, insert, options) => {
       // Streamed into the widest card (its code only appended, the rest of the card and every style unchanged since it was measured): the width
       // it set is still the floor, so the cards are read as they stand. Taking the width off to read them laid the whole chat out twice more per step.
       // Any other trigger (resize, html style, a setting sheet, a header change) takes the width off and measures afresh.
-      const code = c => c.querySelector('pre')?.textContent || '', rest = c => (c.textContent || '').replace(code(c), '');
-      const kept = streamed === true && was?.gen === styleGen && was.frame === frame && cards.includes(was.card) && code(was.card).startsWith(was.text) && rest(was.card) === was.rest;
-      if (!kept) md.style.removeProperty(CODE_W);
-      let card = kept ? was.card : null, width = kept ? card.getBoundingClientRect().width : 0;
-      for (const c of cards) { if (kept && c === was.card) continue; const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
-      codeKeys.set(md, { texts, frame, gen: styleGen, card, text: card ? code(card) : '', rest: card ? rest(card) : '' });
-      if (md.style.getPropertyValue(CODE_W) !== Math.ceil(width) + 'px') md.style.setProperty(CODE_W, Math.ceil(width) + 'px');
+      const index = streamed === true && was?.gen === styleGen && was.frame === frame ? cards.indexOf(was.card) : -1;
+      const candidate = index < 0 ? null : source(was.card, texts[index]);
+      const kept = candidate && candidate.text.startsWith(was.text) && candidate.rest === was.rest;
+      measurements.push({md, cards, texts, frame, candidate, floor:kept ? was.card : null});
     });
+    for (const {md, floor} of measurements) if (!floor) md.style.removeProperty(CODE_W);
+    for (const item of measurements) {
+      const {md, cards, texts, frame, floor} = item;
+      let card = floor, width = floor ? floor.getBoundingClientRect().width : 0;
+      for (const c of cards) { if (c === floor) continue; const w = c.getBoundingClientRect().width; if (w > width) { width = w; card = c; } }
+      const widest = !card ? {card, text:'', rest:''} : item.candidate?.card === card ? item.candidate : source(card, texts[cards.indexOf(card)]);
+      codeKeys.set(md, { texts, frame, gen: styleGen, ...widest });
+      item.width = Math.ceil(width) + 'px';
+    }
+    for (const {md, width} of measurements) if (md.style.getPropertyValue(CODE_W) !== width) md.style.setProperty(CODE_W, width);
   };
   // Bumped by any change to <head> (style sheets: settings, looks, theme), to html's attributes (chat text scale, theme, color mode) and by a font load.
   let styleGen = 0, sheetGen = 0;
   const clampKeys = new WeakMap(), codeKeys = new WeakMap();
-  const turns = rtMeasureTurns(win, sweep);
+  const turns = rtMeasureTurns(win, sweep, {batchGroups:true});
   const scans = rtSweeps(doc, SKIP, sweep, (el, r) => {
     // Shared widths depend on all cards, but ordinary text and table updates
     // outside cards cannot change the set of cards or their code.
@@ -1083,7 +1138,7 @@ const attach = (doc, insert, options) => {
     for (const nodes of [r.addedNodes, r.removedNodes]) for (const node of nodes)
       if (node.nodeType === 1 && (node.matches(CARD_SLOT) || node.querySelector(CARD_SLOT))) return false;
     return true;
-  });
+  }, true);
   // Hermes replaces the prompt and its sibling attachments with a contents
   // form. Only mirror already decoded thumbnails removed from that same turn.
   // A canvas keeps blob previews alive without re-fetching or editing the draft.
@@ -1152,26 +1207,61 @@ const attach = (doc, insert, options) => {
   };
   // Hermes opens a message that was only a pasted-text chip for edit with an empty box (its edit draws typed text only). The box is filled here with the pasted text,
   // read from the file the chip names. The chips are read at the press: the bubble is gone once the edit is open.
-  // Without the whole text (no way to read or to insert, a refused, empty or cut read) nothing is added and nothing is reported: the box opens as Hermes opens it.
-  const PASTE = /(?:^|[\\/])pasted_content_[\w-]+\.txt$/; // Hermes: large-paste.ts
+  // Never insert a partial paste or expose a path, content or host error in a notification.
+  // A chip is display data. Only Desktop can resolve the local user's home;
+  // never pass a home prefix from the message to the filesystem bridge.
+  const pasteHome = () => {
+    const owner = state?.focusedSessionOwner?.get?.(), profile = state?.profile?.get?.();
+    const connection = state?.connectionId?.get?.();
+    if (owner?.connectionId !== 'local' || (connection !== null && connection !== 'local') ||
+        !profile || owner.profile !== profile || !/^[\w-]+$/.test(profile)) return null;
+    return profile === 'default' ? '.hermes' : `.hermes/profiles/${profile}`;
+  };
+  const pastePath = (id, home) => {
+    const path = id.replaceAll('\\', '/');
+    if (/[\x00-\x1f]/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) return false;
+    const parts = path.split('/');
+    const name = parts.pop(), folder = parts.length ? parts.pop() : 'composer-pastes';
+    if (!/^pasted_content_[\w-]+\.txt$/.test(name) || !['composer-pastes','attachments'].includes(folder)) return false;
+    const root = parts.join('/'), absolute = /^(?:[A-Za-z]:)?\//.test(path);
+    if (absolute ? !root.endsWith('/' + home) : parts.length && root !== home && root !== '~/' + home) return false;
+    return {local:`~/${home}/${folder}/${name}`, expected:absolute ? path : null};
+  };
   let fillRun = 0, editFrame = 0;
   const fillEdit = bubble => {
     win.cancelAnimationFrame(editFrame);
     const surface = bubble.closest(rtSurface);
-    const run = ++fillRun, ids = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")].map(c => c.getAttribute('data-directive-id'));
+    const run = ++fillRun, chips = [...bubble.querySelectorAll("[data-slot='aui_directive-chip'][data-directive-id]")];
+    // Accept legacy untyped chips only as a set, never mixed with typed references.
+    if (!chips.length || !(chips.every(c => c.dataset.ref === 'file') || chips.every(c => !c.hasAttribute('data-ref')))) return;
     const read = win.hermesDesktop?.readFileText;
-    if (typeof insert !== 'function' || typeof read !== 'function' || !ids.length || !ids.every(id => PASTE.test(id))) return;
-    // The chip's path is relative to the chat's folder. Hermes keeps its pastes below the home folder, so a relative path is read from there.
-    // shortcut: a chat whose folder is another parent of the paste folder gets an empty box, as in Hermes; resolve against the chat's folder if the SDK ever gives it.
-    const text = Promise.all(ids.map(async id => read(/^([\\/~]|\w:)/.test(id) ? id : '~/' + id)))
+    const home = pasteHome(), paths = home && chips.map(c => pastePath(c.dataset.directiveId, home));
+    if (!paths || !paths.every(Boolean)) return;
+    // Hermes reuses the surface across chats, but replaces the user row inside a stable turn.
+    const turn = bubble.closest(rtMessageGroup), scope = turn || surface, anchor = surface.dataset.sessionAnchor;
+    const editor = "[data-slot='aui_edit-composer-root'] [role='textbox']";
+    const owns = box => turn && pasteHome() === home && turn.isConnected && surface.dataset.sessionAnchor === anchor && box.closest(rtMessageGroup) === turn &&
+      box.closest(rtSurface) === surface && doc.activeElement === box && box.matches(editor);
+    const readText = () => typeof insert !== 'function' || typeof read !== 'function' ? Promise.resolve('') : Promise.all(paths.map(async ({local, expected}) => {
+      const file = await read(local);
+      return expected && file?.path?.replaceAll('\\','/') !== expected ? null : file;
+    }))
       .then(files => files.every(f => typeof f?.text === 'string' && f.text.trim() && !f.truncated) ? files.map(f => f.text).join('\n\n') : '', () => '');
     let tries = 60;
     const step = () => {
-      if (run !== fillRun) return;
-      const box = surface?.isConnected && surface.querySelector("[data-slot='aui_edit-composer-root'] [role='textbox']");
+      if (run !== fillRun || !scope.isConnected) return;
+      const box = doc.activeElement;
       // Inserted text goes to the composer Hermes last focused: wait until that is the edit box, or the text would land in the main one.
-      if (!box || doc.activeElement !== box) { if (tries--) editFrame = win.requestAnimationFrame(step); return; }
-      text.then(value => { if (value && run === fillRun && doc.activeElement === box && !box.textContent) return insert(value); }).catch(() => {});
+      if (!box?.matches(editor)) { if (tries--) editFrame = win.requestAnimationFrame(step); return; }
+      const empty = () => run === fillRun && owns(box) && !box.textContent;
+      if (!empty()) return;
+      readText().then(async value => {
+        if (!empty()) return;
+        if (value) {
+          try { if (await insert(value) !== false) return; } catch { /* rejected by the host */ }
+        }
+        if (empty()) warn?.(uiText('Could not restore pasted text. Paste it again.'));
+      }).catch(() => {});
     };
     editFrame = win.requestAnimationFrame(step);
   };
@@ -1206,7 +1296,7 @@ const attach = (doc, insert, options) => {
   doc.addEventListener('click', onClick, true);
   // Images that broke before the plugin loaded.
   doc.querySelectorAll(`${rtSurface} ${THUMB}`).forEach(img => { if (img.getAttribute('src') && img.complete && img.naturalWidth === 0) hideHolder(img); });
-  doc.querySelectorAll(rtSurface).forEach(sweep);
+  doc.querySelectorAll(rtSurface).forEach(surface => sweep(surface, false));
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-clamped'] });
   // Hermes writes the chat text scale (--chat-text-scale) into html's style: measure again when it changes. One observer, so undo's disconnect drops this too.
   if (doc.documentElement) mo.observe(doc.documentElement, { attributes: true, attributeOldValue: true });
@@ -1225,8 +1315,8 @@ const attach = (doc, insert, options) => {
     turns.stop();
     if (toolObserver) {
       toolObserver.disconnect();
-      win.clearTimeout(scrollTimer);
-      pendingTools.clear();
+      for (const batch of scrolling.values()) win.clearTimeout(batch.timer);
+      scrolling.clear();
       doc.removeEventListener('scroll', onScroll, true);
       for (const event of events) doc.removeEventListener(event, activation, true);
     }
@@ -1258,7 +1348,7 @@ const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [d
 const tokens = { key: 'label', bool: 'label', string: 'inlineCode', number: 'link' };
 // A 2px line under the header row in its own (heading) color, so the header reads as one band; graphite-colors.mjs writes the same rule for its fixed dark side.
 const HEAD_LINE = '.aui-md-table thead th { border-bottom: 2px solid color-mix(in srgb, currentColor 60%, transparent) !important; }';
-// Hermes paints every other language with fixed Shiki colors (github-dark-dimmed / github-light-default, inline
+// Hermes paints every other language with fixed syntax colors (github-dark-dimmed / github-light-default, inline
 // "color:light-dark(light, dark)"). Each of those colors is given a theme color; plain CSS, so long and streaming blocks cost no script.
 // shortcut: keyed on Hermes' hex codes (written without '#'); if Hermes changes its Shiki themes the code quietly keeps Hermes' colors.
 const shiki = [
@@ -1266,8 +1356,8 @@ const shiki = [
   ['heading', 'DCBDFB 8250DF 316DCA'], // function and class names, markup heading
   ['inlineCode', '96D0FF 0A3069'], // string, regexp
   ['link', '6CB6FF 0550AE F69D50 953800'], // constant, number, property; variable and parameter
-  ['muted', '768390 6E7781 57606A', ' font-style: italic;'], // comment (light comments come recolored to 57606A), italic like JSON comments
-  ['muted', 'ADBAC7 1F2328 24292F'], // plain code text (mostly punctuation): muted like JSON punctuation
+  ['muted', '768390 6E7781 57606A 59636E 9198A1', ' font-style: italic;'], // Shiki and Hermes 1.0.3 @pierre/highlights comments
+  ['muted', 'ADBAC7 1F2328 24292F D1D7E0'], // plain code text (mostly punctuation): muted like JSON punctuation
 ];
 const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
   const sel = hexes.split(' ').map(h => `span[style*="${h}" i]`).join(', ');
@@ -1340,10 +1430,13 @@ function loose(text) {
 }
 // JSON, JSON Lines (two or more lines, each a JSON object or array) or JSON with comments and trailing commas.
 function isJson(text) {
+  // An unfinished object/array cannot parse. A trailing comment is the
+  // exception; keep it on the normal JSON-with-comments path.
+  if (!/[}\]]$/.test(text.trimEnd()) && !/\/[/*]/.test(text)) return false;
   if (parses(text)) return true;
   const lines = text.split('\n').filter(l => l.trim());
-  // The last line first: while a reply streams it is the one still arriving, so a failing step costs one line, not the block.
-  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && parses(lines[lines.length - 1]) && lines.every(parses)) return true;
+  // Check the newest JSON line first without parsing it again on success.
+  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && lines.reverse().every(parses)) return true;
   if (!/\/[/*]|,\s*[}\]]/.test(text)) return false;
   const plain = loose(text);
   return plain !== null && parses(plain);
@@ -1453,7 +1546,7 @@ function attach(doc, themed = () => true) {
     diagrams.set(img,{source,painted,palette}); img.src = painted;
   }
   // The text each block last failed to parse with: the same text is not parsed again on the next sweep.
-  const failed = new WeakMap();
+  const failed = new WeakMap(), freshPaint = new WeakSet();
   const recolor = code => {
     // The mark alone is not enough: the renderer may have redrawn the block since.
     if (code.closest('[data-okuma-preview]')) return;
@@ -1468,11 +1561,19 @@ function attach(doc, themed = () => true) {
     if (!parts) { failed.set(code, text); return; }
     originals.set(code, {text, nodes:[...code.childNodes]});
     code.dataset.rtJson = '1';
-    // Text nodes only: chat content never becomes markup.
-    code.replaceChildren(...parts.map(([kind, raw]) => {
-      if (!kind) return doc.createTextNode(raw);
-      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; return s;
-    }));
+    // Keep the parser's limit on individual tokens. Adjacent delimiters and
+    // their whitespace can share one painted run without dropping any text.
+    const nodes = [];
+    for (let i = 0; i < parts.length; i++) {
+      let [kind, raw] = parts[i];
+      if (!kind) { nodes.push(doc.createTextNode(raw)); continue; }
+      if (kind === 'punct') {
+        while (i + 1 < parts.length && (!parts[i+1][0] || parts[i+1][0] === 'punct')) raw += parts[++i][1];
+      }
+      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; nodes.push(s);
+    }
+    freshPaint.add(nodes[0]);
+    code.replaceChildren(...nodes);
   };
 
   // Leaving the Reading themes gives the block back as Hermes drew it.
@@ -1489,7 +1590,7 @@ function attach(doc, themed = () => true) {
   // Restore synchronously on theme exit, even for distant turns.
   const turns = rtMeasureTurns(win, root => {
     if (themed()) rtEachBlock(root, CODE, recolor);
-  }, true);
+  }, {deferHistory:true});
   const sweep = root => {
     rtEachBlock(root, CODE, themed() ? code => {
       if (turns.measureNow(code)) recolor(code);
@@ -1507,12 +1608,29 @@ function attach(doc, themed = () => true) {
       if (label && !label.classList.contains('rt-bold-label')) label.classList.add('rt-bold-label');
     });
   };
+  // Recheck the live prefix even on tail edits: renderers reuse tokens. Never
+  // skip leading siblings (even whitespace can be split across Shiki spans).
+  const plainCodeEdit = (code, r) => {
+    if (code.dataset.rtJson === '1') return false;
+    let first = code.firstChild;
+    for (let i = 0; i < 2 && first?.localName === 'span'; i++) first = first.firstChild;
+    if (first?.nodeType !== 3 || !/^\s*[^\s{\[]/.test(first.substringData(0, 32))) return false;
+    // Larger insertions may themselves contain blocks or diagrams to decorate.
+    for (const node of r.addedNodes)
+      if (node.nodeType === 1 && (node.localName !== 'span' || node.firstElementChild)) return false;
+    return true;
+  };
   const scans = rtSweeps(doc, SKIP, sweep, (el, r, add) => {
     // Diagram sources are attributes and need the complete chart selector.
     if (r.type === 'attributes') return false;
     const block = el.closest('p, code');
     if (block) {
-      add(block.closest('p') || block, true);
+      // No label or code to decorate during plain text streaming. A former
+      // heading still needs one pass to remove its marker.
+      if (block.localName === 'p' && !block.firstElementChild && !block.classList.contains('rt-bold-head')) return true;
+      const paragraph = block.closest('p');
+      if (!paragraph && block.localName === 'code' && plainCodeEdit(block, r)) return true;
+      add(paragraph || block, true);
       return true;
     }
     // Other edits cannot alter a sibling paragraph or code block. Preserve
@@ -1523,7 +1641,13 @@ function attach(doc, themed = () => true) {
     }
     return true;
   });
-  const mo = new win.MutationObserver(records => records.forEach(scans.change));
+  const mo = new win.MutationObserver(records => {
+    for (const r of records) {
+      // Consume only our replaceChildren record, not host edits in the same batch.
+      if (r.type === 'childList' && freshPaint.delete(r.addedNodes[0])) continue;
+      scans.change(r);
+    }
+  });
   mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
   // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
   // Hermes re-writes the same theme name and mode while a session runs: only a changed value re-sweeps.
@@ -1611,20 +1735,21 @@ ${tools} [data-rt-tool='copy'] { display: inline-flex !important; }`);
   // hidden; a thin thumb over the table's bottom edge shows under the pointer instead, and only while the table overflows
   // (the keyframes that show and move it need an active scroll timeline).
   // shortcut: the thumb cannot be dragged and has a fixed length; make it a real element with pointer handling if dragging is asked for.
-  // The edge fade masks the whole box, Copy table included: a second, opaque layer over the button (30x26, 2px down, inside the 1px border) keeps the top right corner whole.
+  // The edge fade masks the whole box, Copy table included: a second, opaque layer over the button (30x26, 2px down) keeps the top right corner whole.
   // Only the right edge fades: the first column stays at the left edge while the rest scrolls under it, and a left fade would fade that column.
   // Instead, once the table is scrolled, a hairline on the column's right edge shows that text runs under it.
   // Its cells are filled solid in every theme: the chat ground (Hermes' --ui-bg-chrome stays opaque even under glass; the preview sets it too), with
   // the row stripe (color-extras's --rt-stripe) on top. A Reading theme's header fill (color-extras, layered !important) wins on the header cell.
   // Only a box that attach marked data-rt-pin (room enough for the rest, see PIN_BOX) pins its first column; elsewhere it scrolls with the others.
   // Row lines off: no line between body rows. The theme's line takes its width from --rt-row-line (color-extras, graphite-colors),
-  // Hermes' own (a 1px bottom border on every row) is zeroed. The header line and the frame stay. As with Striped rows, off is what emits.
+  // Hermes' own (a 1px bottom border on every row) is zeroed. The header line stays. As with Striped rows, off is what emits.
   if (value.tableLines === false) out.push(`${S} ${TABLE} { --rt-row-line: 0px; }
 ${S} ${TABLE} > table > tbody > tr { border-bottom-width: 0 !important; }`);
   // Every reply table, Wide tables on or off: as wide as its content and on the left, at most the message column, and a
   // wider one scrolls inside its own box (Hermes' box has overflow-x: auto). Hermes' w-full and 18rem floor would stretch a short one.
   // Hand-sized columns (table-fixed, percentages of the box) keep the full-width box. Not tied to a key: always emitted.
-  out.push(`${S} ${TABLE}:not(:has(> table.table-fixed)) { width: fit-content; max-width: 100%; }
+  out.push(`${S} ${TABLE} { border-width: 0 !important; padding: 0 !important; }
+${S} ${TABLE}:not(:has(> table.table-fixed)) { width: fit-content; max-width: 100%; }
 ${S} ${TABLE} > table:not(.table-fixed) { width: auto !important; min-width: 0 !important; }`);
   const corner = value.tableCopy === true ? ', linear-gradient(black, black)' : '';
   if (value.wideTables === true) out.push(`${S} ${TABLE} { overflow-x: auto !important; max-width: 100%; }
@@ -1750,8 +1875,10 @@ const fixedMin = (table, win, cache) => {
 // Measured, not a container query: the box is as wide as its content, and inline-size containment would collapse a short table.
 const PIN_BOX = 560, PIN_REST = 280;
 const pin = wrap => {
-  const area = wrap.clientWidth, first = wrap.querySelector(':scope > table > :is(thead, tbody) > tr > :first-child');
-  wrap.toggleAttribute('data-rt-pin', area >= PIN_BOX && area - (first?.offsetWidth || 0) >= PIN_REST);
+  const area = wrap.clientWidth;
+  const canPin = area >= PIN_BOX &&
+    area - (wrap.querySelector(':scope > table > :is(thead, tbody) > tr > :first-child')?.offsetWidth || 0) >= PIN_REST;
+  wrap.toggleAttribute('data-rt-pin', canPin);
 };
 
 // options(): the applied Layout switches, read at each sweep. The copy button is added only with Copy tables on; the pin and the
@@ -1765,7 +1892,6 @@ function attach(doc, options) {
   const stopped = () => !active;
   let headerWidths = new WeakMap();
   const clearWidths = () => { headerWidths = new WeakMap(); };
-  doc.fonts?.addEventListener?.('loadingdone', clearWidths);
   const copiedTimers = new Map(), observed = new WeakSet();
   // A window resize, or rows that widen the first column, change the room without a new table.
   const ro = win.ResizeObserver ? new win.ResizeObserver(entries => entries.forEach(({target}) => target.closest(rtSurface) && target.isConnected && on('wideTables') ? pin(target) : ro.unobserve(target))) : null;
@@ -1780,7 +1906,7 @@ function attach(doc, options) {
     const wide = on('wideTables'), copy = on('tableCopy');
     if (!wide && !copy) return;
     rtEachBlock(root, TABLE, wrap => {
-      if (!turns.measureNow(wrap)) return;
+      if (!turns.measureNow(wrap, true)) return;
       if (wide) {
       const table = wrap.querySelector(':scope > table'), cols = table?.querySelectorAll(':scope > colgroup > col').length;
       // Hand-sized columns use a fixed layout: the rule needs their count to know when the table stops fitting,
@@ -1825,6 +1951,7 @@ function attach(doc, options) {
     e.preventDefault(); e.stopPropagation();
     copyTable(button, wrap, win, copiedTimers, stopped);
   };
+  doc.fonts?.addEventListener?.('loadingdone', clearWidths);
   doc.addEventListener('click', onClick, true);
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   scans.all();
@@ -2820,8 +2947,17 @@ const unifiedShell = (() => {
     // responsive column, Hermes' settings column (40/52/58rem by window), centred in the page's width and at least --rm-set-gap from
     // the list's edge at the card's outer edge (the cards keep Hermes' bleed: the text, header, breadcrumb and row icons sit one
     // settings inset inside it). General Settings: its column gutter (its <main>, the only one on the page); an agent's pages: the
-    // stage's paddings, which its scroller takes (Hermes reserves the scrollbar on both edges). Hero artwork, fields, focus untouched.
-    `${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] {--rm-set-gap: clamp(1.5rem, 3.5vw, 3rem); --rm-set-g: max(var(--rm-set-gap), (100% - var(--portal-settings-column, 40rem)) / 2)} ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main {--portal-settings-gutter: var(--rm-set-g)} ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage {--page-stage-pad-start: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem) - var(--portal-scrollbar-size, 0.5rem)); --page-stage-pad-end: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem) - var(--portal-scrollbar-size, 0.5rem))}`,
+    // stage's paddings and the same single scrollbar gutter as Settings. Count that gutter once at the trailing edge.
+    `${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] {
+      --rm-set-gap: clamp(1.5rem, 3.5vw, 3rem);
+      --rm-set-g: max(var(--rm-set-gap), (100% - var(--portal-settings-column, 40rem)) / 2);
+      --rm-set-pad: calc(var(--rm-set-g) + var(--portal-settings-inset, 1.5rem));
+      --rm-set-end: calc(var(--rm-set-pad) - var(--portal-page-scrollbar-gutter, 0.5rem));
+    }
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main {--portal-settings-gutter: var(--rm-set-g)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main > [data-slot='settings-content'] > div {padding-inline-end: var(--rm-set-end)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage {--page-stage-pad-start: var(--rm-set-pad); --page-stage-pad-end: var(--rm-set-end)}
+    ${gate}[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] .agent-management.page-stage > .agent-page-scroll {scrollbar-gutter: stable}`,
     // The foot (Update when shown, Notifications, Settings last) docks 8px over the list's floor.
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
     `${gate}:not([data-viewport-short]):not([data-virtual-keyboard=\"open\"])[data-portal-status-bar][data-butterbar] [data-slot="global-nav"].portal-rail .portal-rail-foot {inset-block-end: calc(var(--portal-notice-strip-height, 1.5rem) + var(--portal-status-bar-floor, 0.25rem) + 0.5rem)}`,
@@ -3508,13 +3644,20 @@ const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-
 const textLayerCSS = names => `@scope (:root:is(${names.map(n => `[data-hermes-theme="${n}"]`).join(', ')})) to (${panelBoundaries}) {
 ${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(root), layerVars) + '\n' + renkEkleri.layer(textScope(root), layerVars.heading, layerVars.surface)).join('\n')}
 }`;
-// Portal emits its own full bubble rules below. Keep the Classic copy out
-// of that window so its relational selectors never run on scrolling turns.
-const appLayoutCSS = (value, portal = false) => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
+// Portal repeats the layout at higher specificity except for Classic sidebar accents.
+// chatScrollbar controls sidebarEdges' viewport rules; it emits no rules of its own.
+const portalBaseCSS = (scope, value) => {
+  const v = normalizeLayout(value);
+  const sidebar = Object.fromEntries(layoutGroups.map(({key}) => [key, key === 'sidebarEdges' && v.sidebarEdges]));
+  sidebar.chatScrollbar = v.chatScrollbar;
+  return [duzen.css(scope, sidebar), tabloKod.css(scope, v)].filter(Boolean).join('\n');
+};
+// displayLayout passes a boolean on each shell change; callers without a shell still get both variants.
+const appLayoutCSS = (value, portal) => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
-${groupsCSS(':where(:scope)', portal ? {...value, messageBubble:false} : value)}
+${portal === true ? portalBaseCSS(':where(:scope)', value) : groupsCSS(':where(:scope)', value)}
 /* Redesigned shell: Hermes prefixes its rules with :root[data-shell='portal']; the same prefix restores Classic's precedence. */
-${duzen.css(":where(:scope):root[data-shell='portal']", value, undefined, {portal:true})}
+${portal === false ? '' : duzen.css(":where(:scope):root[data-shell='portal']", value, undefined, {portal:true})}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
 .thread-timeline-tick {left:auto;right:.25rem;width:max-content;min-inline-size:var(--rt-timeline-target, auto);padding-inline:2px;pointer-events:auto}
@@ -3996,7 +4139,7 @@ const codeFontFiles = {"Fira Code":"d09GMgABAAAAAZNIABEAAAAEa0AAAZLfAAEAAAAAAAAA
 // thin meter, and every other character falls through to the next font. Nothing uses it unless a theme rule names it.
 const meterFontFile = "AAEAAAAKAIAAAwAgT1MvMoKrhAQAAACsAAAAYGNtYXAlrCW8AAABDAAAADRnbHlmB3wNUgAAAUAAAABIaGVhZGF2Q6EAAAGIAAAANmhoZWEFegGUAAABwAAAACRobXR4BwgAAAAAAeQAAAAMbG9jYQASACQAAAHwAAAACG1heHAABQAFAAAB+AAAACBuYW1lEfIp+gAAAhgAAAEAcG9zdP+fADMAAAMYAAAAIAADAlgBkAAFAAACigJYAAAASwKKAlgAAAFeADIBLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSRE1GAEAliCWRAyD/OAAAAyAAyAAAAAAAAAAAAfQCvAAAACAAAAAAAAEAAwABAAAADAAEACgAAAAGAAQAAQACJYglkf//AAAliCWR///aedpxAAEAAAAAAAAAAQAAAL4CWAH+AAMAAAEBAQEAAAAAAlgAAAC+AUAAAP7AAAAAAQAAASwCWAGQAAMAAAEBAQEAAAAAAlgAAAEsAGQAAP+cAAAAAQAAAAEAAEawTCtfDzz1AAsD6AAAAAAAAAAAAAAAAAAAAAAAAAC+AlgB/gAAAAgAAgAAAAAAAAABAAADIP84AAACWAAAAAACWAABAAAAAAAAAAAAAAAAAAAAAwJYAAACWAAAAlgAAAAAAAAAEgAkAAEAAAADAAQAAQAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAGAE4AAwABBAkAAQAeAAAAAwABBAkAAgAOAB4AAwABBAkAAwAmACwAAwABBAkABAAeAFIAAwABBAkABQAWAHAAAwABBAkABgAsAIYAUgBlAGEAZABtAG8AcgBwAGgAIABNAGUAdABlAHIAUgBlAGcAdQBsAGEAcgBSAGUAYQBkAG0AbwByAHAAaAAgAE0AZQB0AGUAcgAgADEALgAwAFIAZQBhAGQAbQBvAHIAcABoACAATQBlAHQAZQByAFYAZQByAHMAaQBvAG4AIAAxAC4AMABSAGUAYQBkAG0AbwByAHAAaABNAGUAdABlAHIALQBSAGUAZwB1AGwAYQByAAMAAAAAAAD/nAAyAAAAAQAAAAAAAAAAAAAAAAAAAAA=";
 // Static visual assets only: the reference script and its storage are never loaded.
-const v9CSS="@scope (.rt-panel){\n  /* Panel interface: header, workspace, side panel and its controls. These follow the Hermes colors. */\n  *{box-sizing:border-box}:scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,\"Inter\",\"Segoe UI\",sans-serif;--rt-control-radius:6px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}button:where(:not([data-slot],.rt-sdk-segment button)),input,select{font:inherit;color:inherit}button:where(:not([data-slot],.rt-sdk-segment button)){cursor:pointer;background:none;border:0;padding:0}:is(button,input,select,summary,.spectrum):where(:not([data-slot],.rt-sdk-search input)):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}button:where(:not([data-slot])):hover{color:var(--ink)}button:where(:not([data-slot],.rt-sdk-segment button)):disabled{cursor:default;opacity:var(--rt-disabled)}h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}header .spacer{flex:1}.quiet{font-size:12px;color:var(--muted)}.pane{display:none;min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:16px}.pane.active{display:block}.sectionhead button{font-size:12px;font-weight:400;color:var(--muted)}.seg{display:flex;padding:2px;border-radius:6px;gap:1px}.seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:4px;font-size:13px;white-space:nowrap}.setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}.setting option{background:var(--panel)}input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:2px;background:#55575f;border-radius:1px}input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}input[type=range]::-moz-range-track{height:2px;background:#55575f}input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}.rt-actions{flex-wrap:wrap}.rt-foot [data-save-error]{color:var(--dt-destructive,CanvasText)}.primary:not([data-slot]){font-weight:500;padding:5px 14px;border-radius:var(--rt-control-radius)}/* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */\n  :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}.rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}.hint{font-size:12px;line-height:1.45;margin:3px 0 10px}.pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}.pane::-webkit-scrollbar{width:3px}.pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}.meta svg,.details svg,button svg{vertical-align:middle}.numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:12px;color:var(--muted)}.numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}.numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}.numeric:has(>[data-slot]){display:block;width:var(--rt-number-box)}.rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}/* Keep the full number field clickable when a localized decimal fills its suffix. */\n  .rt-typography .rt-suffix{position:relative;align-items:center}.rt-typography .rt-suffix .localized-number{position:absolute;inset-inline-end:calc(100% + var(--rt-space-1,4px))}.rt-suffix .localized-number{color:var(--ink);padding:0}.localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}.numeric .unit{grid-column:2;text-align:start;white-space:nowrap}.numeric:has(.localized-number) input:not(:focus){color:transparent}.numeric:focus-within .localized-number{display:none}.numeric input::-webkit-inner-spin-button{appearance:none}.range input[type=range]{min-height:var(--rt-control-height)}.range input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--fill),var(--rt-track) var(--fill))}.range input[type=range]::-webkit-slider-thumb{background:var(--accent);width:12px;height:12px;margin-top:-4px;border:1px solid var(--panel)}.range input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--rt-track)}.range input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}.range input[type=range]::-moz-range-thumb{background:var(--accent)}[hidden]{display:none!important}dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}dialog h3{margin:0 0 8px;font-size:14px}#hexError{margin:5px 0}#resetRole:disabled{opacity:.35;cursor:default}#layout .hint{font-size:12px}:is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}  .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.rt-hint{display:block;color:var(--muted);font-size:12px}.range input[type=number]{appearance:textfield}.rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}.rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}.rt-color-trigger i{display:inline-block}.rt-color-row>.rt-color-layer{flex-basis:100%}.rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}.rt-preview-workspace > #rt-preview{flex:1;min-height:0}/* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */\n  .popover{z-index:8;overscroll-behavior:contain;border:0}.rt-side{top:16px}@container rt-panel (max-width:760px){.rt-side{top:auto;width:100%}}\n\n  /* Preview sample: the example conversation. Only .preview owns the draft palette. */\n  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:8px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}.chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}.question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}.meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}.chat h2{font-size:var(--rt-h2-size,1.4em);line-height:1.3;margin:0 0 8px;letter-spacing:-.4px;color:var(--headings);font-weight:var(--rt-strong-weight,650)}.chat p{margin:0 0 var(--pg)}.preview:has(>.rt-surface-clip){position:relative;isolation:isolate}.rt-surface-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;--rt-chrome:var(--rt-painted-bg,var(--bg));--rt-direction:to right}:dir(rtl)>.rt-surface-clip{--rt-direction:to left}.rt-surface-clip::before{content:\"\";position:absolute;left:var(--rt-origin-x);top:var(--rt-origin-y);width:100vw;height:100vh;will-change:transform;background:linear-gradient(var(--rt-direction),color-mix(in srgb,var(--rt-chrome) var(--translucency-glass-keep,100%),transparent) var(--glass-rail-edge,0px),var(--rt-chrome) var(--glass-rail-edge,0px))}.chat :is(p,li,h2,th,td,pre,code,.question){-webkit-text-fill-color:var(--rt-body-fill,currentColor)}.chat :is(a,b,pre span,pre i,button){-webkit-text-fill-color:currentColor}.chat b{color:var(--bold);font-weight:var(--rt-strong-weight,700)}.chat a{color:var(--links);text-decoration:underline}.chat ul{padding-left:22px;margin:6px 0 10px}.chat li::marker{color:var(--headings)}code{color:var(--code);font-size:.91em;background:var(--card);padding:2px 4px;border-radius:3px}pre{margin:12px 0;background:var(--card);padding:14px 16px;line-height:1.65;position:relative;overflow:auto;font-size:.88em;border-radius:0;white-space:pre-wrap}pre span{color:var(--code)}pre i{font-style:normal;color:var(--links)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.9em;text-align:left}th,td{vertical-align:top;padding:7px 9px}th{font-weight:550;color:var(--rt-header-ink,var(--headings));background:var(--rt-header,var(--card));border-bottom:1px solid var(--tablelines)}td{color:var(--rt-row-ink,inherit);border-bottom:1px solid var(--tablelines)}tr:nth-child(even) td{background:var(--tablerows)}.details{color:var(--secondary);font-size:11px;margin:9px 0}.examples{display:flex;flex-wrap:wrap;align-items:center;font-size:11px;margin:6px 0;gap:8px}.examples span{padding:3px 6px;border-radius:3px}.composer{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--tablelines);border-radius:12px;color:var(--secondary);font-size:13px;margin-top:8px;padding:7px 10px;flex:none}.send{border-radius:50%;width:27px;height:27px;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px}.copybtn{float:right;font-size:11px;color:var(--secondary)}.chat li{padding:0}.chat pre{padding:10px 12px;margin:10px 0}.attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}.attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}.attachment .label{line-height:1.4}@container rt-panel (max-width:760px){.preview{padding:0 4px}.chat{overflow-wrap:anywhere}}.chat .long-code{display:none;color:inherit;font-size:inherit}.chat[data-kind=Code] .long-code{display:inline}.chat[data-kind=Text]>pre,.chat[data-kind=Text]>.tablewrap,.chat[data-kind=Text]>.attachment,.chat[data-kind=Text]>.examples,.chat[data-kind=Code]>:not(.question,.meta,pre,.details),.chat[data-kind=Tables]>:not(.question,.meta,.tablewrap,.details),.chat[data-kind=Images]>:not(.question,.meta,.attachment,.details){display:none}.chat[data-kind=Images] .attachment svg{width:min(100%,340px);height:auto}.chat[data-kind=Images] .attachment.small svg{width:140px}.chat[data-kind=Tables] table{min-width:0}.sidebar-styled>.rt-chat{border-inline-start:1px solid color-mix(in srgb,var(--text) 12%,transparent)}.preview{position:relative}.rt-menu-sample{position:absolute;inset-inline-end:24px;bottom:64px;z-index:1;display:flex;flex-direction:column;min-width:9rem;padding:4px;border-radius:6px;background:var(--card);color:var(--text);font-size:12px;line-height:1;box-shadow:0 4px 12px rgb(0 0 0/.25);pointer-events:none}.rt-menu-sample span{padding:6px 8px;border-radius:4px}.rt-menu-sample span:first-child{background:color-mix(in srgb,var(--text) 9%,transparent)}.menus-styled .rt-menu-sample{border-radius:1rem;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:0 2px 4px -1px rgb(0 0 0/.2)}.menus-styled .rt-menu-sample span{border-radius:10px}.chat .attachment{margin-top:12px}.attachment.small svg{width:64px;height:64px;object-fit:cover;overflow:hidden}.chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}.chat.round-bubbles .meta{margin-right:7px}.chat:not(.round-bubbles) .meta{margin-top:-24px;margin-bottom:12px;transform:translateY(-7px);padding-right:6px}/* The time and actions (about 84px at their fixed 11px size, plus the 6px end padding) sit beside the prompt. The bubble reserves 96px for them\n     and its width cap leaves that room: 94% plus a 76px margin over-constrained a long prompt, the browser dropped the margin and the time\n     landed on the bubble's text; 76px was also narrower than the time and icons themselves. */\n  .chat:not(.round-bubbles) .question{margin-right:96px;max-width:calc(94% - 96px)}.chat .attachment .label{font-size:11px}.chat:not(.show-scrollbar){scrollbar-width:none}.chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}.chat .examples{gap:8px;margin:10px 0 12px;align-items:center}.chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}.chat .attachment .label span{opacity:.8}.chat .details{margin-top:10px}.preview .chat{scrollbar-gutter:stable}/* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade\n     at the bottom, so no line is cut flat against the composer. */\n  .preview .chat{padding-bottom:12px}/* A long code line scrolls sideways, as in Hermes. macOS overlay scrollbars hid that it continues, so it read as cut off: a styled 6px bar\n     (the ::-webkit-scrollbar form, which Chromium draws even with overlay scrollbars) shows it. Chromium ignores that form while\n     scrollbar-color is set, and the chat's scrollbar-color is inherited, so the code block resets it to auto. */\n  .preview .chat pre{scrollbar-color:auto;scrollbar-width:auto}.preview .chat pre::-webkit-scrollbar{width:6px;height:6px}.preview .chat pre::-webkit-scrollbar-track{background:transparent}.preview .chat pre::-webkit-scrollbar-thumb{border-radius:3px;background:color-mix(in srgb,var(--text) 30%,transparent)}.preview .chat .long-code{display:inline}.preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}.preview .chat pre{background:var(--rt-code-card,var(--card));font-size:var(--rt-code-size);white-space:pre;border-radius:0}.chat p code{background:var(--rt-inline-bg,var(--card));font-size:var(--rt-inline-size)}.chat pre span:not(.long-code){color:var(--rt-syntax)}.chat pre i{color:var(--rt-keyword)}.preview[data-layout-flags~=roundedRoomy] pre{padding:16px 18px;border-radius:6px}.preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap;overflow-wrap:anywhere}.preview:not([data-layout-flags~=messageBubble]) .question,.preview:not([data-layout-flags~=composer]) .composer{border-radius:3px}.preview[data-layout-flags~=composer] .composer{border-radius:12px;box-shadow:0 2px 8px #0002}.preview:not([data-layout-flags~=replyFooter]) .details{text-align:right}.preview:not([data-layout-flags~=smallImages]) .attachment.small svg{width:170px;height:60px}.preview:not([data-layout-flags~=tableLines]) td{border-bottom:none}.preview[data-layout-flags~=stripedRows] tbody tr:nth-child(even) td{background:var(--tablerows)}.preview:not([data-layout-flags~=tableCopy]) #rt-v9-copyTable{display:none}.preview[data-layout-flags~=wideTables] table{min-width:max(640px,calc(100% + 6rem))}/* The example block under the sample: the highlight note, a sentence with selected words, and a tool row with an error. */\n  .chat .examples{display:block;font-size:inherit}.chat .examples .preview-note{background:var(--highlight);color:var(--text)}.chat .examples .rt-ex-text{margin:var(--pg) 0 6px}.chat .examples .rt-ex-sel{padding:1px 2px;border-radius:2px;background:var(--selection);color:var(--rt-selection-ink,var(--bg));-webkit-text-fill-color:currentColor}.chat .examples .rt-ex-tool{display:flex;align-items:center;min-height:24px;font-size:12px}.chat .examples .rt-ex-err{padding:0;color:var(--errors);-webkit-text-fill-color:currentColor}.composer svg{margin-left:auto}.preview[data-rt-codex] .chat :is(pre,.question){border-radius:.75rem}.preview[data-rt-codex] .tablewrap{border-radius:.5rem}.preview[data-rt-codex] .tablewrap :is(th,td){padding:.7em 1em}\n}\n/* SDK PopoverContent is portalled outside .rt-panel; style only our own editor. */\n@scope (.rt-color-layer){\n  .rt-color-fields{display:grid;gap:8px;min-width:0;padding:4px;color:var(--theme-foreground,CanvasText)}.rt-ic{fill:none;stroke:currentColor;stroke-width:1.6}\n}\n/* Shared by both color editors: Colors (.popover, in the panel) and Layout (.rt-color-layer, maybe portalled). */\n@scope (.popover,.rt-color-layer){\n  .spectrum{position:relative;width:100%;height:140px;border-radius:4px;cursor:crosshair;touch-action:none}.point{position:absolute;width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px black;transform:translate(-50%,-50%);pointer-events:none}:is(.rt-hue-strip,.opacity-strip){position:relative;height:8px;border-radius:4px}.rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}:is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:24px;margin:0;appearance:none;background:transparent;cursor:pointer}:is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-runnable-track{height:8px;background:transparent}/* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */\n  :is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-3px;border:2px solid white;border-radius:50%;background:#202020;box-shadow:0 0 0 1px #202020}:is(.spectrum,input[type=range]):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}/* Format, then the value with its actions; together they move below the format only when the row is too narrow (visual order = keyboard order). */\n  .hexrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.rt-code{display:flex;flex:1 1 min(100%,13rem);align-items:center;gap:4px;min-width:0}.hexrow input{flex:1;min-width:0;font:12px/1rem ui-monospace,monospace}:is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:28px}.hexrow [data-slot=select-trigger]{width:auto}@media(max-height:560px){.spectrum{height:110px}}\n}";
+const v9CSS="@scope (.rt-panel){\n  /* Panel interface: header, workspace, side panel and its controls. These follow the Hermes colors. */\n  *{box-sizing:border-box}:scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,\"Inter\",\"Segoe UI\",sans-serif;--rt-control-radius:6px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}button:where(:not([data-slot],.rt-sdk-segment button)),input,select{font:inherit;color:inherit}button:where(:not([data-slot],.rt-sdk-segment button)){cursor:pointer;background:none;border:0;padding:0}:is(button,input,select,summary,.spectrum):where(:not([data-slot],.rt-sdk-search input)):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}button:where(:not([data-slot])):hover{color:var(--ink)}button:where(:not([data-slot],.rt-sdk-segment button)):disabled{cursor:default;opacity:var(--rt-disabled)}h1{font-size:19px;font-weight:620;letter-spacing:-.5px;margin:0}header .spacer{flex:1}.quiet{font-size:12px;color:var(--muted)}.pane{display:none;min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:16px}.pane.active{display:block}.sectionhead button{font-size:12px;font-weight:400;color:var(--muted)}.seg{display:flex;padding:2px;border-radius:6px;gap:1px}.seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:4px;font-size:13px;white-space:nowrap}.setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}.setting option{background:var(--panel)}input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:2px;background:#55575f;border-radius:1px}input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e6e8ec;margin-top:-4px}input[type=range]::-moz-range-track{height:2px;background:#55575f}input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}.rt-actions{flex-wrap:wrap}.rt-foot [data-save-error]{color:var(--dt-destructive,CanvasText)}.primary:not([data-slot]){font-weight:500;padding:5px 14px;border-radius:var(--rt-control-radius)}/* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */\n  :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}.rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}.hint{font-size:12px;line-height:1.45;margin:3px 0 10px}.pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}.pane::-webkit-scrollbar{width:3px}.pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}.meta svg,.details svg,button svg{vertical-align:middle}.numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:12px;color:var(--muted)}.numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}.numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}.numeric:has(>[data-slot]){display:block;width:var(--rt-number-box)}.rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}/* Keep the full number field clickable when a localized decimal fills its suffix. */\n  .rt-typography .rt-suffix{position:relative;align-items:center}.rt-typography .rt-suffix .localized-number{position:absolute;inset-inline-end:calc(100% + var(--rt-space-1,4px))}.rt-suffix .localized-number{color:var(--ink);padding:0}.localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}.numeric .unit{grid-column:2;text-align:start;white-space:nowrap}.numeric:has(.localized-number) input:not(:focus){color:transparent}.numeric:focus-within .localized-number{display:none}.numeric input::-webkit-inner-spin-button{appearance:none}.range input[type=range]{min-height:var(--rt-control-height)}.range input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--fill),var(--rt-track) var(--fill))}.range input[type=range]::-webkit-slider-thumb{background:var(--accent);width:12px;height:12px;margin-top:-4px;border:1px solid var(--panel)}.range input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--rt-track)}.range input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}.range input[type=range]::-moz-range-thumb{background:var(--accent)}[hidden]{display:none!important}dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px;width:min(330px,90vw)}dialog h3{margin:0 0 8px;font-size:14px}#hexError{margin:5px 0}#resetRole:disabled{opacity:.35;cursor:default}#layout .hint{font-size:12px}:is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}  .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.rt-hint{display:block;color:var(--muted);font-size:12px}.range input[type=number]{appearance:textfield}.rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}.rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}.rt-color-trigger i{display:inline-block}.rt-color-row>.rt-color-layer{flex-basis:100%}.rt-preview-workspace{container:rt-preview / inline-size;min-width:0;min-height:0;display:flex;flex-direction:column}.rt-preview-workspace > #rt-preview{flex:1;min-height:0}/* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */\n  .popover{z-index:8;overscroll-behavior:contain;border:0}.rt-side{top:16px}@container rt-panel (max-width:760px){.rt-side{top:auto;width:100%}}\n\n  /* Preview sample: the example conversation. Only .preview owns the draft palette. */\n  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:8px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}.chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}.question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}.meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}.chat h2{font-size:var(--rt-h2-size,1.4em);line-height:var(--rt-h2-line,1.3);margin:0 0 .35em;letter-spacing:-.025em;color:var(--headings);font-weight:var(--rt-strong-weight,var(--rt-heading-weight,650))}/* The settings chrome resets smoothing to auto; the transcript uses grayscale on macOS. */\n  .preview .chat{-webkit-font-smoothing:antialiased}.chat p{margin:var(--rt-paragraph-margin,0 0 var(--pg))}.preview:has(>.rt-surface-clip){position:relative;isolation:isolate}.rt-surface-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;--rt-chrome:var(--rt-painted-bg,var(--bg));--rt-direction:to right}:dir(rtl)>.rt-surface-clip{--rt-direction:to left}.rt-surface-clip::before{content:\"\";position:absolute;left:var(--rt-origin-x);top:var(--rt-origin-y);width:100vw;height:100vh;will-change:transform;background:linear-gradient(var(--rt-direction),color-mix(in srgb,var(--rt-chrome) var(--translucency-glass-keep,100%),transparent) var(--glass-rail-edge,0px),var(--rt-chrome) var(--glass-rail-edge,0px))}.chat :is(p,li,h2,th,td,pre,code,.question){-webkit-text-fill-color:var(--rt-body-fill,currentColor)}.chat :is(a,b,pre span,pre i,button){-webkit-text-fill-color:currentColor}.chat b{color:var(--bold);font-weight:var(--rt-strong-weight,700)}.chat a{color:var(--links);text-decoration:underline}.chat h3{font-size:var(--rt-h3-size,1.2em);font-weight:var(--rt-strong-weight,var(--rt-heading-weight,650));line-height:var(--rt-h3-line,1.3);color:var(--headings);margin:1.4em 0 .35em}.chat ul{margin:.7rem 0 1.25em}/* The Layout tab deliberately overflows to demonstrate scrolling; Typography uses the chat's intrinsic table width. */\n  .preview .chat[data-typography] .tablewrap{position:relative;width:fit-content;max-width:100%;border-color:var(--rt-table-frame,var(--tablelines));margin:.7rem 0 .5rem}.preview .chat[data-typography] table{width:auto;min-width:0;font-size:inherit}.preview .chat[data-typography] th{border-bottom:2px solid color-mix(in srgb,currentColor 60%,transparent);white-space:nowrap}.chat[data-typography] tbody tr:last-child td{border-bottom:0}.chat[data-typography] #rt-v9-copyTable{position:absolute;right:0;top:2px}@media (hover:hover){.chat[data-typography] .tablewrap:not(:hover,:focus-within) .copybtn{opacity:0;pointer-events:none}}.preview[data-layout-flags~=roundedRoomy] .chat[data-typography] p code{background:color-mix(in srgb,var(--text) 5%,transparent)}.chat li::marker{color:var(--headings)}code{color:var(--code);font-size:.91em;background:var(--card);padding:2px 4px;border-radius:3px}pre{margin:12px 0;background:var(--card);padding:14px 16px;line-height:1.65;position:relative;overflow:auto;font-size:.88em;border-radius:0;white-space:pre-wrap}pre span{color:var(--code)}pre i{font-style:normal;color:var(--links)}.tablewrap{overflow:auto;border-width:0!important;padding:0!important}table{border-collapse:collapse;width:100%;font-size:.9em;text-align:left}th,td{vertical-align:top;padding:7px 9px}th{font-weight:550;color:var(--rt-header-ink,var(--headings));background:var(--rt-header,var(--card));border-bottom:1px solid var(--tablelines)}td{color:var(--rt-row-ink,inherit);border-bottom:1px solid var(--tablelines)}tr:nth-child(even) td{background:var(--tablerows)}.details{color:var(--secondary);font-size:11px;margin:9px 0}.examples{display:flex;flex-wrap:wrap;align-items:center;font-size:11px;margin:6px 0;gap:8px}.examples span{padding:3px 6px;border-radius:3px}.composer{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--tablelines);border-radius:12px;color:var(--secondary);font-size:13px;margin-top:8px;padding:7px 10px;flex:none}.send{border-radius:50%;width:27px;height:27px;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px}.copybtn{float:right;font-size:11px;color:var(--secondary)}/* Lists as the chat spaces them: Hermes' prose indent (1.625em + .375em) and .5em item margins, with the family's gap between\n     items on top (Kamikodo and Calm .25em, others .75em); adjacent margins collapse as they do there. */\n  .chat :is(ul,ol){padding-left:1.625em}.chat li{padding:0 0 0 .375em;margin:.5em 0}.chat li+li{margin-top:var(--rt-li-gap,.75em)}.chat pre{padding:10px 12px;margin:10px 0}.attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}.attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}.attachment .label{line-height:1.4}@container rt-panel (max-width:760px){.preview{padding:0 4px}.chat{overflow-wrap:anywhere}}.chat .long-code{display:none;color:inherit;font-size:inherit}.chat[data-kind=Code] .long-code{display:inline}.chat[data-kind=Text]>pre,.chat[data-kind=Text]>.tablewrap,.chat[data-kind=Text]>.attachment,.chat[data-kind=Text]>.examples,.chat[data-kind=Code]>:not(.question,.meta,pre,.details),.chat[data-kind=Tables]>:not(.question,.meta,.tablewrap,.details),.chat[data-kind=Images]>:not(.question,.meta,.attachment,.details){display:none}.chat[data-kind=Images] .attachment svg{width:min(100%,340px);height:auto}.chat[data-kind=Images] .attachment.small svg{width:140px}.chat[data-kind=Tables] table{min-width:0}.sidebar-styled>.rt-chat{border-inline-start:1px solid color-mix(in srgb,var(--text) 12%,transparent)}.preview{position:relative}.rt-menu-sample{position:absolute;inset-inline-end:24px;bottom:64px;z-index:1;display:flex;flex-direction:column;min-width:9rem;padding:4px;border-radius:6px;background:var(--card);color:var(--text);font-size:12px;line-height:1;box-shadow:0 4px 12px rgb(0 0 0/.25);pointer-events:none}.rt-menu-sample span{padding:6px 8px;border-radius:4px}.rt-menu-sample span:first-child{background:color-mix(in srgb,var(--text) 9%,transparent)}.menus-styled .rt-menu-sample{border-radius:1rem;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:0 2px 4px -1px rgb(0 0 0/.2)}.menus-styled .rt-menu-sample span{border-radius:10px}.chat .attachment{margin-top:12px}.attachment.small svg{width:64px;height:64px;object-fit:cover;overflow:hidden}.chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}.chat.round-bubbles .meta{margin-right:7px}.chat:not(.round-bubbles) .meta{margin-top:-24px;margin-bottom:12px;transform:translateY(-7px);padding-right:6px}/* The time and actions (about 84px at their fixed 11px size, plus the 6px end padding) sit beside the prompt. The bubble reserves 96px for them\n     and its width cap leaves that room: 94% plus a 76px margin over-constrained a long prompt, the browser dropped the margin and the time\n     landed on the bubble's text; 76px was also narrower than the time and icons themselves. */\n  .chat:not(.round-bubbles) .question{margin-right:96px;max-width:calc(94% - 96px)}.chat .attachment .label{font-size:11px}.chat:not(.show-scrollbar){scrollbar-width:none}.chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}.chat .examples{gap:8px;margin:10px 0 12px;align-items:center}.chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}.chat .attachment .label span{opacity:.8}.chat .details{margin-top:10px}.preview .chat{scrollbar-gutter:stable;overflow-anchor:none}/* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade\n     at the bottom, so no line is cut flat against the composer. */\n  .preview .chat{padding-bottom:12px}/* A long code line scrolls sideways, as in Hermes. macOS overlay scrollbars hid that it continues, so it read as cut off: a styled 6px bar\n     (the ::-webkit-scrollbar form, which Chromium draws even with overlay scrollbars) shows it. Chromium ignores that form while\n     scrollbar-color is set, and the chat's scrollbar-color is inherited, so the code block resets it to auto. */\n  .preview .chat pre{scrollbar-color:auto;scrollbar-width:auto}.preview .chat pre::-webkit-scrollbar{width:6px;height:6px}.preview .chat pre::-webkit-scrollbar-track{background:transparent}.preview .chat pre::-webkit-scrollbar-thumb{border-radius:3px;background:color-mix(in srgb,var(--text) 30%,transparent)}.preview .chat .long-code{display:inline}.preview .chat pre,.chat code{font-family:var(--rt-mono);font-variant-ligatures:var(--rt-lig)}.preview .chat pre{background:var(--rt-code-card,var(--card));font-size:var(--rt-code-size);line-height:1.625;white-space:pre;border-radius:0}/* Hermes' copy icon is in the muted ink (host-panel.css gives the button the text color). */\n  .preview .chat .copybtn{color:var(--secondary)}.chat p code{background:var(--rt-inline-bg,var(--card));font-size:var(--rt-inline-size);padding:1px .1875rem;border-radius:.25rem}.chat pre span:not(.long-code){color:var(--rt-syntax)}.chat pre i{color:var(--rt-keyword)}.preview .chat pre{color:var(--rt-plain,var(--secondary));-webkit-text-fill-color:currentColor}.preview .chat pre span.plain{color:inherit}.preview .chat pre span.binding{color:var(--rt-binding,var(--links))}.preview .chat pre span.param{color:var(--rt-param,var(--links))}.preview .chat pre span.fn{color:var(--rt-fn,var(--headings))}.preview .chat pre .long-code{color:var(--rt-comment,var(--secondary));font-style:var(--rt-comment-style,italic)}.preview .chat pre .copybtn{position:absolute;right:1rem;top:.375rem;height:1.25rem;padding:0 .25rem;background:transparent;opacity:0;transition:opacity .15s}.preview .chat pre:hover .copybtn,.preview .chat pre .copybtn:focus-visible{opacity:1}/* With the layout override off, Hermes still gives cards and tables native corners. */\n  .preview:not([data-layout-flags~=roundedRoomy]) .chat[data-typography] pre{max-height:7.5rem;box-sizing:border-box}.preview:where(:not([data-layout-flags~=roundedRoomy])) .chat pre{border-radius:.625rem}.preview:where(:not([data-layout-flags~=roundedRoomy])) .tablewrap{border-radius:.375rem}.preview:where(:not([data-layout-flags~=roundedRoomy])) .chat[data-typography] :is(th,td){padding:var(--rt-cell-padding,.375rem .625rem);line-height:1.375}.preview:where(:not([data-layout-flags~=roundedRoomy])) .chat[data-typography] th{font-size:var(--rt-caption-size);font-weight:500;line-height:calc(24 / 14)}/* Rounded and roomy, as layout.js roundedRoomy draws the chat: the card's 12px corner (its padding stays Hermes' 10px 12px),\n     inline code at .88em with .08em .3em padding, tables with an 8px corner and cells at the chat's 13px scale (or the saved size),\n     19/13 lines, .7em 1em padding and a 600 header. */\n  .preview[data-layout-flags~=roundedRoomy] pre{border-radius:.75rem}.preview[data-layout-flags~=roundedRoomy] .chat p code{font-size:.88em;padding:.08em .3em;border-radius:.25rem}.preview[data-layout-flags~=roundedRoomy] .tablewrap{border-radius:8px}.preview[data-layout-flags~=roundedRoomy] .chat :is(th,td){font-size:var(--rt-cell-size,1em);line-height:calc(var(--rt-cell-size,1em) * 19 / 13);padding:var(--rt-cell-padding,.7em 1em)}.preview[data-layout-flags~=roundedRoomy] .chat th{font-weight:600}.preview[data-layout-flags~=wrapCode] pre{white-space:pre-wrap;overflow-wrap:anywhere}.preview:not([data-layout-flags~=messageBubble]) .question,.preview:not([data-layout-flags~=composer]) .composer{border-radius:3px}.preview[data-layout-flags~=composer] .composer{border-radius:12px;box-shadow:0 2px 8px #0002}.preview:not([data-layout-flags~=replyFooter]) .details{text-align:right}.preview:not([data-layout-flags~=smallImages]) .attachment.small svg{width:170px;height:60px}.preview:not([data-layout-flags~=tableLines]) td{border-bottom:none}.preview[data-layout-flags~=stripedRows] tbody tr:nth-child(even) td{background:var(--tablerows)}.preview:not([data-layout-flags~=tableCopy]) #rt-v9-copyTable{display:none}.preview[data-layout-flags~=wideTables] table{min-width:max(640px,calc(100% + 6rem))}/* The example block under the sample: the highlight note, a sentence with selected words, and a tool row with an error. */\n  .chat .examples{display:block;font-size:inherit}.chat .examples .preview-note{background:var(--highlight);color:var(--text)}.chat .examples .rt-ex-text{margin:var(--pg) 0 6px}.chat .examples .rt-ex-sel{padding:1px 2px;border-radius:2px;background:var(--selection);color:var(--rt-selection-ink,var(--bg));-webkit-text-fill-color:currentColor}.chat .examples .rt-ex-tool{display:flex;align-items:center;min-height:24px;font-size:12px}.chat .examples .rt-ex-err{padding:0;color:var(--errors);-webkit-text-fill-color:currentColor}.composer svg{margin-left:auto}.preview[data-rt-codex] .chat :is(pre,.question){border-radius:.75rem}.preview[data-rt-codex] .tablewrap{border-radius:.5rem}.preview[data-rt-codex] .tablewrap :is(th,td){padding:.7em 1em}\n}\n/* SDK PopoverContent is portalled outside .rt-panel; style only our own editor. */\n@scope (.rt-color-layer){\n  .rt-color-fields{display:grid;gap:8px;min-width:0;padding:4px;color:var(--theme-foreground,CanvasText)}.rt-ic{fill:none;stroke:currentColor;stroke-width:1.6}\n}\n/* Shared by both color editors: Colors (.popover, in the panel) and Layout (.rt-color-layer, maybe portalled). */\n@scope (.popover,.rt-color-layer){\n  .spectrum{position:relative;width:100%;height:140px;border-radius:4px;cursor:crosshair;touch-action:none}.point{position:absolute;width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px black;transform:translate(-50%,-50%);pointer-events:none}:is(.rt-hue-strip,.opacity-strip){position:relative;height:8px;border-radius:4px}.rt-hue-strip{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}:is(.rt-hue-strip,.opacity-strip) input{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:24px;margin:0;appearance:none;background:transparent;cursor:pointer}:is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-runnable-track{height:8px;background:transparent}/* A light rim and dark center remain distinguishable over a spectrum or checkerboard. */\n  :is(.rt-hue-strip,.opacity-strip) input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-3px;border:2px solid white;border-radius:50%;background:#202020;box-shadow:0 0 0 1px #202020}:is(.spectrum,input[type=range]):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}/* Format, then the value with its actions; together they move below the format only when the row is too narrow (visual order = keyboard order). */\n  .hexrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.rt-code{display:flex;flex:1 1 min(100%,13rem);align-items:center;gap:4px;min-width:0}.hexrow input{flex:1;min-width:0;font:12px/1rem ui-monospace,monospace}:is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:28px}.hexrow [data-slot=select-trigger]{width:auto}@media(max-height:560px){.spectrum{height:110px}}\n}";
 // Markup is a build-time constant from the reference conversation, with no script or event handlers. No user or storage content is interpolated.
 const hostPanelCSS=`@scope (.rt-panel){
 .rt-view>.sectionhead{margin-bottom:10px}.rt-view>.seg button{min-height:24px}
@@ -4077,6 +4220,7 @@ function v9Compact(tr, kind) {
   return q+head+`<p>${tr?'Tek bir net başlıkla başlayın. Ana noktayı ilk cümlede söyleyin.':'Start with one clear heading. Keep the main point in the first sentence.'}</p>`+link;
 }
 // Only fixed example markup goes into the preview, never REST or translation-service HTML.
+const usePierreSample=()=>typeof sdk!=='undefined' && !!sdk.SelectGroup;
 function v9Sample(tr, short, showWrap=false) {
   const svg=(size,body)=>`<svg aria-hidden="true" fill="none" height="${size}" width="${size}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24">${body}</svg>`;
   const copy='<rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>';
@@ -4088,10 +4232,32 @@ function v9Sample(tr, short, showWrap=false) {
   const intro=tr
     ? '<h2>Notların ana fikrini öne çıkarın</h2><p>Metni kısa bölümlere ayırın. Her başlık, altındaki bölümün ne anlattığını söylesin.</p><p><b>Deneyin:</b> <a href="#">okuma kılavuzuna</a> bakın ve notları aynı biçime getirmek için <code>formatNotes()</code> kullanın.</p><ul><li>Başlığı okuyunca bölümün konusu anlaşılmalı.</li><li>Açıklamalar kısa ve somut olmalı.</li><li>Örnek, açıkladığı fikrin hemen altında yer almalı.</li></ul>'
     : '<h2>Make your notes easier to scan</h2><p>Use short sections, clear headings and examples that support the text.</p><p><b>Try this:</b> follow the <a href="#">reading guide</a> and use <code>formatNotes()</code> for consistent notes.</p><ul><li>Use headings to find the main ideas.</li><li>Keep explanations short and concrete.</li><li>Put examples next to the relevant text.</li></ul>';
-  const copyButton=(id,title)=>`<button class="copybtn" id="rt-v9-copy${id}" title="${title}">${svg(14,copy)}</button>`;
+  // Hermes' copy icon is 12px (size-3).
+  const copyButton=(id,title)=>`<button class="copybtn" id="rt-v9-copy${id}" title="${title}">${svg(12,copy)}</button>`;
   // Layout needs an unbroken line long enough to demonstrate horizontal scrolling.
   const next=showWrap?'':'<br>  ';
-  const code=`<pre id="rt-v9-code">${copyButton('Code',tr?'Kodu kopyala':'Copy code')}<i>const</i> notes = <span>"${tr?'Okuma kılavuzu':'Reading guide'}"</span>;<br><i>const</i> ready = notes !== <span>""</span>; <span class="long-code"> // ${tr?'Her bölümde tek bir fikre odaklanın.':'Keep each section focused on a single idea.'}</span><br><i>const</i> outline = notes.split(<span>" "</span>)${next}.map(word => word.trim().normalize(<span>"NFC"</span>))${next}.filter(word => word.length > 0)${next}.join(<span>" · "</span>);</pre>`;
+  // Hermes 1.0.3 shipped the new lexer alongside the expanded Select kit.
+  // This is only a hint for the static preview. Chat matches the actual token colors.
+  const pierre=usePierreSample();
+  // Match the lexer's runs (including spaces) to avoid subpixel drift across long lines.
+  const plain=value=>`<span class="plain">${value}</span>`;
+  const decl=name=>`<i>const </i>${plain(name+' ')}<i>= </i>`;
+  const param='<span class="param">word </span><i>=&gt; </i>'+plain('word')+'.';
+  const breakLine=showWrap?'':'<br>'+plain('  ');
+  const binding=name=>`<i>const</i><span class="binding"> ${name}</span><i> =</i>`;
+  const arg='<span class="param">word</span><i> =&gt;</i> word';
+  const example=pierre?[
+    decl('notes')+`<span>"${tr?'Okuma kılavuzu':'Reading guide'}"</span>;`,
+    decl('ready')+`notes <i>!== </i><span>""</span>; <span class="long-code">// ${tr?'Her bölümde tek bir fikre odaklanın.':'Keep each section focused on a single idea.'}</span>`,
+    decl('outline')+plain('notes')+'.<span class="fn">split</span>(<span>" "</span>)',
+    `.<span class="fn">map</span>(${param}<span class="fn">trim</span>${plain('()')}.<span class="fn">normalize</span>(<span>"NFC"</span>))`,
+    `.<span class="fn">filter</span>(${param}${plain('length ')}<i>&gt; </i><span class="binding">0</span>)`,
+    '.<span class="fn">join</span>(<span>" · "</span>'+plain(')')+';'
+  ]:null;
+  const body=pierre
+    ? example.slice(0,2).join('<br>')+'<br>'+example.slice(2).join(breakLine)
+    : `${binding('notes')}<span> "${tr?'Okuma kılavuzu':'Reading guide'}"</span>;<br>${binding('ready')} notes <i>!==</i><span> ""</span>; <span class="long-code">// ${tr?'Her bölümde tek bir fikre odaklanın.':'Keep each section focused on a single idea.'}</span><br>${binding('outline')} notes.<span class="fn">split</span>(<span>" "</span>)${next}.<span class="fn">map</span>(${arg}.<span class="fn">trim</span>().<span class="fn">normalize</span>(<span>"NFC"</span>))${next}.<span class="fn">filter</span>(${arg}.<span class="binding">length</span><i> &gt;</i><span class="binding"> 0</span>)${next}.<span class="fn">join</span>(<span>" · "</span>);`;
+  const code=`<pre id="rt-v9-code">${copyButton('Code',tr?'Kodu kopyala':'Copy code')}${body}</pre>`;
   const tableHead=tr?'<th>Tur</th><th>Ne okunur?</th><th>Süre</th><th>Sonuç':'<th>Pass</th><th>What to read</th><th>Time</th><th>What you keep';
   const rows=tr?'<tr><td>İlk</td><td>Başlıklar ve ilk cümleler</td><td>1 dk</td><td>Yanıtın özeti</td></tr><tr><td>İkinci</td><td>Kalın etiketler ve liste maddeleri</td><td>2 dk</td><td>Ana adımlar</td></tr>':'<tr><td>First</td><td>Headings and first sentences</td><td>1 min</td><td>Shape of the answer</td></tr><tr><td>Second</td><td>Bold labels and list items</td><td>2 min</td><td>Main steps</td></tr>';
   const table=`<div class="tablewrap"><table><thead><tr>${tableHead} ${copyButton('Table',tr?'Tabloyu kopyala':'Copy table')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -4103,7 +4269,8 @@ function v9Sample(tr, short, showWrap=false) {
       :'<ol><li>Give each section a heading.</li><li>Keep the explanation to two sentences.</li><li>Put the example right under it.</li><li>Leave tables and code copyable.</li><li>On the last pass, scan the headings only.</li></ol>')
     +(tr?'<p>Listeyi bir sonraki notunuzun başına koyun; her maddeyi bitirdikçe işaretleyin.</p>':'<p>Put the list at the top of your next note and tick each item as you finish it.</p>')
     +`<div class="details">${tr?'4 sn':'4s'} &nbsp; 12:05 &nbsp; ${icons}</div>`;
-  return question+intro+code+table+attachment+examples+details+follow;
+  const check=tr?'<h3>Sonucu kontrol edin</h3><p>Yalnızca başlıkları okuyun. Bölümü anlatmayanları düzeltin.</p>':'<h3>Check the result</h3><p>Read only the headings once more and fix the ones that do not say what follows.</p>';
+  return question+intro+code+table+check+attachment+examples+details+follow;
 }
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as sdk from '@hermes/plugin-sdk';
@@ -4156,6 +4323,7 @@ const panelTR = {
   'More actions':'Diğer işlemler', 'Restore defaults…':'Varsayılanları geri yükle…', 'Restore defaults?':'Varsayılanlar geri yüklensin mi?',
   'Theme, mode, text size and type edits go back to how they were before Readmorph. Saved themes are kept. Undo stays available for a few seconds.':'Tema, mod, metin boyutu ve yazı ayarları Readmorph öncesindeki hâline döner. Kayıtlı temalar korunur. Birkaç saniye boyunca geri alabilirsiniz.',
   'Palette':'Palet', 'Fine adjustments':'İnce ayarlar', 'Chat list':'Sohbet listesi', 'App layout':'Uygulama yerleşimi', 'Applies immediately':'Hemen uygulanır',
+  'Could not restore pasted text. Paste it again.':'Yapıştırılan metin geri yüklenemedi. Metni yeniden yapıştırın.',
   'Turn off Short answers':'Kısa yanıtları kapat', 'Check Short answers again':'Kısa yanıtları yeniden denetle'
 };
 const panelLocale=()=>/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en')?'tr':'en';
@@ -4310,12 +4478,12 @@ Object.assign(iconSet,{restore:iconSet.reset,import:iconSet.upload,export:iconSe
 // The rt-size-N class carries 'size-' so Hermes' Button rule [&_svg:not([class*='size-'])] (12/14px) leaves the requested size alone.
 function icon(name,...rest){
   if(typeof name!=='string')return h('svg',{'aria-hidden':'true',className:'rt-ic rt-size-'+name,width:name,height:name,viewBox:'0 0 24 24'},rest.map(d=>h('path',{key:d,d})));
-  const {size=16,className}=rest[0]??{},entry=iconSet[name];
+  const {size=16,className,key}=rest[0]??{},entry=iconSet[name];
   if(!entry)throw Error('Unknown icon: '+name);
   // Always the outline paths: on Hermes 1.0.0 sdk.icons is the filled pixel set (data-icon-set="pixel"), which drew some panel glyphs heavy and
   // stepped next to the outline ones it lacks. The first entry (Hermes' name for the same glyph) stays as a reference only.
   const [,...paths]=entry,cls='rt-ic rt-size-'+size+(className?' '+className:'');
-  return h('svg',{'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
+  return h('svg',{key,'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
 }
 // Icon-only button: the label is its accessible name and tooltip; 16px glyph. size 'sm' is the 32px native box, 'xs' a 24px box kept at 28px by .rt-icon-button.
 function iconButton({icon:name,label,onClick,pressed,disabled,size='sm',className,iconSize,...props}){
@@ -4415,13 +4583,26 @@ function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inhe
     '--rt-code-card':card,'--rt-inline-bg':native?'var(--ui-inline-code-background,var(--card))':fixedDark?card:isDark(p.bg)?mixHex(ground,'#FFFFFF',.07):mixHex(ground,'#141414',.05),
     '--rt-header':calm?band:style['--card'],'--rt-header-ink':calm?paint.rowInk:style['--headings'],
     '--rt-selection-ink':native?(tokens?.midgroundForeground??'var(--dt-midground-foreground,HighlightText)'):fixed?p.text:legibleInk(style['--selection']),
-    '--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':'.91em','--rt-lig':type.ligatures==='off'?'none':'normal',
-    '--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):style['--code'],'--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):style['--links']});
+    // Hermes' code card text is 0.7rem × the chat text scale in either shell, then the Code size share (reading-layout.js).
+    '--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':`calc(${0.7*16*scale/100}px * ${type.codeSize/100})`,'--rt-inline-size':'.9em','--rt-lig':type.ligatures==='off'?'none':'normal',
+    '--rt-syntax':style['--code'],'--rt-keyword':style['--bold']});
+  if(native||d.codeColors===false)Object.assign(style,{
+    '--rt-syntax':'light-dark(#0a3069,#96d0ff)','--rt-keyword':'light-dark(#cf222e,#f47067)',
+    '--rt-binding':'light-dark(#0550ae,#6cb6ff)','--rt-param':'light-dark(#953800,#f69d50)',
+    '--rt-fn':'light-dark(#8250df,#dcbdfb)','--rt-plain':usePierreSample()?'light-dark(#1f2328,#d1d7e0)':'light-dark(#1f2328,#adbac7)',
+    '--rt-comment':usePierreSample()?'light-dark(#59636e,#9198a1)':'light-dark(#57606a,#768390)','--rt-comment-style':'normal'});
   if(previewSystemColors(d))Object.assign(style,{'--bg':'Canvas','--rt-painted-bg':'Canvas','--card':'Canvas','--rt-code-card':'Canvas','--rt-inline-bg':'Canvas','--rt-header':'Canvas','--tablerows':'Canvas','--sidebar':'Canvas',
     '--text':'CanvasText','--secondary':'CanvasText','--headings':'CanvasText','--bold':'CanvasText','--code':'CanvasText','--rt-row-ink':'CanvasText','--rt-header-ink':'CanvasText','--rt-syntax':'CanvasText','--rt-keyword':'CanvasText','--rt-body-fill':'currentColor','--links':'LinkText','--accent':'Highlight','--selection':'Highlight','--rt-selection-ink':'HighlightText','--highlight':'Mark','--errors':'CanvasText','--tablelines':'CanvasText'});
+  // Table cells under Rounded and roomy: the saved body size or Hermes' 13px, times the chat text scale (layout.js roundedRoomy).
+  style['--rt-cell-size']=`calc(${type.bodyPx||13}px * ${scale/100})`;
+  style['--rt-caption-size']=`calc(.75rem * ${scale/100})`;
   const chatStyle={fontSize:`calc(${(type.bodyPx||textBasePx())+'px'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em',
-    // Kamikodo's own type (model.js kamikodoType): the sample heading is an h2.
-    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
+    // The transcript uses the shared heading scale except for Kamikodo. Leave host themes alone.
+    ...(!native&&d.family!=='Clarity'?{'--rt-h2-size':okumaDuzeni.headingScale[1]+'em','--rt-h3-size':okumaDuzeni.headingScale[2]+'em',
+      '--rt-h2-line':4/3,'--rt-h3-line':1.6,'--rt-heading-weight':600}:{}),
+    ...(calm?{'--rt-li-gap':'.25em','--rt-cell-padding':'.35em .5em',
+      ...(type.paragraphEm===okumaDuzeni.defaults.paragraphEm?{'--rt-paragraph-margin':'.25em 0'}:{})}:{}),
+    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-h3-size':kamikodoType.headingScale[2]+'em','--rt-table-frame':p.tableLine??'color-mix(in srgb,var(--text) 30%,transparent)','--rt-li-gap':'.25em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
   return {style,chatStyle,native,tokens};
 }
 // The system's forced colors (Windows High Contrast): the sample shows system inks, and the contrast checker gives no ratio.
@@ -4586,7 +4767,7 @@ function UnifiedPaper({api,saved,children}){
     now();const observer=new ResizeObserver(align);observer.observe(clip);window.addEventListener('resize',align);document.addEventListener('scroll',align,{capture:true,passive:true});
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',align);document.removeEventListener('scroll',align,{capture:true});};},[clip]);
   const glass=pv.tokens&&!previewSystemColors(d)&&globalThis.document?.documentElement?.dataset.hermesGlassScope==='sidebar'&&document.documentElement.hasAttribute('data-hermes-glass');
-  const chat={className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(!layout.sidebarEdges||layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
+  const chat={'data-typography':api.tab==='Typography'?'':undefined,className:'chat rt-chat'+(spacing==='wide'?' wide-spacing':'')+(layout.messageBubble?' round-bubbles':'')+(!layout.sidebarEdges||layout.chatScrollbar?' show-scrollbar':''),style:pv.chatStyle};
   return h('section',{id:'rt-preview',ref:setNode,className:'preview'+(layout.sidebarEdges?' sidebar-styled':'')+(layout.menusDialogs?' menus-styled':''),'data-okuma-preview':'','data-rt-saved':saved||undefined,'data-rt-compact':compact||(api.tab==='Sidebar'?'sidebar':undefined),'data-layout-flags':Object.keys(layout).filter(k=>layout[k]).join(' '),'data-rt-codex':d.codexStyle?'true':undefined,'data-rt-family':d.family==='Clarity'?'Clarity':undefined,
     style:pv.style},
     glass&&h('div',{className:'rt-surface-clip','aria-hidden':true,ref:setClip}),
@@ -5299,13 +5480,29 @@ export default {
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
     function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}ownSheet(doc,layoutId,appLayoutCSS(appliedLayout,doc.documentElement?.dataset?.shell==='portal'));}
     displayLayout();
-    const attachAll=()=>[attachCompressionMeter(host,ctx),duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
-    var detach=readingOn?attachAll():[];
+    var detach=[];
+    function stopHelpers(){
+      let failure;
+      for(const stop of detach.splice(0))try{stop();}catch(e){failure??=e;}
+      if(failure)throw failure;
+    }
+    function attachAll(){
+      // Keep each disposer as soon as its helper starts, including on a settings restart.
+      const doc=globalThis.document;
+      try{
+        detach.push(attachCompressionMeter(host,ctx));
+        detach.push(duzen.attach(doc,text=>host.composer?.insertText?.(null,text) ?? false,()=>appliedLayout,host.state,
+          message=>host.notify?.({kind:'error',title:'Readmorph',message})));
+        detach.push(tabloKod.attach(doc,()=>appliedLayout));
+        detach.push(renkEkleri.attach(doc,()=>!!doc?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-')));
+      }catch(e){stopHelpers();throw e;}
+    }
+    if(readingOn)attachAll();
     // The page helpers read the Layout switches below; a save that changes one of them starts the helpers afresh.
     const scanKeys=['smallImages','roundedRoomy','messageBubble','tableCopy','wideTables'];
-    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;for(const stop of detach.splice(0))stop();detach=attachAll();}
+    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;stopHelpers();attachAll();}
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
-    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayPalette();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
+    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayPalette();displayLayout();stopHelpers();if(on)attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
     const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;

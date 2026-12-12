@@ -1,6 +1,6 @@
 'use strict';
 const {withoutDensity,withoutActions}=require('./portal-density-contract.cjs');
-const {withoutReserve,withoutFooterScope,localHooks}=require('./v623-layout-delta.cjs');
+const {withoutReserve,withoutFooterScope,localHooks,withPierreColors,withFramelessTables}=require('./v623-layout-delta.cjs');
 // V6 chat + app-chrome tokens (catalog CH-01, CH-03, CH-06, CH-07, CM-01, AG-02, A11-01..05, CHR-03, CHR-07, CHR-08).
 // Every change is Kamikodo's (family key Clarity): other families' theme CSS stays byte-identical to the V6 base, and the shared
 // Layout sheet differs only by var() hooks whose fallbacks are the base's own values (so computed styles cannot change without Kamikodo).
@@ -68,9 +68,10 @@ test('CHR-02: Kamikodo clears only the chat tab bar tools group\'s resting chrom
 });
 
 // ── Other families: byte-identical theme CSS ────────────────────────────────────────────────────────────────────────────────────
-test('every family but Kamikodo: apart from shared Portal density and message actions, theme CSS byte-identical to the V6 base',{skip:skipBase},()=>{
+test('every family but Kamikodo: apart from shared Portal density, Hermes 1.0.3 syntax colors and message actions, theme CSS byte-identical to the V6 base',{skip:skipBase},()=>{
   for(const f of now.familyNames.filter(f=>f!=='Clarity'&&now.themeNames.concat(['Pastel','Moss','Contrast']).includes(f))){
-    A.equal(canon(withoutActions(withoutDensity(css(now,f)))),canon(withoutActions(css(base,f),true)),f); // up to the V6.4.1 selector rewrite (tests/selector-canon.cjs)
+    const expected=withPierreColors(css(base,f));
+    A.equal(canon(withoutActions(withoutDensity(css(now,f)))),canon(withoutActions(expected,true)),f); // up to the V6.4.1 selector rewrite (tests/selector-canon.cjs)
     // With Customize sidebar on, the sidebar package (NAV items) changes every family on purpose; tests/v6-sidebar-*.test.cjs cover that output.
   }
 });
@@ -85,10 +86,11 @@ function baseShape(sheet){
     .replace(/\n\s*margin-block-end: 0px;/g,'').replace(/\n@media \(forced-colors: active\) \{\n[^{}]*\{[^{}]*\}\n\}/g,'');
   return s;
 }
-test('Layout sheet: only scoped reactions and reserved action heights, var() hooks and forced-colors blocks differ from the V6 base (default, all on, all off, portal copy)',{skip:skipBase},()=>{
+test('Layout sheet: only frameless tables, scoped reactions and reserved action heights, var() hooks and forced-colors blocks differ from the V6 base (default, all on, all off, portal copy)',{skip:skipBase},()=>{
   const all=Object.fromEntries(Object.keys(now.layoutDefaults).map(k=>[k,true])),none=Object.fromEntries(Object.keys(now.layoutDefaults).map(k=>[k,false]));
   for(const v of [undefined,all,none]){
-    const a=now.appLayoutCSS(v),b=base.appLayoutCSS(v);
+    const a=now.appLayoutCSS(v),old=base.appLayoutCSS(v);
+    const b=withFramelessTables(old);
     A.equal(baseShape(v===none?a:withoutReserve(withoutFooterScope(a,2))),b);
     // All groups off: only the timeline mark's hook (an always-on rule of the sheet, fallback auto) is left of this package.
     if(v===none)A.equal(a.replace('min-inline-size:var(--rt-timeline-target, auto);',''),b,'all groups off');
@@ -161,6 +163,7 @@ test('counted markup hooks: only the audited Portal density, chat, navigation, p
   // the entire sorted V6.6 inventory even when running from a source ZIP without Git.
   const delta={
     ...Object.fromEntries(localHooks.map(key=>[key,1])),
+    '[data-slot="code-card"]':1, // Detect code cards in backfilled turns.
     "[data-slot='aui_msg-actions']":-3, // One shared selector in messageActionsCSS.
     '[data-slot="aui_thread-viewport"]':-1, // Shared viewport constant.
     '[data-slot="layout-cover"]':1,'[data-slot="layout-tree"]':4,'[data-tree-split]':3,

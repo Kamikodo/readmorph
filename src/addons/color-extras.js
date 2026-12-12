@@ -9,7 +9,7 @@ const SKIP = "[data-slot='composer-dock'], [data-slot='composer-rich-input'], [d
 const tokens = { key: 'label', bool: 'label', string: 'inlineCode', number: 'link' };
 // A 2px line under the header row in its own (heading) color, so the header reads as one band; graphite-colors.mjs writes the same rule for its fixed dark side.
 const HEAD_LINE = '.aui-md-table thead th { border-bottom: 2px solid color-mix(in srgb, currentColor 60%, transparent) !important; }';
-// Hermes paints every other language with fixed Shiki colors (github-dark-dimmed / github-light-default, inline
+// Hermes paints every other language with fixed syntax colors (github-dark-dimmed / github-light-default, inline
 // "color:light-dark(light, dark)"). Each of those colors is given a theme color; plain CSS, so long and streaming blocks cost no script.
 // shortcut: keyed on Hermes' hex codes (written without '#'); if Hermes changes its Shiki themes the code quietly keeps Hermes' colors.
 const shiki = [
@@ -17,8 +17,8 @@ const shiki = [
   ['heading', 'DCBDFB 8250DF 316DCA'], // function and class names, markup heading
   ['inlineCode', '96D0FF 0A3069'], // string, regexp
   ['link', '6CB6FF 0550AE F69D50 953800'], // constant, number, property; variable and parameter
-  ['muted', '768390 6E7781 57606A', ' font-style: italic;'], // comment (light comments come recolored to 57606A), italic like JSON comments
-  ['muted', 'ADBAC7 1F2328 24292F'], // plain code text (mostly punctuation): muted like JSON punctuation
+  ['muted', '768390 6E7781 57606A 59636E 9198A1', ' font-style: italic;'], // Shiki and Hermes 1.0.3 @pierre/highlights comments
+  ['muted', 'ADBAC7 1F2328 24292F D1D7E0'], // plain code text (mostly punctuation): muted like JSON punctuation
 ];
 const code = (root, p) => shiki.map(([role, hexes, extra = '']) => {
   const sel = hexes.split(' ').map(h => `span[style*="${h}" i]`).join(', ');
@@ -91,10 +91,13 @@ function loose(text) {
 }
 // JSON, JSON Lines (two or more lines, each a JSON object or array) or JSON with comments and trailing commas.
 function isJson(text) {
+  // An unfinished object/array cannot parse. A trailing comment is the
+  // exception; keep it on the normal JSON-with-comments path.
+  if (!/[}\]]$/.test(text.trimEnd()) && !/\/[/*]/.test(text)) return false;
   if (parses(text)) return true;
   const lines = text.split('\n').filter(l => l.trim());
-  // The last line first: while a reply streams it is the one still arriving, so a failing step costs one line, not the block.
-  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && parses(lines[lines.length - 1]) && lines.every(parses)) return true;
+  // Check the newest JSON line first without parsing it again on success.
+  if (lines.length > 1 && lines.every(l => /^\s*[{[]/.test(l)) && lines.reverse().every(parses)) return true;
   if (!/\/[/*]|,\s*[}\]]/.test(text)) return false;
   const plain = loose(text);
   return plain !== null && parses(plain);
@@ -204,7 +207,7 @@ function attach(doc, themed = () => true) {
     diagrams.set(img,{source,painted,palette}); img.src = painted;
   }
   // The text each block last failed to parse with: the same text is not parsed again on the next sweep.
-  const failed = new WeakMap();
+  const failed = new WeakMap(), freshPaint = new WeakSet();
   const recolor = code => {
     // The mark alone is not enough: the renderer may have redrawn the block since.
     if (code.closest('[data-okuma-preview]')) return;
@@ -219,11 +222,19 @@ function attach(doc, themed = () => true) {
     if (!parts) { failed.set(code, text); return; }
     originals.set(code, {text, nodes:[...code.childNodes]});
     code.dataset.rtJson = '1';
-    // Text nodes only: chat content never becomes markup.
-    code.replaceChildren(...parts.map(([kind, raw]) => {
-      if (!kind) return doc.createTextNode(raw);
-      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; return s;
-    }));
+    // Keep the parser's limit on individual tokens. Adjacent delimiters and
+    // their whitespace can share one painted run without dropping any text.
+    const nodes = [];
+    for (let i = 0; i < parts.length; i++) {
+      let [kind, raw] = parts[i];
+      if (!kind) { nodes.push(doc.createTextNode(raw)); continue; }
+      if (kind === 'punct') {
+        while (i + 1 < parts.length && (!parts[i+1][0] || parts[i+1][0] === 'punct')) raw += parts[++i][1];
+      }
+      const s = doc.createElement('span'); s.className = 'rt-j-' + kind; s.textContent = raw; nodes.push(s);
+    }
+    freshPaint.add(nodes[0]);
+    code.replaceChildren(...nodes);
   };
 
   // Leaving the Reading themes gives the block back as Hermes drew it.
@@ -240,7 +251,7 @@ function attach(doc, themed = () => true) {
   // Restore synchronously on theme exit, even for distant turns.
   const turns = rtMeasureTurns(win, root => {
     if (themed()) rtEachBlock(root, CODE, recolor);
-  }, true);
+  }, {deferHistory:true});
   const sweep = root => {
     rtEachBlock(root, CODE, themed() ? code => {
       if (turns.measureNow(code)) recolor(code);
@@ -258,12 +269,29 @@ function attach(doc, themed = () => true) {
       if (label && !label.classList.contains('rt-bold-label')) label.classList.add('rt-bold-label');
     });
   };
+  // Recheck the live prefix even on tail edits: renderers reuse tokens. Never
+  // skip leading siblings (even whitespace can be split across Shiki spans).
+  const plainCodeEdit = (code, r) => {
+    if (code.dataset.rtJson === '1') return false;
+    let first = code.firstChild;
+    for (let i = 0; i < 2 && first?.localName === 'span'; i++) first = first.firstChild;
+    if (first?.nodeType !== 3 || !/^\s*[^\s{\[]/.test(first.substringData(0, 32))) return false;
+    // Larger insertions may themselves contain blocks or diagrams to decorate.
+    for (const node of r.addedNodes)
+      if (node.nodeType === 1 && (node.localName !== 'span' || node.firstElementChild)) return false;
+    return true;
+  };
   const scans = rtSweeps(doc, SKIP, sweep, (el, r, add) => {
     // Diagram sources are attributes and need the complete chart selector.
     if (r.type === 'attributes') return false;
     const block = el.closest('p, code');
     if (block) {
-      add(block.closest('p') || block, true);
+      // No label or code to decorate during plain text streaming. A former
+      // heading still needs one pass to remove its marker.
+      if (block.localName === 'p' && !block.firstElementChild && !block.classList.contains('rt-bold-head')) return true;
+      const paragraph = block.closest('p');
+      if (!paragraph && block.localName === 'code' && plainCodeEdit(block, r)) return true;
+      add(paragraph || block, true);
       return true;
     }
     // Other edits cannot alter a sibling paragraph or code block. Preserve
@@ -274,7 +302,13 @@ function attach(doc, themed = () => true) {
     }
     return true;
   });
-  const mo = new win.MutationObserver(records => records.forEach(scans.change));
+  const mo = new win.MutationObserver(records => {
+    for (const r of records) {
+      // Consume only our replaceChildren record, not host edits in the same batch.
+      if (r.type === 'childList' && freshPaint.delete(r.addedNodes[0])) continue;
+      scans.change(r);
+    }
+  });
   mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
   // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
   // Hermes re-writes the same theme name and mode while a session runs: only a changed value re-sweeps.

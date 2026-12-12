@@ -112,4 +112,5 @@ const RESIDUE=/data-rt-|data-cs-|data-rm-|--rt-|rt-j-|rt-bold|rt-geometry/;
 const same=(a,b,what='DOM')=>{if(a===b)return;let i=0;while(a[i]===b[i])i++;
   throw new assert.AssertionError({message:`${what} differs at ${i}:\n  got  ...${a.slice(Math.max(0,i-60),i+80)}\n  want ...${b.slice(Math.max(0,i-60),i+80)}`});};
 const has=(s,re,yes=true)=>assert.ok(re.test(s)===yes,`page ${yes?'lacks':'still has'} ${re}`);
-module.exports={same,has,bundle,page,load,mount,chatDom,newReply,settle,html,emptyAttrs,RESIDUE,desktop};
+const localState={focusedSessionOwner:{get:()=>({connectionId:'local',profile:'default'})},profile:{get:()=>'default'},connectionId:{get:()=>null}};
+module.exports={same,has,bundle,page,load,mount,chatDom,newReply,settle,html,emptyAttrs,RESIDUE,desktop,localState};

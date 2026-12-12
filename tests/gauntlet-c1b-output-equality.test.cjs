@@ -104,7 +104,20 @@ function withoutPalette(html,k){
 async function snapshots(browser,A0,bundle,chat){
   const A1={...A0,files:{...A0.files,'/plugin.js':bundle}},pg=await lib.openPage(browser,A1),out={};
   const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(current=>{
-    if(!current)return document.documentElement.outerHTML;
+    if(!current){
+      // The new JSON painter coalesces punctuation and whitespace. Apply that
+      // exact grouping to the historical snapshot while retaining all text.
+      const clone=document.documentElement.cloneNode(true);
+      for(const token of clone.querySelectorAll('code[data-rt-json] > .rt-j-punct')){
+        while(token.nextSibling){
+          const next=token.nextSibling;
+          if(!(next.nodeType===3 && !next.data.trim()) && !next.matches?.('span.rt-j-punct')) break;
+          token.append(next.textContent);
+          next.remove();
+        }
+      }
+      return clone.outerHTML;
+    }
     // Check the new marker against every fade before comparing the historical DOM.
     const clone=document.documentElement.cloneNode(true);
     for(const card of clone.querySelectorAll('[data-chat-surface] [data-slot="code-card"]')){
@@ -141,11 +154,12 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       // The base holds the layer in its customCSS (4 blocks), this bundle in its own sheet with a var line per mode; nothing else may differ.
       const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(withoutDensity(withoutPalette(after[k],k),'snapshot'));
       A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
-      A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
+      A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.equal(rn.selectors,0,`${k}: Classic omits the redundant Portal rules (perf-shell)`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
       const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(withoutV6Chat(rn.html,k),k));
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
       // V6.4.1 wrote some selectors as lists (tests/selector-canon.cjs): style texts compared up to that rewrite, bodies byte-exact.
-      const bh=canon(b.html),nh=canon(require('./v623-layout-delta.cjs').withoutFooterScope(n.html,1));
+      const {withPierreColors,withFramelessTables}=require('./v623-layout-delta.cjs');
+      const bh=canon(withPierreColors(withFramelessTables(b.html))),nh=canon(require('./v623-layout-delta.cjs').withoutFooterScope(n.html,1));
       if(nh!==bh){let i=0;while(nh[i]===bh[i])i++;A.fail(`${k}: differs at ${i}: base …${bh.slice(i-120,i+120)}… now …${nh.slice(i-120,i+120)}…`);}
     }
   }finally{await browser.close();}

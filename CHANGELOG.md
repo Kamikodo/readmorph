@@ -1,5 +1,12 @@
 # Changelog
 
+## Readmorph 1.4.3
+
+- Reduce repeated layout work when loading long chats and streaming replies.
+- Match the typography preview to Hermes Desktop 1.0.3 and remove the outer table frame.
+- Keep the preview in place during comparison and align agent pages with Settings.
+- Improve handling of edited messages and local preferences.
+
 ## Readmorph 1.4.2
 
 - Replace the Portal context text bar with a slim gauge. It turns amber at 70% and red at 90%.

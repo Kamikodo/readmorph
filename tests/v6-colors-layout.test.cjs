@@ -61,6 +61,7 @@ test('CO-05/06/07: one header row, the split sample first in the value row, and 
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';const tree=picker(pickerEnv('link',d,{hardToRead:['light:link']}));
   const head=tree.find(n=>n.props.className==='sectionhead'),back=tree.find(n=>n.props.id==='closePicker');
   assert.ok(nodes(head).includes(back)&&back.props.autoFocus);assert.ok(text(back).includes('Colors'));assert.equal(back.props['aria-label'],'Back to colors');
+  assert.deepEqual(back.children.map(child=>child.props.key),['i','t'],'the back icon and caption keep their React keys');
   assert.ok(nodes(head).some(n=>n.props.id==='resetRole'));assert.ok(nodes(head).some(n=>n.props.id==='roleName'&&text(n)==='Links'));
   const row=tree.find(n=>n.props.className==='hexrow');assert.equal(row.children[0].props.className,'rt-split-swatch');
   const contrast=tree.find(n=>/\brt-contrast-row\b/.test(n.props.className??''));assert.match(contrast.props.className,/\bcontrast\b/);

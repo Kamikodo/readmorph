@@ -13,7 +13,8 @@ const dist=path.join(os.homedir(),'.hermes/hermes-agent/apps/desktop/dist/assets
 const files=fs.existsSync(dist)?fs.readdirSync(dist):[];
 // The built chunks that carry the rules (older builds' chunks can sit beside them).
 const has=(re,mark)=>files.find(f=>re.test(f)&&fs.readFileSync(path.join(dist,f),'utf8').includes(mark));
-const main=has(/^main-.*\.css$/,'--portal-settings-gutter'),agent=has(/^agent-settings-.*\.css$/,'agent-page-scroll');
+const main=has(/^main-.*\.css$/,'--portal-settings-gutter'),agent=has(/^agent-settings-.*\.css$/,'.page-stage>.agent-page-scroll');
+const section=has(/^page-section-.*\.css$/,'.portal-card{');
 const skip=!(main&&agent)&&'Hermes desktop dist stylesheets not found';
 
 const surface=inner=>`<div data-overlay-surface="" data-page-surface="" class="fixed z-50 bottom-0 start-(--global-nav-width) end-0 top-0 bg-background"><div class="relative h-full"><div data-glass-raised="" class="relative flex h-full flex-col overflow-hidden"><div class="min-h-0 flex flex-1 flex-col">${inner}</div></div></div></div>`;
@@ -28,7 +29,7 @@ const agentPage=surface(`<div class="management-panel agent-management page-stag
   </div></div>`);
 
 test('V6.14 Settings and an agent page share one column beside the list (fixture, 1100 / 1440 / 1800)',{skip},async t=>{
-  const css=[main,agent].map(f=>fs.readFileSync(path.join(dist,f),'utf8').replace(/url\((?!["']?data:)[^)]*\)/g,'none')).join('\n')+'\n'+U.css({uiUnified:true});
+  const css=[main,section,agent].filter(Boolean).map(f=>fs.readFileSync(path.join(dist,f),'utf8').replace(/url\((?!["']?data:)[^)]*\)/g,'none')).join('\n')+'\n'+U.css({uiUnified:true});
   const browser=await launch({scrollbars:true});t.after(()=>browser.close());const p=await browser.newPage();
   const measure=async(html,width,attrs)=>{await p.setViewportSize({width,height:900});
     await p.setContent(`<!doctype html><html data-shell="portal" class="dark" ${attrs} style="--rm-list-end:281px"><head><style>${css}</style></head><body>${html}</body></html>`);
@@ -39,6 +40,7 @@ test('V6.14 Settings and an agent page share one column beside the list (fixture
     const s=await measure(settings,width,on),a=await measure(agentPage,width,on);
     A.equal(s.surface,281,'page starts at the list end');A.equal(a.surface,281);
     A.ok(Math.abs(s.h1-a.h1)<=1,`${width}: same text edge ${s.h1} / ${a.h1}`);A.ok(Math.abs(s.card-a.card)<=1,`${width}: same card edge ${s.card} / ${a.card}`);
+    A.ok(Math.abs(s.cardEnd-a.cardEnd)<=1,`${width}: same trailing edge ${s.cardEnd} / ${a.cardEnd}`);
     A.ok(Math.abs((s.end-s.cardEnd)-(s.card-281))<=16,`${width}: settings column centred ${JSON.stringify(s)}`);
     A.ok(s.card-281>=24,`${width}: card at least 24px from the list (${s.card-281})`);A.ok(s.h1>=s.card,`${width}: text inside the card`);
     // A plugin's page (no data-rm-settings): Hermes' own gutter and the agent stage's own padding are untouched.

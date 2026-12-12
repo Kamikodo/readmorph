@@ -9,10 +9,12 @@ const origin='https://readmorph.invalid';
 async function launch({scrollbars=false}={}){return chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',chromiumSandbox:true,headless:true,...(scrollbars?{ignoreDefaultArgs:['--hide-scrollbars']}:{}),args:['--disable-sync','--disable-extensions','--disable-background-networking','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']})}
 function host(bundle,native=false,tips=false){
   let exports='';const sdk=fs.readFileSync(desktop+'/src/sdk/index.ts','utf8'),sdkHash=sha(sdk);
-  A.equal(sdkHash,'17eabb42c7fc846c0ff464bbfbe888a2a416db07c160144191702be93abd7609'); // Hermes v1.0.0 (2e0157dd9307) SDK
+  const v103=sdkHash==='81ade79b42d5d32cff9d0d1835f6639ab45e247829d8590272feb72d64e61bc9';
+  if(!v103)A.equal(sdkHash,'17eabb42c7fc846c0ff464bbfbe888a2a416db07c160144191702be93abd7609'); // Hermes v1.0.0 (2e0157dd9307) SDK
   const groups={button:'Button',input:'Input',switch:'Switch',checkbox:'Checkbox','segmented-control':'SegmentedControl',select:'Select, SelectContent, SelectItem, SelectTrigger, SelectValue'};
+  if(v103)groups.select='Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue';
   if(tips)groups.tooltip="Tip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger";
-  if(native)for(const [file,names] of Object.entries(groups)){A(sdk.includes(`export { ${names} } from '@/components/ui/${file}'`),names);exports+=`export {${names}} from './src/components/ui/${file}';\n`}
+  if(native)for(const [file,names] of Object.entries(groups)){A(sdk.replace(/\s+/g,' ').includes(`export { ${names} } from '@/components/ui/${file}'`),names);exports+=`export {${names}} from './src/components/ui/${file}';\n`}
   const runtime=req('esbuild').buildSync({absWorkingDir:desktop,stdin:{resolveDir:desktop,contents:`import * as React from 'react';import * as DOM from 'react-dom/client';import {THEME_PRESET_PALETTES} from '@hermes/shared/theme-presets';export {React,DOM};export const nous=THEME_PRESET_PALETTES.nous;\n${exports}`},jsx:'automatic',bundle:true,format:'esm',platform:'browser',loader:{'.css':'empty'},define:{'process.env.NODE_ENV':'"production"'},write:false}).outputFiles[0].text;
   const assets={'/runtime.js':runtime,'/react.js':`import {React} from './runtime.js';export const {createElement,useEffect,useState,useRef,useMemo,useCallback,useLayoutEffect}=React;export default React;`,'/sdk.js':`export const {host,THEMES_AREA,PALETTE_AREA,requestTheme,useTheme}=window.qa.sdk;`+(native?`export {${Object.values(groups).join(',')}} from './runtime.js';`:''),'/plugin.js':bundle};
   const html='<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><script type=importmap>{"imports":{"react":"/react.js","@hermes/plugin-sdk":"/sdk.js"}}</script><body></body>';

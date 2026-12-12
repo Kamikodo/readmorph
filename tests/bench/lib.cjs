@@ -12,7 +12,9 @@ const root=path.resolve(__dirname,'../..'),origin='https://readmorph.invalid';
 function assets(){
   const groups={button:'Button',input:'Input',switch:'Switch',checkbox:'Checkbox','segmented-control':'SegmentedControl',select:'Select, SelectContent, SelectItem, SelectTrigger, SelectValue'};
   const sdk=fs.readFileSync(desktop+'/src/sdk/index.ts','utf8');let exports='';
-  for(const [file,names] of Object.entries(groups)){if(!sdk.includes(`export { ${names} } from '@/components/ui/${file}'`))throw Error('SDK export missing: '+names);exports+=`export {${names}} from './src/components/ui/${file}';\n`;}
+  if(sha(sdk)==='81ade79b42d5d32cff9d0d1835f6639ab45e247829d8590272feb72d64e61bc9')
+    groups.select='Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue';
+  for(const [file,names] of Object.entries(groups)){if(!sdk.replace(/\s+/g,' ').includes(`export { ${names} } from '@/components/ui/${file}'`))throw Error('SDK export missing: '+names);exports+=`export {${names}} from './src/components/ui/${file}';\n`;}
   const runtime=req('esbuild').buildSync({absWorkingDir:desktop,stdin:{resolveDir:desktop,contents:`import * as React from 'react';import * as DOM from 'react-dom/client';import {THEME_PRESET_PALETTES} from '@hermes/shared/theme-presets';export {React,DOM};export const nous=THEME_PRESET_PALETTES.nous;\n${exports}`},jsx:'automatic',bundle:true,format:'esm',platform:'browser',loader:{'.css':'empty'},define:{'process.env.NODE_ENV':'"production"'},write:false}).outputFiles[0].text;
   const bundle=fs.readFileSync(root+'/desktop/plugin.js','utf8');
   return {bundle,runtimeSha:sha(runtime),sdkSha:sha(sdk),files:{'/runtime.js':runtime,'/react.js':`import {React} from './runtime.js';export const {createElement,useEffect,useState,useRef,useMemo,useCallback,useLayoutEffect}=React;export default React;`,

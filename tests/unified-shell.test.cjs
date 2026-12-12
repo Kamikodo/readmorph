@@ -27,7 +27,9 @@ test('Unified sidebar CSS: gated to the docked chat list in a wide Redesigned wi
   // V6.6 (user-approved chrome): seven more, each a documented data-slot or Hermes' sidebar classes: the frame's floor (2, notice strip),
   // the columns right of the list (1), the status bar's end at the list (1), the foot's dock (2), V6.6.1 the top row's two seams at rest (1), V6.7.1 the frame's edge on its three inset sides (1) and V6.10 the chat list's column on a page (the same line). (The 14px icons rule names Hermes' sidebar classes only.)
   const v66=host.filter(l=>/layout-cover|layout-tree|data-slot=\"portal-status-bar\"|portal-sidebar-head|portal-new-session-icon|rail-foot \{inset-block-end: calc\(var\(--portal-(?:status-bar-floor|notice-strip-height, 1\.5rem\) \+ var\(--portal-status-bar-floor)/.test(l));A.equal(v66.length,8,v66.join('\n').slice(0,400));
-  A.equal(host.length-v66.length,4,'rail drawer, alert mark, reduced motion, update row');
+  const gutter=U.gate+"[data-rm-overlay][data-rm-settings] [data-overlay-surface][data-page-surface] main > [data-slot='settings-content'] > div {padding-inline-end: var(--rm-set-end)}";
+  A.equal(css.split(gutter).length,2,'one settings-only gutter adjustment');
+  A.equal(host.filter(line=>line.trim()!==gutter).length-v66.length,4,'rail drawer, alert mark, reduced motion, update row');
   // V6.6.1: only the top row's sash hairline, only at rest, never with more contrast or forced colors; the sash itself is not styled.
   A.ok(lines.includes('  '+U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}')||css.includes(U.gate+' [data-slot="layout-tree"] {border-block-color: transparent; border-inline-end-color: transparent}'),'V6.7.1 frame edge');
   A.ok(css.includes(U.gate+'[data-rm-page] [data-slot="layout-tree"] > [data-tree-split] > div[style*="display: none"]:has(> [data-zone-pane="sessions"]) {display: flex !important; flex: 0 0 var(--rm-list-w, var(--portal-sidebar-width, 17.5rem));'),'V6.10 page column');

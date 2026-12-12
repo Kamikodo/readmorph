@@ -45,6 +45,7 @@ const panelTR = {
   'More actions':'Diğer işlemler', 'Restore defaults…':'Varsayılanları geri yükle…', 'Restore defaults?':'Varsayılanlar geri yüklensin mi?',
   'Theme, mode, text size and type edits go back to how they were before Readmorph. Saved themes are kept. Undo stays available for a few seconds.':'Tema, mod, metin boyutu ve yazı ayarları Readmorph öncesindeki hâline döner. Kayıtlı temalar korunur. Birkaç saniye boyunca geri alabilirsiniz.',
   'Palette':'Palet', 'Fine adjustments':'İnce ayarlar', 'Chat list':'Sohbet listesi', 'App layout':'Uygulama yerleşimi', 'Applies immediately':'Hemen uygulanır',
+  'Could not restore pasted text. Paste it again.':'Yapıştırılan metin geri yüklenemedi. Metni yeniden yapıştırın.',
   'Turn off Short answers':'Kısa yanıtları kapat', 'Check Short answers again':'Kısa yanıtları yeniden denetle'
 };
 const panelLocale=()=>/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en')?'tr':'en';

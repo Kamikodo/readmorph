@@ -40,6 +40,23 @@ test('older JSON stays intact until in view, uses current content and restores o
   A.equal(d.querySelectorAll('[data-rt-json]').length,0);
 });
 
+test('scrolling before the first observation holds colour work until the visible turn settles',async t=>{
+  const {w,d,p}=page('<main data-chat-surface><section data-slot="aui_message-group" style="content-visibility:auto"><div class="aui-md"><div data-slot="code-card"><code>{"id":1}</code></div></div></section></main>');
+  w.IntersectionObserver=class {
+    constructor(cb){this.cb=cb;}
+    observe(target){queueMicrotask(()=>this.cb([{target,isIntersecting:true}]));}
+    disconnect(){}
+  };
+  const stop=load(w).addons.renkEkleri.attach(d);
+  t.after(()=>{stop();w.close();});
+  d.querySelector('main').dispatchEvent(new w.Event('scroll'));
+  for(const [id,job] of [...p.frames]){p.frames.delete(id);job.fn();}
+  await Promise.resolve();
+  A.equal(d.querySelector('code').dataset.rtJson,undefined);
+  await p.run();
+  A.equal(d.querySelector('code').dataset.rtJson,'1');
+});
+
 test('scrolling suppresses passing JSON turns only in the active chat and dispose cancels replay',async t=>{
   const group='<div data-slot="aui_message-group" class="[content-visibility:auto]"><div class="aui-md"><div data-slot="code-card"><code>{"id":2}</code></div></div></div>';
   const {w,d,p}=page(('<div data-chat-surface>'+group.repeat(3)+'</div>').repeat(2));

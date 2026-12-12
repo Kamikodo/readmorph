@@ -1,5 +1,6 @@
 // No SDK row lifecycle: inspect added subtrees for a new chat, never cache a session's DOM.
 const rtMessageGroup = '[data-slot="aui_message-group"]';
+const rtThreadContent = '[data-slot="aui_thread-content"]';
 const rtSurface = '[data-chat-surface]';
 // On dispose: a style or class the addon emptied goes, so the element is as Hermes drew it.
 // shortcut: a host attribute that was already empty before the addon wrote to it goes too; track the elements written to if that ever matters.
@@ -9,7 +10,14 @@ function rtEachBlock(root, selector, visit) {
   if (root.matches(selector)) visit(root);
   root.querySelectorAll(selector).forEach(visit);
 }
-function rtSweeps(doc, skip, sweep, markdownChange) {
+// A layout sweep reads all sibling cards before marking any of them. Keep
+// both mutation and visibility batches local to a single transcript.
+function rtBatchTurn(batches, turn) {
+  const parent = turn.parentElement;
+  if (!batches.has(parent)) batches.set(parent, []);
+  batches.get(parent).push(turn);
+}
+function rtSweeps(doc, skip, sweep, markdownChange, batchGroups = false) {
   const win = doc.defaultView, pending = new Map();
   const user = "[data-slot='aui_user-message-root']";
   const group = rtMessageGroup;
@@ -22,7 +30,21 @@ function rtSweeps(doc, skip, sweep, markdownChange) {
   const now = () => win.performance?.now?.() ?? Date.now();
   const flush = () => {
     frame = 0; last = now();
-    for (const [root, streamed] of pending) if (root.isConnected && root.closest(rtSurface)) sweep(root, streamed);
+    // React can append many complete turns in one commit. Keep layout
+    // reads together without scanning the older siblings or another pane.
+    const batches = batchGroups && pending.size > 1 ? new Map() : null;
+    for (const [root, streamed] of pending) {
+      if (!root.isConnected || !root.closest(rtSurface)) continue;
+      if (batches && !streamed && root.matches(group)) rtBatchTurn(batches, root);
+      else {
+        // The code renderer can also queue its markdown within a new group.
+        // Its parent will already read the cards. Keep empty-reply cleanup.
+        if (batches && root.matches('.aui-md') && pending.get(root.closest(group)) === false &&
+            root.querySelector('[data-slot="code-card"]')) continue;
+        sweep(root, streamed);
+      }
+    }
+    if (batches) for (const rows of batches.values()) sweep(rows[0], false, rows);
     pending.clear();
   };
   // streamed: queued only by nodes added or removed inside the row (a stream); one other cause makes the sweep a full one.
@@ -68,9 +90,11 @@ function rtSweeps(doc, skip, sweep, markdownChange) {
     // stream timer, disconnected-node checks and final flush.
     if (markdownChange && row?.matches('.aui-md') && markdownChange(el, r, add)) return;
     // Hermes wraps historical turns in independent groups, followed by a
-    // composer spacer. A new group need not be the last child of the list.
-    if (!row && el.matches('[data-slot="aui_thread-content"]') && r.type === 'childList' &&
-        r.addedNodes.length && !r.removedNodes.length && [...r.addedNodes].every(n => n.matches?.(group))) {
+    // composer spacer. Removing whole groups does not change their neighbours'
+    // internal layout. Keep the conservative fallback for mixed changes.
+    if (!row && el.matches(rtThreadContent) && r.type === 'childList' &&
+        (r.addedNodes.length || r.removedNodes.length) &&
+        [...r.addedNodes, ...r.removedNodes].every(n => n.matches?.(group))) {
       for (const node of r.addedNodes) add(node);
       return;
     }
@@ -93,10 +117,10 @@ rtSweeps.STREAM_GAP = 250;
 
 // Measuring a descendant of a skipped Hermes turn forces Chrome to lay out
 // its contents. Observe the turn itself and replay only dirty turns near view.
-// Geometry reads stay synchronous for live turns and nonvirtualized hosts.
-function rtMeasureTurns(win, sweep, deferHistory = false) {
-  // Colour-only work can also wait on older, fully rendered turns. Never
-  // add containment to rows Hermes is measuring for scroll anchoring.
+// Geometry reads stay synchronous for the live tail and hosts without IO.
+function rtMeasureTurns(win, sweep, {deferHistory = false, batchGroups = false} = {}) {
+  // During prepend Hermes temporarily renders old turns without the virtual
+  // class to preserve its scroll anchor. Don't force their descendants open.
   const historical = turn => {
     for (let i = 0; i < 6; i++) {
       turn = turn.nextElementSibling;
@@ -126,8 +150,12 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
       }
     }, 100);
   };
+  // The scroll that mounts history can precede its first observation.
+  const watchScroll = deferHistory && win.IntersectionObserver;
+  if (watchScroll) doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
   const receive = entries => {
     if (stopped) return;
+    const batches = batchGroups ? new Map() : null;
     for (const {target, isIntersecting} of entries) {
       if (!target.isConnected || !target.closest(rtSurface)) {
         observer.unobserve(target);
@@ -139,11 +167,15 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
         visible.add(target);
         const state = scrolling.get(target.closest(rtSurface));
         if (state && dirty.has(target)) state.pending.add(target);
-        else if (dirty.delete(target)) sweep(target, false);
+        else if (dirty.delete(target)) {
+          if (batches) rtBatchTurn(batches, target);
+          else sweep(target, false);
+        }
       }
     }
+    if (batches) for (const rows of batches.values()) sweep(rows[0], false, rows);
   };
-  const measureNow = block => {
+  const measureNow = (block, deferBackfill = false) => {
     if (!win.IntersectionObserver) return true;
     const turn = block.closest(rtMessageGroup);
     if (!turn) return true;
@@ -155,13 +187,10 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
       return false;
     }
     if (!(turn.classList.contains('[content-visibility:auto]') ||
-        turn.style.contentVisibility === 'auto' || (deferHistory && historical(turn)))) return true;
+        turn.style.contentVisibility === 'auto' || ((deferHistory || deferBackfill) && historical(turn)))) return true;
     if (!dirty.has(turn)) {
       dirty.add(turn);
-      if (!observer) {
-        observer = new win.IntersectionObserver(receive, {rootMargin:'400px 0px'});
-        if (deferHistory) doc.addEventListener('scroll', onScroll, {capture:true, passive:true});
-      }
+      if (!observer) observer = new win.IntersectionObserver(receive, {rootMargin:'400px 0px'});
       observer.observe(turn);
     }
     return false;
@@ -169,7 +198,7 @@ function rtMeasureTurns(win, sweep, deferHistory = false) {
   return {measureNow, stop() {
     stopped = true;
     observer?.disconnect();
-    if (deferHistory && observer) doc.removeEventListener('scroll', onScroll, true);
+    if (watchScroll) doc.removeEventListener('scroll', onScroll, true);
     for (const state of scrolling.values()) win.clearTimeout(state.timer);
     scrolling.clear();
   }};

@@ -26,7 +26,7 @@ for(const lang of ['en','tr'])test(`Compare and footer in the registered source 
   const compare=el('#compare'),fire=async(type,init={})=>React.act(async()=>compare.dispatchEvent(new w.MouseEvent(type,{bubbles:true,button:0,...init}))),key=async(type,k)=>React.act(async()=>compare.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true})));
   const state=()=>[compare.getAttribute('aria-pressed'),el('#rt-preview').hasAttribute('data-rt-saved'),el('.rt-saved-tag').textContent];
   assert.equal(compare.textContent,tr?'Karşılaştır':'Compare');assert.equal(compare.disabled,false);assert.deepEqual(state(),['false',false,'']);
-  assert.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);assert.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3, dialog[open]'),null);
+  assert.equal(d.querySelectorAll('.rt-preview-workspace .preview').length,1);assert.equal(d.querySelector('.rt-preview-workspace select, .rt-preview-workspace h3:not(.chat > h3), dialog[open]'),null);
   await fire('pointerdown');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);assert.equal(el('.rt-saved-tag [role=status]').textContent,tr?'Kayıtlı':'Saved');
   await fire('pointerup');assert.deepEqual(state(),['false',false,'']);
   await key('keydown',' ');assert.deepEqual(state(),['true',true,tr?'Kayıtlı':'Saved']);await key('keyup',' ');assert.deepEqual(state(),['false',false,'']);

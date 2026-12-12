@@ -48,13 +48,26 @@ function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inhe
     '--rt-code-card':card,'--rt-inline-bg':native?'var(--ui-inline-code-background,var(--card))':fixedDark?card:isDark(p.bg)?mixHex(ground,'#FFFFFF',.07):mixHex(ground,'#141414',.05),
     '--rt-header':calm?band:style['--card'],'--rt-header-ink':calm?paint.rowInk:style['--headings'],
     '--rt-selection-ink':native?(tokens?.midgroundForeground??'var(--dt-midground-foreground,HighlightText)'):fixed?p.text:legibleInk(style['--selection']),
-    '--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':type.codeSize*.88+'%','--rt-inline-size':'.91em','--rt-lig':type.ligatures==='off'?'none':'normal',
-    '--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):style['--code'],'--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):style['--links']});
+    // Hermes' code card text is 0.7rem × the chat text scale in either shell, then the Code size share (reading-layout.js).
+    '--rt-mono':previewFont(type.codeFont,true),'--rt-code-size':`calc(${0.7*16*scale/100}px * ${type.codeSize/100})`,'--rt-inline-size':'.9em','--rt-lig':type.ligatures==='off'?'none':'normal',
+    '--rt-syntax':style['--code'],'--rt-keyword':style['--bold']});
+  if(native||d.codeColors===false)Object.assign(style,{
+    '--rt-syntax':'light-dark(#0a3069,#96d0ff)','--rt-keyword':'light-dark(#cf222e,#f47067)',
+    '--rt-binding':'light-dark(#0550ae,#6cb6ff)','--rt-param':'light-dark(#953800,#f69d50)',
+    '--rt-fn':'light-dark(#8250df,#dcbdfb)','--rt-plain':usePierreSample()?'light-dark(#1f2328,#d1d7e0)':'light-dark(#1f2328,#adbac7)',
+    '--rt-comment':usePierreSample()?'light-dark(#59636e,#9198a1)':'light-dark(#57606a,#768390)','--rt-comment-style':'normal'});
   if(previewSystemColors(d))Object.assign(style,{'--bg':'Canvas','--rt-painted-bg':'Canvas','--card':'Canvas','--rt-code-card':'Canvas','--rt-inline-bg':'Canvas','--rt-header':'Canvas','--tablerows':'Canvas','--sidebar':'Canvas',
     '--text':'CanvasText','--secondary':'CanvasText','--headings':'CanvasText','--bold':'CanvasText','--code':'CanvasText','--rt-row-ink':'CanvasText','--rt-header-ink':'CanvasText','--rt-syntax':'CanvasText','--rt-keyword':'CanvasText','--rt-body-fill':'currentColor','--links':'LinkText','--accent':'Highlight','--selection':'Highlight','--rt-selection-ink':'HighlightText','--highlight':'Mark','--errors':'CanvasText','--tablelines':'CanvasText'});
+  // Table cells under Rounded and roomy: the saved body size or Hermes' 13px, times the chat text scale (layout.js roundedRoomy).
+  style['--rt-cell-size']=`calc(${type.bodyPx||13}px * ${scale/100})`;
+  style['--rt-caption-size']=`calc(.75rem * ${scale/100})`;
   const chatStyle={fontSize:`calc(${(type.bodyPx||textBasePx())+'px'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em',
-    // Kamikodo's own type (model.js kamikodoType): the sample heading is an h2.
-    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
+    // The transcript uses the shared heading scale except for Kamikodo. Leave host themes alone.
+    ...(!native&&d.family!=='Clarity'?{'--rt-h2-size':okumaDuzeni.headingScale[1]+'em','--rt-h3-size':okumaDuzeni.headingScale[2]+'em',
+      '--rt-h2-line':4/3,'--rt-h3-line':1.6,'--rt-heading-weight':600}:{}),
+    ...(calm?{'--rt-li-gap':'.25em','--rt-cell-padding':'.35em .5em',
+      ...(type.paragraphEm===okumaDuzeni.defaults.paragraphEm?{'--rt-paragraph-margin':'.25em 0'}:{})}:{}),
+    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-h3-size':kamikodoType.headingScale[2]+'em','--rt-table-frame':p.tableLine??'color-mix(in srgb,var(--text) 30%,transparent)','--rt-li-gap':'.25em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
   return {style,chatStyle,native,tokens};
 }
 // The system's forced colors (Windows High Contrast): the sample shows system inks, and the contrast checker gives no ratio.

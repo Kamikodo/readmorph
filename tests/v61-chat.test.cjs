@@ -1,6 +1,6 @@
 'use strict';
 const {withoutDensity,withoutActions}=require('./portal-density-contract.cjs');
-const {withoutReserve,withoutFooterScope,localHooks}=require('./v623-layout-delta.cjs');
+const {withoutReserve,withoutFooterScope,localHooks,withPierreColors,withFramelessTables}=require('./v623-layout-delta.cjs');
 // V6.1 CHAT package (catalog items 7 chat and tool activity, 8 Overview, 9 status bar, 10 composer).
 // Items 7, 9 and 10 are Kamikodo's (family key Clarity): every other family's theme CSS stays byte-identical to the installed V6 build.
 // Item 8 rides the Compact Overview switch (uiOverview), which belongs to no color theme. The browser test renders Hermes' real
@@ -70,10 +70,10 @@ test('item 8: Compact Overview lists on 28px rows, 13px text, 12px labels, 16px 
   A.equal(U.css({}),'');A.doesNotMatch(U.css({uiUnified:true}),/portal-overview/);A.equal(hooks(on),0);
 });
 
-test('apart from shared Portal density and message actions, other families byte-identical to the installed V6 build; bundle stays within the audited host selector budget',{skip:skipBase},()=>{
+test('apart from shared Portal density, syntax colors and message actions, other families byte-identical to the installed V6 build; bundle stays within the audited host selector budget',{skip:skipBase},()=>{
   // Up to the V6.4.1 selector rewrite (same rules as lists; tests/selector-canon.cjs), bodies byte-exact.
-  for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.equal(canon(withoutActions(withoutDensity(css(now,f)))),canon(withoutActions(css(base,f),true)),f);
-  A.equal(withoutReserve(withoutFooterScope(now.appLayoutCSS(),2)),base.appLayoutCSS(),'only scoped reactions and reserved action heights change');
+  for(const f of now.familyNames.filter(f=>f!=='Clarity'))A.equal(canon(withoutActions(withoutDensity(css(now,f)))),canon(withoutActions(withPierreColors(css(base,f)),true)),f);
+  A.equal(withoutReserve(withoutFooterScope(now.appLayoutCSS(),2)),withFramelessTables(base.appLayoutCSS()),'only frameless tables, scoped reactions and reserved action heights change');
   const bundle=withoutFooterScope(withoutDensity(fs.readFileSync(path.join(root,'desktop/plugin.js'),'utf8'),'bundle'),1);
   const old=execFileSync('git',['show',`${BASE}:desktop/plugin.js`],{cwd:root,encoding:'utf8',maxBuffer:64<<20});
   // The chat package adds none. The one V6.1 line that does is the settings page column/title rule (items 1-2, src/host-panel.css):
@@ -95,7 +95,9 @@ test('apart from shared Portal density and message actions, other families byte-
   const placed=placed0+v66+preview+update+controls+localHooks.length;
   A.ok(hooks(bundle)-lead-placed<=hooks(old),`occurrences ${hooks(bundle)} > ${hooks(old)}`);A.ok(hookLines(bundle)<=hookLines(old)+1+placed,'lines');
   // Four V6.23 hooks and the V6.32 timeline guard, all counted above.
-  A.ok(hookLines(bundle)<=144+localHooks.length);
+  const backfill=`root.querySelector('[data-slot="code-card"]')`;
+  A.equal(bundle.split(backfill).length,2);
+  A.ok(hookLines(bundle.replace(backfill,''))<=144+localHooks.length);
 });
 
 // ── Real Chrome, Hermes' compiled CSS ───────────────────────────────────────────────────────────────────────────────────────────

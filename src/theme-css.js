@@ -42,13 +42,20 @@ const panelBoundaries = `.rt-panel, ${previewRoot}, .rt-select-layer, .rt-color-
 const textLayerCSS = names => `@scope (:root:is(${names.map(n => `[data-hermes-theme="${n}"]`).join(', ')})) to (${panelBoundaries}) {
 ${[':scope:not(.dark)', ':scope.dark'].map(root => yaziRenkleri.layer(textScope(root), layerVars) + '\n' + renkEkleri.layer(textScope(root), layerVars.heading, layerVars.surface)).join('\n')}
 }`;
-// Portal emits its own full bubble rules below. Keep the Classic copy out
-// of that window so its relational selectors never run on scrolling turns.
-const appLayoutCSS = (value, portal = false) => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
+// Portal repeats the layout at higher specificity except for Classic sidebar accents.
+// chatScrollbar controls sidebarEdges' viewport rules; it emits no rules of its own.
+const portalBaseCSS = (scope, value) => {
+  const v = normalizeLayout(value);
+  const sidebar = Object.fromEntries(layoutGroups.map(({key}) => [key, key === 'sidebarEdges' && v.sidebarEdges]));
+  sidebar.chatScrollbar = v.chatScrollbar;
+  return [duzen.css(scope, sidebar), tabloKod.css(scope, v)].filter(Boolean).join('\n');
+};
+// displayLayout passes a boolean on each shell change; callers without a shell still get both variants.
+const appLayoutCSS = (value, portal) => `@property --rt-prose-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @scope (:root) to (${panelBoundaries}) {
-${groupsCSS(':where(:scope)', portal ? {...value, messageBubble:false} : value)}
+${portal === true ? portalBaseCSS(':where(:scope)', value) : groupsCSS(':where(:scope)', value)}
 /* Redesigned shell: Hermes prefixes its rules with :root[data-shell='portal']; the same prefix restores Classic's precedence. */
-${duzen.css(":where(:scope):root[data-shell='portal']", value, undefined, {portal:true})}
+${portal === false ? '' : duzen.css(":where(:scope):root[data-shell='portal']", value, undefined, {portal:true})}
 /* Let content receive the pointer outside a mark; keep the host button, keyboard and wheel handlers. */
 [data-slot='thread-timeline'] {pointer-events:none !important}
 .thread-timeline-tick {left:auto;right:.25rem;width:max-content;min-inline-size:var(--rt-timeline-target, auto);padding-inline:2px;pointer-events:auto}

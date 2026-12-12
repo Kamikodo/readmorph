@@ -31,12 +31,12 @@ Object.assign(iconSet,{restore:iconSet.reset,import:iconSet.upload,export:iconSe
 // The rt-size-N class carries 'size-' so Hermes' Button rule [&_svg:not([class*='size-'])] (12/14px) leaves the requested size alone.
 function icon(name,...rest){
   if(typeof name!=='string')return h('svg',{'aria-hidden':'true',className:'rt-ic rt-size-'+name,width:name,height:name,viewBox:'0 0 24 24'},rest.map(d=>h('path',{key:d,d})));
-  const {size=16,className}=rest[0]??{},entry=iconSet[name];
+  const {size=16,className,key}=rest[0]??{},entry=iconSet[name];
   if(!entry)throw Error('Unknown icon: '+name);
   // Always the outline paths: on Hermes 1.0.0 sdk.icons is the filled pixel set (data-icon-set="pixel"), which drew some panel glyphs heavy and
   // stepped next to the outline ones it lacks. The first entry (Hermes' name for the same glyph) stays as a reference only.
   const [,...paths]=entry,cls='rt-ic rt-size-'+size+(className?' '+className:'');
-  return h('svg',{'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
+  return h('svg',{key,'aria-hidden':'true',className:cls,width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round'},paths.map(d=>h('path',{key:d,d})));
 }
 // Icon-only button: the label is its accessible name and tooltip; 16px glyph. size 'sm' is the 32px native box, 'xs' a 24px box kept at 28px by .rt-icon-button.
 function iconButton({icon:name,label,onClick,pressed,disabled,size='sm',className,iconSize,...props}){

@@ -6,7 +6,7 @@ const {page,load,newReply,settle,html,emptyAttrs,RESIDUE,same,has}=require('./ga
 
 const STYLE='--rt-chart-colors:#111111 #222222 #333333 #444444 #555555';
 const cases={
-  layout:{listens:true,attach:(d,{duzen})=>duzen.attach(d,()=>{}),
+  layout:{listens:true,attach:(d,{duzen})=>duzen.attach(d,()=>{},null,require('./gauntlet-harness.cjs').localState),
     // The copy tool of a plain bubble, then a press on the pasted-text bubble (it polls for the edit box with frames).
     use:async({d,w,p})=>{w.hermesDesktop={readFileText:async()=>({text:'x'})};
       d.querySelector('[data-rt-bubble-tool=copy]').click();await settle();A.equal(p.timers.size,1,'the copied mark waits on a timer');

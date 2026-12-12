@@ -26,6 +26,8 @@ const kit=['Button','Switch','Select','SelectValue','SelectItem','SelectTrigger'
 const installed=path.join(desktop,'release/mac-arm64/Hermes.app/Contents/Resources/app.asar.unpacked/dist');
 // Pin output and SDK together. Unknown builds must be audited before testing their exports.
 const installedBuilds=new Map([
+ // Hermes 1.0.3. The built SDK matches the packaged renderer.
+ ['5342d11e193ed1ae0929aafe1f20aeede096c1e5446da5ac507820bd838b32d2',['sdk-CBz21HSO.js','d9241411cd5934626a50171cffcc20de7f2c33dbfd6c13f71cfc601c649428ce']],
  ['958e2e4377cecc5a4237eb017142e8b49716fad5f5e5cf7c90725b1d581a3e21',['capabilities-mx2xE2xy.js']],
  // Hermes 750c82d8: public SDK moved into a separate chunk. Verified against both dist and packaged assets.
  ['e0fe093a0ad7349e34586454ed6b83db2ae4f2f87a81427c63ff8cd4a0657286',['sdk-BKpLSsgY.js','49c2c8626a543b459f93a6ab7a20b603361de37edfc66f118a799661c7505a78']]

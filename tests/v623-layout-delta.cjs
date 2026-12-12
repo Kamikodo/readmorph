@@ -16,7 +16,7 @@ exports.withoutReserve=css=>{
   }
   return css;
 };
-exports.localHooks=['[data-slot="context-usage-panel"]',"[data-slot='tooltip-trigger']",'[data-slot="thread-timeline"]','[data-slot="aui_message-group"]','[data-slot="aui_assistant-message-root"]',
+exports.localHooks=["[data-slot='settings-content']",'[data-slot="context-usage-panel"]',"[data-slot='tooltip-trigger']",'[data-slot="thread-timeline"]','[data-slot="aui_message-group"]','[data-slot="aui_assistant-message-root"]',
   '[data-slot="aui_thread-content"]',"[data-slot='aui_user-bubble-actions']"];
 
 // V6.29: the source rule occurs once in the bundle and twice in generated
@@ -41,4 +41,15 @@ ${prefix}.contents > [data-cs-edit-images] {
     text=text.replace(seam,'');
   }
   return text.replaceAll(scoped,old).replaceAll(local,previous);
+};
+
+// The new highlighter uses three additional hex values for the same two roles.
+exports.withPierreColors=css=>css
+      .replaceAll('span[style*="57606A" i]', 'span[style*="57606A" i], span[style*="59636E" i], span[style*="9198A1" i]')
+      .replaceAll('span[style*="24292F" i]', 'span[style*="24292F" i], span[style*="D1D7E0" i]');
+
+exports.withFramelessTables=old=>{
+  const table=':where(:scope) [data-chat-surface] .aui-md-table';
+  return old.replace(table+':not(:has(> table.table-fixed))',
+      table+' { border-width: 0 !important; padding: 0 !important; }\n$&');
 };
