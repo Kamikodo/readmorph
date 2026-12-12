@@ -98,7 +98,7 @@ const codeCard=text=>`<div data-slot="code-card"><div data-slot="code-card-body"
 const jsonText=k=>JSON.stringify({id:k,name:'item-'+k,tags:['a','b','c'].map(t=>t+k),nested:{ok:k%2===0,count:k*3,ratio:k/7}},null,2);
 const jsText=k=>Array.from({length:8},(_,j)=>`const v${k}_${j} = compute(${k}, ${j}); // ${words[(k+j)%words.length]}`).join('\n');
 const table=(k,rows=5)=>`<div class="aui-md-table"><table><thead><tr>${['Name','Value','Unit','Note'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${Array.from({length:rows},(_,r)=>`<tr><td>row ${k}.${r}</td><td>${(k*31+r*7)%997}</td><td>ms</td><td>${words[(k+r)%words.length]}</td></tr>`).join('')}</tbody></table></div>`;
-function longChat(n=1000){
+function longChat(n=1000,collect){
   const out=[];let code=0,tables=0;
   for(let i=0;i<n;i++){
     if(i%2===0){out.push(`<div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div data-context-menu-skip><button type="button" class="composer-human-message"><div data-slot="aui_user-message-text">${sentence(i,10)}</div></button><div class="absolute bottom-2"><time>12:${String(i%60).padStart(2,'0')}</time></div></div></div></div>`);continue;}
@@ -108,6 +108,7 @@ function longChat(n=1000){
     if(k%2===0){body+=codeCard(k%4===0?jsonText(k):jsText(k));code++;}
     if(k%5===0){body+=table(k);tables++;}
     body+=`<p>${sentence(i+3)}</p>`;
+    if(collect)collect(body);
     out.push(`<div data-slot="aui_assistant-message-root" data-role="assistant" data-message-id="m${i}"><div data-slot="aui_assistant-message-content"><div class="aui-md prose">${body}</div></div></div>`);
   }
   return {html:out.join(''),messages:n,code,tables};
@@ -115,20 +116,23 @@ function longChat(n=1000){
 
 // Streaming plan, run in the page: 400 steps into one new assistant message. 0-99 paragraphs, 100-199 a growing code block,
 // 200-299 a growing JSON block (textContent replaced each step, as a re-render does), 300-399 a growing table.
-function streamInPage({steps}){return (async()=>{
+function streamInPage({steps,resume=false,activity=false}){return (async()=>{
   const b=window.bench,content=b.content(),msg=document.createElement('div');
   msg.innerHTML='<div data-slot="aui_assistant-message-root" data-role="assistant" data-message-id="stream"><div data-slot="aui_assistant-message-content"><div class="aui-md prose"></div></div></div>';
-  qa.sdk.host.state.busy.set(true);content.append(msg.firstChild);await b.frames(2);
+  qa.sdk.host.state.busy.set(true);if(!resume){content.append(msg.firstChild);await b.frames(2);}
   const prose=content.querySelector('[data-message-id="stream"] .prose'),W=['alpha','beta','gamma','delta','theta','kappa'];
   const json=k=>JSON.stringify({items:Array.from({length:k},(_,i)=>({id:i,label:'x'+i}))},null,2);
+  const status=activity?prose.parentElement.querySelector('.aui-wait-label'):null;
+  if(activity&&!status)throw Error('missing status fixture');
   let p,code,jcode,tbody;const lt0=b.lt.length,res=[];
   for(let i=0;i<steps;i++){const q=Math.floor(i/(steps/4)),j=i%(steps/4);
     res.push(await b.step(()=>{
+      if(status)status.firstChild.data='Running '+i;
       if(q===0){if(j%10===0){p=document.createElement('p');prose.append(p)}p.append(' '+W[i%W.length]+i)}
       else if(q===1){if(j===0){prose.insertAdjacentHTML('beforeend','<div data-slot="code-card"><div data-slot="code-card-body"><div class="overflow-y-auto" style="max-height:121px;overflow-y:auto"><pre><code></code></pre></div><div><button type="button" aria-expanded="false">Expand</button></div></div></div>');code=prose.lastElementChild.querySelector('code')}code.append(`let v${j} = step(${j});\n`)}
       else if(q===2){if(j===0){prose.insertAdjacentHTML('beforeend','<div data-slot="code-card"><div data-slot="code-card-body"><div class="overflow-y-auto" style="max-height:121px;overflow-y:auto"><pre><code></code></pre></div><div><button type="button" aria-expanded="false">Expand</button></div></div></div>');jcode=prose.lastElementChild.querySelector('code')}
         const full=json(1+Math.floor(j/4)),last=j===steps/4-1;jcode.textContent=last?full:full.slice(0,Math.max(1,Math.floor(full.length*((j%4)+1)/5)))}
-      else{if(j===0){prose.insertAdjacentHTML('beforeend','<div class="aui-md-table"><table><thead><tr><th>Step</th><th>Name</th><th>Value</th><th>Note</th></tr></thead><tbody></tbody></table></div>');tbody=prose.querySelector('.aui-md-table:last-child tbody')}
+      else{if(j===0){prose.insertAdjacentHTML('beforeend','<div class="aui-md-table"><table><thead><tr><th>Step</th><th>Name</th><th>Value</th><th>Note</th></tr></thead><tbody></tbody></table></div>');tbody=prose.lastElementChild.querySelector('tbody')}
         tbody.insertAdjacentHTML('beforeend',`<tr><td>${j}</td><td>${W[j%W.length]}</td><td>${j*13%101}</td><td>row ${j}</td></tr>`)}
     }));}
   qa.sdk.host.state.busy.set(false);await b.frames(2);

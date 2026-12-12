@@ -12,14 +12,16 @@ function subject(hooks={}) {
   assert.ok(fs.existsSync(path.join(__dirname,'../src',module)), 'compare and contrast module exists');
   return Function('h','useState','useEffect', [...parts,'panel/native-shell.js',module,'panel/contrast-view.js'].map(src).join('\n') + '\nreturn {preset, compare:unifiedCompareView, nativePane, NativeDialog, UnifiedPaper, unifiedGeometry, unifiedContrastView};')(h,hooks.state,hooks.effect);
 }
-test('minimum measured text pair opens its own editor; invalid and system colors report no ratio', () => {
+test('minimum measured text pair opens its own editor; invalid colors and forced colors report no ratio', () => {
   const {preset, unifiedContrastView} = subject(); const draft = preset('Beacon',100,'light');
   // Actual mixed background is not the white seed.
   draft.light.textRoles.link='#FEFEFE'; let edited, focused;
   const view = () => unifiedContrastView({h,draft,side:'light',openColor:k=>edited=k,refocus:s=>focused=s});
   const tree=view(); assert.match(text(tree),/1\.00:1/); assert.match(text(tree),/Links.*Background/);
   nodes(tree).find(n=>n.type==='button').props.onClick(); assert.equal(edited,'link'); assert.ok(focused);
-  draft.unified={systemColors:true}; assert.doesNotMatch(text(view()),/\d:\d/);
+  globalThis.matchMedia=()=>({matches:true}); try { assert.doesNotMatch(text(view()),/\d:\d/); } finally { delete globalThis.matchMedia; }
+  // The switch an older Readmorph stored no longer changes the answer.
+  draft.unified={systemColors:true}; assert.match(text(view()),/1\.00:1/);
   draft.unified={}; draft.light.text='invalid'; assert.doesNotMatch(text(view()),/\d:\d/);
 });
 
@@ -30,7 +32,7 @@ test('stripe alpha composites onto Calm paper beneath the table, not the seed or
   // #000000D0 over #F8F8F8 → RGB(46,46,46); Calm cell ink is RGB(45,48,50).
   const lin=x=>((x/255+.055)/1.055)**2.4;
   const expected=(.2126*lin(45)+.7152*lin(48)+.0722*lin(50)+.05)/(lin(46)+.05);
-  assert.ok(text(view()).includes(expected.toFixed(2)+':1 Body text / Table rows'));
+  assert.ok(text(view()).includes('Body text / Table rows '+expected.toFixed(2)+':1'));
   draft.light.tableStripe='#00000000'; assert.doesNotMatch(text(view()),/Body text \/ Table rows/);
 });
 
@@ -41,7 +43,7 @@ test('94% body ink is judged on the mixed chat ground, not a raw seed',()=>{
   const lin=x=>((x/255+.055)/1.055)**2.4,expected=(lin(254)+.05)/(lin(.94*240+.06*254)+.05);
   // Isolate body on chat from the independently painted editor card.
   d.light.surface='#101010'; d.light.tableStripe='#000000';
-  assert.ok(text(unifiedContrastView({h,draft:d,side:'light'})).includes(expected.toFixed(2)+':1 Body text / Background'));
+  assert.ok(text(unifiedContrastView({h,draft:d,side:'light'})).includes('Body text / Background '+expected.toFixed(2)+':1'));
 });
 
 function mount() {
@@ -56,20 +58,29 @@ function mount() {
   const paper=()=>nodes(view()).find(n=>n.type.name==='UnifiedPaper');
   // Rendered paper: the section the preview shows, Saved while held.
   const shown=()=>{const n=paper();index=0;return n.type(n.props);};
-  const event=(extra={})=>{const e={button:0,pointerId:7,key:'',repeat:false,prevented:false,captured:null,preventDefault(){this.prevented=true;},currentTarget:{setPointerCapture:id=>e.captured=id},...extra};return e;};
+  const event=(extra={})=>{const e={button:0,timeStamp:100,pointerId:7,key:'',repeat:false,prevented:false,captured:null,preventDefault(){this.prevented=true;},currentTarget:{setPointerCapture:id=>e.captured=id},...extra};return e;};
   return {api,view,button,paper,shown,event};
 }
 test('Compare is one button: no Saved / Draft switch, no content source, no response picker',()=>{
   const ui=mount();
   for(const tr of [false,true]){ui.api.t=()=>tr?'tr':'en';const tree=nodes(ui.view()),all=text(ui.view());
-    assert.equal(tree.filter(n=>n.type==='button').length,1);assert.equal(text(ui.button()),tr?'Basılı tutup karşılaştır':'Hold to compare');
+    // V6.11: no Full example toggle (the full example always shows); Compare is the one button in the bar.
+    const buttons=tree.filter(n=>n.type==='button');assert.equal(buttons.length,1);
+    assert.equal(buttons.filter(n=>n.props.id==='compare').length,1);assert.equal(text(ui.button()),tr?'Karşılaştır':'Compare');
+
     assert.equal(tree.some(n=>n.type==='select'||n.type==='native-select'||n.type==='h3'),false);
     assert.doesNotMatch(all,/Built-in sample|Selected passage|Response|Content source|Yerleşik örnek|Yanıt|Draft|Taslak/);
     assert.equal(tree.filter(n=>n.type.name==='UnifiedPaper').length,1);
     assert.equal(ui.button().props.type,'button');
   }
 });
+// V6.11: the full example shows directly, with no toggle to press.
+test('the full sample shows without a Full example toggle',()=>{
+  const ui=mount();assert.equal(nodes(ui.view()).some(n=>n.type==='button'&&/\brt-full-toggle\b/.test(n.props.className||'')),false);
+  assert.equal(ui.shown().props['data-rt-compact'],undefined,'full sample shown');
+});
 test('holding shows Saved; pointer up, cancel, lost capture and blur all return to Draft',()=>{
+
   const ui=mount();const props=()=>ui.button().props;
   assert.equal(props()['aria-pressed'],false);assert.equal(ui.paper().props.saved,false);assert.equal(ui.shown().props['data-rt-saved'],undefined);
   for(const end of ['onPointerUp','onPointerCancel','onLostPointerCapture','onBlur']){
@@ -81,12 +92,15 @@ test('holding shows Saved; pointer up, cancel, lost capture and blur all return 
   props().onPointerDown(ui.event({button:2}));assert.equal(props()['aria-pressed'],false,'a right press does not hold');
   const menu=ui.event();props().onContextMenu(menu);assert.ok(menu.prevented,'no long-press menu');
 });
-test('Space and Enter hold while down; repeats do nothing; keyup and window blur release',()=>{
+test('Space holds and Enter pins; repeats do nothing; keyup and window blur release',()=>{
   const ui=mount();const props=()=>ui.button().props;
-  for(const key of [' ','Enter']){
+  for(const key of [' ']){
     const down=ui.event({key});props().onKeyDown(down);assert.ok(down.prevented);assert.equal(props()['aria-pressed'],true);
     props().onKeyDown(ui.event({key,repeat:true}));assert.equal(props()['aria-pressed'],true);
     const up=ui.event({key});props().onKeyUp(up);assert.ok(up.prevented);assert.equal(props()['aria-pressed'],false);
+  }
+  for(const saved of [true,false]){
+    props().onKeyDown(ui.event({key:'Enter'}));props().onKeyUp(ui.event({key:'Enter'}));assert.equal(props()['aria-pressed'],saved);
   }
   props().onKeyDown(ui.event({key:'a'}));assert.equal(props()['aria-pressed'],false);
   // Window blur: the effect listens only while held, on the panel's window.

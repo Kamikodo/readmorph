@@ -1,0 +1,30 @@
+'use strict';
+// Consistency polish for Kamikodo in the Redesigned interface: one row radius in the chat list, the composer picker arrow in Hermes' own ink,
+// and Compact Overview shown in the Sidebar tab's preview. Tokens only; no new markup hook.
+const {test}=require('node:test'), A=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const theme=read('src/theme-css.js'), tab=read('src/panel/sidebar-tab.js'), preview=read('src/panel/css/preview.css'), bundle=read('desktop/plugin.js');
+
+test('chat list rows round like chat and rail rows: Hermes\' row token is 6px, beside the 4px control radius',()=>{
+  A.match(theme,/--portal-radius-card: 8px; --portal-radius-control: 4px; `\n(?:\s*\/\/.*\n)+\s*\+ `--portal-sidebar-row-radius: 6px; `/);
+  A.equal(theme.split('--portal-sidebar-row-radius').length-1,1,'set once, as a token');
+  // The Sidebar tab's Corner radius still sets the same token on the list itself, so the person's own value wins there.
+  A.match(read('src/addons/sidebar-v6.js'),/'--portal-sidebar-row-radius':v\.radius\+'px'/);
+});
+
+// V6 A11-03: the 70% opacity on the pickers' arrow is gone (it fell to about 1.9:1); the arrow keeps Hermes' own ink and turn.
+test('the composer pickers\' arrow keeps Hermes\' own ink: no opacity, turn or color rule from the theme',()=>{
+  A.doesNotMatch(theme,/portal-composer-pill-caret \{/);
+  A.doesNotMatch(bundle,/portal-composer-pill-caret \{[^}]*(?:opacity|transform|rotate|display|color)/);
+});
+
+test('Sidebar shows only the list and Compact Overview lives in Layout',()=>{
+  A.doesNotMatch(tab,/rt-ov|uiOverview|rt-sb-pair/);
+  A.doesNotMatch(preview,/rt-ov/);
+  A.match(read('src/panel/unified-geometry.js'),/checked:draft.unified\?\.uiOverview===true/);
+  A.match(preview,/\.rt-sb-navrow\{[^}]*gap:8px;min-block-size:30px[^}]*border-radius:9px;font-size:var\(--rm-p-text,13px\)/);
+  // The live rule it mirrors (unified-shell.js): 2rem orb, 0.9375rem / 600 name.
+  const shell=read('src/addons/unified-shell.js');
+  A.match(shell,/portal-overview-orb \{grid-row: 1 \/ span 2; inline-size: 2rem; block-size: 2rem/);A.match(shell,/portal-overview-name \{[^}]*font-size: 0\.9375rem; font-weight: 600/);
+  for(const s of ['rt-hint-uiOverview','--portal-sidebar-row-radius: 6px'])A.ok(bundle.includes(s),'bundle: '+s);
+});

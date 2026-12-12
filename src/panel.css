@@ -1,7 +1,7 @@
 @scope (.rt-panel){
   /* Panel interface: header, workspace, side panel and its controls. These follow the Hermes colors. */
   *{box-sizing:border-box}
-  :scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:2.5px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}
+  :scope{color-scheme:inherit;--line:var(--ui-stroke-tertiary,color-mix(in srgb,var(--ink) 13%,var(--panel)));--accent:var(--dt-primary,var(--theme-primary,Highlight));--well:var(--ui-bg-quaternary,color-mix(in srgb,var(--ink) 5%,var(--panel)));--active:var(--ui-bg-tertiary,color-mix(in srgb,var(--ink) 16%,var(--panel)));--rt-disabled:.5;margin:0;background:var(--ui);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--rt-control-radius:6px;--rt-icon-radius:4px;--rt-control-height:24px;--rt-control-gap:8px;--rt-focus:var(--accent);--rt-track:var(--ui-stroke-tertiary,color-mix(in srgb,var(--muted) 35%,var(--panel)));container:rt-panel / inline-size;width:100%;min-width:0}
   button:where(:not([data-slot],.rt-sdk-segment button)),input,select{font:inherit;color:inherit}
   button:where(:not([data-slot],.rt-sdk-segment button)){cursor:pointer;background:none;border:0;padding:0}
   :is(button,input,select,summary,.spectrum):where(:not([data-slot],.rt-sdk-search input)):focus-visible{outline:2px solid var(--rt-focus);outline-offset:2px}
@@ -12,9 +12,9 @@
   .quiet{font-size:12px;color:var(--muted)}
   .pane{display:none;min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:16px}
   .pane.active{display:block}
-  .sectionhead button{font-size:11px;font-weight:400;color:var(--muted)}
-  .seg{display:flex;padding:2px;border-radius:5px;gap:1px}
-  .seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:3px;font-size:11px;white-space:nowrap}
+  .sectionhead button{font-size:12px;font-weight:400;color:var(--muted)}
+  .seg{display:flex;padding:2px;border-radius:6px;gap:1px}
+  .seg button{flex:1;padding:4px 9px;color:var(--muted);border-radius:4px;font-size:13px;white-space:nowrap}
   .setting select{max-width:166px;border:0;background:transparent;text-align:right;color:var(--ink);padding:5px 0;cursor:pointer}
   .setting option{background:var(--panel)}
   input[type=range]{width:100%;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}
@@ -24,19 +24,19 @@
   input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#e6e8ec;border:0;border-radius:50%}
   .rt-actions{flex-wrap:wrap}
   .rt-foot [data-save-error]{color:var(--dt-destructive,CanvasText)}
-  .primary:not([data-slot]){font-weight:550;padding:5px 14px;border-radius:var(--rt-control-radius)}
+  .primary:not([data-slot]){font-weight:500;padding:5px 14px;border-radius:var(--rt-control-radius)}
   /* The rim comes from the theme, not the color, so dark colors still read on a dark surface. */
   :is(.color-dot,.rt-color-trigger i){width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ui-stroke-primary,var(--line)),var(--ink) 35%);border-radius:50%;flex-shrink:0}
   .rt-checker{--checks:repeating-conic-gradient(#dedede 0 25%,#888 0 50%) 0 0/8px 8px;background:linear-gradient(var(--overlay),var(--overlay)),var(--checks)}
-  .hint{font-size:11px;line-height:1.45;margin:3px 0 10px}
+  .hint{font-size:12px;line-height:1.45;margin:3px 0 10px}
   .pane:hover,.pane:focus-within{scrollbar-color:#55585f transparent}
   .pane::-webkit-scrollbar{width:3px}
   .pane::-webkit-scrollbar-thumb{background:#55585f;border-radius:3px}
   .meta svg,.details svg,button svg{vertical-align:middle}
-  .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:11px;color:var(--muted)}
+  .numeric{display:grid;grid-template-columns:var(--rt-number-width,58px) 23px;gap:4px;flex:none;align-items:center;font-size:12px;color:var(--muted)}
   .numeric input{text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}
-  .numeric>input{grid-area:1/1;width:100%;min-height:26px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
-  .numeric:has(>[data-slot]){display:block;width:calc(var(--rt-number-width,58px) + 27px)}
+  .numeric>input{grid-area:1/1;width:100%;min-height:28px;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:var(--rt-control-radius);padding:3px 5px}
+  .numeric:has(>[data-slot]){display:block;width:var(--rt-number-box)}
   .rt-suffix{display:flex;gap:2px;font-variant-numeric:tabular-nums}
   .rt-suffix .localized-number{color:var(--ink);padding:0}
   .localized-number{grid-area:1/1;pointer-events:none;text-align:end;padding-inline-end:6px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -55,13 +55,10 @@
   dialog h3{margin:0 0 8px;font-size:14px}
   #hexError{margin:5px 0}
   #resetRole:disabled{opacity:.35;cursor:default}
-  .layout-reset{display:flex;justify-content:flex-end;order:2;margin:14px 0 3px;padding-top:9px;border-top:1px solid var(--line)}
-  #layout .hint{font-size:11px}
+  #layout .hint{font-size:12px}
   :is(.numeric>input,.font-name:not([data-slot])):is(:hover,:focus-visible){border-color:var(--muted)}
-  /* The unit sits 4px away: keep the 2px ring clear of it. */
-  .numeric>input:focus-visible{outline-offset:0}
-  .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .rt-hint{display:block;color:var(--muted);font-size:11px}
+    .rt-ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .rt-hint{display:block;color:var(--muted);font-size:12px}
   .range input[type=number]{appearance:textfield}
   .rt-color-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--rt-control-gap);color:var(--muted)}
   .rt-color-row .rt-color-trigger{display:inline-flex;align-items:center;gap:6px;min-height:var(--rt-control-height);border-radius:var(--rt-control-radius);font-variant-numeric:tabular-nums}
@@ -72,15 +69,14 @@
   /* No visible effect: leftovers of the old floating color editor, sticky side panel and four-column tab grid. Kept only so computed styles stay as they were. */
   .popover{z-index:8;overscroll-behavior:contain;border:0}
   .rt-side{top:16px}
-  @container rt-panel (max-width:800px){.rt-side{width:100%}}
-  @container rt-panel (max-width:760px){.rt-side{top:auto}}
+  @container rt-panel (max-width:760px){.rt-side{top:auto;width:100%}}
 
   /* Preview sample: the example conversation. Only .preview owns the draft palette. */
-  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:7px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
+  .preview{--bg:#101114;--card:#191b20;--sidebar:#14161a;--tablelines:#44474f;--tablerows:#20232a;--text:#e8eaf0;--secondary:#a5adb9;--headings:#f1cb68;--bold:#fff;--links:#79baff;--code:#8ada99;--accent:#58a6ff;--highlight:#253347;--selection:#58a6ff;--errors:#ff7b72;background:var(--bg);color:var(--text);border-radius:8px;min-width:0;display:flex;flex-direction:column;background-color:var(--rt-painted-bg,var(--bg));padding:0 16px;overflow:hidden}
   .chat{width:100%;margin:0 auto;flex:1;font-size:15px;line-height:1.7;--pg:12px;max-width:var(--rt-preview-measure,75ch);overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#50535b transparent;padding:0 5px 8px 2px}
   .question{background:var(--card);width:fit-content;max-width:94%;margin-left:auto;padding:9px 15px;border-radius:10px}
   .meta{color:var(--secondary);font-size:11px;text-align:right;margin:5px 0 14px}
-  .chat h2{font-size:1.4em;line-height:1.3;margin:0 0 8px;letter-spacing:-.4px;color:var(--headings);font-weight:650}
+  .chat h2{font-size:var(--rt-h2-size,1.4em);line-height:1.3;margin:0 0 8px;letter-spacing:-.4px;color:var(--headings);font-weight:var(--rt-strong-weight,650)}
   .chat p{margin:0 0 var(--pg)}
   .preview:has(>.rt-surface-clip){position:relative;isolation:isolate}
   .rt-surface-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;--rt-chrome:var(--rt-painted-bg,var(--bg));--rt-direction:to right}
@@ -88,7 +84,7 @@
   .rt-surface-clip::before{content:"";position:absolute;left:var(--rt-origin-x);top:var(--rt-origin-y);width:100vw;height:100vh;will-change:transform;background:linear-gradient(var(--rt-direction),color-mix(in srgb,var(--rt-chrome) var(--translucency-glass-keep,100%),transparent) var(--glass-rail-edge,0px),var(--rt-chrome) var(--glass-rail-edge,0px))}
   .chat :is(p,li,h2,th,td,pre,code,.question){-webkit-text-fill-color:var(--rt-body-fill,currentColor)}
   .chat :is(a,b,pre span,pre i,button){-webkit-text-fill-color:currentColor}
-  .chat b{color:var(--bold)}
+  .chat b{color:var(--bold);font-weight:var(--rt-strong-weight,700)}
   .chat a{color:var(--links);text-decoration:underline}
   .chat ul{padding-left:22px;margin:6px 0 10px}
   .chat li::marker{color:var(--headings)}
@@ -113,16 +109,18 @@
   .attachment{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--secondary);font-size:11px}
   .attachment svg{width:170px;height:60px;border:1px solid var(--tablelines);border-radius:5px;flex-shrink:0}
   .attachment .label{line-height:1.4}
-  @container rt-panel (max-width:900px){.preview{padding:0 4px}}
-  @container rt-panel (max-width:760px){.chat{overflow-wrap:anywhere}}
+  @container rt-panel (max-width:760px){.preview{padding:0 4px}.chat{overflow-wrap:anywhere}}
   .chat .long-code{display:none;color:inherit;font-size:inherit}
   .chat[data-kind=Code] .long-code{display:inline}
   .chat[data-kind=Text]>pre,.chat[data-kind=Text]>.tablewrap,.chat[data-kind=Text]>.attachment,.chat[data-kind=Text]>.examples,.chat[data-kind=Code]>:not(.question,.meta,pre,.details),.chat[data-kind=Tables]>:not(.question,.meta,.tablewrap,.details),.chat[data-kind=Images]>:not(.question,.meta,.attachment,.details){display:none}
   .chat[data-kind=Images] .attachment svg{width:min(100%,340px);height:auto}
   .chat[data-kind=Images] .attachment.small svg{width:140px}
   .chat[data-kind=Tables] table{min-width:0}
-  .sidebar-styled .attachment svg{border-radius:7px;outline:1px solid var(--tablelines)}
-  .menus-styled .examples span{border-radius:7px;border:1px solid var(--tablelines)}
+  .sidebar-styled>.rt-chat{border-inline-start:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+  .preview{position:relative}
+  .rt-menu-sample{position:absolute;inset-inline-end:24px;bottom:64px;z-index:1;display:flex;flex-direction:column;min-width:9rem;padding:4px;border-radius:6px;background:var(--card);color:var(--text);font-size:12px;line-height:1;box-shadow:0 4px 12px rgb(0 0 0/.25);pointer-events:none}
+  .rt-menu-sample span{padding:6px 8px;border-radius:4px}.rt-menu-sample span:first-child{background:color-mix(in srgb,var(--text) 9%,transparent)}
+  .menus-styled .rt-menu-sample{border-radius:1rem;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:0 2px 4px -1px rgb(0 0 0/.2)}.menus-styled .rt-menu-sample span{border-radius:10px}
   .chat .attachment{margin-top:12px}
   .attachment.small svg{width:64px;height:64px;object-fit:cover;overflow:hidden}
   .chat .meta{display:flex;align-items:center;justify-content:flex-end;gap:7px}
@@ -137,13 +135,12 @@
   .chat.show-scrollbar{scrollbar-width:thin;scrollbar-color:var(--secondary) transparent}
   .chat .examples{gap:8px;margin:10px 0 12px;align-items:center}
   .chat .examples .preview-note{display:block;flex-basis:100%;padding:7px 10px;border-radius:4px;font-size:12px}
-  .chat .examples .focus-example{margin-left:auto}
   .chat .attachment .label span{opacity:.8}
   .chat .details{margin-top:10px}
   .preview .chat{scrollbar-gutter:stable}
   /* The sample scrolls under the composer like a chat: its last 16px fade out, and 16px of end padding lets the reply footer clear the fade
      at the bottom, so no line is cut flat against the composer. */
-  .preview .chat{padding-bottom:16px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent)}
+  .preview .chat{padding-bottom:12px}
   /* A long code line scrolls sideways, as in Hermes. macOS overlay scrollbars hid that it continues, so it read as cut off: a styled 6px bar
      (the ::-webkit-scrollbar form, which Chromium draws even with overlay scrollbars) shows it. Chromium ignores that form while
      scrollbar-color is set, and the chat's scrollbar-color is inherited, so the code block resets it to auto. */
@@ -166,11 +163,14 @@
   .preview:not([data-layout-flags~=tableLines]) td{border-bottom:none}
   .preview[data-layout-flags~=stripedRows] tbody tr:nth-child(even) td{background:var(--tablerows)}
   .preview:not([data-layout-flags~=tableCopy]) #rt-v9-copyTable{display:none}
-  .preview[data-layout-flags~=wideTables] table{min-width:640px}
-  .chat .examples span:nth-child(1){background:var(--highlight);color:var(--text)}
-  .chat .examples span:nth-child(2){background:var(--selection);color:var(--rt-selection-ink,var(--bg))}
-  .chat .examples span:nth-child(3){color:var(--errors)}
-  .chat .focus-example{outline:1px solid var(--accent)}
+  .preview[data-layout-flags~=wideTables] table{min-width:max(640px,calc(100% + 6rem))}
+  /* The example block under the sample: the highlight note, a sentence with selected words, and a tool row with an error. */
+  .chat .examples{display:block;font-size:inherit}
+  .chat .examples .preview-note{background:var(--highlight);color:var(--text)}
+  .chat .examples .rt-ex-text{margin:var(--pg) 0 6px}
+  .chat .examples .rt-ex-sel{padding:1px 2px;border-radius:2px;background:var(--selection);color:var(--rt-selection-ink,var(--bg));-webkit-text-fill-color:currentColor}
+  .chat .examples .rt-ex-tool{display:flex;align-items:center;min-height:24px;font-size:12px}
+  .chat .examples .rt-ex-err{padding:0;color:var(--errors);-webkit-text-fill-color:currentColor}
   .composer svg{margin-left:auto}
   .preview[data-rt-codex] .chat :is(pre,.question){border-radius:.75rem}
   .preview[data-rt-codex] .tablewrap{border-radius:.5rem}
@@ -196,7 +196,7 @@
   .hexrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
   .rt-code{display:flex;flex:1 1 min(100%,13rem);align-items:center;gap:4px;min-width:0}
   .hexrow input{flex:1;min-width:0;font:12px/1rem ui-monospace,monospace}
-  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:24px}
+  :is(.hexrow,.opacity-row) :is(input,select,[data-slot=select-trigger]){min-height:28px}
   .hexrow [data-slot=select-trigger]{width:auto}
   @media(max-height:560px){.spectrum{height:110px}}
 }

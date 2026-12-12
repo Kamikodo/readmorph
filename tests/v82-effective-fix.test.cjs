@@ -16,7 +16,7 @@ for(const action of ['Fix','Fix all'])for(const [theme,key,value] of [['Beacon',
     if(action==='Fix all')await btn('Back to colors').click();await btn(action).click();
     if(action==='Fix')await btn('Back to colors').click();
     const status=await p.locator('section[aria-label="Advanced contrast"] [role=status]').textContent();
-    assert.ok(parseFloat(status)>=4.5,status);assert.equal(await p.evaluate(()=>qa.stored()),stored);
+    assert.ok(parseFloat(status.match(/(\d+\.\d+):1/)[1])>=4.5,status);assert.equal(await p.evaluate(()=>qa.stored()),stored);
     if(theme==='Calm')await expect(p.locator('#rt-preview .chat p').first()).toHaveCSS('color','rgb(45, 48, 50)');
   });
 }
@@ -46,7 +46,7 @@ test('Compare: Original Bold reset reads Draft, never the held Saved look',async
   await p.evaluate(async()=>{const {nous}=await import('/runtime.js');qa.ctx.register({area:'themes',data:{...nous,name:'rgb-host',colors:{...nous.colors,foreground:'rgb(10, 20, 30)'}}});qa.sdk.requestTheme('rgb-host');});
   await tab('Colors');await role('label');await enter('#C00000');await btn('Save').click();await role('label');
   await btn('Restore preset color').click();const bold=p.locator('#rt-preview .chat b').first();await expect(bold).toHaveCSS('color','rgb(10, 20, 30)');
-  const r=await btn('Hold to compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await expect(bold).toHaveCSS('color','rgb(192, 0, 0)');await p.mouse.up();
+  const r=await btn('Compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await expect(bold).toHaveCSS('color','rgb(192, 0, 0)');await p.waitForTimeout(320);await p.mouse.up();
   const format=p.locator('#picker select');await format.selectOption('RGB');await format.selectOption('HEX');
   await expect(bold).toHaveCSS('color','rgb(10, 20, 30)');assert.equal(await field.inputValue(),'#0A141E');
 });

@@ -12,8 +12,14 @@ test('Integrated view: announced minimum and edit action use the same role in bo
   for(const codeColors of [undefined,false]){d.codeColors=codeColors;let target;
     const tree=nodes(view({h,draft:d,side:'light',openColor:k=>target=k}));
     const text=n=>typeof n==='string'?n:[].concat(n?.children??[]).flat(Infinity).map(text).join('');
-    assert.equal(text(tree.find(n=>n.props.role==='status')),'1.00:1 Links / Background');
-    tree.find(n=>n.type==='button').props.onClick();assert.equal(target,'link');
+    // V6 CO-04: a setting row; the pair, then "ratio · level"; the failing ratio is marked; one secondary Edit color button.
+    assert.equal(text(tree.find(n=>n.props.role==='status')),'Links / Background 1.00:1 · Below AA');
+    assert.equal(tree.find(n=>n.props.className==='rt-ratio').props['data-pass'],'false');
+    // V6.4: Edit color is a text action at the end of the one-line pair row; its name keeps the role.
+    const edit=tree.filter(n=>n.type==='button');assert.equal(edit.length,1);assert.match(edit[0].props.className,/\brt-contrast-edit\b/);assert.match(edit[0].props.className,/\brt-text-action\b/);
+    assert.equal(edit[0].props['aria-label'],'Edit color · Links');
+
+    edit[0].props.onClick();assert.equal(target,'link');
   }
 });
 const paint=(d,side='light',scale=100)=>model(d,side,scale,{nativeMode:side,resolvedMode:side,inheritedLine:1.5});
@@ -33,12 +39,13 @@ test('Beacon painted code card, inline size and chat scale follow their separate
     assert.notEqual(b.chatStyle.fontSize,paint(d,side,175).chatStyle.fontSize);
   }
 });
-test('system inks belong to their own model; Original and invalid paint have no numeric minimum',()=>{
-  const saved=preset('Beacon');for(const flag of ['systemColors','highContrast']){
-    const d={...saved,unified:{[flag]:true}};assert.equal(worst(d,'dark'),null);
-    assert.equal(paint(d,'dark').style['--links'],'LinkText');assert.equal(paint(d,'dark').style['--rt-code-card'],'Canvas');
-    assert.equal(paint(saved,'dark').style['--links'],saved.dark.textRoles.link);
-  }
+test('forced colors: system inks belong to their own model; Original and invalid paint have no numeric minimum',()=>{
+  const saved=preset('Beacon');
+  globalThis.matchMedia=()=>({matches:true});
+  try{assert.equal(worst(saved,'dark'),null);assert.equal(paint(saved,'dark').style['--links'],'LinkText');assert.equal(paint(saved,'dark').style['--rt-code-card'],'Canvas');}finally{delete globalThis.matchMedia;}
+  assert.equal(paint(saved,'dark').style['--links'],saved.dark.textRoles.link);
+  // The retired opt-in switches no longer switch the sample to system inks.
+  for(const flag of ['systemColors','highContrast'])assert.equal(paint({...saved,unified:{[flag]:true}},'dark').style['--links'],saved.dark.textRoles.link);
   assert.equal(worst({family:'Current'},'light'),null);saved.light.highlight='red';assert.equal(worst(saved,'light'),null);
 });
 test('stripe alpha reads once on Calm paper; decorative hairline is never a text failure',()=>{
@@ -50,10 +57,14 @@ test('stripe alpha reads once on Calm paper; decorative hairline is never a text
 });
 const pickerEnv=(k,d,extra={})=>({h,draft:d,side:'light',family:d.family,current:d.family==='Current',colorKey:k,roleColor:()=> '#F8F8F8',previousColor:'#224466',hexDraft:null,opacityDraft:null,colorFormat:'HEX',pickState:null,paletteBase:null,hardToRead:[],layoutDraft:{},surfacesFor:()=>[],say(){},closeColor(){},setColorFormat(){},section:(title,c)=>h('header',{},title,c),...extra});
 function picker(env){return nodes(load(src('panel/color-picker.js')+'\nreturn pickerView()',{lucideRotateCCW:[],...env}));}
-test('picker shows the same 1:1 as the minimum pair, with two labelled swatches',()=>{
+test('picker shows the same 1:1 as the minimum pair, with one split sample naming both colors',()=>{
   const d=preset('Calm');d.light.textRoles.link='#F8F8F8';const tree=picker(pickerEnv('link',d,{hardToRead:['light:link']}));
   assert.deepEqual(tree.find(n=>n.props.id==='ratio').children,['1.00:1']);
-  assert.deepEqual(tree.filter(n=>n.type==='small').flatMap(n=>n.children),['Previous color','Current color']);
+  // V6 CO-06: no Previous/Current row; the two halves of one sample keep both names and values as text.
+  assert.deepEqual(tree.filter(n=>n.props.role==='img').map(n=>[n.props.id,n.props['aria-label']]),[['previousSwatch','Previous color: #224466'],['currentSwatch','Current color: #F8F8F8']]);
+  assert.ok(!tree.some(n=>n.props.className==='rt-picker-swatches'));
+  // V6 CO-05: one header row, Back (with the tab name) / role name.
+  assert.ok(tree.some(n=>n.props.id==='closePicker'&&n.props['aria-label']==='Back to colors'));assert.ok(tree.some(n=>n.props.className==='rt-crumb'));
   assert.ok(tree.some(n=>n.type==='button'&&n.children.includes('Fix')));
 });
 test('all fifteen Original inspectors are read-only except Bold',()=>{
@@ -95,14 +106,16 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   await expect(field).toHaveAccessibleDescription('Enter a valid color.');await expect(p.getByText('Enter a valid color.',{exact:true})).toHaveCount(1);
   await inspector.getByRole('alert').focus();await expect(inspector.getByRole('alert')).toBeFocused();
   const a=await inspector.locator('#previousSwatch').boundingBox(),b=await inspector.locator('#currentSwatch').boundingBox();
-  assert.ok(a&&b&&a.height===32&&a.y===b.y&&Math.abs(a.width-b.width)<1);
+  assert.ok(a&&b&&a.height===28&&a.y===b.y&&Math.abs(a.width-b.width)<1&&Math.abs(a.x+a.width-b.x)<1&&Math.abs(a.width+b.width-28)<1,JSON.stringify([a,b]));
   for(const action of ['Fix','Fix all']){
     if(action==='Fix all'){await btn('Back to colors').click();await btn('Hermes').click();await p.locator('[data-role="link"]').click();}
     await field.fill('#F8F8F8');await field.press('Enter');await expect(link).toHaveCSS('color','rgb(248, 248, 248)');
     await expect(p.locator('#rt-preview')).toHaveCSS('background-color','rgb(248, 248, 248)');await expect(inspector.locator('#ratio')).toHaveText('1.00:1');
     await expect(inspector.locator('.contrast')).toContainText('Links / Background');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,2);
     if(action==='Fix all'){
-      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('1.00:1 Links / Background');
+      await btn('Back to colors').click();await expect(p.getByRole('region',{name:'Advanced contrast'}).getByRole('status')).toHaveText('Links / Background 1.00:1 · Below AA');
+      // V6.12: the Lowest contrast fold opens by itself on failure, with the ratio and level in its summary.
+      const fold=p.locator('section.rt-lowest details#colors-contrast-fail');await expect(fold).toHaveAttribute('open','');await expect(fold.locator(':scope>summary')).toContainText('Lowest contrast · 1.00:1 · Below AA');
       await p.locator('[data-role="tableLine"]').click();await expect(inspector.locator('.contrast')).toContainText('Table lines / Background');await expect(inspector).toContainText('Decorative line · no minimum');
       assert.notEqual(await inspector.locator('#ratio').innerText(),'1.00:1');assert.equal((await inspector.innerText()).match(/\d+\.\d+:1/g).length,1);await btn('Back to colors').click();
     }
@@ -112,13 +125,22 @@ test('offline inspector: painted Calm link, aligned swatches, invalid Save and b
   }
   const before=await p.evaluate(()=>qa.stored());await btn('Save').press('Enter');await expect(status).toHaveText('Saved');
   const saved=await p.evaluate(()=>qa.stored());assert.notEqual(saved,before);
-  await btn('Restore defaults').press('Enter');await expect(status).toHaveText('Restored');await expect(btn('Undo')).toBeFocused();
-  await btn('Undo').press('Enter');await expect(btn('Restore defaults')).toBeFocused();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
-  await expect(p.locator('.rt-panel>header .rt-byline')).toHaveText('Designed by Kamikodo');
+  // V6.12: Restore is More → 'Restore defaults…' → a confirmation dialog (Cancel focused); nothing is restored before the confirm.
+  const more=btn('More actions');await expect(more).toHaveAttribute('aria-haspopup','menu');await more.press('Enter');
+  await p.locator('.rt-menu[role=menu] .rt-menu-item[role=menuitem]').press('Enter');
+  const dialog=p.locator('dialog.rt-dialog');await expect(dialog).toHaveAttribute('aria-label','Restore defaults?');await expect(dialog.locator('.rt-cancel')).toBeFocused();
+  assert.equal(await p.evaluate(()=>qa.stored()),saved,'opening the dialog restores nothing');
+  await dialog.locator('.rt-confirm-restore').press('Enter');await expect(status).toHaveText('Restored');await expect(btn('Undo')).toBeFocused();
+  await btn('Undo').press('Enter');await expect(more).toBeFocused();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
+  await expect(p.locator('.rt-panel .rt-foot .rt-byline')).toHaveText('Designed by Kamikodo');
   await p.locator('[data-role="link"]').click();await field.fill('#003377');await field.press('Enter');await btn('Discard').press('Enter');
   await expect(btn('Save')).toBeDisabled();assert.deepEqual(await p.evaluate(()=>JSON.parse(qa.stored())),JSON.parse(saved));
   await p.getByRole('tab',{name:'Themes'}).click();await btn('Beacon').click();
+  // V6.4: the code card is in the full example; the compact Themes sample has none.
+  /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
+
   const cardSelector='.chat pre', bg=el=>getComputedStyle(el).backgroundColor;
+
   const liveCard=await p.locator('#rt-preview '+cardSelector).first().evaluate(bg);
   const expected=codeCardBg(preset('Beacon').light).slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ');
   assert.equal(liveCard,`rgb(${expected})`);

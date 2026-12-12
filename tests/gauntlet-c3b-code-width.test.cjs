@@ -1,5 +1,6 @@
 'use strict';
-// The shared code-card width of a reply (--rt-code-width) while its cards stream: after every frame it must equal a fresh measurement
+// The shared code-card width of a reply (--rt-code-width) while its cards stream: once a change has settled (streamed sweeps come at most
+// every 250 ms, and one always follows the last change) it must equal a fresh measurement
 // (width taken off, widest card read), and an append that leaves the widest card as wide as before must not touch the reply's style.
 // Skipped when the Chrome/Playwright runtime of tests/bench is missing.
 const test=require('node:test'),A=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
@@ -7,7 +8,7 @@ const root=path.join(__dirname,'..');
 let lib,skip=false;
 try{lib=require('./bench/lib.cjs');}catch(e){skip='needs the bench runtime: '+String(e.message).split('\n')[0];}
 
-test('shared code width follows growing, shrinking, added and removed cards frame by frame',{skip,timeout:120000},async()=>{
+test('shared code width follows growing, shrinking, added and removed cards, each once it has settled',{skip,timeout:120000},async()=>{
   const A0=lib.assets(),now=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'}),browser=await lib.launch();
   const pg=await lib.openPage(browser,{...A0,files:{...A0.files,'/plugin.js':now}});
   try{
@@ -32,10 +33,12 @@ test('shared code width follows growing, shrinking, added and removed cards fram
         ['first card replaced by a shorter one',()=>{code(0).textContent='short'}],
         ['a third, wider card is added',()=>md.insertAdjacentHTML('beforeend',card('q'.repeat(70)))],
         ['the widest card is removed',()=>md.lastElementChild.remove()],
+        ['pipe in first card',()=>{code(0).textContent='A'.repeat(24)+'|'+'B'.repeat(24);code(1).textContent='c';}],
+        ['pipe in second card',()=>{code(0).textContent='A'.repeat(24);code(1).textContent='B'.repeat(24)+'|c';}],
         ['one card left',()=>md.lastElementChild.remove()],
         ['a second card again',()=>md.insertAdjacentHTML('beforeend',card('second card text'))],
       ],res=[];
-      for(const [name,fn,quiet] of steps){writes=0;await bench.step(fn);await bench.frames(1);const w=writes;res.push({name,quiet:!!quiet,writes:w,...fresh()});}
+      for(const [name,fn,quiet] of steps){writes=0;await bench.step(fn);await new Promise(r=>setTimeout(r,320));await bench.frames(1);const w=writes;res.push({name,quiet:!!quiet,writes:w,...fresh()});}
       return res;
     });
     for(const s of out){A.equal(s.set,s.want,s.name);if(s.quiet)A.equal(s.writes,0,s.name+': style written although the width stayed');}
@@ -59,7 +62,7 @@ test('shared code width after settings, look, window and header changes matches 
       await pg.p.evaluate(()=>bench.load(true));
       await pg.p.waitForFunction(()=>document.documentElement.dataset.hermesTheme?.startsWith('okuma-temasi-'));
       await pg.p.evaluate(()=>qa.openChat('A',1));
-      const check=async(name,sheet=false)=>{await pg.p.evaluate(()=>bench.frames(3));res.push({name,sheet,...await pg.p.evaluate(()=>{
+      const check=async(name,sheet=false)=>{await pg.p.evaluate(async()=>{await new Promise(r=>setTimeout(r,320));await bench.frames(3);});res.push({name,sheet,...await pg.p.evaluate(()=>{
         const md=document.querySelector('[data-message-id="w"] .aui-md'),cards=[...md.querySelectorAll('[data-slot="code-card"]')],set=md.style.getPropertyValue('--rt-code-width');
         md.style.removeProperty('--rt-code-width');const want=Math.ceil(Math.max(...cards.map(c=>c.getBoundingClientRect().width)))+'px';md.style.setProperty('--rt-code-width',set);return {set,want};})});};
       await pg.p.evaluate(async()=>{
@@ -120,7 +123,7 @@ test('shared code width when a streamed line and another change land in the same
         for(let i=0;i<20;i++)await bench.step(()=>codes[i%2].append(`const value_${i} = compute(${'x'.repeat(i)});\n`));
         // The widest card gets the streamed line; the other change comes before or after it in the same task.
         window.__line=()=>codes[0].append('\nx');
-        window.__check=async()=>{await bench.frames(3);const md=document.querySelector('[data-message-id="w"] .aui-md'),cards=[...md.querySelectorAll('[data-slot="code-card"]')],set=md.style.getPropertyValue('--rt-code-width');
+        window.__check=async()=>{await new Promise(r=>setTimeout(r,320));await bench.frames(3);const md=document.querySelector('[data-message-id="w"] .aui-md'),cards=[...md.querySelectorAll('[data-slot="code-card"]')],set=md.style.getPropertyValue('--rt-code-width');
           md.style.removeProperty('--rt-code-width');const want=Math.ceil(Math.max(...cards.map(c=>c.getBoundingClientRect().width)))+'px';md.style.setProperty('--rt-code-width',set);return {set,want};};
       });
       const same=async(name,change)=>{for(const order of ['line first','change first'])res.push({name:name+', '+order,...await pg.p.evaluate(async([change,first])=>{

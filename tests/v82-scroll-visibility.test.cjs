@@ -20,6 +20,9 @@ test('real SDK Visibility selection keeps the sample scrollbar geometry painted;
   const pick=async name=>{await openList();await p.getByRole('option',{name,exact:true}).click();await list.waitFor({state:'detached'});await p.mouse.move(1,1);};
 
   await p.getByRole('button',{name:'Calm',exact:true}).click();await p.getByRole('tab',{name:'Layout',exact:true}).click();
+  // V6.4: the full example (Full example toggle) is the scrolling sample with a link to focus.
+  /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
+
   await side.locator('details:not([open]) > summary',{hasText:/^\s*Scrollbar\s*$/}).click();await sw('Chat scrollbar');await p.mouse.move(1,1);
   const native=await read(main);assert.equal(native[0],null);
   await sw('Customize scrollbar');await num('Scrollbar width',12);await num('Thumb radius',3);await num('Thumb opacity',60);await sw('Show track');
@@ -47,7 +50,7 @@ test('real SDK Visibility selection keeps the sample scrollbar geometry painted;
   // Held Compare shows the saved scrollbar in the same scroller; release returns to the live draft.
   await pick('Always');await num('Scrollbar width',9);await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
   const r=await p.locator('#compare').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await paints(main,'12px',clear,clear);
-  await p.mouse.up();await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
+  await p.waitForTimeout(320);await p.mouse.up();await p.mouse.move(1,1);await paints(main,'9px',thumb,track);
 
   await sw('Customize scrollbar');await p.mouse.move(1,1);await expect.poll(()=>read(main)).toEqual(native);
   assert.equal(await p.locator('[data-rt-geometry-root],[data-rt-geometry-scrolling]').count(),0);

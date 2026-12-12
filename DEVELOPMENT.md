@@ -21,7 +21,7 @@ From a clean checkout, choose fresh output locations outside the repository. The
 ```sh
 node scripts/build.mjs --check
 node scripts/build.mjs ../readmorph-stage
-python3 scripts/zip.py ../readmorph-stage ../Readmorph-1.3.1.zip
+python3 scripts/zip.py ../readmorph-stage ../Readmorph-1.4.0.zip
 ```
 
 The generated Desktop file is checked against the modular sources and embedded font. The packager verifies the whole staged tree against an explicit runtime allowlist. Development tests, local repositories, accounts and private audit evidence do not belong in the install ZIP. The packager also writes `SHA256SUMS` beside the ZIP; check it with `shasum -a 256 -c SHA256SUMS` in that folder. ZIP entries carry the last commit time (or `SOURCE_DATE_EPOCH` when set), so the same commit gives the same bytes. To verify reproducibility, build into another new directory and compare the resulting ZIPs byte for byte. A matching SHA-256 is an integrity check, not a publisher signature.

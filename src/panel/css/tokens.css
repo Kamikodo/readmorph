@@ -3,22 +3,31 @@
   :scope{
     --rt-space-1:calc(4px * var(--spacing-mul,1));--rt-space-2:calc(8px * var(--spacing-mul,1));--rt-space-3:calc(12px * var(--spacing-mul,1));
     --rt-space-4:calc(16px * var(--spacing-mul,1));--rt-space-6:calc(24px * var(--spacing-mul,1));
-    --rt-row-height:calc(var(--rt-field-height,28px) + 2 * var(--rt-space-1));--rt-setting-height:var(--rt-row-height);--rt-icon-size:16px;--rt-icon-size-sm:14px;--rt-hit:28px;
+    --rt-row-height:calc(var(--rt-field-height,28px) + var(--rt-space-1));--rt-setting-height:var(--rt-row-height);--rt-icon-size:16px;--rt-hit:28px;
+    /* Icons are 16px; only the disclosure caret is 12px. */
     /* The preview composer's outer height (27px send button, 7px padding, 1px border each side); the Save row matches it so the two line up. */
     --rt-composer-h:43px;
     /* Radius family: controls (fields, segmented tracks, buttons, icon-button and row hover surfaces) 6px; small samples, strips and segments inside a track 4px; cards 8px. */
     --rt-radius-control:6px;--rt-radius-icon:var(--rt-icon-radius);--rt-radius-card:8px;
     --rt-text-xs:.6875rem;--rt-text-sm:.75rem;--rt-text-md:.8125rem;--rt-text-lg:.9375rem;
     --rt-text:var(--ink);--rt-text-muted:var(--muted);--rt-text-faint:var(--ui-text-tertiary,var(--muted));
+    --rt-row-fill:color-mix(in srgb,var(--rt-text) 6%,transparent);
     --rt-divider:var(--ui-stroke-quaternary,var(--line));--rt-hover:var(--ui-row-hover-background,var(--well));--rt-selected:var(--active)}
 
-  /* Section and group headings share one look (13px, 600, text ink); the category title above them is one step larger. */
-  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);margin:var(--rt-space-4) 0 var(--rt-space-2);font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text)}
+  /* Keep the panel close to Hermes' page surface. Desaturate only checked switches, preserving brand actions and focus. */
+  @media (forced-colors:none) and (prefers-contrast:no-preference){
+    :scope{background-color:color-mix(in srgb,var(--ui) 40%,var(--theme-background-seed,var(--ui-bg-editor,var(--ui))))}
+    :scope [role=switch]{--portal-surface-brand:color-mix(in oklch,var(--rt-brand) 72%,var(--rt-text-muted));accent-color:var(--portal-surface-brand)}
+  }
+
+  /* Type scale: labels 13/400, control text 13/500, section labels 12/500 muted in sentence case, hints 12/400 muted, the signature 11/400.
+     Section labels share one look everywhere, the one Hermes gives its own sidebar headings. */
+  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);margin:var(--rt-space-4) 0 var(--rt-space-1);font-size:var(--rt-text-sm);font-weight:500;color:var(--rt-text-muted)}
   .sectionhead:first-child{margin-top:0}
   .sectionhead :is(h2,h3){margin:0;font:inherit;color:inherit}
 
-  /* Setting row: label left, control right, one line; the optional hint sits small and faint under the label. */
-  .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md);color:var(--rt-text)}
+  /* Setting row: label left, control right, one line, 32px (a 28px control and 2px above and below); the optional hint sits small and faint under the label. */
+  .setting{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:calc(var(--rt-space-1) / 2);font-size:var(--rt-text-md);color:var(--rt-text)}
   .setting>:last-child{flex:none}
   /* A label beside a segmented choice stays on one line; when both do not fit, the choice moves under it. */
   .setting:has(>[role=group]>.rt-sdk-segment){flex-wrap:wrap;row-gap:var(--rt-space-1)}
@@ -30,7 +39,7 @@
   .rt-color-row .rt-color-trigger{color:var(--rt-text-muted)}
 
   /* Range: label, slider and value on one row when the inspector is wide enough; label and value over the slider when it is narrow. */
-  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "slider slider";align-items:center;column-gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:var(--rt-space-1);font-size:var(--rt-text-md)}
+  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "slider slider";align-items:center;column-gap:var(--rt-space-3);min-height:var(--rt-setting-height);padding-block:calc(var(--rt-space-1) / 2);font-size:var(--rt-text-md)}
   .range .labels{display:contents}
   .range .labels>label{grid-area:label;color:var(--rt-text);min-width:0}
   .range .numeric{grid-area:value}
@@ -41,7 +50,7 @@
 
   /* Group: a plain disclosure, no divider or card; groups are 8px apart. Any number may be open. */
   .rt-v9-fold:not(:first-child){margin-top:var(--rt-space-2)}
-  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text);border-radius:var(--rt-radius-control)}
+  .rt-v9-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--rt-space-2);min-height:var(--rt-row-height);list-style:none;cursor:pointer;font-size:var(--rt-text-md);font-weight:500;color:var(--rt-text);border-radius:var(--rt-radius-control)}
   .rt-v9-fold>summary::-webkit-details-marker{display:none}
   .rt-v9-fold[open]{padding-bottom:var(--rt-space-2)}
   .rt-caret{flex:none;color:var(--rt-text-muted)}
@@ -57,8 +66,9 @@
     --rt-field-edge:var(--portal-stroke-field,var(--ui-stroke-quaternary,transparent));--rt-field-edge-hover:var(--ui-stroke-secondary,var(--line));--rt-field-focus:var(--dt-composer-ring,var(--accent));
     /* Portal's control scalars inside Readmorph's own UI. Portal styles SDK fields and segments with rules that outrank ours and read these variables:
        its 3px/2px corners made segments read as square blocks and its 24% field stroke drew hard number-field edges. The design's 6px control and
-       4px inner corners, and a 12% stroke (the field fill still marks the box; hover and focus keep their stronger edges), apply instead. */
-    --portal-radius-control:6px;--portal-radius-chip:4px;--portal-stroke-field:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);
+       4px inner corners, and a 12% stroke (the field fill still marks the box; hover and focus keep their stronger edges), apply instead.
+       Its control text follows its 14px body step; inside Readmorph's UI that step is 13px, the size of the labels beside the controls. */
+    --portal-radius-control:6px;--portal-radius-chip:4px;--portal-type-body-size:.8125rem;--portal-type-ui-size:.8125rem;--portal-stroke-field:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);
     /* Chosen segment: the page ink at 12% over the field, so it reads as a lighter pill in dark themes and a darker one in light themes. */
     --rt-segment-selected:color-mix(in srgb,var(--ui-text-primary,CanvasText) 12%,transparent);--rt-segment-track:color-mix(in srgb,var(--ui-text-primary,CanvasText) 6%,transparent);
     /* The redesigned shell paints SDK switches, the primary button, chosen segments and focus rings with its own brand blue.
@@ -71,7 +81,7 @@
 
   /* Field surface: a light fill and a faint edge instead of Hermes' recessed outline; focus keeps Hermes' own ring color.
      The chrome is the SDK group when the Input has a prefix or suffix, else the input itself (data-slot=input); plain inputs are the no-SDK fallback. */
-  :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *),.numeric>input,.font-name:not([data-slot])){border:1px solid var(--rt-field-edge);border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg);box-shadow:none;transition:border-color .15s,background-color .15s}
+  :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *),.numeric>input,.font-name:not([data-slot])){border:1px solid var(--rt-field-edge);border-radius:var(--rt-radius-control,6px);background:var(--rt-field-bg);box-shadow:none;font-weight:500;font-variant-numeric:tabular-nums;transition:border-color .15s,background-color .15s}
   :is([data-slot=input-group],input[data-slot=input]:not([data-slot=input-group] *),.numeric>input,.font-name:not([data-slot])):hover{border-color:var(--rt-field-edge-hover);background:var(--rt-field-bg-hover)}
   :is([data-slot=input-group]:focus-within,input[data-slot=input]:not([data-slot=input-group] *):focus,.numeric>input:focus,.font-name:not([data-slot]):focus){border-color:var(--rt-field-focus);background:var(--rt-field-bg)}
   :is([data-slot=input-group]:has(>input[aria-invalid=true]),input[data-slot=input][aria-invalid=true]:not([data-slot=input-group] *)){border-color:var(--dt-destructive,MarkText)}
@@ -94,7 +104,7 @@
   :is(.rt-sdk-segment,.seg){--portal-stroke-field:transparent;--portal-text-brand:transparent;--portal-surface-brand-selected:var(--rt-segment-selected);
     --portal-surface-field:var(--rt-segment-track);
     box-sizing:border-box;min-height:var(--rt-field-height);padding:2px;border-radius:var(--rt-radius-control,6px);background:var(--rt-segment-track);box-shadow:none}
-  :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px);font-size:var(--rt-text-sm,.75rem)}
+  :is(.rt-sdk-segment,.seg) button{border:0;border-radius:var(--rt-radius-icon,4px);font-size:var(--rt-text-md,.8125rem);font-weight:500}
   :is(.rt-sdk-segment,.seg) button:not(.active,[aria-pressed=true]){background:transparent;color:var(--rt-text-muted,var(--ui-text-secondary))}
   :is(.rt-sdk-segment,.seg) button:is(.active,[aria-pressed=true]){background:var(--rt-segment-selected);color:var(--rt-text,var(--ui-text-primary));box-shadow:none}
   /* Switch knob: Hermes draws the checked knob in the theme's on-accent ink, which is near black on light accents (harsh in dark themes).
@@ -106,12 +116,19 @@
   :scope [role=switch][data-slot=switch][data-state=unchecked]{border-color:transparent;background:color-mix(in srgb,var(--ui-text-primary,CanvasText) 22%,transparent)}
   :scope [role=switch][data-slot=switch][data-state=unchecked]:hover:not(:disabled){background:color-mix(in srgb,var(--ui-text-primary,CanvasText) 30%,transparent)}
   /* Icon-only buttons, panel and color editor alike: a 28px ghost box (at least), 6px hover surface, muted glyph, visible keyboard ring.
-     Areas only add a fixed box (header 32px) or a pressed look; the glyph size comes from icon() (see icons.js). */
+     Areas only add a pressed look; the glyph size comes from icon() (see icons.js). */
   .rt-icon-button{display:inline-grid;place-items:center;flex:none;min-width:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0;border:0;border-radius:var(--rt-radius-control,6px);color:var(--rt-text-muted,var(--ui-text-secondary,currentColor));background:transparent;box-shadow:none}
   .rt-icon-button:not(:disabled,[aria-disabled=true],[aria-pressed=true]):hover{color:var(--rt-text,var(--ui-text-primary,currentColor));background:var(--rt-hover,var(--ui-row-hover-background))}
   .rt-icon-button:disabled{opacity:var(--rt-disabled,.5)}
-  .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:1px}
+  .rt-icon-button:focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}
   .rt-icon-button .rt-ic{display:block}
+  /* Secondary button, one look wherever the panel offers a second action (Use 110%, Fix all, Edit color, the import review):
+     a neutral fill, 28px, 13/500, 6px corners, no outline. Hold to compare (preview.css) draws the same.
+     Portal paints these SDK buttons from its control variables (fill, hover, pressed, a 1px stroke), so the look is set through them too. */
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button){--portal-surface-control:var(--rt-segment-track);--portal-surface-control-hover:var(--rt-segment-selected);--portal-surface-control-pressed:var(--rt-segment-selected);--portal-stroke-control:transparent;height:var(--rt-hit,28px);min-height:var(--rt-hit,28px);padding:0 var(--rt-space-3,12px);border:0;border-radius:var(--rt-radius-control,6px);font-size:var(--rt-text-md,.8125rem);font-weight:500;line-height:1;color:var(--rt-text,var(--ui-text-primary));background:var(--rt-segment-track);box-shadow:none}
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button):not(:disabled):hover{background:var(--rt-segment-selected)}
+  :is(.rt-secondary,.rt-recommend,.rt-import-actions button):focus-visible{outline:2px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:2px}
+  @media (forced-colors:active){:is(.rt-secondary,.rt-recommend,.rt-import-actions button){border:1px solid ButtonText}}
   @media (prefers-reduced-motion:reduce){:is([data-slot=input-group],input[data-slot=input]){transition:none}}
   @media (prefers-contrast:more){:scope{--rt-field-edge:var(--ink,CanvasText);--rt-field-edge-hover:var(--ink,CanvasText)}}
 }

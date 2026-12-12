@@ -1,5 +1,14 @@
 # Changelog
 
+## Readmorph 1.4.0
+
+- Combine navigation and chats in one sidebar. Adjust text size, row height and corners.
+- Preview themes, compare changes and save your own looks. Clarity is now called Kamikodo.
+- Long chats do less work while scrolling and streaming. Message actions are closer together.
+- Compact images keeps loaded thumbnails visible while editing in the Redesigned interface. This preview does not change how Hermes resends attachments.
+
+**Before upgrading**, export any custom Contrast palette. The Reading and Accessibility tabs, their controls and the Contrast preset have been retired. Saving in 1.4.0 drops the retired settings. Existing saved Contrast looks can still be opened.
+
 ## Readmorph 1.3.1
 
 Readmorph 1.3.1 adds three **Sidebar** options, a **Clarity** theme, opt-in **Thin navigation icons** and a wider settings panel for the Redesigned interface. Everything new starts off or unselected, so your look stays exactly as in 1.3.0 until you pick it; the new settings live in the look, so Save, Discard, Compare, Reset sidebar and Saved Looks carry them.

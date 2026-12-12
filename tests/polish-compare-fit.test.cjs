@@ -40,7 +40,10 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       await expect(button(tr?'Önizleme':'Preview')).toHaveCount(0);
       if(tr){const hide=button('Önizlemeyi gizle');await expect(hide).toHaveAttribute('aria-expanded','true');await hide.click();await expect(p.locator('#rt-preview')).toHaveCount(0);await button('Önizlemeyi göster').click();}
       if(!tr&&scheme==='dark'){await p.getByRole('tab',{name:'Typography',exact:true}).click();const scale=p.getByRole('spinbutton',{name:'Text size value'});await scale.fill('175');await scale.press('Enter');await expect(scale).toHaveValue('175');}
+      // V6.4: the table and code are in the full example (Full example toggle); the default compact sample has neither.
+      /* V6.11: the full example shows without a toggle. */await expect(p.locator('.rt-preview-bar .rt-full-toggle')).toHaveCount(0);
       const main=p.locator('#rt-preview > .rt-chat table'),before=await main.evaluate(tableState);
+
       const mainPre=p.locator('#rt-preview > .rt-chat pre'),code=await mainPre.textContent(),wrap=await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace);
       assert.deepEqual(before.rows.map(row=>row.length),[4,4,4]);
       assert.deepEqual(before.rows.map(row=>row[3]),tr?['Sonuç','Yanıtın özeti','Ana adımlar']:['What you keep','Shape of the answer','Main steps']);
@@ -53,13 +56,13 @@ test('Held Compare shows the complete sample as Saved and release restores the d
       assert.equal(await pre.evaluate(codeState),tr?'// Her bölümde tek bir fikre odaklanın.':'// Keep each section focused on a single idea.');
       await expect(table).toBeVisible();const state=await table.evaluate(tableState);
       // Saved is shown as the real preview: a saved Wide tables layout keeps its 640px table and scrolls, as the draft preview does.
-      assert.deepEqual(state.rows,before.rows);assert.ok(state.available>0 && (state.width<=state.available||state.minWidth==='640px'),`${scheme}: table ${state.width}px, card space ${state.available}px`);
+      assert.deepEqual(state.rows,before.rows);assert.ok(state.available>0 && (state.width<=state.available||/^(640px|max\(640px)/.test(state.minWidth)),`${scheme}: table ${state.width}px, card space ${state.available}px`);
       if(out && !tr){
         const name=`05-${scheme}-Compare.jpg`;
         const jpg=await p.screenshot({path:path.join(out,name),type:'jpeg',quality:76,animations:'disabled'});
         hashes.push(`${sha(jpg)}  ${name}`);
       }
-      if(tr)await p.keyboard.up(' ');else await p.mouse.up();
+      if(tr)await p.keyboard.up(' ');else {await p.waitForTimeout(320);await p.mouse.up();}
       await expect(trigger).toHaveAttribute('aria-pressed','false');assert.deepEqual(await main.evaluate(tableState),before);
       assert.equal(await mainPre.evaluate(e=>getComputedStyle(e).whiteSpace),wrap);
       console.log(`${width} ${lang} ${scheme}: held Saved: complete code (scrolls when wrap is off), no copy overlap, four columns; released draft unchanged`);

@@ -10,12 +10,17 @@ function mount(lang,overrides={}){
   const row={id:'personal',name:'İnci',draft:{family:'Current'}};
   const ctx={h,document:{documentElement:{lang},createElement:()=>({getContext:()=>({measureText(){return {width:this.font.includes('Fixture Serif')?110:100};}})})},
     naming:null,armed:null,store:{rows:[row],conflicts:[]},hermesBase:null,look:null,current:true,family:'Calm',side:'light',mode:'dark',selected:null,
-    seenRetired:new Set(),bank:{},lookDrafts:new Map(),roleColor:()=>'#fff',cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
+    seenRetired:new Set(),bank:{},lookDrafts:new Map(),tokensFor:()=>undefined,nativeMode:'dark',appearance:{},cardColors:null,paletteName:'Custom',rememberLook(){},resetPalette:record,pickCustom:()=>record('custom'),openLook:r=>record(r.id),say(){},setEditedMode(){},change:record,
     tab:'Typography',folds:{},fontEdit:null,fontDraft:'',setFontDraft(){},setFontEdit(){},percent:100,line:1.5,changeLayout:record,setEditedScale:record,...overrides,layout};
   const view=vm.runInNewContext([prefix,'{',src('panel/views.js'),src('panel/views-themes.js'),src('panel/views-typography.js'),'const api={ui:nativeControls({h,range,setting,seg,group})};({themes,themeMode,typography});}'].join('\n'),ctx);
   ctx.setFolds=update=>{ctx.folds=update(ctx.folds)};
   const type=()=>nodes(view.typography());
-  const openCode=()=>{const fold=type().find(n=>n.type==='details');A.equal(fold.props.open,false);fold.children[0].props.onClick({preventDefault(){}});A.equal(type().find(n=>n.type==='details').props.open,true)};
+  // V6.12: Code is the tab's one disclosure (details#type-code 'Code'/'Kod', closed by default) inside div.rt-type-code; its rows sit inside it.
+  const openCode=()=>{const tree=type(),folds=tree.filter(n=>n.type==='details');A.deepEqual(folds.map(n=>n.props.id),['type-code'],'the Code fold is the only disclosure on the Typography tab');
+    const fold=folds[0];A.equal(fold.props.open,ctx.folds[fold.props.key]??false);A.deepEqual(fold.children.find(n=>n.type==='summary').children.filter(c=>typeof c==='string'),[lang==='tr'?'Kod':'Code']);
+    A.ok(tree.some(n=>n.props.className==='rt-type-code'&&n.children.includes(fold)));
+    A.ok(['rt-font-codeFont','rt-range-Code-size'].every(id=>nodes(fold).some(n=>n.props.id===id)),'code font and size live inside the fold');A.ok(nodes(fold).some(n=>n.props.role==='switch'),'ligatures inside the fold');
+    A.equal(tree.filter(n=>n.props.className==='setting rt-size-hint').length,1,'the Hermes default row is always drawn');};
   // The mode control is drawn in the shell's Themes title row; both parts are checked together.
   return {themes:()=>[...nodes(view.themes()),...view.themeMode().flatMap(nodes)],type,openCode,writes};
 }
@@ -23,11 +28,15 @@ for(const lang of ['en','tr']){
   test(lang+': Original exposes the host mode and reason; palette modes still edit the draft',()=>{
     const native=mount(lang).themes(),group=native.find(n=>n.props.role==='group');
     const visible=native.flatMap(n=>n.children.filter(c=>typeof c==='string'));
-    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[]);
+    A.deepEqual(visible.filter(c=>/^(appearance|görünüm)/i.test(c)),[lang==='tr'?'Görünüm':'Appearance']);
+    A.equal(native.find(n=>n.props.className==='rt-mode-label').props['aria-hidden'],true);
     A.equal(group.props['aria-label'],lang==='tr'?'Görünüm modu':'Appearance mode');
-    // Icon segments: the name and tooltip carry the mode; locked ones stay focusable so the reason can be reached.
-    A.deepEqual(group.children.map(n=>n.props['aria-label']),lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark']);
-    A.ok(group.children.every(n=>nodes(n).some(c=>c.type==='svg')));
+    // V6.11.2: an icon segment (monitor / sun / moon, 14px): each option is named, and tooltipped, by the localized word, and shows no text.
+    const names=lang==='tr'?['Sistem','Açık','Koyu']:['System','Light','Dark'];
+    A.deepEqual(group.children.map(n=>n.props['aria-label']),names);A.ok(group.children.every(n=>n.children.every(c=>typeof c!=='string')));
+    A.deepEqual(group.children.map(n=>n.children[0].type==='svg'&&n.children[0].props.width),[14,14,14]);
+    A.ok(group.children.every(n=>n.type==='button'&&n.props.type==='button'&&n.props.className==='rt-mode-option'&&!n.props.disabled));
+
     A.deepEqual(group.children.map(n=>n.props['aria-disabled']),[true,true,true]);
     A.deepEqual(group.children.map(n=>n.props['aria-pressed']),[false,false,true]);
     A.ok(group.children.every(n=>!n.props.onClick));
@@ -38,9 +47,18 @@ for(const lang of ['en','tr']){
     A.equal(native.find(n=>n.props.className==='native-theme').props['aria-pressed'],true);
     const p=mount(lang,{current:false,selected:'Calm',cardColors:{family:'Current'}}),tree=p.themes();
     const tiles=tree.filter(n=>n.props.className?.startsWith('theme rt-tile'));
-    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Clarity','Contrast',lang==='tr'?'Özel':'Custom','İnci']);
+    // Eight presets after Hermes original (nine main cards); Custom is the first card of My themes.
+    A.deepEqual(tiles.map(n=>n.props['aria-label']),['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite','Kamikodo',lang==='tr'?'Özel':'Custom','İnci']);
+    // The main 3x3 block is Hermes original plus the eight presets, nothing else: Custom and the saved look sit in My themes.
+    const block=tree.find(n=>n.props.className==='themes rt-tiles'),inBlock=nodes(block).filter(n=>n.props.className==='native-theme'||n.props.className?.startsWith('theme rt-tile'));
+    A.equal(inBlock.length,9);A.equal(inBlock[0].props.className,'native-theme');
+    A.deepEqual(nodes(tree.find(n=>n.props.id==='savedList')).filter(n=>n.props.className?.startsWith('theme rt-tile')).map(n=>n.props['aria-label']),[lang==='tr'?'Özel':'Custom','İnci']);
+    // Contrast is a retired theme: it shows under the block only while it is the selected theme (the panel then lists it as seen).
+    const withContrast=mount(lang,{current:false,selected:'Contrast',seenRetired:new Set(['Contrast'])}).themes(),more=withContrast.find(n=>n.props.className==='themes rt-tiles rt-tiles-more');
+    A.deepEqual(nodes(more).filter(n=>n.props.className?.startsWith('theme rt-tile')).map(n=>[n.props['aria-label'],n.props['aria-pressed']]),[['Contrast',true]]);
+    A.equal(tree.some(n=>n.props.className==='themes rt-tiles rt-tiles-more'),false);
     A.deepEqual(tiles.filter(n=>n.props['aria-pressed']).map(n=>n.props['aria-label']),['Calm']);
-    for(const i of [1,9,10])tiles[i].props.onClick();
+    for(const i of [1,8,9])tiles[i].props.onClick();
     const modes=tree.find(n=>n.props.role==='group');A.ok(modes.children.every(n=>!n.props.disabled&&!n.props['aria-disabled']));modes.children[1].props.onClick();
     A.deepEqual(p.writes,[['Beacon'],['custom'],['personal'],['mode','light']]);
     const personal=mount(lang,{selected:'look:İnci'}).themes();A.equal(personal.find(n=>n.props.className==='native-theme').props['aria-pressed'],false);
@@ -70,7 +88,9 @@ for(const lang of ['en','tr']){
       A.equal(field.props.role,'combobox');const list=tree.find(n=>n.props.id===field.props['aria-controls']);A.equal(list.props.role,'listbox');
       A.equal(field.props.placeholder,blank.props.placeholder);
       const names=list.children.map(n=>n.children[0]);A.deepEqual(names,[lang==='tr'?'Varsayılan':'Default',...(key==='bodyFont'?['Arial','Georgia','Inter','System Serif','System Sans']:['Fira Code','JetBrains Mono','Menlo','Consolas','Monospace'])]);
-      const status=tree.find(n=>n.props.id===field.props['aria-describedby']);A.deepEqual(status.children,[key==='bodyFont'?(lang==='tr'?'Yazı tipi kullanılabilir görünüyor':'Font appears available'):(lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used')]);
+      const status=tree.find(n=>n.props.id===key+'-none'||(field.props['aria-describedby']&&n.props.id===field.props['aria-describedby']));
+      if(key==='bodyFont'){A.equal(field.props['aria-describedby'],undefined);A.equal(status,undefined,'an available font says nothing');}
+      else A.deepEqual(status.children,[lang==='tr'?'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir':'Font not detected · fallback may be used']);
       field.props.onBlur({target:{value:'  Çağrı  Mono  '}});A.deepEqual(p.writes.pop(),[key,'custom:Çağrı Mono']);
       list.children[0].props.onClick();A.deepEqual(p.writes.pop(),[key,'keep']);
       tree.find(n=>n.props.role==='switch').props.onChange({target:{checked:false}});A.deepEqual(p.writes.pop(),['ligatures','off']);
@@ -78,3 +98,21 @@ for(const lang of ['en','tr']){
     const legacy=mount(lang,{fontEdit:'bodyFont',layout:{bodyFont:'custom:Arial'}});legacy.type().find(n=>n.props.id==='rt-font-bodyFont').props.onBlur({target:{value:'Arial'}});A.deepEqual(legacy.writes,[]);
   });
 }
+
+test('Original card follows Hermes mode and stays independent of the draft; missing host colors hide dots',()=>{
+  const original=overrides=>nodes(mount('en',{current:false,selected:'Calm',...overrides}).themes().find(n=>n.props.className==='native-theme'));
+  const dots=tree=>tree.filter(n=>n.type==='b').map(n=>n.props.style.background);
+  const tree=original({tokensFor:mode=>mode==='dark'?{background:'#111112',foreground:'#EEEEEE',primary:'#6699FF'}:undefined});
+  A.equal(tree.find(n=>n.props.className==='swatch').props.style.background,'#111112');
+  A.deepEqual(dots(tree),['#EEEEEE','#6699FF','#EEEEEE']);
+  A.deepEqual(dots(original({})),[]);
+});
+test('Card titles and selection marks stay readable on light, dark and mid-tone backgrounds',()=>{
+  const contrast=vm.runInNewContext(prefix+'\ncontrast',{});
+  for(const background of ['#FFFFFF','#000000','#777777','#888888']){
+    const tiles=mount('en',{tokensFor:()=>({background}),appearance:{theme:{colors:{primary:background}}}}).themes();
+    const cards=tiles.filter(n=>n.props.className==='swatch');
+    for(const {props:{style}} of cards)A.ok(contrast(style.color,style.background)>=4.5,style.background);
+    A.ok(contrast(cards[0].props.style['--rt-card-mark'],background)>=3);
+  }
+});

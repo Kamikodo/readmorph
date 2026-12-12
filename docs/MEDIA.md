@@ -1,4 +1,8 @@
-# Presentation and screenshot permissions
+# Readmorph media
+
+Both 1.4 screenshots show the same staged conversation in Hermes Desktop 1.0.2 at 1600 × 900 and 100% zoom. The first uses a clean test profile with no plugins. The second uses Readmorph with Kamikodo and Unified sidebar enabled.
+
+## Earlier versions
 
 The README and social preview card use the [color Open Morph PNG](../assets/open-morph.png) with the project's approval. Approval for Readmorph’s use of the mark does not grant others a general license to reuse it or establish ownership of third-party rights.
 

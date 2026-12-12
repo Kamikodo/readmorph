@@ -6,8 +6,6 @@ const iconSet={
   pipette:[,'M11 7l6 6','M4 16L15.7 4.3a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4L8 20H4z'],
   layout:['LayoutDashboard','M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1','M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1','M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1','M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1'],
   sidebar:['LayoutSidebar','M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z','M9 4v16'],
-  bookOpen:['Book','M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0','M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0','M3 6v13','M12 6v13','M21 6v13'],
-  accessibility:[,'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M10 16.5l2-3l2 3m-2-3v-2l3-1m-6 0l3 1','M12 7.5h.01'],
   monitor:['Monitor','M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z','M7 20h10','M9 16v4','M15 16v4'],
   sun:['Sun','M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0','M3 12h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7l-.7.7m0 11.4l.7.7m-12.1-.7l-.7.7'],
   moon:['Moon','M12 3h.39a7.5 7.5 0 0 0 7.92 12.45a9 9 0 1 1-8.31-12.45z'],
@@ -25,7 +23,8 @@ const iconSet={
   compare:[,'M4 8h16','M16 4l4 4l-4 4','M20 16H4','M8 12l-4 4l4 4'],
   eye:['Eye','M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0','M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6'],
   eyeOff:['EyeOff','M10.59 10.59a2 2 0 0 0 2.83 2.83','M16.68 16.67A8.7 8.7 0 0 1 12 18c-3.6 0-6.6-2-9-6c1.27-2.12 2.71-3.68 4.32-4.67m2.86-1.15A9 9 0 0 1 12 6c3.6 0 6.6 2 9 6c-.67 1.11-1.38 2.07-2.14 2.87','M3 3l18 18'],
-  close:['X','M18 6L6 18','M6 6l12 12']
+  close:['X','M18 6L6 18','M6 6l12 12'],
+  more:['Ellipsis','M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0']
 };
 Object.assign(iconSet,{restore:iconSet.reset,import:iconSet.upload,export:iconSet.download,hide:iconSet.eyeOff,show:iconSet.eye});
 // icon('palette',{size:16}) by name; icon(14,'M…',…) with raw paths stays for the older call sites.

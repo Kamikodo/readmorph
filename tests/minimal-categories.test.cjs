@@ -2,31 +2,40 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const src=name=>fs.readFileSync(path.join(__dirname,'../src/panel',name+'.js'),'utf8');
+const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));
 const h=(type,props,...children)=>({type,props,children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
-for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected check and native action',()=>{
+for(const lang of ['en','tr'])test(lang+': Themes keeps the saved name, selected state and native action',()=>{
   const Button=Symbol('Button'),name='Dark',draft={family:'Current'},row={id:'fixture-1',name,draft},calls=[];
-  const tree=nodes(panel(lang,{sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
-  const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.ok(original.children.includes(lang==='tr'?'Özgün Hermes':'Hermes original'));
-  const tile=tree.find(n=>n.props['aria-label']===name);assert.ok(tile.props['aria-pressed']);assert.ok(nodes(tile).some(n=>n.props.className==='check'));
+  const colors=vm.runInNewContext(prefix+'\n({hex,contrast,legibleInk,mixHex,liveToken})');
+  const originalTokens={background:'#FAFAFA',foreground:'#112233',primary:'#3366AA'};
+  const tree=nodes(panel(lang,{...colors,nativeMode:'light',tokensFor:mode=>{assert.equal(mode,'light');return originalTokens;},appearance:{theme:{colors:originalTokens}},sdk:{Button},draft,look:row,store:{rows:[row],conflicts:[]},mode:'light',modePaths:{light:[]},icon:()=>null,themeTiles:[],seenRetired:[],cardColors:null,lookDrafts:new Map(),selected:'look:'+name,roleColor:()=>'#ffffff',side:'light',rememberLook(){},openLook:r=>calls.push(r.id),say(){}}).themes());
+  const original=tree.find(n=>n.type===Button&&n.props.className==='native-theme');assert.ok(original,'native original-theme button');assert.equal(original.props['aria-label'],lang==='tr'?'Özgün Hermes':'Hermes original');
+  const tile=tree.find(n=>n.props['aria-label']===name);assert.equal(tile.props['aria-pressed'],true);assert.ok(nodes(tile).some(n=>n.props.className==='rt-check'),'selected tile has the check');
+  assert.ok(!nodes(original).some(n=>n.props.className==='rt-check'),'unselected original has no check');
+  assert.equal(nodes(tile).find(n=>n.props.className==='swatch').props.style.background,originalTokens.background);
   tile.props.onClick();assert.deepEqual(calls,[row.id]);assert.ok(tree.some(n=>n.props.id==='saveLook'));assert.ok(tree.some(n=>n.props.id==='savedList'));
 });
 for(const lang of ['en','tr'])test(lang+': Colors names the role group and opens the unchanged role key',()=>{
-  const opened=[];const tree=nodes(panel(lang,{roleGroups:[['Text',0,1]],allRoles:[['label','Bold']],hardToRead:[],roleColor:()=>'#0080ff',openColor:k=>opened.push(k)}).colorsView());
+  const opened=[];const tree=nodes(panel(lang,{side:'dark',roleGroups:[['Text',0,1]],allRoles:[['label','Bold']],hardToRead:[],roleColor:()=>'#0080ff',openColor:k=>opened.push(k)}).colorsView());
+  // V6.12: the tab first says which palette the roles edit (render-scope `side`).
+  const palette=tree.find(n=>n.props.className==='rt-palette-side');assert.equal(palette.props['data-side'],'dark');assert.deepEqual(palette.children,[lang==='tr'?'Koyu':'Dark']);
+  const light=nodes(panel(lang,{side:'light',roleGroups:[],allRoles:[],hardToRead:[],roleColor:()=>'#000'}).colorsView()).find(n=>n.props.className==='rt-palette-side');assert.deepEqual(light.children,[lang==='tr'?'Açık':'Light']);
   const group=tree.find(n=>n.type==='section');assert.ok(group,'named color section');const heading=nodes(group).find(n=>n.props.id===group.props['aria-labelledby']);assert.deepEqual(heading.children,[lang==='tr'?'Metin':'Text']);
-  const role=tree.find(n=>n.props['data-role']==='label');assert.ok(role.children.includes(lang==='tr'?'Kalın metin':'Bold'));role.props.onClick();assert.deepEqual(opened,['label']);
+  const role=tree.find(n=>n.props['data-role']==='label');assert.ok(nodes(role).some(n=>n.children?.includes?.(lang==='tr'?'Kalın metin':'Bold')));role.props.onClick();assert.deepEqual(opened,['label']);
 });
 for(const lang of ['en','tr'])test(lang+': JSON preview keeps field differences folded without hiding confirmation',()=>{
   const pending={row:{name:'Dark'},diff:[{field:'draft.scale',before:100,after:105}],conflict:false};let i=0;
-  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
+  const env={h,document:{documentElement:{lang}},useEffect(){},useState:()=>[[pending,'',false,{}][i++],()=>{}],iconButton:({label})=>h('button',{'aria-label':label}),sdkButton:({label,...p})=>h('button',{'aria-label':p['aria-label'],className:p.className},label),icon:()=>null,withTip:(tip,el)=>el,tipProps:()=>({})};
   const transfer=vm.runInNewContext(src('messages')+src('unified-transfer')+'\nunifiedTransferControls',env);
   const ui={group:({id,label,open,children})=>h('details',{id,open},h('summary',{},label),children),button:({label})=>h('button',{},label)};
-  const tree=nodes(transfer({h,ui,store:{snapshot:{raw:[]}}})),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
+  const tree=transfer({h,ui,store:{snapshot:{raw:[]}}}).filter(Boolean).flatMap(nodes),detail=tree.find(n=>n.type==='details'&&n.props.id!=='theme-files');assert.ok(detail,'difference disclosure');assert.ok(!detail.props.open);
   assert.ok(nodes(detail).some(n=>n.children.includes((lang==='tr'?'Fark: ':'Differences: ')+'1')));assert.ok(nodes(detail).some(n=>n.children.includes('draft.scale: 100 → 105')));
-  const confirm=tree.find(n=>n.type==='button'&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));assert.ok(confirm&&!nodes(detail).includes(confirm));
+  // V6.4: the Import trigger is now a text button too (named 'Import look (JSON)'); the confirmation is the unnamed ui.button.
+  const confirm=tree.find(n=>n.type==='button'&&!n.props['aria-label']&&n.children.includes(lang==='tr'?'İçe aktar':'Import'));
+assert.ok(confirm&&!nodes(detail).includes(confirm));
 });
 for(const lang of ['en','tr'])test(lang+': Advanced picker retains alpha, keyboard editing and Escape on a named role',()=>{
-  const prefix=fs.readFileSync(path.join(__dirname,'../src/entry.mjs'),'utf8').split('export default {')[0].replace(/^import .*$/gm,'').replace(/^\/\/ @part (.+)\.js$/gm,(_,f)=>src('../'+f));
   const changes=[],events=[];
   const setup=(draft='preset(family)')=>`const naming=null,armed=null,DAMAGED='bad',store={conflicts:[]},current=false,look=null,hermesBase=null,side='dark',family='Beacon',draft=${draft},colorKey='tableStripe',previousColor='#22446680',roleColor=()=>previousColor,hardToRead=[],pickState=null,hexDraft=null,opacityDraft=null,colorFormat='HEX',setHexDraft=()=>{},setOpacityDraft=()=>{},setPickState=()=>{},say=()=>{};`;
   const open=draft=>vm.runInNewContext([prefix,'{',setup(draft),src('views'),src('views-colors'),src('color-picker'),'pickerView();}'].join('\n'),{h,document:{documentElement:{lang}},setColor:(...a)=>changes.push(a),closeColor:()=>events.push('close')});

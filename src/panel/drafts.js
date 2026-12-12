@@ -17,6 +17,9 @@
       const [folds,setFolds]=useState({}),[colorFormat,setColorFormat]=useState('HEX'),[opacityDraft,setOpacityDraft]=useState(null),[previousColor,setPreviousColor]=useState('');
       const fold=(name,...children)=>h('details',{key:name,className:'rt-fold',open:!!folds[name]},h('summary',{onClick:e=>{e.preventDefault();setFolds(f=>({...f,[name]:!f[name]}));}},name,name==='Fonts'?h('small',{},'Body & code'):name==='Colors'?h('small',{},'15 roles'):null),...children);
       const [notice,say] = useState('');
+      // Sidebar space savers: applied and stored when switched, apart from the draft (Save and Discard do not touch them).
+      const [extras,showExtras]=useState(sidebarExtras);
+      const changeExtras=(key,on)=>{try{showExtras(setSidebarExtras(key,on));say('');}catch{say('Not saved');}};
       // "Saved" leaves the status line after 1.5 seconds; any notice that came after it stays.
       const saySaved=()=>{say('Saved');globalThis.clearTimeout?.(savedTimer);savedTimer=globalThis.setTimeout?.(()=>say(n=>n==='Saved'?'':n),1500);};
       const [title,setTitle]=useState(''),[fallback,setFallback]=useState('');
@@ -139,7 +142,7 @@
           if(reason)return; // A valid named draft can be kept even when the host cannot display it.
           if(layoutDirty)store('duzen',layoutDraft);
           if(!changeTheme){if(layoutDirty)showLayout();return;}
-          function showLayout(){const before=appliedLayout;step('duzen',()=>{appliedLayout=layoutDraft;displayLayout();},()=>{appliedLayout=before;displayLayout();});}
+          function showLayout(){const before=appliedLayout;const next=layoutDraft;step('duzen',()=>{appliedLayout=next;displayLayout();restartHelpers(before,next);},()=>{appliedLayout=before;displayLayout();restartHelpers(next,before);});}
           if(current){const switching=curr.theme!==target.theme;goal={...(switching?target:curr),scale:percent};
             const beforeScale=appearanceOK(ledger?.before)&&curr.scale===ledger.last?.scale?ledger.before.scale:curr.scale;
             if(switching||editedScale!==null){if(beforeScale!==percent)store('geri',{before:{...goal,scale:beforeScale},last:goal});else if(ledger)store('geri',undefined);}
@@ -203,7 +206,7 @@
         commit(d0=>{const d=d0.family==='Current'?toCustom(d0,colors??hermesColors()):d0;return isTextRole(k)?{...d,[side]:{...d[side],textRoles:{...d[side].textRoles,[k]:v}}}:{...d,[side]:{...d[side],[k]:v}};});
       };
       // The picker is a page of its own in the panel; the settings page gets its scroll position back when the picker closes.
-      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel #rt-preview:not([data-rt-saved]) .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',accent:'.focus-example',highlight:'.preview-note',selection:'.examples span:nth-child(2)',error:'.examples span:nth-child(3)'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
+      const openColor=k=>{setOpacityDraft(null);setPreviousColor(roleColor(k));afterPaint(()=>{const chat=document.querySelector('.rt-panel #rt-preview:not([data-rt-saved]) .chat'),node=chat?.querySelector(({sidebar:'.attachment',tableLine:'table',tableStripe:'tbody',text:'p',muted:'.details',heading:'h2',label:'p b',link:'a',inlineCode:'p code',surface:'pre',highlight:'.preview-note',selection:'.rt-ex-sel',error:'.rt-ex-err'})[k]??'h2');if(node){const a=chat.getBoundingClientRect(),b=node.getBoundingClientRect();if(b.top<a.top||b.bottom>a.bottom)chat.scrollTop+=b.top-a.top-24;}});if(!colorKey){mainScroll=panelBody()?.scrollTop??0;afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=0;});}setColorKey(k);setHexDraft(null);};
       const closeColor=()=>{const k=colorKey;setColorKey(null);setHexDraft(null);
         // Focus goes back to the color's button only while it is nowhere: a field the user reached in the meantime keeps it.
         afterPaint(()=>{const body=panelBody();if(body)body.scrollTop=mainScroll;const a=document.activeElement;if(!a||a===document.body||!a.isConnected)body?.querySelector(`[data-role="${k}"]`)?.focus({preventScroll:true});});};
@@ -235,11 +238,12 @@
       // Each card shows three of the theme's colors as dots (background, text, accent) above its name; the frame marks the selected one.
       const disarm=()=>{globalThis.clearTimeout?.(deleteTimer);setArmed(null);};
       const canRestore=supported&&!appearanceUnsafe&&(!!ledger||!!currentType);
-      // One press restores at once; for 5 s Undo puts back the theme, mode, size, type edits and the open draft. Saved themes are never touched.
+      // Restore runs after the More menu's confirmation; for at least 10 s Undo puts back the theme, mode, size, type edits and the open draft. Saved themes are never touched.
       function pressRestore(){if(!canRestore)return;return lockedAppearance(()=>{
         const state=restoreState(),snap={at:state.curr,after:state.target,ledger:state.ledger,type:currentType,fallback,ui:[draft,editedType,editedMode,editedScale,activeLook,colorKey,hermesBase,pinCustom]};
         if(!restoreOwned(state))return;disarm();rememberLook();set(baseDraft(state.target.theme,state.target.mode));setEditedType(false);setEditedMode(false);setEditedScale(null);setActiveLook(null);setColorKey(null);setHermesBase(null);setPinCustom(false);setFontEdit(null);
-        globalThis.clearTimeout?.(undoTimer);setUndo(snap);undoTimer=globalThis.setTimeout?.(()=>{const onUndo=globalThis.document?.activeElement?.classList?.contains('rt-undo');setUndo(null);if(onUndo)afterPaint(()=>focusIn('.rt-restore'));},5000);
+        // V6.12: 10 s, and never while the focus is on Undo itself (it waits until the focus leaves).
+        globalThis.clearTimeout?.(undoTimer);setUndo(snap);const expire=()=>{if(globalThis.document?.activeElement?.classList?.contains('rt-undo')){undoTimer=globalThis.setTimeout?.(expire,2000);return;}setUndo(null);};undoTimer=globalThis.setTimeout?.(expire,10000);
         // Undo is at the far end of the panel; keyboard users get there at once, and back to Restore when it goes.
         afterPaint(()=>focusIn('.rt-undo'));});}
       function undoRestore(){const s=undo;if(!s)return;return lockedAppearance(()=>{globalThis.clearTimeout?.(undoTimer);const curr=now(),goal={...curr};

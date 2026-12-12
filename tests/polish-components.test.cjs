@@ -24,12 +24,21 @@ test('eyedropper preserves alpha, ignores detached/cancelled picks and disables 
 });
 const kit=['Button','Switch','Select','SelectValue','SelectItem','SelectTrigger','SelectContent','SegmentedControl','Dialog','DialogContent','DialogHeader','DialogTitle','Popover','PopoverTrigger','PopoverContent'];
 const installed=path.join(desktop,'release/mac-arm64/Hermes.app/Contents/Resources/app.asar.unpacked/dist');
-for(const [name,dir,chunk,hash] of [
- ['installed',installed,'capabilities-mx2xE2xy.js','958e2e4377cecc5a4237eb017142e8b49716fad5f5e5cf7c90725b1d581a3e21'],
- ['stock',dist,'sdk-DDM-ZOFM.js','039f2842e0363a0b32640314770fe0d5e7560aa2f1651f0e2a0e7c8730096710']
+// Pin output and SDK together. Unknown builds must be audited before testing their exports.
+const installedBuilds=new Map([
+ ['958e2e4377cecc5a4237eb017142e8b49716fad5f5e5cf7c90725b1d581a3e21',['capabilities-mx2xE2xy.js']],
+ // Hermes 750c82d8: public SDK moved into a separate chunk. Verified against both dist and packaged assets.
+ ['e0fe093a0ad7349e34586454ed6b83db2ae4f2f87a81427c63ff8cd4a0657286',['sdk-BKpLSsgY.js','49c2c8626a543b459f93a6ab7a20b603361de37edfc66f118a799661c7505a78']]
+]);
+const stockBuilds=new Map([['039f2842e0363a0b32640314770fe0d5e7560aa2f1651f0e2a0e7c8730096710',['sdk-DDM-ZOFM.js']]]);
+for(const [name,dir,builds] of [
+ ['installed',installed,installedBuilds],['stock',dist,stockBuilds]
 ])test(name+': public plugin namespace, not the chunk filenames',{skip:!fs.existsSync(dir)},()=>{
- A.equal(JSON.parse(fs.readFileSync(dir+'/hermes-build.json')).outputHash,hash);
- const code=fs.readFileSync(path.join(dir,'assets',chunk),'utf8'),ns=code.match(/__HERMES_PLUGIN_SDK__:(\w+)/)[1];
+ const hash=JSON.parse(fs.readFileSync(dir+'/hermes-build.json')).outputHash;
+ A.ok(builds.has(hash),'Unverified Hermes output '+hash);
+ const [chunk,digest]=builds.get(hash),code=fs.readFileSync(path.join(dir,'assets',chunk),'utf8');
+ if(digest)A.equal(require('node:crypto').createHash('sha256').update(code).digest('hex'),digest);
+ const ns=code.match(/__HERMES_PLUGIN_SDK__:(\w+)/)[1];
  const table=code.match(new RegExp('\\b'+ns+'=\\w+\\(\\{([^}]+)\\}\\)'))[1],names=table.split(',').map(entry=>entry.split(':')[0]);
  for(const key of kit)A.ok(names.includes(key),key);for(const key of ['Slider','Range','Accordion','ColorPicker'])A.ok(!names.includes(key),key);
 });

@@ -59,6 +59,11 @@ ${T} tbody tr:nth-child(even) { --rt-stripe: ${stripe}; background: var(--rt-str
 // Longest code block tried as JSON; a longer one keeps Hermes' own colors. Each new text is parsed up to three times
 // (plain, line by line, without comments); 200 000 characters take a few ms (addons/test/table-code.test.mjs measures it).
 const MAX_JSON = 200000;
+// A dense array can fit the character limit yet produce nearly 200k DOM nodes.
+// Stop before creating spans or spreading an unbounded array into replaceChildren.
+// Thousands of spans in one newly visible block stall the renderer.
+// Above this budget leave Hermes' original nodes and highlighting intact.
+const MAX_JSON_PARTS = 1024;
 // The end of the string that opens at i (past its closing quote).
 const stringEnd = (text, i) => {
   let j = i + 1;
@@ -95,12 +100,18 @@ function isJson(text) {
   return plain !== null && parses(plain);
 }
 
-// [kind, text] pairs for a JSON document (kind '' is plain text), or null when the text is not JSON.
+// [kind, text] pairs (kind '' is plain text). null keeps the host's original markup.
 function jsonTokens(text) {
   if (text.length > MAX_JSON || !/^\s*[{[]/.test(text) || !isJson(text)) return null;
   const out = [];
   for (let i = 0; i < text.length;) {
-    const ch = text[i], rest = text.slice(i);
+    if (out.length >= MAX_JSON_PARTS) return null;
+    const ch = text[i];
+    if (/\s/.test(ch)) {
+      const start = i++;
+      while (i < text.length && /\s/.test(text[i])) i++;
+      out.push(['', text.slice(start, i)]); continue;
+    }
     if (ch === '"') {
       const j = stringEnd(text, i);
       out.push([/^\s*:/.test(text.slice(j)) ? 'key' : 'string', text.slice(i, j)]); i = j; continue;
@@ -111,12 +122,11 @@ function jsonTokens(text) {
       if (j < 0) j = text.length;
       out.push(['comment', text.slice(i, j)]); i = j; continue;
     }
+    if ('{}[],:'.includes(ch)) { out.push(['punct', ch]); i++; continue; }
+    const rest = text.slice(i);
     const word = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(rest) ?? /^(true|false|null)/.exec(rest);
     if (word) { out.push([/^[tfn]/.test(word[0]) ? 'bool' : 'number', word[0]]); i += word[0].length; continue; }
-    const kind = '{}[],:'.includes(ch) ? 'punct' : '', last = out.at(-1);
-    // Indentation and line breaks: one plain text node per run, not one per character.
-    if (!kind && last && !last[0]) last[1] += ch; else out.push([kind, ch]);
-    i += 1;
+    return null;
   }
   return out;
 }
@@ -128,11 +138,12 @@ function isBoldHead(p) {
 }
 
 // A paragraph outside lists that opens with a bold label ("Note: text", "Why? text"): that label element, else null.
-function boldLabel(p) {
-  if (isBoldHead(p) || p.closest('li')) return null;
-  const nodes = [...p.childNodes], i = nodes.findIndex(n => n.nodeType !== 3 || n.textContent.trim()), lead = nodes[i];
+function boldLabel(p, heading = isBoldHead(p)) {
+  if (heading || !p.firstElementChild || p.closest('li')) return null;
+  let lead = p.firstChild;
+  while (lead?.nodeType === 3 && !lead.textContent.trim()) lead = lead.nextSibling;
   if (!lead || lead.nodeType !== 1 || !lead.matches(BOLD)) return null;
-  return /[:：?？]$/.test(lead.textContent.trim()) || /^[:：?？]/.test(nodes[i + 1]?.textContent || '') ? lead : null;
+  return /[:：?？]$/.test(lead.textContent.trim()) || /^[:：?？]/.test(lead.nextSibling?.textContent || '') ? lead : null;
 }
 
 // themed(): true while a Reading Theme palette is applied; JSON keeps Hermes' own highlighting otherwise.
@@ -198,8 +209,8 @@ function attach(doc, themed = () => true) {
     // The mark alone is not enough: the renderer may have redrawn the block since.
     if (code.closest('[data-okuma-preview]')) return;
     const text = code.textContent || '';
-    if (code.dataset.rtJson === '1' && ours(code)) {
-      if (originals.get(code)?.text === text) return;
+    if (code.dataset.rtJson === '1') {
+      if (originals.get(code)?.text === text && ours(code)) return;
       // A recycled row changed our spans in place. Never restore the previous message.
       restore(code);
     }
@@ -225,26 +236,53 @@ function attach(doc, themed = () => true) {
     }
     originals.delete(code);
   };
+  // Keep the original code intact until the turn approaches the viewport.
+  // Restore synchronously on theme exit, even for distant turns.
+  const turns = rtMeasureTurns(win, root => {
+    if (themed()) rtEachBlock(root, CODE, recolor);
+  }, true);
   const sweep = root => {
-    root.querySelectorAll(CODE).forEach(themed() ? recolor : restore);
+    rtEachBlock(root, CODE, themed() ? code => {
+      if (turns.measureNow(code)) recolor(code);
+    } : restore);
     const images = root.querySelectorAll(chartSelector);
     if (images.length) { const palette = win.getComputedStyle(doc.documentElement).getPropertyValue('--rt-chart-colors').trim(); images.forEach(img=>paintDiagram(img,palette)); }
-    root.querySelectorAll(`${MD} p`).forEach(p => {
-      p.classList.toggle('rt-bold-head', isBoldHead(p));
-      const label = boldLabel(p);
-      p.querySelectorAll(':scope > .rt-bold-label').forEach(el => { if (el !== label) el.classList.remove('rt-bold-label'); });
-      label?.classList.add('rt-bold-label');
+    rtEachBlock(root, `${MD} p`, p => {
+      // Plain streamed paragraphs cannot have a bold label, even when split across many text nodes.
+      const heading = isBoldHead(p);
+      p.classList.toggle('rt-bold-head', heading);
+      if (!p.firstElementChild) return;
+      const label = boldLabel(p, heading);
+      for (let el = p.firstElementChild; el; el = el.nextElementSibling)
+        if (el !== label && el.classList.contains('rt-bold-label')) el.classList.remove('rt-bold-label');
+      if (label && !label.classList.contains('rt-bold-label')) label.classList.add('rt-bold-label');
     });
   };
-  const scans = rtSweeps(doc, SKIP, sweep);
+  const scans = rtSweeps(doc, SKIP, sweep, (el, r, add) => {
+    // Diagram sources are attributes and need the complete chart selector.
+    if (r.type === 'attributes') return false;
+    const block = el.closest('p, code');
+    if (block) {
+      add(block.closest('p') || block, true);
+      return true;
+    }
+    // Other edits cannot alter a sibling paragraph or code block. Preserve
+    // full scans for standalone diagram images (querySelectorAll excludes self).
+    for (const node of r.addedNodes) if (node.nodeType === 1) {
+      if (node.matches('img')) return false;
+      add(node, true);
+    }
+    return true;
+  });
   const mo = new win.MutationObserver(records => records.forEach(scans.change));
   mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['src'] });
   // A theme switch changes no chat content: watch the theme name itself, so JSON blocks follow at once.
-  const themeWatch = new win.MutationObserver(scans.all);
-  themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
+  // Hermes re-writes the same theme name and mode while a session runs: only a changed value re-sweeps.
+  const themeWatch = new win.MutationObserver(records => { if (records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) scans.all(); });
+  themeWatch.observe(doc.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['data-hermes-theme','data-hermes-mode'] });
   scans.all();
   return () => {
-    mo.disconnect(); themeWatch.disconnect(); scans.stop();
+    mo.disconnect(); themeWatch.disconnect(); turns.stop(); scans.stop();
     doc.querySelectorAll(`${rtSurface} ${CODE}`).forEach(restore);
     doc.querySelectorAll(`${rtSurface} ${chartSelector}`).forEach(img=>paintDiagram(img,''));
     doc.querySelectorAll(`${rtSurface} .rt-bold-label`).forEach(el => { el.classList.remove('rt-bold-label'); rtDropEmpty(el, 'class'); });

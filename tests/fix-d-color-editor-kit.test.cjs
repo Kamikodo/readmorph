@@ -4,12 +4,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const src=name=>fs.readFileSync(path.join(__dirname,'../src/panel',name+'.js'),'utf8');
 const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity)});
 const nodes=n=>n?.type?[n,...n.children.flatMap(nodes)]:[];
-const load=sdk=>vm.runInNewContext(src('messages')+src('native-controls')+src('icons')+'\n({colorButton,colorField,colorFormatList})',{h,document:{documentElement:{lang:'en'}},...(sdk?{sdk}:{})});
+const load=sdk=>vm.runInNewContext(src('messages')+src('native-controls')+src('icons')+'\n({iconButton,colorField,colorFormatList,nativeControls})',{h,document:{documentElement:{lang:'en'}},...(sdk?{sdk}:{})});
 
 test('kit present: ghost icon button, small field and Select with the three formats',()=>{
   const sdk=Object.fromEntries(['Button','Input','Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].map(k=>[k,Symbol(k)]));
-  const {colorButton,colorField,colorFormatList}=load(sdk),picked=[];
-  const b=colorButton({'aria-label':'Copy color'});assert.equal(b.type,sdk.Button);assert.deepEqual([b.props.size,b.props.variant,b.props['aria-label']],['icon-xs','ghost','Copy color']);
+  const {iconButton,colorField,colorFormatList}=load(sdk),picked=[];
+  const b=iconButton({icon:'copy',label:'Copy color',size:'xs'});assert.equal(b.type,sdk.Button);assert.deepEqual([b.props.size,b.props.variant,b.props['aria-label']],['icon-xs','ghost','Copy color']);
   assert.equal(colorField({'aria-label':'HEX color'}).props.size,'xs');
   const list=colorFormatList('HEX',f=>picked.push(f),false);assert.equal(list.type,sdk.Select);list.props.onValueChange('RGB');assert.deepEqual(picked,['RGB']);
   assert.equal(nodes(list).find(n=>n.type===sdk.SelectTrigger).props['aria-label'],'Color format');
@@ -17,9 +17,20 @@ test('kit present: ghost icon button, small field and Select with the three form
   assert.equal(colorFormatList('HEX',()=>{},false,false).type,'select','no portal out of a native dialog');
 });
 
+test('partial Hermes Select kit falls back in both controls',()=>{
+  const names=['Select','SelectValue','SelectItem','SelectContent','SelectTrigger'];
+  for(const missing of names){
+    const sdk=Object.fromEntries(names.filter(k=>k!==missing).map(k=>[k,Symbol(k)]));
+    const {colorFormatList,nativeControls}=load(sdk);
+    const controls=nativeControls({h,setting:(_,control)=>control});
+    assert.equal(colorFormatList('RGB',()=>{},false).type,'select',missing);
+    assert.equal(controls.select({label:'Size',options:[{label:'Small',value:1}],value:1}).type,'select',missing);
+  }
+});
+
 test('kit absent: plain button, input and select keep their names',()=>{
-  const {colorButton,colorField,colorFormatList}=load(),picked=[];
-  const b=colorButton({'aria-label':'Eyedropper'});assert.equal(b.type,'button');assert.equal(b.props.size,undefined);
+  const {iconButton,colorField,colorFormatList}=load(),picked=[];
+  const b=iconButton({icon:'copy',label:'Copy color',size:'xs'});assert.equal(b.type,'button');assert.equal(b.props.size,undefined);assert.equal(b.props['aria-label'],'Copy color');
   assert.equal(colorField({type:'number'}).type,'input');
   const list=colorFormatList('HSL',f=>picked.push(f),true);assert.equal(list.props.disabled,true);list.props.onChange({target:{value:'HEX'}});assert.deepEqual(picked,['HEX']);
 });

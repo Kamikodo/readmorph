@@ -37,7 +37,7 @@ function importLookRows(raw,row,action){
   for(let i=2;lookMatches(raw,name).length;i++){const suffix=` (${i})`;name=row.name.slice(0,40-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;}
   return [...raw,{...row,name,id:globalThis.crypto.randomUUID()}];
 }
-function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mode,layoutDraft,look}){
+function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mode,layoutDraft,look,nameForm,before,after}){
   const [pending,preview]=useState(null),[message,tell]=useState(''),[busy,setBusy]=useState(false),[job]=useState(()=>({generation:0}));
   useEffect(()=>()=>{job.generation++;},[job]);
   const tr=uiText('Themes')==='Temalar',label=(en,turkish)=>tr?turkish:en;
@@ -53,18 +53,19 @@ function unifiedTransferControls({h,ui,store,lookStore,setStore,draft,percent,mo
     catch{if(generation===job.generation)tell(label('Import not confirmed. Reopen settings before retrying.','İçe aktarım doğrulanamadı. Yeniden denemeden önce ayarları yeniden açın.'));}
     finally{if(generation===job.generation){preview(null);setBusy(false);}}}
   const button=(label,onClick,disabled=false,variant)=>ui.button({label,disabled:busy||disabled,onClick,variant});
-  // One heading row with Import / Export icons; the import review opens below it only while a file is pending.
+  // Drawn inside the My themes heading row: Import and Export between the theme actions the Themes view passes in (before: Delete; after: New),
+  // or the new-theme name form in their place. The import review and its status follow as full-width lines (the heading row wraps), only while
+  // there is something to show. The group keeps the name "Theme files" for Search and assistive technology.
   const title=label('Theme files','Tema dosyaları');
-  // aria-label keeps "Theme files" in Search; the heading is the visible title.
-  return h('section',{id:'theme-files',className:'rt-theme-files','aria-label':title},h('div',{className:'sectionhead'},h('h3',{},title),h('div',{className:'rt-look-actions'},
-      h('input',{key:'file',type:'file',hidden:true,ref:node=>{job.input=node;},accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose}),
-      iconButton({key:'import',icon:'upload',label:'Import look (JSON)',size:'xs',disabled:busy||!store.snapshot,onClick:()=>job.input?.click()}),
+  return [nameForm||h('div',{key:'files',id:'theme-files',className:'rt-look-actions rt-theme-files',role:'group','aria-label':title},
+      before,h('input',{key:'file',type:'file',hidden:true,ref:node=>{job.input=node;},accept:'.json,application/json',disabled:busy||!store.snapshot,onChange:choose}),
+      sdkButton({key:'import',label:label('Import','İçe aktar'),className:'rt-text-action','aria-label':label('Import look (JSON)','Görünümü içe aktar (JSON)'),disabled:busy||!store.snapshot,onClick:()=>job.input?.click()}),
       // Export looks like Import in every state; the hidden link carries the file and is clicked for it.
-      iconButton({key:'export',icon:'download',label:'Export selected look',size:'xs',disabled:!json,onClick:()=>job.link?.click()}),
-      json&&h('a',{key:'link',hidden:true,tabIndex:-1,ref:node=>{job.link=node;},download:'readmorph-look.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)}))),
-    pending&&h('div',{className:'rt-import-review',style:{overflowWrap:'anywhere'}},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
+      sdkButton({key:'export',label:label('Export','Dışa aktar'),className:'rt-text-action','aria-label':label('Export selected look','Seçili görünümü dışa aktar'),disabled:!json,onClick:()=>job.link?.click()}),
+      json&&h('a',{key:'link',hidden:true,tabIndex:-1,ref:node=>{job.link=node;},download:'readmorph-look.json',href:'data:application/json;charset=utf-8,'+encodeURIComponent(json)}),after),
+    pending&&h('div',{key:'review',className:'rt-import-review',style:{overflowWrap:'anywhere'}},h('strong',{},pending.row.name),h('p',{},pending.conflict?label('Name already in use.','Bu ad kullanımda.'):label('Compared with the open draft.','Açık taslakla karşılaştırıldı.')),
       pending.diff.length?ui.group({id:'theme-file-differences',label:label('Differences: ','Fark: ')+pending.diff.length,children:h('ul',{},pending.diff.map(d=>h('li',{key:d.field},`${d.field}: ${d.before??'—'} → ${d.after??'—'}`)))}):h('p',{className:'rt-hint'},label('Differences: 0','Fark: 0')),
       h('div',{className:'rt-import-actions'},pending.conflict?button(label('Keep both','İkisini koru'),()=>confirm('copy')):button(label('Import','İçe aktar'),()=>confirm('add')),
         pending.conflict&&button(label('Replace','Üzerine yaz'),()=>confirm('replace'),!pending.replaceable),button(uiText('Cancel'),()=>{job.generation++;preview(null);}))),
-    message&&h('p',{role:'status'},message));
+    message&&h('p',{key:'status',role:'status',className:'rt-file-status'},message)];
 }

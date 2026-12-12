@@ -1,5 +1,5 @@
 // Module scope, after controls.js. No host state lives in the shell.
-function nativeTabs(tab,pick){
+function nativeTabs(tab,pick,iconOnly=false){
   const count=tabNames.length,i=tabNames.indexOf(tab);
   // A lone modifier key after a click makes Chromium match :focus-visible; keep the ring for real keyboard use only.
   const pointer=(e,on)=>{if(on)e.currentTarget.dataset.pointer='';else delete e.currentTarget.dataset.pointer;};
@@ -7,15 +7,18 @@ function nativeTabs(tab,pick){
     onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))pointer(e,false);},onKeyDown:e=>{
     if(!['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))pointer(e,false);
     const to={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
-    if(to!=null){e.preventDefault();pick(tabNames[to]);e.currentTarget.children[to].focus();}
-  }},tabNames.map(n=>withTip(uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
+    if(to!=null){e.preventDefault();pick(tabNames[to]);const next=e.currentTarget.children[to];next.focus();next.scrollIntoView?.({block:'nearest',inline:'nearest'});}
+  }},tabNames.map(n=>withTip(iconOnly&&uiText(n),h('button',{key:n,type:'button',role:'tab',id:'rt-tab-'+n,className:tab===n?'active':'','aria-label':uiText(n),...tipProps(iconOnly&&uiText(n)),'aria-selected':tab===n,'aria-controls':'rt-pane-'+n,tabIndex:tab===n?0:-1,onClick:()=>pick(n)},icon(tabIcons[n],{size:16}),h('span',{className:'rt-tab-label','aria-hidden':true},uiText(n))),n)));
 }
-const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar',Reading:'bookOpen',Accessibility:'accessibility'};
-// Only the active category is titled. A category that has its own reset ({label, disabled, run}) shows it by the title; Themes has none, and the open color editor keeps only its role reset.
-const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Sidebar'?sidebarCategoryReset(api,api):tab==='Reading'||tab==='Accessibility'?readingCategoryReset(api,tab):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
+const tabIcons={Themes:'palette',Typography:'type',Colors:'pipette',Layout:'layout',Sidebar:'sidebar'};
+// The chosen tab is the visible title; the category's heading is kept for assistive technology only. A category that has its own reset ({label, disabled, run}) shows it as a small "Reset" text button (its full name is the accessible name and tooltip); Themes has none, and the open color editor keeps only its role reset.
+const categoryReset=(api,tab)=>tab==='Layout'?layoutCategoryReset(api):tab==='Typography'?api.typographyReset?.()??null:tab==='Colors'&&!api.colorKey?api.colorsReset?.()??null:null;
 // data-rt-category lets Search index the reset icon with its category. tools: controls that belong to the whole category (Themes' appearance mode), laid out where a reset would sit.
-function CategoryHead({tab,reset,tools}){
-  return h('div',{className:'rt-category-head','data-rt-category':tab},h('h2',{},uiText(tab)),tools,reset&&iconButton({icon:'reset',label:reset.label,size:'xs',disabled:reset.disabled,onClick:reset.run}));
+// V6.4: the reset says what it resets ("Reset typography"); Typography and Sidebar name their first group in this row (Reading, Style).
+const categoryTitles={Typography:'Reading'};
+function CategoryHead({tab,reset,tools,folded}){
+  const title=!tools&&categoryTitles[tab];
+  return h('div',{className:folded?'rt-category-head rt-head-folded':'rt-category-head','data-rt-category':tab},h('h2',{className:'rt-visually-hidden'},uiText(tab)),title&&h('h3',{className:'rt-category-title'},uiText(title)),tools,reset&&iconButton({icon:'reset',size:'xs',label:reset.label,className:'rt-reset',disabled:reset.disabled,onClick:reset.run}));
 }
 const previewFont=(v,mono)=>({arial:'Arial',georgia:'Georgia',serif:'serif','menlo-system':'Menlo',courier:'Courier New',system:mono?'monospace':'system-ui'})[v]??(okumaDuzeni.customFontName(v)?JSON.stringify(okumaDuzeni.customFontName(v))+','+(mono?'monospace':'sans-serif'):mono?'var(--dt-font-mono,monospace)':'var(--dt-font-sans,system-ui)');
 function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inheritedLine}){
@@ -49,10 +52,13 @@ function nativePreviewModel(d,mode,scale,{nativeMode,resolvedMode,tokensFor,inhe
     '--rt-syntax':d.codeColors===false?(side==='dark'?'#8ada99':'#19653b'):style['--code'],'--rt-keyword':d.codeColors===false?(side==='dark'?'#79baff':'#175a9a'):style['--links']});
   if(previewSystemColors(d))Object.assign(style,{'--bg':'Canvas','--rt-painted-bg':'Canvas','--card':'Canvas','--rt-code-card':'Canvas','--rt-inline-bg':'Canvas','--rt-header':'Canvas','--tablerows':'Canvas','--sidebar':'Canvas',
     '--text':'CanvasText','--secondary':'CanvasText','--headings':'CanvasText','--bold':'CanvasText','--code':'CanvasText','--rt-row-ink':'CanvasText','--rt-header-ink':'CanvasText','--rt-syntax':'CanvasText','--rt-keyword':'CanvasText','--rt-body-fill':'currentColor','--links':'LinkText','--accent':'Highlight','--selection':'Highlight','--rt-selection-ink':'HighlightText','--highlight':'Mark','--errors':'CanvasText','--tablelines':'CanvasText'});
-  const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em'};
+  const chatStyle={fontSize:`calc(${type.bodyPx?type.bodyPx+'px':'var(--conversation-text-base-size,13px)'} * ${scale/100})`,lineHeight:type.lineHeight||inheritedLine,'--rt-preview-measure':type.lineWidthCh==='max'?'none':type.lineWidthCh+'ch',fontFamily:previewFont(type.bodyFont,false),'--pg':type.paragraphEm+'em',
+    // Kamikodo's own type (model.js kamikodoType): the sample heading is an h2.
+    ...(d.family==='Clarity'?{fontWeight:kamikodoType.weight,'--rt-h2-size':kamikodoType.headingScale[1]+'em','--rt-strong-weight':kamikodoType.strong}:{'--rt-strong-weight':'initial'})};
   return {style,chatStyle,native,tokens};
 }
-function previewSystemColors(d){return d.unified?.highContrast||d.unified?.systemColors||globalThis.matchMedia?.('(forced-colors: active)').matches;}
+// The system's forced colors (Windows High Contrast): the sample shows system inks, and the contrast checker gives no ratio.
+function previewSystemColors(){return !!globalThis.matchMedia?.('(forced-colors: active)').matches;}
 function validPreviewPalette(p){return !!p&&yaziRenkleri.validate(p).canSave&&['highlight','selection','sidebar','tableStripe','tableLine'].every(k=>!(k in p)||roleHex(k,p[k]));}
 // Compare and the editor inspect the same paint tokens as the sample, not the palette seeds.
 function previewWorstPair(d,side,layout,role,visit){
@@ -82,25 +88,15 @@ function previewWorstPair(d,side,layout,role,visit){
   if(role==='tableLine')add(role,'bg',s['--tablelines'],ground);
   return worst;
 }
-function NativeReadingPane(api){return unifiedReadingControls(api,api.tab);}
 function nativePane(api,tab){
   switch(tab){
-    case 'Themes': return [api.themes(),h(unifiedTransferControls,{...api,key:'transfer'})];
+    case 'Themes': return [api.themes(parts=>h(unifiedTransferControls,{...api,key:'transfer',...parts}))];
     case 'Typography': return api.typography();
     case 'Colors': return api.colorKey?api.pickerView():[api.colorsView(),h(unifiedContrastView,{...api,key:'contrast'})];
     case 'Layout': return api.layoutView(api.ui);
     case 'Sidebar': return sidebarControls(api);
-    default: return h(NativeReadingPane,{...api,tab});
+    default: return null;
   }
-}
-function bindSampleReading(root,prefs){
-  if(!root||!['nav','focus','systemColors','highContrast','reduceMotion'].some(k=>prefs?.[k]===true))return;
-  const chat=root.querySelector(':scope > .rt-chat');if(!chat)return;
-  // This adapter can see only the shipped example; the session adapter is separate.
-  const owner=createUnifiedReading(root,prefs,{rows:()=>[{id:'readmorph-sample',el:chat,parts:[chat]}],
-    text:(el,limit)=>el.innerText.slice(0,limit),live:el=>chat.contains(el)&&el.getClientRects().length>0,
-    valid:()=>root.isConnected&&chat.isConnected,busy:()=>false});
-  return ()=>owner.dispose();
 }
 function revealSetting(target){
   const closed=[];
@@ -127,6 +123,38 @@ function searchableSettings(root){
   }
   return rows;
 }
+// V6.12: the top row's More (…) menu. Its one written item, Restore defaults…, asks first in a dialog (Cancel has the focus); nothing is
+// restored by a single press. Escape, a press outside or Tab away close the menu and give the focus back to More.
+// V6.12.1: while Short answers are on (their own stored setting), the menu also offers to turn them off; nothing changes until chosen.
+// If the change cannot be confirmed, the item offers to read the setting again. Either way the focus goes back to More.
+function RestoreMenu({layoutReset,sidebarReset,canRestore,onConfirm,short,onShortOff,onShortRead}){
+  const [open,setOpen]=useState(false),[asking,setAsking]=useState(false),[trigger,setTrigger]=useState(null),[menu,setMenu]=useState(null);
+  const close=(back=true)=>{setOpen(false);if(back)trigger?.focus?.({preventScroll:true});};
+  useEffect(()=>{if(!open||!menu)return;menu.querySelector('[role=menuitem]')?.focus();const doc=menu.ownerDocument,away=e=>{if(!menu.contains(e.target)&&!trigger?.contains?.(e.target))setOpen(false);};
+    doc.addEventListener('pointerdown',away,true);return ()=>doc.removeEventListener('pointerdown',away,true);},[open,menu,trigger]);
+  const keys=e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+    if(e.key==='Tab'){setOpen(false);return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
+    e.preventDefault();e.stopPropagation();
+    const items=Array.from(e.currentTarget.querySelectorAll('[role=menuitem]')),n=items.length;
+    const i=items.indexOf(e.currentTarget.ownerDocument.activeElement);
+    const next=e.key==='Home'?0:e.key==='End'?n-1:(i+n+(e.key==='ArrowDown'?1:-1))%n;
+    items[next]?.focus();
+  };
+  return h('span',{className:'rt-more-wrap'},
+    iconButton({icon:'more',label:'More actions',iconSize:16,className:'quiet rt-restore rt-more','aria-haspopup':'menu','aria-expanded':open,onClick:e=>{setTrigger(e.currentTarget);setOpen(!open);}}),
+    open&&h('div',{ref:setMenu,role:'menu',className:'rt-menu','aria-label':uiText('More actions'),onKeyDown:keys},
+      layoutReset&&h('button',{type:'button',role:'menuitem',className:'rt-menu-item rt-layout-reset','aria-disabled':layoutReset.disabled||undefined,onClick:()=>{if(layoutReset.disabled)return;close();layoutReset.run();}},uiText(layoutReset.label)),
+      sidebarReset&&h('button',{type:'button',role:'menuitem',className:'rt-menu-item rt-sidebar-reset','aria-disabled':sidebarReset.disabled||undefined,onClick:()=>{if(sidebarReset.disabled)return;close();sidebarReset.run();}},sidebarReset.label),
+      h('button',{type:'button',role:'menuitem',className:'rt-menu-item rt-restore-item','aria-disabled':!canRestore||undefined,onClick:()=>{if(!canRestore)return;setOpen(false);setAsking(true);}},uiText('Restore defaults…')),
+      short?.enabled===true&&h('button',{type:'button',role:'menuitem',className:'rt-menu-item rt-short-off','aria-disabled':short.busy||undefined,onClick:()=>{if(short.busy)return;close();onShortOff?.();}},uiText('Turn off Short answers')),
+      short?.error==='saveError'&&h('button',{type:'button',role:'menuitem',className:'rt-menu-item rt-short-read',onClick:()=>{close();onShortRead?.();}},uiText('Check Short answers again'))),
+    asking&&h(NativeDialog,{title:'Restore defaults?',trigger,initialFocus:'.rt-cancel',onDismiss:()=>setAsking(false)},
+      h('p',{className:'rt-dialog-text'},uiText('Theme, mode, text size and type edits go back to how they were before Readmorph. Saved themes are kept. Undo stays available for a few seconds.')),
+      h('div',{className:'rt-dialog-actions'},sdkButton({label:'Cancel',className:'rt-cancel',variant:'ghost',onClick:()=>setAsking(false)}),
+        sdkButton({label:'Restore defaults',className:'rt-confirm-restore',variant:'default',onClick:()=>{setAsking(false);onConfirm();}}))));
+}
 function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
   const [node,setNode]=useState(null);
   useEffect(()=>{if(!node)return;node.showModal();if(initialFocus)node.querySelector(initialFocus)?.focus();return ()=>{node.close();if(trigger?.isConnected)trigger.focus({preventScroll:true});};},[node,trigger,initialFocus]);
@@ -143,11 +171,20 @@ function NativeDialog({title,onDismiss,trigger,children,initialFocus}){
 }
 // extra: settings that only the active category draws (its reset icon, Themes' mode), listed for every category; picking one opens it there.
 function NativeSettingsSearch({root,pick,extra=[]}){
-  const [query,setQuery]=useState(''),[rows,setRows]=useState([]);
+  const [query,setQuery]=useState(''),[rows,setRows]=useState([]),[at,setAt]=useState(0),[list,setList]=useState(null);
   useEffect(()=>{const found=searchableSettings(root);setRows([...found,...extra.filter(e=>!found.some(r=>r.tab===e.tab&&r.label===e.label))]);},[root]);
+  useEffect(()=>{list?.querySelector?.('[data-active]')?.scrollIntoView?.({block:'nearest'});},[list,at,query]);
   const locale=panelLocale(),normalize=value=>value.normalize('NFC').toLocaleLowerCase(locale);
   const text=normalize(query.trim()), matches=rows.filter(r=>!text||normalize(r.label).includes(text)||normalize(uiText(r.tab)).includes(text));
-  const Field=sdkKit().SearchField;
-  return h('div',{},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:setQuery}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>setQuery(e.target.value)}),
-    matches.length?h('ul',{className:'rt-results'},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button',onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
+  const Field=sdkKit().SearchField,cur=Math.min(at,matches.length-1),type=v=>{setQuery(v);setAt(0);};
+  // Like Hermes' command palette: Up and Down move the chosen row (it wraps), Enter in the field opens it. The rows stay buttons, so Tab and a click work as before.
+  const [moved,setMoved]=useState(false);
+  const keys=e=>{
+    if(e.nativeEvent?.isComposing||e.keyCode===229)return;
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();setMoved(true);setAt((cur+(e.key==='ArrowDown'?1:matches.length-1))%matches.length);}
+    else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&matches.length){e.preventDefault();const m=matches[cur];pick(m.tab,m.label,m.node);}
+  };
+  return h('div',{onKeyDown:keys},Field?h(Field,{variant:'box',containerClassName:'rt-sdk-search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:type}):h('input',{type:'search','aria-label':uiText('Search settings'),placeholder:uiText('Search settings'),value:query,onChange:e=>type(e.target.value)}),
+    moved&&matches.length>0&&h('p',{role:'status',className:'rt-sr'},matches[cur].label+', '+uiText(matches[cur].tab)+' · '+(cur+1)+'/'+matches.length),
+    matches.length?h('ul',{className:'rt-results',ref:setList},matches.map(({tab,label,node},i)=>h('li',{key:i},h('button',{type:'button','data-active':i===cur||undefined,'aria-current':i===cur?'true':undefined,onPointerMove:()=>{if(i!==cur)setAt(i);},onClick:()=>pick(tab,label,node)},label,h('small',{},uiText(tab)))))):h('p',{role:'status'},uiText('No matching settings')));
 }

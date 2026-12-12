@@ -27,17 +27,27 @@ const themes = {
   'Graphite Gray': { dark: '181818 212121 F5F5F5 9B9B9B 88D8FF FFCA80 FFB8F2 A0EBB4 339CFF E5484D', light: 'FFFFFF F7F7F7 1A1A1A 6F6F6F 124D72 704000 76225F 185837 0169CC C93A36' },
   // Contrast: every text color reads above 7:1 on its grounds. Dark starts at #101010, not black, so a darker sidebar tone or a dark Card still stands apart from the chat.
   Contrast: { dark: '101010 121212 FFFFFF D0D0D0 FFFFFF FFFFFF 9CDCFE FFD479 6CB6FF FF8A80', light: 'FFFFFF F2F2F2 000000 3A3A3A 000000 000000 0A3D91 5C3A00 0A3D91 8E0000' },
-  // Clarity (Workspace V4): neutral grays, headings and bold in the text color, one quiet blue for links and the accent; red is the busy red.
-  Clarity: { dark: '181818 202020 ECECEC A4A4A4 ECECEC ECECEC 9DB9E2 D6BA8C 9DB9E2 E47979', light: 'FDFDFD FFFFFF 242424 666666 242424 242424 2D5C99 7A5520 2D5C99 B93C42' },
+  // Clarity (Workspace V4): neutral grays for the grounds, text and secondary text; headings, bold, links and inline code take Velvet's
+  // four text colors (fields 5-8, the same values as the Velvet line above). The accent stays the quiet blue and red is the busy red,
+  // so focus rings, Save and the status colors do not change. Code comments and punctuation keep Clarity's gray (the secondary text).
+  Clarity: { dark: '181818 202020 ECECEC A4A4A4 BD93F9 FFB86C FF79C6 50FA7B 9DB9E2 E47979', light: 'FDFDFD FFFFFF 242424 666666 6B3AC4 9A4A00 B0246F 18712F 2D5C99 B93C42' },
 };
 // Optional roles a built-in theme sets beyond its ten colors.
-// Clarity's reading values, applied when the Clarity card is picked (Discard undoes it): system sans at Hermes' 14px, 1.65 lines, 16px paragraphs, the column's 770px.
-const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 'max' };
+// Kamikodo's (family key Clarity) reading values, applied when its card is picked (Discard undoes it): system sans at Hermes' size, 1.65 lines,
+// 1.15em paragraphs (17.7px at the default size), prose lines at Readmorph's 75 characters (Wide). Only a fresh pick of the card
+// takes these: a stored look keeps the width it stored ('max' included), and a stored look without one never falls back to this.
+const clarityReading = { bodyFont: 'system', lineHeight: 1.65, paragraphEm: 1.15, lineWidthCh: 75 };
+// Kamikodo's conversation type, beyond the Typography tab's own fields. The body stays Hermes' own conversation size (15.4px at
+// Hermes' default Text size: 14px x 1.1), so no size is stored in a look and none can follow the user into another theme. Headings
+// are shares of that size: 26 / 24 / 20px at the default (h4 at the body size), and Text size moves them with the body. Regular
+// text is 400, headings and bold 600. Not a setting: it belongs to the family, like its colors.
+const kamikodoType = { headingScale: [1.69, 1.56, 1.3, 1], weight: 400, strong: 600 };
 const themeExtras = { Clarity: { dark: { sidebar: '#161616' }, light: { sidebar: '#F7F7F7' } } };
-// The listed themes, in card order. Pastel and Moss left the list; their palettes stay above, so applied and saved themes that use them keep loading.
-const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Clarity','Contrast'];
-const retiredThemes = ['Pastel','Moss'];
-const themeLabel = family => family === 'Graphite Gray' ? 'Graphite' : family;
+// The listed themes, in card order. Pastel, Moss and Contrast left the list; their palettes stay above, so applied and saved themes that use them keep loading.
+const themeNames = ['Calm','Beacon','Slate','Velvet','Midnight','Ember','Graphite Gray','Clarity'];
+const retiredThemes = ['Pastel','Moss','Contrast'];
+// The name a card, the Hermes theme label and notices show. The stored family key never changes: 'Clarity' is shown as Kamikodo.
+const themeLabel = family => family === 'Graphite Gray' ? 'Graphite' : family === 'Clarity' ? 'Kamikodo' : family;
 const paletteOf = codes => {
   const [bg,surface,text,muted,heading,label,link,inlineCode,accent,red] = codes.split(' ').map(c=>'#'+c);
   // Highlight, selection and focus derive from the accent; errors use the palette's red, moved only as far as 4.5:1 needs.
@@ -52,19 +62,25 @@ const formerThemes = { Midnight: [{ dark: '1A1B26 16161E C0CAF5 8189B3 7AA2F7 F7
 // a record from before that mark counts only while it holds a former palette exactly and no saved theme has those colors. Any other record keeps its colors.
 // JSON with object keys sorted: two values that differ only in key order give the same text.
 const stableJSON=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
-const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],rulerPos:[5,95],sbRadius:[0,12]};
+const unifiedRanges={radius:[0,28],borderWidth:[0,5],borderOpacity:[0,100],shadowBlur:[0,30],shadowOpacity:[0,100,5],shadowDistance:[0,20],inner:[4,30],outer:[8,40],scrollWidth:[2,16],scrollOpacity:[10,100,5],scrollRadius:[0,12],sbRadius:[0,12],sbFontSize:[11,16]};
+// Settings of the Reading and Accessibility tabs, which are gone. A stored record may still carry them: they are dropped on
+// reading, never refused, so an applied look, the saved themes and a look file from an older Readmorph keep loading. Nothing is
+// written back on load; the next Save stores the record without them. An older Readmorph reads such a record as these switches off.
+const retiredUnifiedKeys=['nav','focus','ruler','rulerPos','systemColors','highContrast','reduceMotion','announce'];
+const withoutRetiredUnified=rec=>dataObject(rec?.unified)&&retiredUnifiedKeys.some(k=>Object.hasOwn(rec.unified,k))?{...rec,unified:Object.fromEntries(Object.entries(rec.unified).filter(([k])=>!retiredUnifiedKeys.includes(k)))}:rec;
 const dataObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.prototype.toString.call(v)==='[object Object]';
 function normalizeUnified(raw){
   if(raw===undefined)return {};
   if(!dataObject(raw))throw Error('unified');
   const result={};
   for(const [k,v] of Object.entries(raw)){
+    if(retiredUnifiedKeys.includes(k))continue;
     let valid=false;
     if(Object.hasOwn(unifiedRanges,k)){const [lo,hi,step=1]=unifiedRanges[k];valid=Number.isInteger(v)&&v>=lo&&v<=hi&&(v-lo)%step===0;}
     else if(['borderColor','scrollThumb','scrollTrack'].includes(k))valid=hex(v);
     else if(k==='scrollVisibility')valid=['always','hover','scroll'].includes(v);
     else if(k==='sbDensity')valid=['default','compact'].includes(v);
-    else if(['trackVisible','nav','focus','ruler','systemColors','highContrast','reduceMotion','announce','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections','sbNavIcons'].includes(k))valid=typeof v==='boolean';
+    else if(['trackVisible','sbOn','sbStatus','sbHideCounts','sbHideWorking','sbSections','sbNavIcons','uiUnified','uiOverview'].includes(k))valid=typeof v==='boolean';
     if(!valid)throw Error('unified');result[k]=v;
   }
   return result;
@@ -103,6 +119,7 @@ const oldFamilies = new Map(Object.entries({Grafit:'Graphite', Mürekkep:'Ink', 
   Leylak:'Lilac', 'Yüksek ayrım':'High Contrast', 'Okuma Rehberi':'Reading Guide'}));
 function readDraft(d) {
   if(!storedDraftFieldsOK(d))return undefined;
+  d=withoutRetiredUnified(d);
   const family = oldFamilies.get(d?.family) ?? d?.family ?? 'Graphite';
   // Hermes' own theme has no palette to repair, but its reading layout is filled in like every other family's.
   if (d && family === 'Current') return {...d, readingLayout:okumaDuzeni.normalize(d.readingLayout ?? {lineWidthCh:65})};

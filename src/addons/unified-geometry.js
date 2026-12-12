@@ -23,6 +23,8 @@ const unifiedGeometry = (() => {
   const attached=new WeakMap(); let nextId=0;
   const excluded = '[hidden],[inert],[aria-hidden="true"]';
   const chat = '[data-chat-surface]', preview = '[data-okuma-preview]';
+  // Hermes' chat scroller, named once (the customized scrollbar's target, its scroll watch and the scrollbar rebuild).
+  const viewport = '[data-slot="aui_thread-viewport"]';
   function css(target, raw, spacing) {
     if (target!=='preview' && target!=='chat') return '';
     const v=normalize(raw), sample=target==='preview', root=sample?preview:chat;
@@ -46,7 +48,7 @@ const unifiedGeometry = (() => {
     // Only this legacy composer border is itself !important. Don't promote any other property or surface.
     if (!sample && border) lines.push(`${scope} [data-slot="composer-surface"] {border: ${get('borderWidth')}px solid ${tint('borderColor','borderOpacity')} !important}`);
     if (scrollKeys.some(k=>Object.hasOwn(v,k))) {
-      const bar=scope+(sample?' > .rt-chat':' [data-slot="aui_thread-viewport"]'), mode=v.scrollVisibility ?? 'hover';
+      const bar=scope+(sample?' > .rt-chat':' '+viewport), mode=v.scrollVisibility ?? 'hover';
       const thumb=tint('scrollThumb','scrollOpacity'), track=v.trackVisible?(v.scrollTrack ?? colors.scrollTrack):'transparent';
       const shown=bar+(mode==='hover'?':is(:hover,:focus-within)':mode==='scroll'?`[${scrolling}]`:'');
       // Blink does not re-resolve a scrollbar part when :hover/:focus-within of its scroll container changes, so the state
@@ -81,19 +83,23 @@ ${shown} {scrollbar-color:${thumb} ${track}}
     const sheet=doc.createElement('style');
     sheet.textContent=text.replace('@scope to',`@scope ([${owner}="${id}"]) to`);
     root.setAttribute(owner,id);doc.head.appendChild(sheet);
+    const bars=()=>target==='preview'?[...root.children].filter(e=>e.matches('.rt-chat')):[...root.querySelectorAll(viewport)];
+    const rebuild=()=>{for(const el of bars()){const top=el.scrollTop,left=el.scrollLeft,v=el.style.getPropertyValue('overflow'),p=el.style.getPropertyPriority('overflow');
+      el.style.setProperty('overflow','hidden','important');void el.offsetWidth;if(v)el.style.setProperty('overflow',v,p);else el.style.removeProperty('overflow');el.scrollTop=top;el.scrollLeft=left;}};
+    if(scrollKeys.some(k=>Object.hasOwn(normalize(raw),k)))rebuild();
     const timers=new Map(), onScroll=e=>{
       const el=e.target;
-      if (!el.matches?.(target==='preview'?'.rt-chat':'[data-slot="aui_thread-viewport"]') || el.closest(`${preview},${chat}`)!==root || el.closest(excluded)) return;
+      if (!el.matches?.(target==='preview'?'.rt-chat':viewport) || el.closest(`${preview},${chat}`)!==root || el.closest(excluded)) return;
       if (target==='preview' && el.parentElement!==root) return;
       if (el.hasAttribute(scrolling) && !timers.has(el)) return;
-      el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
+      if (el.getAttribute(scrolling)!==id) el.setAttribute(scrolling,id);win.clearTimeout(timers.get(el));
       timers.set(el,win.setTimeout(()=>{if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);timers.delete(el);},700));
     };
     const listen=raw?.scrollVisibility==='scroll';
     if (listen) root.addEventListener('scroll',onScroll,true);
     const dispose=()=>{
       if (attached.get(root)!==dispose) return;
-      attached.delete(root);sheet.remove();if(root.getAttribute(owner)===id) root.removeAttribute(owner);
+      attached.delete(root);sheet.remove();if(root.getAttribute(owner)===id) root.removeAttribute(owner);if(scrollKeys.some(k=>Object.hasOwn(normalize(raw),k)))rebuild();
       if(listen) root.removeEventListener('scroll',onScroll,true);
       for(const [el,timer] of timers){win.clearTimeout(timer);if(el.getAttribute(scrolling)===id) el.removeAttribute(scrolling);}timers.clear();
     };

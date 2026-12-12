@@ -2,14 +2,15 @@
     // not the host setting. A different host size takes precedence over the saved override.
     // The <style> elements this register() created, by id: cleanup removes these, not whatever holds the id by then.
     var ownSheets={};
+    // Writes an own <style> only when its text changes (a rewrite re-parses the sheet and restyles the whole page), and tracks it
+    // even when an earlier register() left it, so cleanup removes it.
+    function ownSheet(doc,id,text){let sheet=doc.getElementById(id);if(!sheet){sheet=doc.createElement('style');sheet.id=id;sheet.textContent=text;doc.head.appendChild(sheet);}else if(sheet.textContent!==text)sheet.textContent=text;ownSheets[id]=sheet;return sheet;}
     const hostSizes=[90,100,110,125,150,175],scaleId=nameOf('chat-scale');
     function localScale(record){return readingOn&&record?.base===hostScale()&&scales.includes(record.value)&&!hostSizes.includes(record.value)?record.value:null;}
     const scaleRecord=()=>storage.get('chat-scale',null),readScale=()=>localScale(scaleRecord())??hostScale();
     function displayScale(record){const value=localScale(record),doc=globalThis.document,old=doc?.getElementById(scaleId);
       if(!value){old?.remove();return;}if(!doc?.head)throw Error('scale');
-      const sheet=old??doc.createElement('style');sheet.id=scaleId;
-      sheet.textContent=`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`;
-      if(!old)ownSheets[scaleId]=doc.head.appendChild(sheet);}
+      ownSheet(doc,scaleId,`[data-slot="aui_thread-content"], [data-slot="composer-rich-input"] {--chat-text-scale:${value/100}}`);}
     displayScale(scaleRecord());
     var stopScale=supported?settings.subscribe('chatTextScale',()=>displayScale(scaleRecord())):null;
     function changeScale(store,step,value){
@@ -46,30 +47,70 @@
       if (!doc?.head || typeof value.theme!=='string') return;
       const css=[okumaDuzeni.css(':scope',value.layout,value.explicit||true),boldCSS(':scope.dark',value.bold?.dark),boldCSS(':scope:not(.dark)',value.bold?.light)].filter(Boolean).join('\n');
       if (!css) {old?.remove();return;}
-      const sheet=old || doc.createElement('style');sheet.id=typeId;
-      sheet.textContent=`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`;
-      if (!old) ownSheets[typeId]=doc.head.appendChild(sheet);
+      ownSheet(doc,typeId,`@scope (:root[data-hermes-theme="${CSS.escape(value.theme)}"]) to (${previewRoot}) {\n${css}\n}`);
     }
     // Default Wide column for Hermes themes without saved type edits; Reading Theme themes carry their own width.
     const defaultWidthId=nameOf('default-width');
     function displayDefaultWidth(){
-      const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=defaultWidthId;
+      const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(defaultWidthId);if(!readingOn){old?.remove();return;}
       const skip=currentType?`:not([data-hermes-theme="${CSS.escape(currentType.theme)}"])`:'';
-      sheet.textContent=`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`;
-      if(!old)ownSheets[defaultWidthId]=doc.head.appendChild(sheet);
+      ownSheet(doc,defaultWidthId,`@scope (:root:not([data-hermes-theme^="okuma-temasi-"])${skip}) to (${previewRoot}) {\n${okumaDuzeni.css(':scope',okumaDuzeni.defaults,{lineWidth:true})}\n}`);
     }
-    let currentType=appearanceProtected()?null:storage.get('current-type',null);
+    let currentType=appearanceProtected()?null:withoutRetiredUnified(storage.get('current-type',null));
     if (currentType) displayType(currentType);
     displayDefaultWidth();
 
+    // The command palette is a floating dialog outside the panel. Keep model pickers,
+    // embedded command menus, identifiers and keyboard shortcuts in their native styles.
+    const paletteId=nameOf('palette-type');
+    function displayPalette(){
+      const doc=globalThis.document;
+      if(!doc?.head)return;
+      if(!readingOn){doc.getElementById(paletteId)?.remove();return;}
+      const palette=':root[data-shell="portal"] .hermes-floating-surface[role="dialog"] > [cmdk-root]';
+      ownSheet(doc,paletteId,`
+        ${palette} [cmdk-list] {scroll-padding-block:4px}
+        ${palette} [cmdk-item] {font-size:0.8125rem;border-radius:6px;gap:0.5rem;padding-inline:0.5rem}
+        ${palette} [cmdk-item] > :is(svg,i)[class~="size-3.5"]:first-child,
+        ${palette} > :has(> [cmdk-input]) > svg:first-child {width:0.875rem;height:0.875rem}
+        ${palette} [cmdk-item][aria-selected=true] {background-color:var(--portal-nav-fill-selected,var(--portal-surface-floating-hover))}
+        @media (hover:hover) and (pointer:fine) {
+          ${palette} [cmdk-item] {min-height:calc(1.9375rem - 2 * var(--portal-row-trim,0px))}
+        }
+        @media (prefers-contrast:more),(forced-colors:active) {
+          ${palette} [cmdk-item][aria-selected=true] {outline:2px solid currentColor;outline-offset:-2px}
+        }
+        ${palette} [cmdk-item] > span[class~="-ml-1"] {font-size:0.75rem}
+        ${palette} [cmdk-group-heading] {padding-inline:0.5rem;font-size:0.75rem;letter-spacing:normal;text-transform:none}
+      `);
+    }
+    displayPalette();
+
+    // Sidebar space savers (sidebarV6.extras): a preference of their own, applied when changed. Their sheet is on the page only
+    // while a Readmorph look with Customize sidebar is the one applied; cleanup removes it with the other sheets.
+    const extrasId=nameOf('sidebar-extras');let sidebarExtras=sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null));
+    function displayExtras(on){const doc=globalThis.document,old=doc?.getElementById(extrasId),text=on?sidebarV6.extras.css(':root[data-shell="portal"]',sidebarExtras):'';
+      if(!text){old?.remove();return;}if(!doc?.head)return;
+      ownSheet(doc,extrasId,text);}
+    // Stores first (and reads back), then shows: a refused write changes nothing on the page.
+    // One switch at a time, on top of what is stored now (another window may have changed the other one since this one loaded).
+    function setSidebarExtras(key,on){const v={...sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null)),[key]:on===true},record=sidebarV6.extras.stored(v);
+      if(record)storage.set(sidebarV6.extras.key,record);else storage.remove(sidebarV6.extras.key);
+      if(stableJSON(sidebarV6.extras.stored(sidebarV6.extras.normalize(storage.get(sidebarV6.extras.key,null))))!==stableJSON(record))throw Error(sidebarV6.extras.key);
+      sidebarExtras=v;syncUnified();return v;}
     // Only committed preferences follow the theme; editing a draft paints the preview alone.
     const themeRoot=globalThis.document?.documentElement;
     function syncUnified(theme=themeRoot?.dataset?.hermesTheme){
       const active=readingOn&&!appearanceProtected()&&theme&&(applied&&nameOf(applied.slot)===theme?applied.draft:currentType?.theme===theme?currentType:null);
       unifiedChat.apply(active?.unified??{},(active?.readingLayout??active?.layout)?.spacing);
+      shell.apply(active?.unified??{});
+      displayExtras(!!active&&!!applied&&active===applied.draft&&sidebarV6.normalize(active.unified).on);
     }
-    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(()=>syncUnified()):null;
-    themeObserver?.observe(themeRoot,{attributes:true,attributeFilter:['data-hermes-theme']});syncUnified();
+    var themeObserver=themeRoot&&typeof MutationObserver==='function'?new MutationObserver(records=>{
+      if(records.some(r=>r.attributeName==='data-shell'&&r.oldValue!==themeRoot.getAttribute('data-shell')))displayLayout();
+      if(records.some(r=>r.attributeName!=='data-shell'&&r.oldValue!==themeRoot.getAttribute('data-hermes-theme')))syncUnified();
+    }):null;
+    themeObserver?.observe(themeRoot,{attributes:true,attributeOldValue:true,attributeFilter:['data-hermes-theme','data-shell']});syncUnified();
 
     // A Hermes theme as the panel's Current family, with this plugin's saved type edits for it.
     function baseDraft(theme,mode){const d=preset('Current',readScale(),mode);
@@ -108,12 +149,15 @@
     let lastMode='system';
     // Layout groups: one setting and one rule set for every theme, Hermes' own included.
     const layoutId=nameOf('duzen');let appliedLayout=normalizeLayout(storage.get('duzen',null));
-    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}const sheet=old||doc.createElement('style');sheet.id=layoutId;sheet.textContent=appLayoutCSS(appliedLayout);if(!old)ownSheets[layoutId]=doc.head.appendChild(sheet);}
+    function displayLayout(){const doc=globalThis.document;if(!doc?.head)return;const old=doc.getElementById(layoutId);if(!readingOn){old?.remove();return;}ownSheet(doc,layoutId,appLayoutCSS(appliedLayout,doc.documentElement?.dataset?.shell==='portal'));}
     displayLayout();
-    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text)),tabloKod.attach(globalThis.document),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
+    const attachAll=()=>[duzen.attach(globalThis.document,text=>host.composer?.insertText?.(null,text),()=>appliedLayout),tabloKod.attach(globalThis.document,()=>appliedLayout),renkEkleri.attach(globalThis.document,()=>!!globalThis.document?.documentElement?.dataset?.hermesTheme?.startsWith('okuma-temasi-'))];
     var detach=readingOn?attachAll():[];
+    // The page helpers read the Layout switches below; a save that changes one of them starts the helpers afresh.
+    const scanKeys=['smallImages','roundedRoomy','messageBubble','tableCopy','wideTables'];
+    function restartHelpers(was,now){if(!readingOn||!scanKeys.some(k=>Boolean(was?.[k])!==Boolean(now?.[k])))return;for(const stop of detach.splice(0))stop();detach=attachAll();}
     // Every page effect follows readingOn: the style sheets come back from what is stored, the DOM helpers start again.
-    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
+    function setEffects(on,theme){readingOn=on;if(!on)stopFirst();displayScale(scaleRecord());displayType(currentType);displayDefaultWidth();displayPalette();displayLayout();for(const stop of detach.splice(0))stop();if(on)detach=attachAll();syncUnified(theme);}
     // A fresh install starts on Calm. Hermes may not have painted its own theme yet, so wait for it: that name is what Restore returns to.
     const firstFamily=()=>!appearanceProtected()&&firstRunFamily(k=>storage.get(k,null));
     let firstStopped=false,cancelFirst;

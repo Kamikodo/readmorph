@@ -1,0 +1,96 @@
+@scope (.rt-panel){
+  /* V6.4 minimal tabs (design/minimal-tabs, design/typography-minimal). Last in the panel sheet, so it wins over the earlier files by order.
+     One heading scale: a group title 13/600 in the text ink (Surfaces, Text, Accents); a section title 15/600 (Reading, Code, Style,
+     Chat list, App layout, My themes, Preview) with a hairline above it when it follows other settings. */
+  .sectionhead{font-size:var(--rt-text-md);font-weight:600;color:var(--rt-text)}
+  :is(.rt-category-title,.rt-preview-title){margin:0;font-size:var(--rt-text-lg);font-weight:600;line-height:1.3;color:var(--rt-text)}
+  .rt-category-head .rt-category-title{margin-inline-end:auto}
+  .rt-type-code>.sectionhead,.inline-looks>.sectionhead{font-size:var(--rt-text-lg)}
+  .rt-sidebar>.rt-v9-fold>summary{font-size:.875rem}
+  .inline-looks>.sectionhead{margin-top:0}
+  :is(.rt-type-code,.inline-looks){margin-top:var(--rt-space-4);padding-top:var(--rt-space-3);border-top:1px solid var(--rt-divider)}
+  .rt-type-code>.sectionhead{margin-top:0}
+
+  /* Text actions (Import, Export, New theme, Use 110%, Edit color, Full example, Hold to compare): one quiet
+     text button, 28px tall, the muted ink, the text ink on hover; disabled is faint. Hermes' Button keeps its own focus ring. */
+  :is(.rt-text-action,.rt-reset,.rt-fold-reset,.rt-compare-toggle){display:inline-flex;align-items:center;gap:var(--rt-space-1);min-height:var(--rt-hit);height:var(--rt-hit);padding:0 var(--rt-space-2);border:0;border-radius:var(--rt-radius-control);background:transparent;box-shadow:none;color:var(--rt-text-muted);font-size:var(--rt-text-sm);font-weight:500;white-space:nowrap}
+  :is(.rt-text-action,.rt-reset,.rt-fold-reset,.rt-compare-toggle):not(:disabled):hover{background:var(--rt-hover);color:var(--rt-text)}
+  :is(.rt-text-action,.rt-reset,.rt-fold-reset,.rt-compare-toggle):disabled{background:transparent;color:color-mix(in srgb,var(--rt-text-muted) 55%,transparent)}
+  :is(.rt-text-action,.rt-fold-reset,.rt-compare-toggle):focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
+  .rt-compare-toggle[aria-pressed=true],.rt-full-toggle[aria-pressed=true]{background:var(--rt-hover);color:var(--rt-text)}
+  .rt-compare-toggle .rt-ic{display:none}
+  :scope :is(.rt-reset,.rt-fold-reset).rt-icon-button{inline-size:var(--rt-hit);padding:0;pointer-events:auto}
+  :scope .rt-icon-button:is(.rt-reset,.rt-fold-reset):disabled{color:var(--rt-text-muted);opacity:.65}
+  .rt-body :is(.setting,.range,.rt-v9-fold>summary){
+    margin-inline:calc(-1 * var(--rt-row-bleed));padding-inline:var(--rt-row-bleed);border-radius:var(--rt-radius-control)}
+  .rt-body :is(.setting,.range label,.rt-setting-label,.rt-role-name){font-weight:400}
+  .rt-body .rt-v9-fold>summary{font-weight:600}
+  .rt-body label.setting:has([role=switch]:enabled){cursor:pointer}
+  .rt-body label.setting:has([role=switch]:disabled){cursor:default}
+  .rt-sidebar>.rt-v9-fold:first-of-type{margin-block-start:var(--rt-space-2)}
+  .rt-body .role{margin-inline-start:calc(-1 * var(--rt-row-bleed));padding-inline-start:var(--rt-row-bleed)}
+  .rt-body :is(.setting,.range,.rt-v9-fold>summary):is(:focus-visible,:has(:focus-visible)){
+    outline:1px solid var(--rt-focus,var(--dt-ring,Highlight));outline-offset:-1px}
+  @media(forced-colors:none) and (prefers-contrast:no-preference){
+    .rt-side{border-color:var(--rt-divider)}
+    .rt-sidebar .range{--rt-track:color-mix(in srgb,var(--rt-text) 11%,transparent)}
+    .rt-sidebar .numeric{--portal-stroke-field:color-mix(in srgb,var(--rt-text) 9%,transparent);--rt-field-edge:var(--portal-stroke-field)}
+  }
+  /* Keep the hit area inside a 32px row, independent of the smaller visual track. */
+  :scope [role=switch][data-slot=switch]{position:relative;box-sizing:border-box;width:32px;height:18px;padding:0 1px;border-width:1px}
+  :scope [role=switch][data-slot=switch]::after{content:"";position:absolute;inset:-5px 0}
+  :scope [role=switch][data-slot=switch]>[data-slot=switch-thumb]{width:14px;height:14px;translate:0 0}
+  :scope [role=switch][data-slot=switch][data-state=checked]>[data-slot=switch-thumb]{translate:14px 0}
+  @media(hover:hover){
+    .rt-body :is(.setting,.range,.rt-v9-fold>summary):hover{background-color:var(--rt-row-fill)}
+  }
+  .rt-layout .rt-v9-fold>.rt-fold-reset{inset-inline-end:calc(12px + var(--rt-space-2))}
+
+  /* Preview bar: "Preview" at the start, then Hold to compare at the end. */
+  .rt-preview-bar{min-height:calc(var(--rt-hit) + var(--rt-space-2))}
+  :scope:has(.rt-native-columns[data-collapsed]) .rt-preview-bar[data-sidebar=double]{inline-size:min(100%,calc(56px + 17.5rem))}
+  .rt-preview-title{margin-inline-end:auto}
+  /* Keep Compare stationary during a hold. Match the saved width when pinned. */
+  .rt-preview-bar[data-sidebar]{inline-size:min(100%,30rem);margin-inline:auto}
+  .rt-preview-bar[data-sidebar=single]{inline-size:min(100%,17.5rem)}
+  .rt-compare-hold{margin-inline-start:0}
+
+  /* Compact preview: a card as tall as its sample (the full example keeps the full-height paper). */
+  .rt-preview-workspace>#rt-preview[data-rt-compact]{flex:0 1 auto}
+  .preview[data-rt-compact]:not([data-rt-compact=sidebar]){padding:var(--rt-space-5,20px) var(--rt-space-6,24px);border:1px solid var(--line);border-radius:9px}
+  .preview[data-rt-compact]:not([data-rt-compact=sidebar]) .chat{flex:0 1 auto;padding-bottom:0}
+  .preview[data-rt-compact]:not([data-rt-compact=sidebar]) .question{margin-bottom:var(--rt-space-6,24px)}
+  .preview[data-rt-compact]:not([data-rt-compact=sidebar]) .composer{margin:var(--rt-space-4) 0 0}
+  .preview[data-rt-compact] .chat>:last-child{margin-bottom:0}
+  .preview[data-rt-compact=sidebar]{flex:0 1 auto;padding:0;background:transparent}
+
+  /* Themes: Appearance as a text segment; cards with the name in the theme's text ink, a check when selected, three colors. */
+  /* V6.11.2: icon-only segments (14px outline glyph), square in the track. */
+  /* V6.12: each option is a 28px target; the selected fill stays 24px inside it (::before), the glyph 14px. */
+  .rt-mode-seg .rt-mode-option{position:relative;display:inline-flex;align-items:center;justify-content:center;inline-size:var(--rt-hit);block-size:var(--rt-hit);padding:0;border:0;border-radius:var(--rt-radius-icon);background:transparent;color:var(--rt-text-muted);font-size:var(--rt-text-sm);font-weight:500;cursor:pointer}
+  .rt-mode-seg .rt-mode-option::before{content:'';position:absolute;inset:2px;border-radius:var(--rt-radius-icon)}.rt-mode-seg .rt-mode-option>svg{position:relative}
+  .rt-mode-seg .rt-mode-option[aria-pressed=true]{color:var(--rt-text)}.rt-mode-seg .rt-mode-option[aria-pressed=true]::before{background:var(--rt-segment-selected)}
+  .rt-mode-seg .rt-mode-option:focus-visible{outline:2px solid var(--rt-focus);outline-offset:1px}
+  .swatch strong{font-weight:500}
+  .swatch .rt-check{position:absolute;inset-block-start:var(--rt-space-2);inset-inline-end:var(--rt-space-2);display:flex;color:var(--accent)}
+  .swatch .rt-check svg{inline-size:14px;block-size:14px}
+  .swatch .rt-dots{gap:5px}
+  :is(.theme,.native-theme)[aria-pressed=true] .swatch{box-shadow:none}
+  @container rt-inspector (max-width:360px){.rt-tiles,#savedList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .rt-look-actions{gap:2px}
+
+  /* Typography: "Hermes default · Use 110%" in the slider's column under Text size. */
+  .rt-typography .rt-size-hint{min-height:0;margin-top:-2px}
+  .rt-size-hint-body{display:flex;align-items:center;gap:var(--rt-space-1);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-size-hint .rt-recommend{--portal-surface-control:transparent;background:transparent;padding-inline:var(--rt-space-1);text-decoration:underline;text-underline-offset:3px}
+  @container rt-inspector (width > 375px){
+    .rt-typography .rt-size-hint{display:grid;grid-template-columns:var(--rt-type-columns)}
+    .rt-typography .rt-size-hint>.rt-size-hint-body{grid-column:2/-1}
+  }
+
+  /* Colors: role rows without the hex (the picker edits it); the lowest pair on one line with Edit color at the end. */
+  .rt-lowest{margin-top:var(--rt-space-3);padding-top:var(--rt-space-2);border-top:1px solid var(--rt-divider)}
+  .rt-contrast-line>.rt-setting-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--rt-space-1);font-size:var(--rt-text-sm);color:var(--rt-text-muted)}
+  .rt-contrast-line .rt-contrast-name::after{content:" ·"}
+  .rt-contrast-line .rt-setting-hint{font-size:inherit}
+}

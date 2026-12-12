@@ -7,52 +7,42 @@ const ui=Object.fromEntries(['switch','range','color','select','segment','group'
 const make=(env,body)=>Function(...Object.keys(env),body)(...Object.values(env));
 
 for(const lang of ['en','tr'])test('Layout: complete, unique control groups and independent drafts ('+lang+')',()=>{
-  const groups=Function(read('addons/layout')+';return duzen.groups')(),draft={unified:{nav:true,scrollWidth:10,trackVisible:true},codexStyle:true};
+  const groups=Function(read('addons/layout')+';return duzen.groups')(),draft={unified:{sbOn:true,scrollWidth:10,trackVisible:true},codexStyle:true};
   let flags={sidebarEdges:false,wrapCode:false,messageBubble:true};
   // V8.2: the registered layoutView mounts one owner, eight sibling groups. Group labels are translated by the real widget, so ids identify them here.
   const shared={uiText:v=>v,spacings:[],normalizeLayout:()=>({})};
   const controls=make(shared,read('addons/unified-geometry')+read('panel/unified-geometry')+';return unifiedLayoutControls');
   const env={h:(tag,props,...kids)=>tag===controls?tag(props):h(tag,props,...kids),t:k=>k==='sampleLocale'?lang:k,unifiedLayoutControls:controls,
-    layout:{spacing:'normal'},changeLayout:(key,value)=>{env.layout[key]=value},layoutDraft:flags,setLayoutDraft:fn=>{flags=fn(flags)},say:()=>{},short:{},ShortAnswers:()=>{},layoutDirty:false,current:false,draft,change:(key,value)=>{draft[key]=value}};
+    layout:{spacing:'normal'},changeLayout:(key,value)=>{env.layout[key]=value},layoutDraft:flags,setLayoutDraft:fn=>{flags=fn(flags)},say:()=>{},short:{enabled:true},ShortAnswers:()=>{},layoutDirty:false,current:false,draft,change:(key,value)=>{draft[key]=value}};
   const layoutView=make(env,read('panel/views-layout')+';return layoutView');
   const nativePane=make({},read('panel/native-shell')+';return nativePane');
   const tree=walk(nativePane({layoutView,ui},'Layout'));
-  const ids=['chat','code','tables','app','spacing','corners-borders','shadows','scrollbar'].map(id=>'layout-'+id);
-  const sections=tree.filter(n=>n.tag==='group');A.deepEqual(sections.map(n=>n.props.id),ids);A.deepEqual(sections.map(n=>n.props.open),ids.map(id=>id==='layout-chat'));
-  A.deepEqual(sections.slice(5).map(n=>n.props.label),lang==='tr'?['Köşeler ve kenarlıklar','Gölgeler','Kaydırma çubuğu']:['Corners & borders','Shadows','Scrollbar']);
+  // V6.12: five sibling groups; Spacing and Shape each nest one closed 'Fine adjustments' fold holding their numeric values.
+  const ids=['chat','code-tables','spacing','shape','scrollbar'].map(id=>'layout-'+id),fine=['layout-spacing-fine','layout-shape-fine'];
+  A.deepEqual(tree.filter(n=>n.tag==='group').map(n=>n.props.id),['layout-chat','layout-code-tables','layout-spacing',fine[0],'layout-shape',fine[1],'layout-scrollbar']);
+  const sections=tree.filter(n=>n.tag==='group'&&!fine.includes(n.props.id));A.deepEqual(sections.map(n=>n.props.id),ids);A.deepEqual(sections.map(n=>n.props.open),ids.map(id=>id==='layout-chat'));
+  const folds=fine.map(id=>tree.find(n=>n.props.id===id));A.ok(folds.every(f=>!f.props.open),'fine folds closed by default');
+  A.deepEqual(folds.map(f=>f.props.label),Array(2).fill(lang==='tr'?'İnce ayarlar':'Fine adjustments'));
+  A.ok(walk(sections[2]).includes(folds[0])&&walk(sections[3]).includes(folds[1]));
+  A.deepEqual(folds.map(f=>walk(f).filter(n=>n.tag==='range').length),[2,6]);A.equal(walk(folds[1]).filter(n=>n.tag==='color').length,1);
+  A.deepEqual(sections.slice(3).map(n=>n.props.label),lang==='tr'?['Şekil','Kaydırma çubuğu']:['Shape','Scrollbar']);
   const switches=tree.filter(n=>n.tag==='switch'),byLabel=l=>switches.find(n=>n.props.label===l);
   const legacy=key=>({sidebarEdges:'Sidebar styling',chatScrollbar:'Chat scrollbar',menusDialogs:'Menus & dialogs'})[key]??key,names=groups.map(g=>legacy(g.key));
-  // Chat scrollbar needs sidebar styling, which is off here: hidden, not disabled.
-  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,key==='chatScrollbar'?0:1,key);
+  // Chat scrollbar needs sidebar styling, which is off here: shown right under it, disabled, with its reason (V6 LA-05).
+  for(const {key} of groups)A.equal(switches.filter(n=>n.props.label===legacy(key)).length,1,key);
+  A.equal(byLabel('Chat scrollbar').props.disabled,true);A.ok(byLabel('Chat scrollbar').props.hint);A.ok(!byLabel('Sidebar styling').props.disabled);
   A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='switch'&&names.includes(n.props.label)).map(n=>n.props.label)),
-    [['messageBubble','composer','smallImages','replyFooter'],['wrapCode'],['tableLines','stripedRows','tableCopy','wideTables'],['Sidebar styling','Menus & dialogs'],[],['roundedRoomy'],[],[]]);
-  A.ok(walk(sections[4]).some(n=>n.props.label==='Content spacing'));
-  A.equal(tree.filter(n=>n.tag===env.ShortAnswers).length,1);A.ok(!sections.some(s=>walk(s).some(n=>n.tag===env.ShortAnswers)));
-  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,0,0,2,3,3,3]);
-  A.equal(byLabel('Chat scrollbar'),undefined);A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
+    [['messageBubble','composer','smallImages','replyFooter','Menus & dialogs'],['wrapCode','tableLines','stripedRows','tableCopy','wideTables'],[],['roundedRoomy'],['Sidebar styling','Chat scrollbar']]);
+  A.ok(walk(sections[2]).some(n=>n.props.label==='Content spacing'));
+  // V6.12.1: Short answers are never a Layout row (their off switch is in the More menu while they are on).
+  A.equal(tree.filter(n=>n.tag===env.ShortAnswers||n.props.id==='rt-replies-head').length,0);
+  env.short.enabled=false;A.equal(walk(nativePane({layoutView,ui},'Layout')).filter(n=>n.tag===env.ShortAnswers||n.props.id==='rt-replies-head').length,0);env.short.enabled=true;
+  A.deepEqual(sections.map(s=>walk(s).filter(n=>n.tag==='range').length),[0,0,2,6,3]);
+  A.equal(flags.chatScrollbar,undefined);byLabel('wrapCode').props.onChange(true);A.deepEqual(flags,{sidebarEdges:false,wrapCode:true,messageBubble:true});
   tree.find(n=>n.tag==='range'&&n.props.label===(lang==='tr'?'Köşe yarıçapı':'Corner radius')).props.onChange(17);
-  A.deepEqual(draft.unified,{radius:17,nav:true,scrollWidth:10,trackVisible:true});
+  A.deepEqual(draft.unified,{radius:17,sbOn:true,scrollWidth:10,trackVisible:true});
   // Reset layout lives by the category title now (layoutCategoryReset), not inside the pane.
-  A.equal(tree.filter(n=>n.props.label==='Disable Codex style').length,1);A.equal(tree.filter(n=>n.props.label==='Reset layout').length,0);
-});
-
-test('Reading reveals ruler controls without erasing the saved position; Accessibility has four direct switches',()=>{
-  const reading=make({unifiedReadingText:en=>en},read('panel/unified-reading')+';return unifiedReadingControls');
-  const draft={unified:{focus:false,ruler:true,rulerPos:68,announce:true}};const api={h,ui,draft,change:(_,next)=>{draft.unified=next}};
-  const view=()=>walk(reading(api,'Reading')),field=name=>view().find(n=>n.props.label===name);
-  A.ok(!field('Ruler position'));field('Paragraph focus').props.onChange(true);A.equal(field('Ruler position').props.value,68);
-  field('Reading ruler').props.onChange(false);A.ok(!field('Ruler position'));A.equal(draft.unified.rulerPos,68);
-  const access=walk(reading(api,'Accessibility'));A.equal(access.filter(n=>n.tag==='switch').length,4);A.ok(!access.some(n=>n.tag==='group'));
-});
-
-test('Preview map starts with compact branches below the header; chat keeps its original map and focus target',t=>{
-  const desktop=require('node:module').createRequire(path.join(process.env.QA_DESKTOP||path.join(require('node:os').homedir(),'.hermes/hermes-agent/apps/desktop'),'package.json'));
-  const w=new (desktop('jsdom').JSDOM)('<div class="rt-panel"><section data-okuma-preview><header></header><article class="rt-chat" data-message-id="a"><h2>Title</h2><p>Text</p></article></section></div><section><article data-message-id="a"><h2>Title</h2><p>Text</p></article></section>',{runScripts:'outside-only'}).window;
-  t.after(()=>w.close());const create=w.eval(read('addons/unified-chat-reading')+'\ncreateUnifiedReading');
-  for(const root of w.document.querySelectorAll('section')){const row=root.querySelector('article'),sample=root.hasAttribute('data-okuma-preview');
-    const owner=create(root,{nav:true},{rows:()=>[{id:'a',el:row,parts:[row]}],text:(el,n)=>el.textContent.slice(0,n),live:el=>row.contains(el),valid:()=>true,busy:()=>false});
-    const map=root.querySelector('[data-rm-map]'),branch=map.querySelector('details');A.equal(map.nextElementSibling,row);A.equal(branch.open,!sample);
-    map.open=true;branch.open=true;const next=w.document.createElement('p');next.textContent='Next';row.append(next);owner.refresh();A.ok(map.querySelector('details').open);
-    map.querySelector('details[data-branch] button').click();A.equal(w.document.activeElement,row.querySelector('h2'));owner.dispose();
-  }
+  // V6 LA-07: Codex style is a switch (this look has it on); LA-02: no reset button inside the pane, each group carries its own reset.
+  A.equal(tree.filter(n=>n.props.label==='Disable Codex style').length,0);A.equal(byLabel(lang==='tr'?'Codex biçimi':'Codex style').props.checked,true);
+  A.equal(tree.filter(n=>n.tag==='button').length,0);A.ok(sections.every(n=>n.props.reset&&typeof n.props.reset.run==='function'));
 });

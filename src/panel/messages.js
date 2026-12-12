@@ -18,6 +18,7 @@ const panelTR = {
   'Delete {0}':'{0} temasını sil', '{0} deleted':'{0} silindi', 'Custom':'Özel', 'Custom (palette)':'Özel (palet)',
   'Remove':'Kaldır', 'Remove damaged records':'Bozuk kayıtları kaldır', 'Press again to remove damaged records':'Bozuk kayıtları kaldırmak için tekrar basın',
   'Damaged records were skipped. Valid records were kept.':'Bozuk kayıtlar atlandı. Geçerli kayıtlar korundu.', '⚠ Damaged records skipped':'⚠ Bozuk kayıtlar atlandı', '. Valid records were kept.':'. Geçerli kayıtlar korundu.',
+  'Recommended size':'Önerilen boyut', 'Use 110%':'%110 kullan', '110% is Hermes’ default text size; headings and spacing are drawn for it.':'%110, Hermes’in varsayılan metin boyutudur; başlıklar ve aralıklar buna göre çizilir.',
   'Reading':'Okuma', 'Body font':'Gövde yazı tipi', 'Text size':'Metin boyutu', 'Line height':'Satır yüksekliği', 'Paragraph gap':'Paragraf aralığı',
   'Reading width':'Okuma genişliği', 'Code':'Kod', 'Code font':'Kod yazı tipi', 'Code size':'Kod boyutu', 'Ligatures':'Bitişik harfler',
   'Default':'Varsayılan', 'Font appears available':'Yazı tipi kullanılabilir görünüyor', 'Font not detected · fallback may be used':'Yazı tipi bulunamadı · yedek yazı tipi kullanılabilir', '{0} value':'{0} değeri',
@@ -36,7 +37,15 @@ const panelTR = {
   'Choose a theme':'Bir tema seçin', 'Back to settings':'Ayarlara dön', 'Available Hermes themes':'Kullanılabilir Hermes temaları', 'Your previous theme is no longer available.':'Önceki temanız artık kullanılamıyor.', 'Readmorph is off, so Save cannot apply changes.':'Readmorph kapalı; değişiklikleri uygulamak için önce açın.', 'This version of Hermes does not support chat scaling.':'Bu Hermes sürümü sohbet metnini ölçeklendirmeyi desteklemiyor.',
   'Font':'Yazı tipi', 'Line width':'Satır genişliği', 'Readmorph: open settings':'Readmorph: ayarları aç',
   '{0} theme applied. To undo, open Settings ▸ Plugins ▸ Readmorph and press Restore defaults.':'{0} teması uygulandı. Geri almak için Ayarlar ▸ Eklentiler ▸ Readmorph bölümünde Varsayılanları geri yükle’ye basın.',
-  'Text size (%): choose {0}.':'Metin boyutu (%): şu değerlerden birini seçin: {0}.', 'Invalid chat scale or appearance mode.':'Sohbet ölçeği veya görünüm modu geçersiz.', 'Invalid family.':'Tema ailesi geçersiz.', 'Line spacing':'Satır aralığı', 'Spacing':'Aralık', 'Focus':'Odak', 'Success':'Başarı', 'enter an opaque #RRGGBB color.':'opak bir #RRGGBB rengi girin.', 'enter a #RRGGBB color.':'#RRGGBB biçiminde bir renk girin.', 'enter a valid value.':'geçerli bir değer girin.'
+  'Text size (%): choose {0}.':'Metin boyutu (%): şu değerlerden birini seçin: {0}.', 'Invalid chat scale or appearance mode.':'Sohbet ölçeği veya görünüm modu geçersiz.', 'Invalid family.':'Tema ailesi geçersiz.', 'Line spacing':'Satır aralığı', 'Spacing':'Aralık', 'Reset':'Sıfırla', '110% is Hermes’ default size.':'%110, Hermes’in varsayılan boyutudur.', 'Focus':'Odak', 'Success':'Başarı', 'enter an opaque #RRGGBB color.':'opak bir #RRGGBB rengi girin.', 'enter a #RRGGBB color.':'#RRGGBB biçiminde bir renk girin.', 'enter a valid value.':'geçerli bir değer girin.',
+  // V6.4
+  'Preview':'Önizleme', 'Full example':'Tam örnek', 'Short example':'Kısa örnek', 'Overview':'Genel Bakış', 'Hermes default':'Hermes varsayılanı',
+  'Import':'İçe aktar', 'Export':'Dışa aktar', 'Style':'Görünüm', 'Preview view':'Önizleme görünümü',
+  // V6.12
+  'More actions':'Diğer işlemler', 'Restore defaults…':'Varsayılanları geri yükle…', 'Restore defaults?':'Varsayılanlar geri yüklensin mi?',
+  'Theme, mode, text size and type edits go back to how they were before Readmorph. Saved themes are kept. Undo stays available for a few seconds.':'Tema, mod, metin boyutu ve yazı ayarları Readmorph öncesindeki hâline döner. Kayıtlı temalar korunur. Birkaç saniye boyunca geri alabilirsiniz.',
+  'Palette':'Palet', 'Fine adjustments':'İnce ayarlar', 'Chat list':'Sohbet listesi', 'App layout':'Uygulama yerleşimi', 'Applies immediately':'Hemen uygulanır',
+  'Turn off Short answers':'Kısa yanıtları kapat', 'Check Short answers again':'Kısa yanıtları yeniden denetle'
 };
 const panelLocale=()=>/^tr(?:-|$)/i.test(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || 'en')?'tr':'en';
 function uiText(source,...values){

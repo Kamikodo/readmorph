@@ -3,6 +3,7 @@
 // must leave the very same DOM in real Chrome (offline fixture host of tests/bench) after mount, a stream, a theme switch and a resize.
 // RT_EQUALITY_BASE=<git ref> picks another base. Skipped when the base ref or the Chrome/Playwright runtime is missing.
 const test=require('node:test'),A=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {canon}=require('./selector-canon.cjs');
 const root=path.join(__dirname,'..'),base=process.env.RT_EQUALITY_BASE||'gauntlet-kabul-0';
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']});
 let lib,baseBundle,skip=false;
@@ -44,15 +45,78 @@ function withoutRedesignRules(html){
   const copies=html.match(PORTAL_COPY)||[];
   let selectors=0;
   for(const c of copies)for(const [,prelude] of c.replace(/^\/\*[^\n]*\*\/\n/,'').matchAll(/(?:^|\})\s*([^{}]+)\{/g))
-    for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
+    if(!prelude.trim().startsWith('@'))for(const s of topLevel(prelude)){selectors++;A.ok(s.includes("[data-shell='portal']"),'portal copy selector: '+s.trim());}
   const out=html.replace(PORTAL_COPY,'');
   return {html:out.replace(COMPOSER_RULE,''),copies:copies.length,selectors,composer:(out.match(COMPOSER_RULE)||[]).length,actions:actions.length};
 }
 
+// The 1.3.1 local build moves the time/action row up under the user's bubble: the row's own margin is 1px (was 9px) and the bubble
+// takes no bottom margin. Both are plain declaration changes on two rules that already existed; they are put back to the base's text
+// only after proving each is present, so any other difference still fails.
+function withoutBubbleGap(html,k){
+  const row=/(margin-inline-start: auto !important;\n\s*margin-top: )0\.0625rem( !important;\n\s*justify-content: flex-end !important;)/g;
+  const bubble=/(> \.composer-human-message\s*\{\s*padding-right: 0\.875rem !important;) margin-block-end: 0 !important;/g;
+  A.ok((html.match(row)||[]).length>=1,`${k}: the row margin is 1px`);A.ok((html.match(bubble)||[]).length>=1,`${k}: the bubble has no bottom margin`);
+  const line=/position: static !important;\n  min-height: 0\.875rem;\n  display: flex !important;/g;
+  A.ok(line.test(html), 'reserve the Classic action row while distant buttons are absent');
+  return html.replace(line,'position: static !important;\n  display: flex !important;').replace(row,'$10.5625rem$2').replace(bubble,'$1');
+}
+
+// V6 chat tokens: the shared Layout sheet reads a family's corners, gaps and widths through var(--rt-…, value) hooks whose fallback is the
+// value the base wrote, adds a forced-colors frame to the bubble and the code card, and an always-on timeline mark hook (fallback auto).
+// Only Kamikodo sets the hooks; the fixture never shows it. Each hook is proved present, then put back to the base's text.
+const V6_HOOKS=['--rt-card-radius','--rt-composer-radius','--rt-composer-row-radius','--rt-menu-radius','--rt-menu-row-radius','--rt-meta-mix','--rt-timeline-width'];
+function withoutV6Chat(html,k){
+  let s=html;
+  const forced=/\n@media \(forced-colors: active\) \{\n[^{}\n]*\{\n  border: 1px solid CanvasText(?: !important)?;\n\}\n\}/g;
+  A.equal((s.match(forced)||[]).length,2,`${k}: forced-colors frames for the bubble and the code card (the Redesign copy is already taken out)`);s=s.replace(forced,'');
+  const gap=/\n  margin-block-end: var\(--rt-status-gap, 0px\);/g;A.ok((s.match(gap)||[]).length>=1,`${k}: status gap hook`);s=s.replace(gap,'');
+  const tick='min-inline-size:var(--rt-timeline-target, auto);';A.ok(s.includes(tick),`${k}: timeline mark hook`);s=s.split(tick).join('');
+  for(const v of V6_HOOKS){const parts=s.split(`var(${v}, `);A.ok(parts.length>1,`${k}: ${v}`);
+    s=parts.map((x,i)=>{if(!i)return x;const j=x.indexOf(')');return x.slice(0,j)+x.slice(j+1);}).join('');}
+  return s;
+}
+
+// V6.19 adds one Portal palette sheet. Pin its full text so even one unscoped rule fails.
+const palette=':root[data-shell="portal"] .hermes-floating-surface[role="dialog"] > [cmdk-root]';
+const PALETTE_SHEET=`<style id="okuma-temasi-palette-type">
+        ${palette} [cmdk-list] {scroll-padding-block:4px}
+        ${palette} [cmdk-item] {font-size:0.8125rem;border-radius:6px;gap:0.5rem;padding-inline:0.5rem}
+        ${palette} [cmdk-item] > :is(svg,i)[class~="size-3.5"]:first-child,
+        ${palette} > :has(> [cmdk-input]) > svg:first-child {width:0.875rem;height:0.875rem}
+        ${palette} [cmdk-item][aria-selected=true] {background-color:var(--portal-nav-fill-selected,var(--portal-surface-floating-hover))}
+        @media (hover:hover) and (pointer:fine) {
+          ${palette} [cmdk-item] {min-height:calc(1.9375rem - 2 * var(--portal-row-trim,0px))}
+        }
+        @media (prefers-contrast:more),(forced-colors:active) {
+          ${palette} [cmdk-item][aria-selected=true] {outline:2px solid currentColor;outline-offset:-2px}
+        }
+        ${palette} [cmdk-item] > span[class~="-ml-1"] {font-size:0.75rem}
+        ${palette} [cmdk-group-heading] {padding-inline:0.5rem;font-size:0.75rem;letter-spacing:normal;text-transform:none}
+      </style>`;
+const {withoutDensity}=require('./portal-density-contract.cjs');
+function withoutPalette(html,k){
+  A.doesNotMatch(html,/^<html[^>]* data-shell="portal"/,`${k}: Classic fixture`);
+  A.ok(html.includes(PALETTE_SHEET),`${k}: exact Portal-only palette sheet`);
+  return html.replace(PALETTE_SHEET,'');
+}
+
 async function snapshots(browser,A0,bundle,chat){
   const A1={...A0,files:{...A0.files,'/plugin.js':bundle}},pg=await lib.openPage(browser,A1),out={};
-  const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(()=>document.documentElement.outerHTML);};
+  const snap=async name=>{await pg.p.evaluate(()=>bench.frames(3));await pg.p.waitForTimeout(100);out[name]=await pg.p.evaluate(current=>{
+    if(!current)return document.documentElement.outerHTML;
+    // Check the new marker against every fade before comparing the historical DOM.
+    const clone=document.documentElement.cloneNode(true);
+    for(const card of clone.querySelectorAll('[data-chat-surface] [data-slot="code-card"]')){
+      if(card.hasAttribute('data-cs-code-expandable')!==!!card.querySelector('[data-cs-code-fade]'))throw Error('wrong expandable marker');
+      card.removeAttribute('data-cs-code-expandable');
+    }
+    return clone.outerHTML;
+  },bundle.includes('data-cs-code-expandable'));};
   try{
+    // Force the eager fallback for this byte-exact historical snapshot.
+    // The default lazy path is exercised by scroll623 and v623-tools.
+    await pg.p.evaluate(()=>{window.IntersectionObserver=undefined;});
     await pg.p.evaluate(()=>bench.load(true));
     await pg.p.waitForFunction(()=>document.documentElement.dataset.hermesTheme?.startsWith('okuma-temasi-'));
     await pg.p.evaluate(()=>qa.openChat('A',1));
@@ -75,12 +139,14 @@ test(`sweeps leave the same DOM as ${base} after mount, stream, theme switch and
       // Non-vacuous: the marks under test are in the page.
       if(k==='mount')for(const m of ['data-rt-pin','data-cs-code-fits','data-cs-code-fade','--rt-code-width','--rt-clamp-width','data-rt-bubble-tools','--rt-fixed-min'])A.ok(before[k].includes(m),`${m} missing at mount`);
       // The base holds the layer in its customCSS (4 blocks), this bundle in its own sheet with a var line per mode; nothing else may differ.
-      const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(after[k]);
+      const rb=withoutRedesignRules(before[k]),rn=withoutRedesignRules(withoutDensity(withoutPalette(after[k],k),'snapshot'));
       A.deepEqual([rb.copies,rb.composer],[0,0],`${k}: base has no Redesign rules`);
       A.deepEqual([rn.copies,rn.composer],[1,3],`${k}: one Redesign Layout copy and three composer rules now`);A.ok(rn.selectors>50,`${k}: Redesign copy is the full Layout`);A.equal(rb.actions,0,`${k}: base has no message-action rules`);A.ok(rn.actions>=1,`${k}: message-action rules present`);
-      const b=withoutLayerMove(rb.html),n=withoutLayerMove(rn.html);
+      const b=withoutLayerMove(rb.html),n=withoutLayerMove(withoutBubbleGap(withoutV6Chat(rn.html,k),k));
       A.deepEqual([b.blocks,b.sheets,b.vars],[4,0,0],`${k}: base layer blocks`);A.deepEqual([n.blocks,n.sheets,n.vars],[4,1,2],`${k}: one layer sheet and two var lines now`);
-      if(n.html!==b.html){let i=0;while(n.html[i]===b.html[i])i++;A.fail(`${k}: differs at ${i}: base …${b.html.slice(i-120,i+120)}… now …${n.html.slice(i-120,i+120)}…`);}
+      // V6.4.1 wrote some selectors as lists (tests/selector-canon.cjs): style texts compared up to that rewrite, bodies byte-exact.
+      const bh=canon(b.html),nh=canon(require('./v623-layout-delta.cjs').withoutFooterScope(n.html,1));
+      if(nh!==bh){let i=0;while(nh[i]===bh[i])i++;A.fail(`${k}: differs at ${i}: base …${bh.slice(i-120,i+120)}… now …${nh.slice(i-120,i+120)}…`);}
     }
   }finally{await browser.close();}
 });

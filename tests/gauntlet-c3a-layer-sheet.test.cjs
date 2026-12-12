@@ -82,12 +82,26 @@ async function run(browser,A0,bundle,chat){
   }catch(e){await pg.close();throw e;}
 }
 
-test(`the text-role layer sheet leaves every computed style as ${base}`,{skip,timeout:300000},async()=>{
+// Keep the historical migration check intact and isolate the same change on today's layout.
+// Later releases intentionally changed chat spacing. A cross-version height difference is
+// not evidence that moving the text layer changes appearance.
+function inlineControl(bundle){
+  const declaration="textCSS(root, d.codeColors===false?{...p,codeColors:false}:p, fixed, wholeApp)";
+  const registration=/^ +if\(globalThis\.document\?\.head\)\{const sheet=globalThis\.document\.createElement\('style'\);sheet\.id=nameOf\('yazi-katmani'\);[^\n]+$/gm;
+  A.equal(bundle.split(declaration).length,2);
+  A.equal(bundle.match(registration)?.length,1);
+  // The existing preview path emits literal role colors and both layers inline.
+  return bundle.replace(declaration,declaration.replace('wholeApp','false')).replace(registration,'');
+}
+
+for(const historical of [false,true])test(historical?`text-role migration: ${base} to gauntlet-kabul-3`:'current text-role sheet matches inline layers for every computed property',
+  {skip:historical?skip:!lib,timeout:300000},async()=>{
+  const now=historical?git('show','gauntlet-kabul-3:desktop/plugin.js'):execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'});
+  const reference=historical?baseBundle:inlineControl(now);
   const A0=lib.assets(),chat=lib.longChat(40),browser=await lib.launch();
-  const now=execFileSync(process.execPath,['scripts/build.mjs','--print-js'],{cwd:root,encoding:'utf8'});
   let before,after;
   try{
-    before=await run(browser,A0,baseBundle,chat);after=await run(browser,A0,now,chat);
+    before=await run(browser,A0,reference,chat);after=await run(browser,A0,now,chat);
     // Non-vacuous: the new bundle keeps its layer in its own sheet, none in the theme's customCSS; the base had it in the customCSS.
     const sheets=pg=>pg.p.evaluate(()=>[...document.querySelectorAll('style')].map(s=>({id:s.id,layer:(s.textContent.match(/@layer okuma-yazi-renkleri/g)||[]).length,theme:s.textContent.startsWith('@scope (:root[data-hermes-theme=')})));
     const b=await sheets(before.pg),n=await sheets(after.pg);

@@ -45,3 +45,60 @@ Süre senaryoları probsuz koşar; prob (MO, RO, addEventListener, setTimeout, s
 - `cb`, ikinci bir MO turunda planlanan rAF'ı kaçırabilir (o iş `total` ve `busy_ms`'de kalır). ResizeObserver geri çağrıları `cb`'ye değil `total`'a girer.
 - Prob `{once:true}` ve AbortSignal ile kaldırılan dinleyicileri izlemez (paket bugün ikisini de kullanmıyor).
 - Makine yükü sonuçları oynatır; loadavg JSON'a ve özete yazılır. Gürültü tabanı tek bir çiftten çıkar.
+
+## V6.21 eşleştirilmiş akış karşılaştırması
+
+Kaynak kökünde güncel `desktop/plugin.js` dosyasını doğruladıktan sonra çalıştırın.
+
+```sh
+node scripts/build.mjs --check
+node tests/v621-compare.cjs 3 80 1000,5000,10000 > /tmp/readmorph-akis.jsonl
+```
+
+Karşılaştırma V6.20 paketini `ae4fe63` kaydından alır ve SHA-256 değerini denetler. Her iki sürümü ısıtır, her boyutta çalışma sırasını dönüşümlü değiştirir. Ölçüm sırasında başka stres testi çalıştırmayın. Akış metin, kod, JSON ve tablo için eşit sayıda adım içerir. Akış sonrasındaki 300 ms bekleme, DOM ve görünüm kontrolü sürenin dışındadır.
+
+`taskMs` Chrome ana iş parçacığı toplam görev süresidir. `scriptMs` bunun içindeki JavaScript süresidir. `endMiB` zorunlu çöp toplama sonrasındaki JS heap değeridir. Her çiftte sohbetin HTML özeti, örnek düğümlerin konumları, boyutları ve stil değerleri karşılaştırılır. Aynı ölçüm, canlı uygulamadaki toplam CPU ve RAM tüketimini vermez.
+
+## V6.23 · donma kontrolleri
+
+Adayı derledikten sonra her komutu ayrı çalıştırın. Karşılaştırma için yerel Git geçmişinde 8a4cf87 gerekir.
+
+```sh
+node tests/bench/activity623.cjs 1000 5000 10000
+node tests/bench/scroll623.cjs --reverse
+node tests/v621-compare.cjs 1 80 1000,5000,10000 --v623
+```
+
+- İlk komut asistan yanıtında Markdown dışındaki durum metnini 24 kez günceller. task ve js ana iş parçacığı CPU süresini ms olarak verir. long, 50 ms üstü görev sayısıdır.
+- İkinci komut her boyutta üç konuma atlar, 60 kare kaydırır ve altı konumda düğmelerin ekranda tıklanabildiğini ölçer. settledMs bekleme süresini de içerir. heapMiB yalnız JavaScript belleğidir. nodes, çöp toplandıktan sonra DevTools’un saydığı DOM düğümleridir.
+- Son komut normal metin, kod, JSON ve tablo akışını kontrol eder. --v623 ile düğme grupları ayrı sınandığından yalnız bu gruplar iki HTML özetinden çıkarılır. Geometri, metin, görünüm ve kapatma sonrası kalıntı kontrolleri sürer.
+- Bu testler mesajları aynı anda DOM’a ekler. Hermes geçmişi gruplar ve görünmeyen turları kısmen erteler. Sonuçlar gerçek oturumun gecikme ölçümü değildir.
+
+## V6.24 · kaydırma
+
+İki komutu sırayla çalıştırın. V6.22 ve V6.23 için yerel geçmişte 8a4cf87 ve baf9a7d gerekir.
+
+```sh
+node tests/bench/scroll623.cjs --v623 10000 5000 1000
+node tests/bench/scroll623.cjs --v623 --reverse 1000 5000 10000
+```
+
+busyMs, kaydırma ve bekleme aralıklarında tarayıcının ana iş parçacığında harcanan işlemci süresidir. p95Ms yalnızca 60 kaydırma karesinin aralıklarından hesaplanır. layoutMs ve scriptMs ayrı tanı ölçüleridir. Her sürümde başa, ortaya ve sona atlama ile devamındaki kaydırmalardan sonra altı kez düğmelerin tıklanabilirliği denetlenir.
+
+## V6.25 · uzun yanıt akışı
+
+```sh
+node tests/v621-compare.cjs 3 120 1000 --v625
+```
+
+V6.24 (42f86ca) ile güncel derlemeyi karşılaştırır. 1.000 mesajdan sonra 100 kod kartı ve 40 tablo içeren bir yanıt eklenir. İlk çizim ve 600 ms bekleme ölçümün dışında kalır. Mevcut yanıta 30 metin, 30 kod, 30 JSON ve 30 tablo güncellemesi eklenir. İlk ısınma ölçümleri hariç üç çiftin medyanı kullanılır. Sıra her çiftte tersine döner.
+
+taskMs ana iş parçacığının toplam işlemci süresidir. scriptMs JavaScript’e ayrılan bölümdür. Callback ölçümleri her aşamada 30 adım boyunca gözlenen geri çağrı aralıklarının toplamıdır. Son HTML, örnek öğelerin geometrisi, yazı tipi, renkler ve eklenti kapatıldıktan sonra kalan işaretler ayrıca kontrol edilir.
+
+Ayrı sayfalar arasındaki değişkenliği incelemek için `node tests/bench/paired625.cjs` kullanın. Aynı Chrome sayfasında, her sürümü tekrar kaydederek ve her ölçüm sonunda kaldırarak dört çift çalıştırır. Son yanıtın HTML özeti, sayfa hataları ve kaldırma sonrası kalıntılar denetlenir. Bu test ayrı sayfa karşılaştırmasındaki geometri denetiminin yerini almaz.
+
+## V6.26 · tek komutla toplu kontrol
+
+`node tests/bench/batch.cjs` önce derlemeyi doğrular. Ardından durum metni her adımda değişen ve sabit kalan iki uzun yanıt senaryosunu ayrı çalıştırır. Her senaryoda V6.24 ile güncel derleme aynı Chrome sayfasında dört kez karşılaştırılır. Süre ölçümleri bittiğinde tüm Node testleri başlar. Komut, ham kayıtları ve test çıktısını ilk satırda yazdığı geçici dizinde tutar. Kurulum yapmaz. Çalıştırmak için V6.24 commit’i ve yukarıdaki Chrome bağımlılıkları gerekir.
+
+Mevcut mixed.jsonl ve plain.jsonl dosyalarının derlemeyle eşleşmesini kontrol etmek ve medyanları hesaplamak için `node tests/bench/batch.cjs --summary <dizin>` kullanın. Bu seçenek yeniden test başlatmaz.

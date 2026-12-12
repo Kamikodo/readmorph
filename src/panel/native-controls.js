@@ -1,34 +1,34 @@
 // Public namespace only; no deep imports. Some older desktops ship only part of the UI kit.
 const sdkKit=()=>typeof sdk==='undefined'?{}:sdk;
+const hasSelectKit=kit=>['Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].every(k=>kit[k]);
 // The hint moves to the SDK tooltip; without one it stays the browser's title.
 const tipProps=tip=>tip&&!sdkKit().Tip?{title:tip}:{};
 // rt-tip: Tip passes className to its TooltipContent (SDK prop). The bubble portals out of the panel, so host-panel.css styles it by this plugin-owned class.
-const withTip=(tip,el,key)=>tip&&sdkKit().Tip?h(sdkKit().Tip,{key,label:tip,className:'rt-tip'},el):el;
+const withTip=(tip,el,key)=>tip&&sdkKit().Tip?h(sdkKit().Tip,{key,label:tip,className:'rt-tip',delayDuration:500,...(key==='uiUnified'||key?.startsWith?.('sb')?{side:'bottom',align:'start',sideOffset:4}:{})},el):el;
 function sdkButton({label,children,tip,variant='ghost',size='sm',key,...props}){
   const kit=sdkKit(),text=tip&&uiText(tip);
   return withTip(text,h(kit.Button||'button',{type:'button',key,...props,...tipProps(text),...(kit.Button?{variant,size}:{})},children??uiText(label)),key);
 }
 function nativeSwitch(h,{label,checked,onChange,disabled,busy,describedBy}){
-  const kit=typeof sdk==='undefined'?{}:sdk;
+  const kit=sdkKit();
   const props={'aria-label':uiText(label),'aria-describedby':describedBy,'aria-busy':busy||undefined,checked,disabled:disabled||busy};
   return kit.Switch?h(kit.Switch,{...props,onCheckedChange:onChange}):h('input',{...props,type:'checkbox',role:'switch','aria-checked':checked,onChange:e=>onChange(e.target.checked)});
 }
 function nativeControls({h,range,setting,seg,group}){
-  const kit=typeof sdk==='undefined'?{}:sdk;
+  const kit=sdkKit();
   return {
     range:({label,value,min,max,step,unit,onChange,disabled})=>range(label,value,min,max,step,unit,onChange,disabled),
-    switch:props=>setting(props.label,nativeSwitch(h,props),props.hint,props.describedBy),
+    switch:props=>setting(props.label,nativeSwitch(h,props),props.hint,props.describedBy,true),
     // reset: an icon-only reset whose label becomes its name and tooltip.
     button:({label,onClick,disabled,pressed,className,variant,reset})=>sdkButton({label,key:label,className,disabled,onClick,'aria-pressed':pressed,variant:pressed?'secondary':variant,
       ...(reset?{size:'icon-xs','aria-label':uiText(label),tip:label,children:icon(16,...lucideRotateCCW)}:{})}),
-    group:({id,label,children,open=false})=>group({id,label},open,...(Array.isArray(children)?children:[children])),
+    group:({id,label,children,open=false,reset})=>group({id,label,reset},open,...(Array.isArray(children)?children:[children])),
     // disabledReason: id of the note that says why the choice is locked.
     segment:({label,value,options,onChange,disabledReason,sizing})=>kit.SegmentedControl?h('div',{role:'group','aria-label':uiText(label),'aria-describedby':disabledReason||undefined},h(kit.SegmentedControl,{className:'rt-sdk-segment',sizing,disabled:!!disabledReason,value:String(value),options:options.map(o=>({id:String(o.value),label:uiText(o.label)})),onChange:id=>onChange(options.find(o=>String(o.value)===id).value)})):seg(label,value,options.map(o=>[o.value,o.label,,o.description]),onChange,disabledReason),
     select:({label,value,options,onChange,disabled,placeholder})=>{
       const choose=id=>{const option=options.find(o=>String(o.value)===id);if(option)onChange(option.value);};
       const plain=h('select',{'aria-label':uiText(label),value,disabled,onChange:e=>choose(e.target.value)},[...(placeholder?[{value:'',label:placeholder}]:[]),...options].map(o=>h('option',{key:o.value,value:o.value},uiText(o.label))));
-      const complete=['Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].every(k=>kit[k]);
-      return setting(label,complete&&options.every(o=>String(o.value)!=='')?h(NativeSelect,{kit,label,value,options,choose,disabled,plain,placeholder}):plain);
+      return setting(label,hasSelectKit(kit)&&options.every(o=>String(o.value)!=='')?h(NativeSelect,{kit,label,value,options,choose,disabled,plain,placeholder}):plain);
     },
     color:props=>h(NativeColor,{key:props.label,...props,kit})
   };
@@ -40,13 +40,12 @@ function NativeSelect({kit,label,value,options,choose,disabled,plain,placeholder
     h(kit.SelectTrigger,{'aria-label':uiText(label)},h(kit.SelectValue,{placeholder:placeholder&&uiText(placeholder)})),h(kit.SelectContent,{className:'rt-select-layer'},options.map(o=>h(kit.SelectItem,{key:o.value,value:String(o.value)},uiText(o.label))))):plain);
 }
 function colorWithAlpha(color,alpha){return rgbaHex([...rgbChannels(color),alpha]);}
-// Both color editors: Hermes ghost icon button, field and format list; plain elements on desktops without them.
-function colorButton(props,...kids){const kit=typeof sdk==='undefined'?{}:sdk;return h(kit.Button||'button',{type:'button',...props,...(kit.Button?{size:'icon-xs',variant:'ghost'}:{})},...kids);}
-function colorField(props){const kit=typeof sdk==='undefined'?{}:sdk;return h(kit.Input||'input',kit.Input?{size:'xs',...props}:props);}
+// Both color editors: Hermes field and format list; plain elements on desktops without them.
+function colorField(props){const kit=sdkKit();return h(kit.Input||'input',kit.Input?{size:'xs',...props}:props);}
 // SDK portals know SDK dialogs, not the browser's top layer: inside a native dialog keep the plain list.
 function colorFormatList(value,choose,disabled,portal=true){
-  const kit=typeof sdk==='undefined'?{}:sdk,label=uiText('Color format'),formats=['HEX','RGB','HSL'];
-  return portal&&['Select','SelectValue','SelectItem','SelectContent','SelectTrigger'].every(k=>kit[k])?h(kit.Select,{value,disabled,onValueChange:choose},
+  const kit=sdkKit(),label=uiText('Color format'),formats=['HEX','RGB','HSL'];
+  return portal&&hasSelectKit(kit)?h(kit.Select,{value,disabled,onValueChange:choose},
     h(kit.SelectTrigger,{size:'xs','aria-label':label},h(kit.SelectValue)),h(kit.SelectContent,{className:'rt-select-layer'},formats.map(f=>h(kit.SelectItem,{key:f,value:f},f)))):
     h('select',{'aria-label':label,value,disabled,onChange:e=>choose(e.target.value)},formats.map(f=>h('option',{key:f,value:f},f)));
 }
@@ -58,7 +57,8 @@ function colorPlane(color,hsv,pick){
   const sat=Math.round(hsv.s*100),brightness=Math.round(hsv.v*100);
   return h('div',{className:'spectrum',tabIndex:0,role:'slider','aria-label':uiText('Saturation and brightness'),'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':sat,'aria-valuetext':uiText('{0}% saturation, {1}% brightness',sat,brightness),'aria-description':uiText('Left and right adjust saturation; up and down adjust brightness. Alternatively enter a HEX color.'),style:{background:`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsv.h} 100% 50%))`},onKeyDown:key,onPointerDown:e=>{if(e.button!==0)return;e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);pointer(e);},onPointerMove:e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))pointer(e);}},h('span',{className:'point',style:{left:hsv.s*100+'%',top:(1-hsv.v)*100+'%',background:color}}));
 }
-function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip'},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
+// --hue fills the handle with the chosen hue (CO-08).
+function colorHue(hsv,pick){return h('div',{className:'hue rt-hue-strip',style:{'--hue':`hsl(${Math.round(hsv.h)%360} 100% 50%)`}},h('input',{type:'range','aria-label':uiText('Hue'),min:0,max:359,value:Math.round(hsv.h)%360,onChange:e=>pick({...hsv,h:+e.target.value})}));}
 function colorDrop(alpha,update,say,disabled){
   const available=typeof globalThis.EyeDropper==='function';
   // iconButton's box and look; the tooltip says when this desktop has no EyeDropper.
